@@ -2,23 +2,23 @@
 
 ## Presentation Overview
 
-Charla de Dani Lupión (PauseAI España) sobre Claude Mythos Preview y el Project Glasswing de Anthropic: capacidades ofensivas emergentes, descubrimiento masivo de zero-days y la ventana transicional entre atacante y defensor. Impartida en BlueDot, en español.
+Charla de Dani Lupión (PauseAI España) sobre Claude Mythos Preview y el Project Glasswing de Anthropic: capacidades ofensivas emergentes, descubrimiento masivo de zero-days y la ventana transicional entre atacante y defensor. Impartida en AISafety España, en español.
 
 ## Key Details
 
 - **Ponente**: Dani Lupión
 - **Formato**: Charla + Q&A (duración por confirmar)
-- **Audiencia**: Comunidad BlueDot — personas con background en AI safety, familiarizadas con conceptos como emergencia, alineamiento, dual-use. Técnicamente sofisticada.
+- **Audiencia**: Comunidad AISafety España — personas con background en AI safety, familiarizadas con conceptos como emergencia, alineamiento, dual-use. Técnicamente sofisticada.
 - **Duración**: TBD
 - **Fecha**: Mayo 2026
-- **Lugar**: BlueDot
+- **Lugar**: AISafety España
 - **Idioma**: Español
 - **Tono**: Técnico pero accesible, factual, sin hedging. Enfoque AI safety + policy implications.
 
 ## Branding
 
 - **Assets** (en `public/logos/`): `logo.png` (icono PauseAI), `logo-completo.png` (banner horizontal)
-- **Footer**: PauseAI logo + pauseai.es (izquierda), BlueDot (derecha)
+- **Footer**: PauseAI logo + pauseai.es (izquierda), AISafety España (derecha)
 - **Theme**: dark (fondo navy #0f172a, acento orange #ff9416)
 
 ## Arco narrativo
@@ -48,7 +48,7 @@ Charla de Dani Lupión (PauseAI España) sobre Claude Mythos Preview y el Projec
 
 ## TODOs Before Presentation
 
-- [ ] Definir duración exacta y formato con organizadores BlueDot
+- [ ] Definir duración exacta y formato con organizadores AISafety España
 - [ ] Construir slides individuales en `slides/` (sesiones posteriores)
 - [ ] Verificar todas las fuentes con `TODO source:` en slides/
 - [ ] Generar QR code a pauseai.es en `public/qr-pauseai.png`
