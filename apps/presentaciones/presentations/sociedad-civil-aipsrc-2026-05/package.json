@@ -1,0 +1,18 @@
+{
+  "name": "sociedad-civil-aipsrc-2026-05",
+  "type": "module",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sociedad civil: la palanca que falta en la política de IA",
+  "scripts": {
+    "dev": "slidev --remote --port 3039",
+    "dev:en": "slidev slides-en.md --remote --port 3049",
+    "build": "slidev build",
+    "build:en": "slidev build slides-en.md --out dist/en"
+  },
+  "devDependencies": {
+    "@slidev/cli": "52.15.2",
+    "@slidev/theme-default": "0.25.0",
+    "slidev-addon-pauseai": "workspace:*"
+  }
+}
