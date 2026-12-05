@@ -1,0 +1,181 @@
+name: 🧪 CI
+
+# No pull_request_target anywhere (docs/adr/0002-release-and-deploy.md): untrusted PR code never runs with a write
+# token or secrets.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # Superseded PR runs are cancelled; runs on main finish, because the release workflow follows each one.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Runners (ADR-0002 §4): every pull_request job runs on a GitHub-hosted runner, so a pull request's code, a fork's
+# included, never runs on ours; pushes to main (and a manual run) use the pauseai-en-espanol organisation's self-hosted
+# runner, as the release that follows them does. Its labels are the repository variable SELF_HOSTED_RUNS_ON (a JSON
+# array), kept out of this public repository; unset, any self-hosted runner. Each job repeats the choice: `runs-on`
+# can't read `env`.
+#
+# Each app adds its own jobs when it moves in (its database, end-to-end and Helm checks), run only when its paths
+# change (ADR-0002 §4).
+jobs:
+  checks:
+    name: Checks
+    if: github.event.pull_request.draft != true
+    runs-on: >-
+      ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04"]' ||
+      vars.SELF_HOSTED_RUNS_ON || '["self-hosted"]') }}
+    timeout-minutes: 30
+    env:
+      # Each turbo command records the tasks it ran, so the cache saved below keeps only what this run used.
+      TURBO_RUN_SUMMARY: true
+    steps:
+      # Every commit, but each file's contents only when read (ADR-0002 §4): the changeset checks and turbo's
+      # --affected diff against the base, and the clone carries every app's history.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: ./.github/actions/setup-node
+      - uses: ./.github/actions/setup-pnpm
+      - uses: ./.github/actions/install-pnpm-dependencies
+
+      # What this run compares with: a pull request's base, or the commit main was at before this push. Without one
+      # (a manual run, or the first push to main, whose github.event.before is all zeros), every package is checked.
+      - name: Choose what to check
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=''
+          if [ "$EVENT" = pull_request ]; then
+            base="origin/$BASE_REF"
+          elif [ "$EVENT" = push ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            base="$BEFORE"
+          fi
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          if [ -n "$base" ]; then
+            echo "TURBO_SCM_BASE=$base" >> "$GITHUB_ENV"
+            echo "AFFECTED=--affected" >> "$GITHUB_ENV"
+            echo "Checking what changed since $base"
+          else
+            echo "AFFECTED=" >> "$GITHUB_ENV"
+            echo "No base: checking every package"
+          fi
+
+      # Keyed by sha; restore-keys falls back to the latest, and turbo's own hashing decides what is still valid.
+      # Saved at the end, pruned to what this run used, and only when it added something.
+      - name: Restore the Turborepo cache
+        id: turbo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: List what the cache restored
+        run: mkdir -p .turbo/cache && ls .turbo/cache > "$RUNNER_TEMP/turbo-restored.txt"
+
+      # Renovate PRs get theirs from the renovate-changeset job below.
+      - name: Require a changeset
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'renovate[bot]'
+        run: |
+          if ! pnpm release:check; then
+            echo "::error::Missing changeset. Run 'pnpm release:note', or 'pnpm release:empty' for docs- or CI-only changes."
+            exit 1
+          fi
+
+      - name: Every changed deployable is released
+        if: >-
+          env.BASE != '' &&
+          !(github.event_name == 'pull_request' && github.event.pull_request.user.login == 'renovate[bot]')
+        run: node scripts/check-deployables-released.mjs "$BASE"
+
+      # Cheap enough to run across the whole repository every time: lint (each package's, the root's, Markdown and
+      # Knip) and formatting.
+      - name: Lint
+        run: pnpm lint
+
+      - name: Formatting
+        run: pnpm format:check
+
+      - name: Type check
+        run: pnpm exec turbo run build:check ${AFFECTED:+"$AFFECTED"}
+
+      - name: Unit tests
+        run: pnpm exec turbo run test ${AFFECTED:+"$AFFECTED"} && pnpm test:scripts
+
+      - name: Build
+        run: pnpm exec turbo run build ${AFFECTED:+"$AFFECTED"}
+
+      # Never a red run for the cache's sake: if it fails, nothing is saved.
+      - name: Keep only this run's Turborepo cache
+        id: turbo-prune
+        continue-on-error: true
+        run: node scripts/prune-turbo-cache.mjs "$RUNNER_TEMP/turbo-restored.txt"
+
+      # Not when this commit's cache exists (a re-run), nor when every task was a hit: the latest cache already has it.
+      - name: Save the Turborepo cache
+        id: turbo-save
+        if: steps.turbo-cache.outputs.cache-hit != 'true' && steps.turbo-prune.outputs.changed == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+
+  # Renovate doesn't write changesets. Once the checks pass, add a patch changeset for each package the PR touches
+  # and amend it into the PR (without pull_request_target: Renovate branches live in this repository, so a
+  # pull_request run can get a write token). A push made with GITHUB_TOKEN doesn't trigger workflows, so the amended
+  # head has no check runs of its own; its code is what the checks above just tested.
+  renovate-changeset:
+    name: Renovate changeset
+    needs: [checks]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    # A pull_request job only.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: ./.github/actions/setup-node
+      - uses: ./.github/actions/setup-pnpm
+      - uses: ./.github/actions/install-pnpm-dependencies
+
+      - name: Add and push the changeset
+        env:
+          BASE: origin/${{ github.base_ref }}
+          HUSKY: 0
+        run: |
+          node scripts/renovate-changeset.mjs "$BASE"
+          git add .changeset
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          # --amend keeps Renovate as the author, so Renovate still treats the branch as its own and keeps rebasing it.
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --amend --no-edit
+          git push --force-with-lease
