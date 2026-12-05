@@ -108,7 +108,8 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
 2. **Design.** The identity modernised from `packages/brand`. Mock-ups of the home, an article and the join page are
    shown in a demo before the rest is built.
 3. **Content spec** in the backoffice's `docs/spec/`: tables, role, states, revisions, images, the site's read route
-   and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building.
+   and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building (**drafted 2026-12-05:**
+   [site/content-spec.md](site/content-spec.md), with five questions of its own).
 4. **In the backoffice:** migrations, API routes, the editor screen, image upload, scheduled publishing.
 5. **`apps/site`** in Next.js:
    - templates for pages and posts;
