@@ -1,0 +1,134 @@
+# Plan: pauseai-es
+
+This plan covers moving PauseAI España's apps into this repository and rebuilding the website. Decisions are recorded
+in [adr/](adr/); once an app has moved in, its own plan stays in its folder.
+
+## How we work
+
+- Claude implements in small commits, each with what was run and what it showed.
+- Dani reviews and decides:
+  - **Line by line:** migrations, RLS, grants, workflows and deployment changes.
+  - **By demo:** the UI and the site's design.
+- Each phase ends with green CI and, when something deploys, a checked deploy, recorded in [Tracking](#tracking).
+- Git history stays flat: rebases, not merges.
+- Steps in the private deployment repository are written here by what they do, never by name or path (CLAUDE.md).
+
+## Alongside, not blocked by this plan
+
+1. **Signups after Airtable.** Since 2026-12-01 Global's join form writes only to Global's CRM, and the shared
+   Airtable view the backoffice reads stops working on 2026-12-05.
+   - Now: turn the backoffice's sync off, and enter by hand the signups Global's alert emails bring.
+   - Then: ask Global for its CRM's API for Spain. It replaces the Airtable reader behind the same interface (the
+     backoffice's ADR-0005 §6), with an update for its conditions: opt-outs honoured, a daily refresh.
+   - Backoffice work: in its repository until phase 2, here after.
+2. **The current website** gets security updates only until the new site replaces it (Q1).
+
+## Phases
+
+### Phase 1: Skeleton
+
+**Ships:**
+
+- **Docs:** README.md, CLAUDE.md, this plan and ADR-0001 to ADR-0003 (drafted 2026-12-05).
+- **Tooling:** pnpm, Turborepo, Changesets, the slango configs (oxlint, Prettier, lint-staged), markdownlint, husky;
+  `renovate.json5` with the 3-day release delay; `.nvmrc` and `packageManager` at the versions the apps use.
+- **Workflows:** CI and release as [ADR-0002](adr/0002-release-and-deploy.md) says, with nothing to release yet.
+
+**Outside the repository (Dani):**
+
+- Create `pauseai-en-espanol/pauseai-es` on GitHub, public, and protect `main`.
+- Let it use the organisation's self-hosted runner, and set `SELF_HOSTED_RUNS_ON`.
+- Add it to the deployment repository's Argo CD project, and to the dependency tooling's inventory.
+
+**Done when:** CI runs green on `main` with an empty workspace.
+
+### Phase 2: The backoffice moves in
+
+1. Merge or close the backoffice's open pull requests, release what is pending, and stop changing it there.
+2. Import it with its history ([ADR-0001 §2](adr/0001-monorepo-layout.md#2-where-each-repository-lands)), merge its
+   root files into the repository's, and generalise the release scripts (ADR-0002 §3).
+3. `pnpm verify` and CI green: database tests, end-to-end tests, Helm lint, the network-policy check, mutation tests.
+4. One release from here: the same image names, the next versions.
+5. In the deployment repository, the backoffice's Application reads `apps/backoffice/helm-charts/backoffice` from
+   here. Check the deploy: sign-in, the Bandeja, the jobs' next runs.
+6. Archive the old repository with a pointer here, and move its dependency-tooling entry to this repository.
+
+**Done when:** the backoffice deploys from here and its old repository is archived.
+
+### Phase 3: The shared brand
+
+- `packages/brand` from the merchandise's `brand/` (tokens, fonts, logos, guidelines), copied: its history stays in
+  the merchandise's repository until phase 5.
+- The backoffice's UI preset moves to `packages/ui` when the site first uses it, and takes its tokens from
+  `packages/brand`.
+
+**Done when:** the backoffice builds from the shared preset, looking the same or with its changes shown in a demo.
+
+### Phase 4: The new site
+
+1. **What survives.** The current site has about 90 Markdown pages and 19 page routes; most of the pages are Global's,
+   translated. Claude drafts a list and Dani decides:
+   - the pages to keep: the Spanish originals and what the team uses;
+   - the dynamic features to keep: events, national groups, teams, quotes, p(doom), the email builder, the
+     letter-writing tool…;
+   - a URL map, with a redirect for every page dropped.
+2. **Design.** The identity modernised from `packages/brand`. Mock-ups of the home, an article and the join page are
+   shown in a demo before the rest is built.
+3. **Content spec** in the backoffice's `docs/spec/`: tables, role, states, revisions, images, the site's read route
+   and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building.
+4. **In the backoffice:** migrations, API routes, the editor screen, image upload, scheduled publishing.
+5. **`apps/site`** in Next.js:
+   - templates for pages and posts;
+   - join (Global's form embedded, Q2) and contact (email only, no Airtable);
+   - events, search, RSS, sitemap, social cards;
+   - its chart and image, and an ADR for how it is hosted.
+6. **Import once.** A script moves the pages kept into the backoffice; the Svelte in them (info boxes, the join
+   embed) becomes named blocks.
+7. **Staging** on a host of its own, compared page by page against the URL map.
+8. **Switch.** The website's Application takes the site's chart from here, with the redirects; `/presentaciones`
+   keeps its route. The old website's repository is archived, and its last image stays available for a rollback.
+
+**Done when:** pauseai.es is served from here, and every URL in the map answers or redirects.
+
+### Phase 5: The presentations and the merchandise move in
+
+The same steps as phase 2, when convenient: both work as they are meanwhile.
+
+- The merchandise then uses `packages/brand` and drops its `brand/`.
+- The presentations' workflows read their runner labels from `SELF_HOSTED_RUNS_ON` (ADR-0002 §4).
+
+**Done when:** both deploy from here and their old repositories are archived.
+
+## Decisions
+
+| ID     | Decision                                                                                                                                                           | Who, when        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| **D1** | A new repository, `pauseai-es`, rather than restructuring the backoffice's ([ADR-0001](adr/0001-monorepo-layout.md))                                               | Dani, 2026-12-05 |
+| **D2** | In: the backoffice, the new site, the presentations, the merchandise. Out: `outreach` (private, contact lists) and `aiontheballot` (a platform for others too)     | Dani, 2026-12-05 |
+| **D3** | One folder per app under `apps/`; the root `packages/` for what two or more apps use ([ADR-0001](adr/0001-monorepo-layout.md))                                     | Dani, 2026-12-05 |
+| **D4** | Every repository is imported with its history; CI fetches only what it needs ([ADR-0001](adr/0001-monorepo-layout.md), [ADR-0002](adr/0002-release-and-deploy.md)) | Dani, 2026-12-05 |
+| **D5** | The site's content is edited in the backoffice, not in Payload or another CMS ([ADR-0003](adr/0003-site-content.md))                                               | Dani, 2026-12-05 |
+| **D6** | The website is rebuilt in Next.js, in Spanish only, without the automatic translation pipeline inherited from Global's                                             | Dani, 2026-12-05 |
+
+## Open questions
+
+- **Q1. Global's changes to the current website.** 160 commits were waiting to be merged on 2026-12-05.
+  Recommendation: don't merge them, and keep the current site on security updates until the switch.
+- **Q2. Where the new site's signups go.** Global's form embedded, as today, or the site's own form, writing to the
+  backoffice. The second makes PauseAI España responsible for that data, with its own privacy notice, and Global would
+  no longer get those signups unless they're passed on. To agree with Global first.
+- **Q3. A licence for the repository.** The backoffice has none; the presentations declare ISC with no licence file;
+  the merchandise has MIT for its code and a licence of its own for its designs. Before the first import.
+- **Q4. Who edits content.** A new staff role, or a capability of the existing ones (the content spec).
+
+## Tracking
+
+| Phase                            | Status      | Notes                                     |
+| -------------------------------- | ----------- | ----------------------------------------- |
+| 1. Skeleton                      | In progress | Docs and ADR-0001 to ADR-0003, 2026-12-05 |
+| 2. The backoffice moves in       | Not started |                                           |
+| 3. The shared brand              | Not started |                                           |
+| 4. The new site                  | Not started |                                           |
+| 5. Presentations and merchandise | Not started |                                           |
+
+**Last reviewed:** 2026-12-05
