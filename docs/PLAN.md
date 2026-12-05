@@ -98,8 +98,9 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
 
 ### Phase 4: The new site
 
-1. **What survives.** The current site has about 90 Markdown pages and 19 page routes; most of the pages are Global's,
-   translated. Claude drafts a list and Dani decides:
+1. **What survives.** The current site has 91 Markdown pages and 19 page routes; most of the pages are Global's,
+   translated. Claude drafts a list and Dani decides (**drafted 2026-12-05:** [site/inventory.md](site/inventory.md),
+   with four questions at its end):
    - the pages to keep: the Spanish originals and what the team uses;
    - the dynamic features to keep: events, national groups, teams, quotes, p(doom), the email builder, the
      letter-writing tool…;
@@ -164,7 +165,7 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 | 1. Skeleton                      | In progress | Docs, tooling, release scripts and workflows, 2026-12-05; CI on `main` waits on the runner (Dani) |
 | 2. The backoffice moves in       | Rehearsed   |                                                                                                   |
 | 3. The shared brand              | Not started |                                                                                                   |
-| 4. The new site                  | Not started |                                                                                                   |
+| 4. The new site                  | Started     |                                                                                                   |
 | 5. Presentations and merchandise | Not started |                                                                                                   |
 
 **Last reviewed:** 2026-12-05
