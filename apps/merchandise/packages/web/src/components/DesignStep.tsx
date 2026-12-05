@@ -64,6 +64,8 @@ export const DesignStep = ({ chooseDesign, fonts, settings, t, ui }: Props) => {
     slug: d.slug,
   });
   const refs = cards.flatMap((c) => (c.shown ? [refOf(c.shown)] : []));
+  // A new array every render: the thumbnails depend on what it holds.
+  const refsKey = refs.map(frontKey).join('|');
   const sources = useFronts(refs);
   const persons = [...new Set(DESIGNS.flatMap((d) => (d.portrait ? [d.portrait.person] : [])))];
   const finishes = usePortraits(style === AUTHORED_STYLE ? [] : persons, [style]);
@@ -81,9 +83,9 @@ export const DesignStep = ({ chooseDesign, fonts, settings, t, ui }: Props) => {
       out[key] = thumbnail(svg, look, finish);
     }
     return out;
-    // refs is derived from these.
+    // refs is covered by refsKey.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [sources, finishes, look, style, refs.map(frontKey).join('|')]);
+  }, [sources, finishes, look, style, refsKey]);
 
   return (
     <div className="step">
