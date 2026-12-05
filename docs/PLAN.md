@@ -22,6 +22,10 @@ in [adr/](adr/); once an app has moved in, its own plan stays in its folder.
      backoffice's ADR-0005 §6), with an update for its conditions: opt-outs honoured, a daily refresh.
    - Backoffice work: in its repository until phase 2, here after.
 2. **The current website** gets security updates only until the new site replaces it (Q1).
+3. **The backoffice's main is red since its dependency update of 2026-12-05,** so neither that update nor the
+   Airtable change before it was released: the update moved Postgres to 18.7 without dumping the schema again, and
+   CI's check that the dump is current failed. The fix (the dump's two version lines, and a changeset for the
+   migrations) is committed in the backoffice's checkout, not pushed. Pushing it releases both.
 
 ## Phases
 
@@ -60,6 +64,26 @@ All of it is built and `pnpm verify` passes locally (2026-12-05); actionlint pas
 5. In the deployment repository, the backoffice's Application reads `apps/backoffice/helm-charts/backoffice` from
    here. Check the deploy: sign-in, the Bandeja, the jobs' next runs.
 6. Archive the old repository with a pointer here, and move its dependency-tooling entry to this repository.
+
+**Rehearsed 2026-12-05** on the local branch `import/backoffice`, from the backoffice's `main` of that day (289
+commits), without touching the old repository:
+
+- `scripts/import/import-repo.sh` moved it whole, history linear, `git log --follow` and `git blame` intact; one
+  commit then merged its root into the repository's (ADR-0001 §2, which this rehearsal amended: D8).
+- The lockfile kept every resolution the backoffice had; the root's own tools were added.
+- Passed: lint, formatting, type check, unit tests (559), database tests (4,157 and 113), the schema dump check,
+  E2E (65), Helm lint and the network-policy check, the four images built from the new layout (web, forms and API
+  started and answered), the release plan, and a mutation list (the same result as in the old checkout).
+- CI: the backoffice's database and E2E jobs, its Helm lint and its migrations check run when a change touches the
+  backoffice or something every app shares (`scripts/changed-apps.sh`); actionlint passes.
+
+**For the real import**, once step 1 is done: run the script again on `main`, then cherry-pick the rehearsal's last
+commit (the root merge); a conflict means the backoffice changed a root file since, to merge again. A local `.env`
+moves to `apps/backoffice/.env`.
+
+**Follow-ups:** Knip skips the backoffice until its entry points are declared, and what it finds then is fixed (its
+first run: about 280 findings, most from the missing entries). In the mutation list `community-stays`, 10 of 49
+mutations survive, in the old checkout as well: to look at in the backoffice.
 
 **Done when:** the backoffice deploys from here and its old repository is archived.
 
@@ -109,15 +133,16 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 
 ## Decisions
 
-| ID     | Decision                                                                                                                                                           | Who, when        |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| **D1** | A new repository, `pauseai-es`, rather than restructuring the backoffice's ([ADR-0001](adr/0001-monorepo-layout.md))                                               | Dani, 2026-12-05 |
-| **D2** | In: the backoffice, the new site, the presentations, the merchandise. Out: `outreach` (private, contact lists) and `aiontheballot` (a platform for others too)     | Dani, 2026-12-05 |
-| **D3** | One folder per app under `apps/`; the root `packages/` for what two or more apps use ([ADR-0001](adr/0001-monorepo-layout.md))                                     | Dani, 2026-12-05 |
-| **D4** | Every repository is imported with its history; CI fetches only what it needs ([ADR-0001](adr/0001-monorepo-layout.md), [ADR-0002](adr/0002-release-and-deploy.md)) | Dani, 2026-12-05 |
-| **D5** | The site's content is edited in the backoffice, not in Payload or another CMS ([ADR-0003](adr/0003-site-content.md))                                               | Dani, 2026-12-05 |
-| **D6** | The website is rebuilt in Next.js, in Spanish only, without the automatic translation pipeline inherited from Global's                                             | Dani, 2026-12-05 |
-| **D7** | One toolchain for every app, the slango configs' with Knip; the site on the backoffice's frontend stack ([ADR-0004](adr/0004-technology-and-conventions.md))       | Dani, 2026-12-05 |
+| ID     | Decision                                                                                                                                                                                     | Who, when                              |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **D1** | A new repository, `pauseai-es`, rather than restructuring the backoffice's ([ADR-0001](adr/0001-monorepo-layout.md))                                                                         | Dani, 2026-12-05                       |
+| **D2** | In: the backoffice, the new site, the presentations, the merchandise. Out: `outreach` (private, contact lists) and `aiontheballot` (a platform for others too)                               | Dani, 2026-12-05                       |
+| **D3** | One folder per app under `apps/`; the root `packages/` for what two or more apps use ([ADR-0001](adr/0001-monorepo-layout.md))                                                               | Dani, 2026-12-05                       |
+| **D4** | Every repository is imported with its history; CI fetches only what it needs ([ADR-0001](adr/0001-monorepo-layout.md), [ADR-0002](adr/0002-release-and-deploy.md))                           | Dani, 2026-12-05                       |
+| **D5** | The site's content is edited in the backoffice, not in Payload or another CMS ([ADR-0003](adr/0003-site-content.md))                                                                         | Dani, 2026-12-05                       |
+| **D6** | The website is rebuilt in Next.js, in Spanish only, without the automatic translation pipeline inherited from Global's                                                                       | Dani, 2026-12-05                       |
+| **D7** | One toolchain for every app, the slango configs' with Knip; the site on the backoffice's frontend stack ([ADR-0004](adr/0004-technology-and-conventions.md))                                 | Dani, 2026-12-05                       |
+| **D8** | The backoffice keeps its own folders (`apps/backoffice/apps/web`), so the move changes only what reaches the root ([ADR-0001 §2](adr/0001-monorepo-layout.md#2-where-each-repository-lands)) | Claude, 2026-12-05; for Dani to review |
 
 ## Open questions
 
@@ -137,7 +162,7 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 | Phase                            | Status      | Notes                                                                                             |
 | -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
 | 1. Skeleton                      | In progress | Docs, tooling, release scripts and workflows, 2026-12-05; CI on `main` waits on the runner (Dani) |
-| 2. The backoffice moves in       | Not started |                                                                                                   |
+| 2. The backoffice moves in       | Rehearsed   |                                                                                                   |
 | 3. The shared brand              | Not started |                                                                                                   |
 | 4. The new site                  | Not started |                                                                                                   |
 | 5. Presentations and merchandise | Not started |                                                                                                   |

@@ -1,6 +1,7 @@
 # ADR-0001: One repository for PauseAI España's apps, one folder per app
 
-- **Status:** Accepted (Dani, 2026-12-05: D1 to D4)
+- **Status:** Accepted (Dani, 2026-12-05: D1 to D4). **Amended 2026-12-05** by Claude during the backoffice's
+  rehearsed import, pending Dani's review: the backoffice keeps its own folders (§2, PLAN D8).
 - **Date:** 2026-12-05
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [PLAN](../PLAN.md) D1 to D4; [ADR-0002](0002-release-and-deploy.md),
@@ -53,7 +54,7 @@ site, presentaciones and merchandise") and 3b.
 ```text
 pauseai-es/
   apps/
-    backoffice/      web/, api/, forms/, packages/{db,domain,i18n,observability,ui}, db/, e2e/, helm-charts/, docs/
+    backoffice/      apps/{web,api,forms}, packages/*, db/, e2e/, helm-charts/, scripts/, docs/: its own layout
     site/            the new website (PLAN, phase 4)
     presentaciones/  presentations/*, packages/*, charts/
     merchandise/     designs/, packages/*, scripts/, charts/
@@ -76,22 +77,27 @@ Each import rewrites the paths in the history (`git filter-repo`), so `git log -
 in its new place. The root files that become the repository's (workspace, lockfile, CI, lint and format configs,
 Renovate, Changesets' config) are merged into the root by hand, in the import's own commit.
 
-| From                                                                 | To                                 |
-| -------------------------------------------------------------------- | ---------------------------------- |
-| backoffice `apps/{web,api,forms}`                                    | `apps/backoffice/{web,api,forms}`  |
-| backoffice `packages/*`                                              | `apps/backoffice/packages/*`       |
-| backoffice `db/`, `e2e/`, `helm-charts/`, `docs/`                    | `apps/backoffice/`, same names     |
-| backoffice CLAUDE.md, CONTRIBUTING.md, README.md, `compose.yaml`     | `apps/backoffice/`                 |
-| backoffice `scripts/` of its own (sealing, checks, mutation testing) | `apps/backoffice/scripts/`         |
-| backoffice `scripts/` for releasing                                  | `scripts/`, generalised (ADR-0002) |
-| presentaciones, all but its root files                               | `apps/presentaciones/`             |
-| merchandise, all but its root files                                  | `apps/merchandise/`                |
+Each repository moves whole, its own layout unchanged: `scripts/import/import-repo.sh` puts every path under
+`apps/<name>/`. Then, in the next commit:
 
-The backoffice loses its own `apps/` level: `apps/backoffice/apps/web` would say it twice.
+- **Into the root:** the workspace, the lockfile (its resolutions kept, its importers moved), Turborepo's tasks, CI's
+  jobs, Changesets' pending notes, and the release scripts, generalised (ADR-0002). The configs the root already has
+  the same (Prettier, markdownlint, Renovate, `.nvmrc`, `.gitignore`, the actions) are dropped.
+- **Staying in the app:** its CLAUDE.md, CONTRIBUTING.md, README.md, docs, scripts of its own, `compose.yaml`,
+  `.env.example`, the configs only it uses, and its root `package.json`, which keeps only the app's own scripts (for
+  the backoffice: the local database, the schema dump, mutation testing, the WhatsApp export) as a workspace package
+  run from the app's folder.
+
+**Amended (2026-12-05): the backoffice keeps its `apps/` level** (`apps/backoffice/apps/web`). This ADR first had it
+dropped, as saying "apps" twice. The rehearsed import showed what that costs: `web`, `api` and `forms` would sit one
+level nearer the backoffice's root than `packages/` and `db/`, so every relative path from them to it (tests, scripts,
+the env file, the mutation lists) and nearly every path in its docs and decision records would change. Kept as it is,
+only what reaches the repository's root changes: the Docker build context, the paths inside the web and forms images,
+Next.js's tracing root and CI.
 
 ### 3. Workspace
 
-`pnpm-workspace.yaml` lists `apps/*`, `apps/backoffice/*`, `apps/*/packages/*`,
+`pnpm-workspace.yaml` lists `apps/*`, `apps/backoffice/*`, `apps/backoffice/apps/*`, `apps/*/packages/*`,
 `apps/presentaciones/presentations/*` and `packages/*`; a folder without a `package.json` (docs, charts) is not a
 package. Package names stay as they are on import (`@backoffice/*`, `@pauseai-es/*`), so their changelogs, image
 names and imports don't change with the move.
