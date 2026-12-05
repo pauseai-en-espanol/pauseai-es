@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+LICENSE*
+# Changesets writes each package's changelog.
+**/CHANGELOG.md
+# Helm templates are Go templates, not YAML. Subcharts built by `helm dependency build` are build output.
+**/helm-chart/templates/**
+**/helm-charts/*/templates/**
+**/helm-charts/*/charts/**
+**/charts/*/templates/**
+# Claude Code's worktrees and local state.
+.claude/

@@ -1,0 +1,24 @@
+# One folder per app under apps/, each with its own packages/; the root packages/ for what two or more apps use
+# (docs/adr/0001-monorepo-layout.md). A folder without a package.json (docs, charts) is not a package.
+packages:
+  - apps/*
+  - apps/backoffice/*
+  - apps/*/packages/*
+  - apps/presentaciones/presentations/*
+  - packages/*
+
+# Wait 3 days (4320 min) after a version is published before installing it
+# (supply-chain hardening); keep in sync with minimumReleaseAge in renovate.json5.
+minimumReleaseAge: 4320
+
+minimumReleaseAgeExclude:
+  - '@slango/*'
+  - '@slango.configs/*'
+
+injectWorkspacePackages: true
+linkWorkspacePackages: true
+syncInjectedDepsAfterScripts:
+  - build
+
+# Packages allowed to run install scripts; add entries deliberately, one by one.
+allowBuilds: {}

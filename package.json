@@ -1,0 +1,63 @@
+{
+  "name": "pauseai-es",
+  "private": true,
+  "description": "PauseAI España's apps in one repository: the website, the backoffice, the presentations and the merchandise",
+  "repository": "https://github.com/pauseai-en-espanol/pauseai-es",
+  "type": "module",
+  "scripts": {
+    "clean:node-modules": "clean-node-modules",
+    "clean:cache": "clean-cache-artifacts",
+    "clean:build": "clean-build-artifacts",
+    "clean": "clean-build-artifacts && clean-cache-artifacts && clean-node-modules",
+    "clean+install": "pnpm clean && pnpm install",
+    "dev": "turbo dev build:watch",
+    "build": "turbo build",
+    "build:check": "turbo build:check",
+    "lint": "turbo lint && oxlint --disable-nested-config --max-warnings 0 . && pnpm lint:md && pnpm lint:unused",
+    "lint:fix": "turbo lint:fix && oxlint --disable-nested-config --fix --max-warnings 0 .",
+    "lint:md": "markdownlint-cli2",
+    "lint:unused": "knip",
+    "test": "turbo test && pnpm test:scripts",
+    "test:scripts": "vitest run --root scripts",
+    "verify": "scripts/verify.sh",
+    "format": "prettier --ignore-unknown --write .",
+    "format:check": "prettier --ignore-unknown --check .",
+    "check": "turbo check",
+    "release:note": "changeset add",
+    "release:empty": "changeset add --empty",
+    "release:bump": "changeset version",
+    "release:check": "changeset status --since=origin/main",
+    "prepare": "[ \"$PACKAGED\" = true ] && echo 'Skipping prepare for packaged production dependencies install' || husky",
+    "docker:build": "turbo docker:build",
+    "docker:push": "turbo docker:push"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.1.0",
+    "@slango.configs/lint-staged": "2.0.11",
+    "@slango.configs/oxlint": "0.1.16",
+    "@slango.configs/prettier": "1.0.38",
+    "@slango.configs/scripts": "1.2.9",
+    "husky": "9.1.7",
+    "knip": "6.50.0",
+    "lint-staged": "17.6.3",
+    "markdownlint-cli2": "0.24.2",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  },
+  "engines": {
+    "node": "^26.14.0",
+    "pnpm": "^12.26.0"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0",
+      "onFail": "download"
+    }
+  }
+}
