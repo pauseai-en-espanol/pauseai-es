@@ -5,7 +5,7 @@ replicaCount: 1
 image:
   repository: pauseai-es-merchandise-static
   # <version>.<short sha>; "latest" until the first release.
-  tag: 1.6.5.1ef3ad3
+  tag: 1.6.6.1d2538a
   pullPolicy: IfNotPresent
 service:
   type: ClusterIP
