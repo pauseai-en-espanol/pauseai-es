@@ -30,4 +30,19 @@ PauseAI España's apps in one repository, being assembled.
 - The root: the workspace and the tooling every app shares, and the release scripts
   ([ADR-0002](docs/adr/0002-release-and-deploy.md)).
 
-The repo-wide commands arrive with the skeleton (PLAN, phase 1); until then, an app's commands are in its own folder.
+## Commands
+
+Node 26 (`.nvmrc`) and pnpm 12 (`packageManager`). Each app's own commands are in its folder.
+
+| Command                                       | What it does                                                               |
+| --------------------------------------------- | -------------------------------------------------------------------------- |
+| `pnpm install` · `pnpm dev` · `pnpm build`    | Install, run locally, build                                                |
+| `pnpm lint` · `pnpm format`                   | oxlint, markdownlint and Knip · Prettier                                   |
+| `pnpm build:check` · `pnpm test`              | Type check · unit tests (each package's, and the release scripts')         |
+| `pnpm verify [base]`                          | Everything a push must pass, cheapest first (`scripts/verify.sh`)          |
+| `pnpm release:note` · `pnpm release:empty`    | A changeset for the change, or an empty one for docs and CI                |
+| `node scripts/release-plan.mjs`               | The deployables whose version is ahead of their chart's tag                |
+| `node scripts/check-deployables-released.mjs` | Every deployable a change touched is in the changesets (the pre-push hook) |
+
+The release units, the charts whose image tags the release writes, are in `scripts/release-units.mjs`: each app adds
+its own when it moves in.

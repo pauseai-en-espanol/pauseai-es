@@ -54,16 +54,18 @@ Claude recommends 1b, 2b and 3b.
 - Image names stay as they are, in the registry's `pauseai-es` project; tags stay `<version>.<short sha>`, never
   `:latest`. The first release from here carries on each app's version.
 - One Changesets configuration for the repository. Every deployable is a versioned private package, and
-  `scripts/check-deployables-released.sh` makes a change name every deployable it touches, as the backoffice's does.
+  `scripts/check-deployables-released.mjs` makes a change name every deployable it touches, as the backoffice's
+  script does.
 
 ### 3. Release
 
 One workflow, after CI passes on `main`:
 
 1. **Version:** apply the changesets and commit the result, as today.
-2. **Deploy:** `scripts/release-plan.sh` walks a list of release units, each a chart and the deployables whose tags
-   it holds, and compares each package's version with its tag. What is due is built and pushed, one image at a time;
-   the tags are written into their charts, in one commit. A failed or skipped run is picked up by the next.
+2. **Deploy:** `scripts/release-plan.mjs` walks the release units in `scripts/release-units.mjs`, each a chart and
+   the deployables whose tags it holds, and compares each package's version with its tag. What is due is built and
+   pushed, one image at a time; the tags are written into their charts, in one commit, and each release is tagged in
+   git as `<package>@<version>`, as Changesets names releases. A failed or skipped run is picked up by the next.
 
 ### 4. CI
 

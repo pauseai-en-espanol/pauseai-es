@@ -34,6 +34,11 @@ in [adr/](adr/); once an app has moved in, its own plan stays in its folder.
   (oxlint, Prettier, lint-staged), markdownlint, husky, Knip; `renovate.json5` with the 3-day release delay; `.nvmrc`
   and `packageManager` at the versions the apps use.
 - **Workflows:** CI and release as [ADR-0002](adr/0002-release-and-deploy.md) says, with nothing to release yet.
+- **Release scripts** in Node, with tests: the release units (`scripts/release-units.mjs`, empty until an app moves
+  in), the plan, the check that every changed deployable is released, and Renovate's changesets. Tried on a scratch
+  copy with a fake umbrella chart and a fake single chart: plan, check, `changeset version`, yq writing the tag.
+
+All of it is built and `pnpm verify` passes locally (2026-12-05); actionlint passes on the workflows.
 
 **Outside the repository (Dani):**
 
@@ -129,12 +134,12 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 
 ## Tracking
 
-| Phase                            | Status      | Notes                                                                                 |
-| -------------------------------- | ----------- | ------------------------------------------------------------------------------------- |
-| 1. Skeleton                      | In progress | Docs, ADR-0001 to ADR-0004, the GitHub repository and the inventory entry, 2026-12-05 |
-| 2. The backoffice moves in       | Not started |                                                                                       |
-| 3. The shared brand              | Not started |                                                                                       |
-| 4. The new site                  | Not started |                                                                                       |
-| 5. Presentations and merchandise | Not started |                                                                                       |
+| Phase                            | Status      | Notes                                                                                             |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| 1. Skeleton                      | In progress | Docs, tooling, release scripts and workflows, 2026-12-05; CI on `main` waits on the runner (Dani) |
+| 2. The backoffice moves in       | Not started |                                                                                                   |
+| 3. The shared brand              | Not started |                                                                                                   |
+| 4. The new site                  | Not started |                                                                                                   |
+| 5. Presentations and merchandise | Not started |                                                                                                   |
 
 **Last reviewed:** 2026-12-05
