@@ -3,7 +3,8 @@
 PauseAI España's apps in one repository, being assembled.
 
 - Plan, decisions taken and open questions: `docs/PLAN.md`
-- Repo-wide decisions: `docs/adr/` (0001 layout, 0002 release and deploy, 0003 the site's content)
+- Repo-wide decisions: `docs/adr/` (0001 layout, 0002 release and deploy, 0003 the site's content, 0004 technology
+  and conventions)
 - Each app has its own CLAUDE.md, docs and decision records in its folder; when working there, they apply on top of
   this file.
 

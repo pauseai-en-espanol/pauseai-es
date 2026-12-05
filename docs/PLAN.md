@@ -29,16 +29,19 @@ in [adr/](adr/); once an app has moved in, its own plan stays in its folder.
 
 **Ships:**
 
-- **Docs:** README.md, CLAUDE.md, this plan and ADR-0001 to ADR-0003 (drafted 2026-12-05).
-- **Tooling:** pnpm, Turborepo, Changesets, the slango configs (oxlint, Prettier, lint-staged), markdownlint, husky;
-  `renovate.json5` with the 3-day release delay; `.nvmrc` and `packageManager` at the versions the apps use.
+- **Docs:** README.md, CLAUDE.md, this plan and ADR-0001 to ADR-0004 (2026-12-05).
+- **Tooling** ([ADR-0004](adr/0004-technology-and-conventions.md)): pnpm, Turborepo, Changesets, the slango configs
+  (oxlint, Prettier, lint-staged), markdownlint, husky, Knip; `renovate.json5` with the 3-day release delay; `.nvmrc`
+  and `packageManager` at the versions the apps use.
 - **Workflows:** CI and release as [ADR-0002](adr/0002-release-and-deploy.md) says, with nothing to release yet.
 
 **Outside the repository (Dani):**
 
-- Create `pauseai-en-espanol/pauseai-es` on GitHub, public, and protect `main`.
+- ~~Create `pauseai-en-espanol/pauseai-es` on GitHub, public~~ (2026-12-05), and protect `main`.
 - Let it use the organisation's self-hosted runner, and set `SELF_HOSTED_RUNS_ON`.
-- Add it to the deployment repository's Argo CD project, and to the dependency tooling's inventory.
+- Add it to the deployment repository's Argo CD project.
+- ~~Add it to the dependency tooling's inventory~~ (2026-12-05): its entry gains the check, the release note and the
+  pipeline as this phase's tooling lands, and each app's deployment as the app moves in.
 
 **Done when:** CI runs green on `main` with an empty workspace.
 
@@ -109,6 +112,7 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 | **D4** | Every repository is imported with its history; CI fetches only what it needs ([ADR-0001](adr/0001-monorepo-layout.md), [ADR-0002](adr/0002-release-and-deploy.md)) | Dani, 2026-12-05 |
 | **D5** | The site's content is edited in the backoffice, not in Payload or another CMS ([ADR-0003](adr/0003-site-content.md))                                               | Dani, 2026-12-05 |
 | **D6** | The website is rebuilt in Next.js, in Spanish only, without the automatic translation pipeline inherited from Global's                                             | Dani, 2026-12-05 |
+| **D7** | One toolchain for every app, the slango configs' with Knip; the site on the backoffice's frontend stack ([ADR-0004](adr/0004-technology-and-conventions.md))       | Dani, 2026-12-05 |
 
 ## Open questions
 
@@ -120,15 +124,17 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 - **Q3. A licence for the repository.** The backoffice has none; the presentations declare ISC with no licence file;
   the merchandise has MIT for its code and a licence of its own for its designs. Before the first import.
 - **Q4. Who edits content.** A new staff role, or a capability of the existing ones (the content spec).
+- **Q5. Analytics on the new site.** None, or a cookie-less, self-hosted one; either way no third-party trackers
+  ([ADR-0004 §3](adr/0004-technology-and-conventions.md#3-the-site)). Before the site goes to staging.
 
 ## Tracking
 
-| Phase                            | Status      | Notes                                     |
-| -------------------------------- | ----------- | ----------------------------------------- |
-| 1. Skeleton                      | In progress | Docs and ADR-0001 to ADR-0003, 2026-12-05 |
-| 2. The backoffice moves in       | Not started |                                           |
-| 3. The shared brand              | Not started |                                           |
-| 4. The new site                  | Not started |                                           |
-| 5. Presentations and merchandise | Not started |                                           |
+| Phase                            | Status      | Notes                                                                                 |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------- |
+| 1. Skeleton                      | In progress | Docs, ADR-0001 to ADR-0004, the GitHub repository and the inventory entry, 2026-12-05 |
+| 2. The backoffice moves in       | Not started |                                                                                       |
+| 3. The shared brand              | Not started |                                                                                       |
+| 4. The new site                  | Not started |                                                                                       |
+| 5. Presentations and merchandise | Not started |                                                                                       |
 
 **Last reviewed:** 2026-12-05
