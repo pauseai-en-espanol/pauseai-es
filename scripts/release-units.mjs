@@ -1,0 +1,18 @@
+// What the release builds and deploys (docs/adr/0002-release-and-deploy.md): one entry per chart whose image tags the
+// release workflow writes. Each app adds its own when it moves in (docs/PLAN.md).
+//
+// { kind: 'umbrella', chart }
+//   One deployable per dependency of <chart>/Chart.yaml with a file:// repository. The subchart lives in
+//   <package>/helm-chart, so the deployable is the package around it; its tag is .<dependency>.image.tag in
+//   <chart>/values.yaml (the dependency's alias, if it has one).
+//
+// { kind: 'single', chart, key, package, inputs? }
+//   One deployable, the package in <package>; its tag is .image.tag in <chart>/values.yaml. <key> names it in the
+//   release plan. It changed when turbo says the package or one of its workspace dependencies did, or, when <inputs>
+//   is given, when a commit touched one of those git pathspecs instead (an image built from files outside its
+//   package's dependencies). Keep <inputs> in step with the Dockerfile's COPY lines.
+//
+// Paths are relative to the repository's root.
+
+/** @type {import('./lib/release.mjs').ReleaseUnit[]} */
+export const releaseUnits = [];
