@@ -1,5 +1,13 @@
 # @pauseai-es/merch-preview
 
+## 1.0.4
+
+### Patch Changes
+
+- a58198c: Dependencies bump
+- Updated dependencies [a58198c]
+  - @pauseai-es/merch-core@1.2.3
+
 ## 1.0.3
 
 ### Patch Changes

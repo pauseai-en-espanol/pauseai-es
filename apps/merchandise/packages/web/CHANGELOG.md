@@ -1,5 +1,13 @@
 # @pauseai-es/merch-web
 
+## 1.6.6
+
+### Patch Changes
+
+- a58198c: Dependencies bump
+- Updated dependencies [a58198c]
+  - @pauseai-es/merch-core@1.2.3
+
 ## 1.6.5
 
 ### Patch Changes
