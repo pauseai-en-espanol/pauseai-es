@@ -1,0 +1,45 @@
+name: Choose the base
+description: >-
+  What this run compares with: a pull request's base, or the commit main was at before this push. Without one (a
+  manual run, or the first push to main, whose github.event.before is all zeros), every package and every app is
+  checked. Sets BASE, and, with a base, TURBO_SCM_BASE and AFFECTED=--affected for turbo; APPS lists the apps the
+  change touches (scripts/changed-apps.sh), space-separated with a space at each end, for contains(). Needs the
+  history: check out with fetch-depth 0.
+outputs:
+  apps:
+    description: The apps the change touches, as APPS
+    value: ${{ steps.apps.outputs.apps }}
+runs:
+  using: composite
+  steps:
+    - name: Choose the base
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        BASE_REF: ${{ github.base_ref }}
+        BEFORE: ${{ github.event.before }}
+      run: |
+        base=''
+        if [ "$EVENT" = pull_request ]; then
+          base="origin/$BASE_REF"
+        elif [ "$EVENT" = push ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+          base="$BEFORE"
+        fi
+        echo "BASE=$base" >> "$GITHUB_ENV"
+        if [ -n "$base" ]; then
+          echo "TURBO_SCM_BASE=$base" >> "$GITHUB_ENV"
+          echo "AFFECTED=--affected" >> "$GITHUB_ENV"
+          echo "Checking what changed since $base"
+        else
+          echo "AFFECTED=" >> "$GITHUB_ENV"
+          echo "No base: checking every package"
+        fi
+
+    - name: List the apps the change touches
+      id: apps
+      shell: bash
+      run: |
+        apps=" $(scripts/changed-apps.sh "$BASE" | tr '\n' ' ')"
+        echo "APPS=$apps" >> "$GITHUB_ENV"
+        echo "apps=$apps" >> "$GITHUB_OUTPUT"
+        echo "Apps touched:${apps:- none}"

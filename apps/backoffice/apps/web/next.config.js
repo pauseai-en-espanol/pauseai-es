@@ -30,7 +30,7 @@ const SECURITY_HEADERS = [
 const nextConfig = {
   output: 'standalone',
   // Trace dependencies from the monorepo root so the standalone output includes workspace packages.
-  outputFileTracingRoot: join(appDir, '../..'),
+  outputFileTracingRoot: join(appDir, '../../../..'),
   poweredByHeader: false,
   // No image optimizer: the app shows no images but its icon, so `/_next/image` would only be a fetch inside the
   // server for every caller. Off, it is the not-found page.

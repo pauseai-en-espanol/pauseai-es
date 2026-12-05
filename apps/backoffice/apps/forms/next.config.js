@@ -32,7 +32,7 @@ const SECURITY_HEADERS = [
 const nextConfig = {
   output: 'standalone',
   // Trace dependencies from the monorepo root so the standalone output includes workspace packages.
-  outputFileTracingRoot: join(appDir, '../..'),
+  outputFileTracingRoot: join(appDir, '../../../..'),
   poweredByHeader: false,
   // No image optimizer: the form shows no images but its icon.
   images: { unoptimized: true },

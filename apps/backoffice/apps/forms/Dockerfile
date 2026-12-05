@@ -30,8 +30,8 @@ RUN pnpm exec turbo run build --filter=@backoffice/forms
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production PORT=3002 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
-COPY --from=build --chown=node:node /repo/apps/forms/.next/standalone ./
-COPY --from=build --chown=node:node /repo/apps/forms/.next/static ./apps/forms/.next/static
+COPY --from=build --chown=node:node /repo/apps/backoffice/apps/forms/.next/standalone ./
+COPY --from=build --chown=node:node /repo/apps/backoffice/apps/forms/.next/static ./apps/backoffice/apps/forms/.next/static
 USER node
 EXPOSE 3002
-CMD ["node", "apps/forms/server.js"]
+CMD ["node", "apps/backoffice/apps/forms/server.js"]

@@ -2,6 +2,11 @@
 
 Please read [CLAUDE.md](CLAUDE.md) for the non-negotiables. This file covers the workflow and the checklists.
 
+> **This app is `apps/backoffice/` of the `pauseai-es` repository** (its `docs/PLAN.md`, phase 2), whose root
+> CLAUDE.md applies too. Paths here and in `docs/` are relative to this folder. The app's own scripts (`pnpm db:*`,
+> `pnpm test:mutation`, `pnpm whatsapp:csv`) run from this folder, as does `.env`; install, lint, format, type check,
+> tests, builds, `pnpm verify` and `pnpm release:note` run from the repository's root.
+
 ## Workflow
 
 1. Use Node from `.nvmrc` and pnpm 12, then run `pnpm install`.

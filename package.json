@@ -19,6 +19,8 @@
     "lint:unused": "knip",
     "test": "turbo test && pnpm test:scripts",
     "test:scripts": "vitest run --root scripts",
+    "test:db": "turbo test:db",
+    "test:e2e": "turbo test:e2e",
     "verify": "scripts/verify.sh",
     "format": "prettier --ignore-unknown --write .",
     "format:check": "prettier --ignore-unknown --check .",

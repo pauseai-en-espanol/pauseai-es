@@ -2,6 +2,11 @@
 
 PauseAI España's backoffice: the onboarding and outreach pipelines, for a single organisation, in Spanish.
 
+> **This app is `apps/backoffice/` of the `pauseai-es` repository** (its `docs/PLAN.md`, phase 2), whose root
+> CLAUDE.md applies too. Paths here and in `docs/` are relative to this folder. The app's own scripts (`pnpm db:*`,
+> `pnpm test:mutation`, `pnpm whatsapp:csv`) run from this folder, as does `.env`; install, lint, format, type check,
+> tests, builds, `pnpm verify` and `pnpm release:note` run from the repository's root.
+
 - Scope and constraints: `docs/BRIEF.md` (source of truth)
 - Decisions: `docs/adr/` (0001 hosting, 0002 authorization and data protection, 0003 stack, 0004 Telegram bot,
   0005 Airtable intake, 0006 accounting)

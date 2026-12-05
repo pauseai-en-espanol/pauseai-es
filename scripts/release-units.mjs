@@ -15,4 +15,7 @@
 // Paths are relative to the repository's root.
 
 /** @type {import('./lib/release.mjs').ReleaseUnit[]} */
-export const releaseUnits = [];
+export const releaseUnits = [
+  // The backoffice: migrations, API, web and forms, each a subchart (apps/backoffice/docs/adr/0001).
+  { kind: 'umbrella', chart: 'apps/backoffice/helm-charts/backoffice' },
+];

@@ -17,4 +17,4 @@ ignores:
   - '.changeset/*.md'
   - 'LICENSE*'
   # Managed by turbo (agent guidance block), kept as turbo writes it
-  - 'AGENTS.md'
+  - '**/AGENTS.md'

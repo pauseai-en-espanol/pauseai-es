@@ -35,7 +35,7 @@ const fail = (message: string): never => {
   process.exit(1);
 };
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 
 const { values } = (() => {
   try {
