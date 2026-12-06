@@ -141,6 +141,12 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 
 **Done when:** both deploy from here and their old repositories are archived.
 
+**Then, to weigh:** one ApplicationSet generating every app's Application (a generator over the apps, keeping the
+Application names) instead of one each. Not before: today the apps' charts and sources differ (an umbrella chart with
+its secrets, the static-site chart, the website's two instances), and removing or renaming an ApplicationSet can
+prune what its Applications deployed. If the apps have converged by then, it's one careful step in the deployment
+repository, where the list of apps would live (Dani, 2026-12-06).
+
 ## Decisions
 
 | ID     | Decision                                                                                                                                                                                     | Who, when        |
