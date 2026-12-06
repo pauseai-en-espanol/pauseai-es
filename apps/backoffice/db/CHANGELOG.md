@@ -1,5 +1,12 @@
 # @backoffice/migrations
 
+## 0.12.5
+
+### Patch Changes
+
+- b8aa4d4: The backoffice moves into pauseai-es (its docs/PLAN.md, phase 2): the first images built there, from the same code in
+  its new place.
+
 ## 0.12.4
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @backoffice/forms
 
+## 0.1.36
+
+### Patch Changes
+
+- b8aa4d4: The backoffice moves into pauseai-es (its docs/PLAN.md, phase 2): the first images built there, from the same code in
+  its new place.
+
 ## 0.1.35
 
 ### Patch Changes
