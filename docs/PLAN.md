@@ -67,6 +67,12 @@ All of it is built and `pnpm verify` passes locally (2026-12-05); actionlint pas
    here. Check the deploy: sign-in, the Bandeja, the jobs' next runs.
 6. Archive the old repository with a pointer here, and move its dependency-tooling entry to this repository.
 
+**Imported 2026-12-06** (steps 1 to 3), from the backoffice's `main` at its release commit: 292 commits, then the
+rehearsal's root merge, whose only conflict was the two changesets the release had consumed since. Everything the
+rehearsal checked passed again, locally. Its three open pull requests are Renovate's, which the dependency tooling's
+updates replace: left to the archive. The first release from here (step 4) builds the four images under their names,
+at the next versions, before the Application moves (step 5, Dani).
+
 **Rehearsed 2026-12-05** on the local branch `import/backoffice`, from the backoffice's `main` of that day (289
 commits), without touching the old repository:
 
@@ -166,7 +172,7 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 | Phase                            | Status      | Notes                                          |
 | -------------------------------- | ----------- | ---------------------------------------------- |
 | 1. Skeleton                      | Done        | CI and the release green on `main`, 2026-12-06 |
-| 2. The backoffice moves in       | Rehearsed   |                                                |
+| 2. The backoffice moves in       | Imported    |                                                |
 | 3. The shared brand              | Not started |                                                |
 | 4. The new site                  | Started     |                                                |
 | 5. Presentations and merchandise | Not started |                                                |
