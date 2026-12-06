@@ -1,7 +1,8 @@
 # ADR-0001: One repository for PauseAI España's apps, one folder per app
 
-- **Status:** Accepted (Dani, 2026-12-05: D1 to D4). **Amended 2026-12-05** by Claude during the backoffice's
-  rehearsed import, pending Dani's review: the backoffice keeps its own folders (§2, PLAN D8).
+- **Status:** Accepted (Dani, 2026-12-05: D1 to D4). **Amended 2026-12-05** during the backoffice's rehearsed
+  import, and accepted (Dani, 2026-12-06: "D8 ok"): the backoffice keeps its own folders (§2, PLAN D8). **Amended
+  2026-12-06** with the repository's licences (§5, PLAN D9).
 - **Date:** 2026-12-05
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [PLAN](../PLAN.md) D1 to D4; [ADR-0002](0002-release-and-deploy.md),
@@ -109,7 +110,14 @@ decision records numbered on their own; a link, not a number alone, says which o
 
 ### 5. Licences
 
-Each app keeps its licence files as they are. The repository has no root licence until one is chosen (PLAN Q3).
+The code is MIT (`LICENSE`, "PauseAI en Español contributors", as the merchandise's code already was; Dani,
+2026-12-06: D9). What isn't code keeps or gets a licence of its own, in a file next to it:
+
+- **The merchandise's designs** stay CC BY-SA 4.0 (`apps/merchandise/LICENSE-DESIGNS`).
+- **The presentations' content** is CC BY 4.0, as the current website's content is, in
+  `apps/presentaciones/LICENSE-CONTENT` when they move in (PLAN, phase 5).
+
+The backoffice had no licence; from its move in, its code is MIT with the rest.
 
 ## Consequences
 

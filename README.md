@@ -14,3 +14,6 @@ website is being rebuilt, as [docs/PLAN.md](docs/PLAN.md) says.
 | `apps/merchandise`    | Merchandise designs and the generator of their print files             | `pauseai-en-espanol/merchandise`    |
 
 Repo-wide decisions are in [docs/adr/](docs/adr/). Each app keeps its own docs and decision records in its folder.
+
+The code is under the MIT licence (`LICENSE`); designs and content that aren't code carry their own, next to them
+([ADR-0001 §5](docs/adr/0001-monorepo-layout.md#5-licences)).

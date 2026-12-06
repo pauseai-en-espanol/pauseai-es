@@ -47,12 +47,14 @@ All of it is built and `pnpm verify` passes locally (2026-12-05); actionlint pas
 **Outside the repository (Dani):**
 
 - ~~Create `pauseai-en-espanol/pauseai-es` on GitHub, public~~ (2026-12-05), and protect `main`.
-- Let it use the organisation's self-hosted runner, and set `SELF_HOSTED_RUNS_ON`.
+- ~~Let it use the organisation's self-hosted runner~~: it could already (CI's first run, 2026-12-06). Setting
+  `SELF_HOSTED_RUNS_ON` pins it to the backoffice's labels.
 - Add it to the deployment repository's Argo CD project.
 - ~~Add it to the dependency tooling's inventory~~ (2026-12-05): its entry gains the check, the release note and the
   pipeline as this phase's tooling lands, and each app's deployment as the app moves in.
 
-**Done when:** CI runs green on `main` with an empty workspace.
+**Done when:** CI runs green on `main` with an empty workspace. **Done 2026-12-06:** CI and the release passed on
+`main`'s first push.
 
 ### Phase 2: The backoffice moves in
 
@@ -135,16 +137,17 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 
 ## Decisions
 
-| ID     | Decision                                                                                                                                                                                     | Who, when                              |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| **D1** | A new repository, `pauseai-es`, rather than restructuring the backoffice's ([ADR-0001](adr/0001-monorepo-layout.md))                                                                         | Dani, 2026-12-05                       |
-| **D2** | In: the backoffice, the new site, the presentations, the merchandise. Out: `outreach` (private, contact lists) and `aiontheballot` (a platform for others too)                               | Dani, 2026-12-05                       |
-| **D3** | One folder per app under `apps/`; the root `packages/` for what two or more apps use ([ADR-0001](adr/0001-monorepo-layout.md))                                                               | Dani, 2026-12-05                       |
-| **D4** | Every repository is imported with its history; CI fetches only what it needs ([ADR-0001](adr/0001-monorepo-layout.md), [ADR-0002](adr/0002-release-and-deploy.md))                           | Dani, 2026-12-05                       |
-| **D5** | The site's content is edited in the backoffice, not in Payload or another CMS ([ADR-0003](adr/0003-site-content.md))                                                                         | Dani, 2026-12-05                       |
-| **D6** | The website is rebuilt in Next.js, in Spanish only, without the automatic translation pipeline inherited from Global's                                                                       | Dani, 2026-12-05                       |
-| **D7** | One toolchain for every app, the slango configs' with Knip; the site on the backoffice's frontend stack ([ADR-0004](adr/0004-technology-and-conventions.md))                                 | Dani, 2026-12-05                       |
-| **D8** | The backoffice keeps its own folders (`apps/backoffice/apps/web`), so the move changes only what reaches the root ([ADR-0001 §2](adr/0001-monorepo-layout.md#2-where-each-repository-lands)) | Claude, 2026-12-05; for Dani to review |
+| ID     | Decision                                                                                                                                                                                     | Who, when        |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| **D1** | A new repository, `pauseai-es`, rather than restructuring the backoffice's ([ADR-0001](adr/0001-monorepo-layout.md))                                                                         | Dani, 2026-12-05 |
+| **D2** | In: the backoffice, the new site, the presentations, the merchandise. Out: `outreach` (private, contact lists) and `aiontheballot` (a platform for others too)                               | Dani, 2026-12-05 |
+| **D3** | One folder per app under `apps/`; the root `packages/` for what two or more apps use ([ADR-0001](adr/0001-monorepo-layout.md))                                                               | Dani, 2026-12-05 |
+| **D4** | Every repository is imported with its history; CI fetches only what it needs ([ADR-0001](adr/0001-monorepo-layout.md), [ADR-0002](adr/0002-release-and-deploy.md))                           | Dani, 2026-12-05 |
+| **D5** | The site's content is edited in the backoffice, not in Payload or another CMS ([ADR-0003](adr/0003-site-content.md))                                                                         | Dani, 2026-12-05 |
+| **D6** | The website is rebuilt in Next.js, in Spanish only, without the automatic translation pipeline inherited from Global's                                                                       | Dani, 2026-12-05 |
+| **D7** | One toolchain for every app, the slango configs' with Knip; the site on the backoffice's frontend stack ([ADR-0004](adr/0004-technology-and-conventions.md))                                 | Dani, 2026-12-05 |
+| **D8** | The backoffice keeps its own folders (`apps/backoffice/apps/web`), so the move changes only what reaches the root ([ADR-0001 §2](adr/0001-monorepo-layout.md#2-where-each-repository-lands)) | Dani, 2026-12-06 |
+| **D9** | The code is MIT; the merchandise's designs stay CC BY-SA 4.0; the presentations' content is CC BY 4.0 ([ADR-0001 §5](adr/0001-monorepo-layout.md#5-licences))                                | Dani, 2026-12-06 |
 
 ## Open questions
 
@@ -153,20 +156,19 @@ The same steps as phase 2, when convenient: both work as they are meanwhile.
 - **Q2. Where the new site's signups go.** Global's form embedded, as today, or the site's own form, writing to the
   backoffice. The second makes PauseAI España responsible for that data, with its own privacy notice, and Global would
   no longer get those signups unless they're passed on. To agree with Global first.
-- **Q3. A licence for the repository.** The backoffice has none; the presentations declare ISC with no licence file;
-  the merchandise has MIT for its code and a licence of its own for its designs. Before the first import.
+- **Q3. A licence for the repository.** Decided 2026-12-06: D9.
 - **Q4. Who edits content.** A new staff role, or a capability of the existing ones (the content spec).
 - **Q5. Analytics on the new site.** None, or a cookie-less, self-hosted one; either way no third-party trackers
   ([ADR-0004 §3](adr/0004-technology-and-conventions.md#3-the-site)). Before the site goes to staging.
 
 ## Tracking
 
-| Phase                            | Status      | Notes                                                                                             |
-| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
-| 1. Skeleton                      | In progress | Docs, tooling, release scripts and workflows, 2026-12-05; CI on `main` waits on the runner (Dani) |
-| 2. The backoffice moves in       | Rehearsed   |                                                                                                   |
-| 3. The shared brand              | Not started |                                                                                                   |
-| 4. The new site                  | Started     |                                                                                                   |
-| 5. Presentations and merchandise | Not started |                                                                                                   |
+| Phase                            | Status      | Notes                                          |
+| -------------------------------- | ----------- | ---------------------------------------------- |
+| 1. Skeleton                      | Done        | CI and the release green on `main`, 2026-12-06 |
+| 2. The backoffice moves in       | Rehearsed   |                                                |
+| 3. The shared brand              | Not started |                                                |
+| 4. The new site                  | Started     |                                                |
+| 5. Presentations and merchandise | Not started |                                                |
 
 **Last reviewed:** 2026-12-05
