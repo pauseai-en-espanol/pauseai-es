@@ -26,7 +26,9 @@ root=$(git rev-parse --show-toplevel)
 cd "$root"
 branch=$(git symbolic-ref --quiet --short HEAD) || fail "Check out the branch the import goes on first"
 [ -z "$(git status --porcelain)" ] || fail "The working tree has changes: commit or stash them first"
-[ ! -e "apps/$name" ] || fail "apps/$name exists already"
+# Ignored leftovers there (installed packages, build output) are harmless; tracked or untracked files are not.
+[ -z "$(git ls-files "apps/$name")" ] || fail "apps/$name is in the repository already"
+[ -z "$(git ls-files --others --exclude-standard "apps/$name")" ] || fail "apps/$name has untracked files: move them first"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
