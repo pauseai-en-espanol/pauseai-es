@@ -1,7 +1,8 @@
 # Content: the site's pages, written and published in the backoffice
 
-- **Status:** Draft by Claude, 2026-12-05, for Dani to review before building ([PLAN](../PLAN.md), phase 4, step 3).
-  It moves to the backoffice's `docs/spec/content.md` once the backoffice has moved in (phase 2).
+- **Status:** Draft by Claude, 2026-12-05; its five questions decided by Dani on 2026-12-07 (§9, PLAN D11). Reviewed
+  as a whole before building ([PLAN](../PLAN.md), phase 4, step 3). It moves to the backoffice's
+  `apps/backoffice/docs/spec/content.md` when building starts.
 - **Relates to:** [ADR-0003](../adr/0003-site-content.md) (content in the backoffice),
   [ADR-0004](../adr/0004-technology-and-conventions.md) (the site's stack), [inventory](inventory.md) (what moves);
   the backoffice's ADR-0001 (jobs), ADR-0002 (roles, RLS, audit, public surfaces), ADR-0003 (stack) and data model
@@ -11,26 +12,27 @@
 
 The team writes the site's pages and articles in the backoffice, schedules or publishes them, and the site shows
 what is published, within seconds, without a deploy. The backoffice keeps every version, who made it, and who
-published what when. Redirects for the URLs the old site had, and those a page leaves behind when it moves, live
-there too.
+published what when. Redirects live there too, for the address a page leaves behind when it moves: never for dropped
+content, which answers 404 (PLAN D10).
 
 Not covered here: the site's design (PLAN, phase 4, step 2), the join form (PLAN Q2), analytics (PLAN Q5).
 
 ## 2. Who
 
-A new module role, **`contenido`**, as `tesoreria` was added for the books (PLAN Q4 asks whether a role or a
-capability; a role is the backoffice's existing way). Policies admit `staff_can('admin', 'contenido')`:
+Two new module roles, as `tesoreria` was added for the books (C-Q1, decided: publishing by role). **`redaccion`**
+writes; **`publicacion`** decides what the site shows. Roles combine: whoever holds both publishes their own work, and
+admins hold every power of both.
 
-| Who                   | Reads drafts | Saves drafts | Publishes, schedules, withdraws | Redirects | Images |
-| --------------------- | ------------ | ------------ | ------------------------------- | --------- | ------ |
-| `contenido`, `admin`  | yes          | yes          | yes                             | yes       | yes    |
-| Other staff           | no           | no           | no                              | no        | no     |
-| The bot               | no           | no           | no                              | no        | no     |
-| The site (read route) | no           | no           | published only                  | read      | served |
+| Who                   | Reads and saves drafts, uploads images | Publishes, schedules, withdraws | Redirects |
+| --------------------- | -------------------------------------- | ------------------------------- | --------- |
+| `redaccion`           | yes                                    | no                              | no        |
+| `publicacion`         | yes                                    | yes                             | yes       |
+| `admin`               | yes                                    | yes                             | yes       |
+| Other staff, the bot  | no                                     | no                              | no        |
+| The site (read route) | published only                         | no                              | read      |
 
-**Open (C-Q1):** one person may write and publish, as now on the old site, or publishing needs a second person. This
-draft proposes one person: the team is small, and every publication is audited and can be undone to any earlier
-version.
+Policies: `staff_can('admin', 'redaccion', 'publicacion')` to read and save; `staff_can('admin', 'publicacion')` for
+the publishing columns (column grants and a trigger keep `redaccion` out of them).
 
 ## 3. Tables
 
@@ -58,17 +60,17 @@ Rules, in triggers: a path changes only with a redirect from the old one (the sa
 
 ### `app.content_revisions`: every saved version, append-only
 
-| Column                     | Type          | Notes                                                             |
-| -------------------------- | ------------- | ----------------------------------------------------------------- |
-| `id`                       | `uuid`        | `uuidv7()`                                                        |
-| `item_id`                  | `uuid`        | Its item                                                          |
-| `title`, `description`     | `text`        | `description` is what search engines and social cards show        |
-| `body`                     | `text`        | Markdown with named blocks (§4); refused if a block isn't known   |
-| `happened_on`              | `date`, null  | An article's date                                                 |
-| `byline`                   | `text`, null  | **Open (C-Q2):** names on articles; `personal data` if kept       |
-| `image_id`                 | `uuid`, null  | The social card's image                                           |
-| `search`                   | `tsvector`    | Generated: `spanish` text search over title, description and body |
-| `created_by`, `created_at` | as everywhere | Stamped                                                           |
+| Column                     | Type          | Notes                                                                 |
+| -------------------------- | ------------- | --------------------------------------------------------------------- |
+| `id`                       | `uuid`        | `uuidv7()`                                                            |
+| `item_id`                  | `uuid`        | Its item                                                              |
+| `title`, `description`     | `text`        | `description` is what search engines and social cards show            |
+| `body`                     | `text`        | Markdown with named blocks (§4); refused if a block isn't known       |
+| `happened_on`              | `date`, null  | An article's date                                                     |
+| `byline`                   | `text`, null  | Optional (C-Q2): a name, with the person's agreement; `personal data` |
+| `image_id`                 | `uuid`, null  | The social card's image                                               |
+| `search`                   | `tsvector`    | Generated: `spanish` text search over title, description and body     |
+| `created_by`, `created_at` | as everywhere | Stamped                                                               |
 
 `private.forbid_mutation()` on `UPDATE`, `DELETE` and `TRUNCATE`, and an entry in the catalog test's `APPEND_ONLY`:
 undoing is publishing an earlier revision again, never editing one.
@@ -78,24 +80,27 @@ undoing is publishing an earlier revision again, never editing one.
 | Column                     | Type          | Notes                                                                   |
 | -------------------------- | ------------- | ----------------------------------------------------------------------- |
 | `id`                       | `uuid`        | `uuidv7()`                                                              |
-| `storage_key`              | `text`        | Where the original is, in object storage                                |
+| `storage_key`              | `text`        | Where the original is, on the images volume                             |
 | `alt`                      | `text`        | Required (WCAG 2.2 AA); a decorative image says so with `''` on purpose |
 | `width`, `height`          | `integer`     | Of the original                                                         |
 | `variants`                 | `jsonb`       | The resized AVIF and WebP files, by width                               |
 | `created_by`, `created_at` | as everywhere | Stamped                                                                 |
 
-Images are resized when uploaded (the API, with sharp), never on request. Faces of members are personal data: an image
-of people is uploaded only with their consent, which the editor confirms when uploading (C-Q3).
+Images are resized when uploaded (the API, with sharp), never on request. They're kept on a persistent volume that
+the API alone mounts (C-Q5), behind a small storage interface, so moving them to object storage later changes one
+module. The volume is in the cluster's backups. An image of identifiable people needs their agreement, as anywhere;
+the backoffice doesn't record it (C-Q3).
 
 ### `app.redirects`
 
-| Column                   | Type          | Notes                                                                     |
-| ------------------------ | ------------- | ------------------------------------------------------------------------- |
-| `from_path`              | `text`        | Unique; never a path a content item has                                   |
-| `to`                     | `text`        | A path of the site, or an `https://` address (Global's English originals) |
-| `created_*`, `updated_*` | as everywhere | Stamped                                                                   |
+| Column                   | Type          | Notes                                   |
+| ------------------------ | ------------- | --------------------------------------- |
+| `from_path`              | `text`        | Unique; never a path a content item has |
+| `to`                     | `text`        | A path of the site                      |
+| `created_*`, `updated_*` | as everywhere | Stamped                                 |
 
-Always permanent (308). A redirect to a path that redirects in turn is refused, so none chains.
+Always permanent (308), and only from an address the site had to where its page now is. A redirect to a path that
+redirects in turn is refused, so none chains.
 
 ## 4. Writing: Markdown and named blocks
 
@@ -129,13 +134,13 @@ of §5.
 
 ## 5. Publishing
 
-| Action   | Who                  | What it does                                                                 |
-| -------- | -------------------- | ---------------------------------------------------------------------------- |
-| Save     | `contenido`, `admin` | A new revision; the draft moves to it; the site doesn't change               |
-| Publish  | `contenido`, `admin` | The draft (or a chosen earlier revision) is what the site shows, from now on |
-| Schedule | `contenido`, `admin` | The draft goes live at `publish_at`; cancelling it clears both               |
-| Withdraw | `contenido`, `admin` | The site stops showing it (404, or a redirect added in the same step)        |
-| Preview  | `contenido`, `admin` | The draft, as the site would show it, in the editor                          |
+| Action   | Who                                 | What it does                                                                 |
+| -------- | ----------------------------------- | ---------------------------------------------------------------------------- |
+| Save     | `redaccion`, `publicacion`, `admin` | A new revision; the draft moves to it; the site doesn't change               |
+| Preview  | `redaccion`, `publicacion`, `admin` | The draft, as the site would show it, in the editor                          |
+| Publish  | `publicacion`, `admin`              | The draft (or a chosen earlier revision) is what the site shows, from now on |
+| Schedule | `publicacion`, `admin`              | The draft goes live at `publish_at`; cancelling it clears both               |
+| Withdraw | `publicacion`, `admin`              | The site stops showing it: 404, or a redirect if the page moved              |
 
 A **job** (a CronJob from the API's image, the backoffice's ADR-0001) runs every five minutes: each scheduled item
 whose `publish_at` has passed becomes published, as `published_by` stamped at scheduling. Publishing, withdrawing, a
@@ -151,10 +156,11 @@ reserved for it, as the census form has its own:
   check covers it.
 - **As `pauseai_backoffice_public`, through definer functions** that return only what is published, and none of the
   stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)`, `private.search(query)`,
-  `private.redirects()`. A new grant to a runtime role: ADR-0002 and the catalog test's allowlists are updated with it
-  (C-Q4 weighs a role of its own instead).
+  `private.redirects()`, `private.image(id, variant)`. A new grant to a runtime role (C-Q4, decided: the existing
+  role): ADR-0002 and the catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article`, `GET /site/search?q=…`,
-  `GET /site/redirects`. Cached by the site; refreshed when told.
+  `GET /site/redirects`, `GET /site/images/<id>/<variant>`. Cached by the site; refreshed when told. The site serves
+  the images under its own address, so its pages load nothing from another (C-Q5).
 - **Refreshing:** the API calls the site's refresh route, inside the cluster, with a shared secret and the paths;
   the site drops those pages from its cache (Next.js's cache tags) and serves the new ones on the next request.
 - **Search:** Postgres full-text search with the `spanish` configuration over published revisions, ranked, with
@@ -169,26 +175,28 @@ A one-off script reads the pages the inventory keeps or rewrites, from the curre
 2. The Svelte in the pages becomes blocks (the info boxes, the join embed); anything else stops the script, to be
    handled by hand.
 3. Images are uploaded and their references rewritten.
-4. Every redirect of the inventory goes into `app.redirects`.
+4. A link to a dropped page becomes plain text, and the report lists it, for the team to rewrite or leave: 34 links
+   in 10 pages ([inventory](inventory.md#links-from-kept-pages-to-dropped-ones)). No redirects: dropped content is
+   gone (D10).
 
 Run against a local database first, then once in production, by an admin, with its report kept.
 
 ## 8. Order of work
 
-| Step | Ships                                                                                  |
-| ---- | -------------------------------------------------------------------------------------- |
-| C1   | The role, tables, RLS, grants, triggers, matrix and mutations; staff API to save, list |
-| C2   | The editor screen with preview; publish, withdraw, the revisions list                  |
-| C3   | The site's read route and port, the refresh call, redirects                            |
-| C4   | Images: upload, resizing, object storage (the deployment repository's part first)      |
-| C5   | Scheduling and its job; search                                                         |
-| C6   | The import script, run locally, then in production with the site's switch              |
+| Step | Ships                                                                                    |
+| ---- | ---------------------------------------------------------------------------------------- |
+| C1   | The roles, tables, RLS, grants, triggers, matrix and mutations; staff API to save, list  |
+| C2   | The editor screen with preview; publish, withdraw, the revisions list                    |
+| C3   | The site's read route and port, the refresh call, redirects                              |
+| C4   | Images: upload, resizing, the persistent volume (the deployment repository's part first) |
+| C5   | Scheduling and its job; search                                                           |
+| C6   | The import script, run locally, then in production with the site's switch                |
 
-## 9. Open questions
+## 9. Decided (Dani, 2026-12-07)
 
-- **C-Q1. Publishing by one person or two** (§2).
-- **C-Q2. Bylines** on articles: names of volunteers in public, as personal data with their consent, or none.
-- **C-Q3. Images of people:** the consent the editor confirms, and what is kept about it.
-- **C-Q4. The read role:** the existing `public` role with new definer functions, or a role of its own for the site.
-- **C-Q5. Object storage:** where images live (the deployment repository's decision), and whether the site serves
-  them directly or through itself.
+- **C-Q1. Who publishes:** by role: `redaccion` writes, `publicacion` publishes (§2).
+- **C-Q2. Bylines:** optional, with the person's agreement, as personal data.
+- **C-Q3. Images of people:** nothing recorded; their agreement is the team's to get, as for any photo.
+- **C-Q4. The read role:** the existing `public` role, through new definer functions.
+- **C-Q5. Images:** on a persistent volume in the cluster (a single-node cluster), the API its only reader and writer;
+  the site serves them under its own address.

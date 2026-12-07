@@ -110,30 +110,28 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
 ### Phase 4: The new site
 
 1. **What survives.** The current site has 91 Markdown pages and 19 page routes; most of the pages are Global's,
-   translated. Claude drafts a list and Dani decides (**drafted 2026-12-05:** [site/inventory.md](site/inventory.md),
-   with four questions at its end):
-   - the pages to keep: the Spanish originals and what the team uses;
-   - the dynamic features to keep: events, national groups, teams, quotes, p(doom), the email builder, the
-     letter-writing tool…;
-   - a URL map, with a redirect for every page dropped.
+   translated. Claude drafts a list and Dani decides (**decided 2026-12-07:** [site/inventory.md](site/inventory.md),
+   D10): 17 pages kept, the rest dropped, answering 404; none of the interactive pages.
 2. **Design.** The identity modernised from `packages/brand`. Mock-ups of the home, an article and the join page are
    shown in a demo before the rest is built.
 3. **Content spec** in the backoffice's `docs/spec/`: tables, role, states, revisions, images, the site's read route
-   and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building (**drafted 2026-12-05:**
-   [site/content-spec.md](site/content-spec.md), with five questions of its own).
+   and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building (**drafted 2026-12-05,** its
+   questions decided 2026-12-07: [site/content-spec.md](site/content-spec.md), D11).
 4. **In the backoffice:** migrations, API routes, the editor screen, image upload, scheduled publishing.
 5. **`apps/site`** in Next.js:
    - templates for pages and posts;
-   - join (Global's form embedded, Q2) and contact (email only, no Airtable);
+   - join (Global's form embedded, Q2), contact (email only, no Airtable), and the menu's donation link to Global's
+     page (Q6);
    - events, search, RSS, sitemap, social cards;
    - its chart and image, and an ADR for how it is hosted.
 6. **Import once.** A script moves the pages kept into the backoffice; the Svelte in them (info boxes, the join
    embed) becomes named blocks.
-7. **Staging** on a host of its own, compared page by page against the URL map.
-8. **Switch.** The website's Application takes the site's chart from here, with the redirects; `/presentaciones`
-   keeps its route. The old website's repository is archived, and its last image stays available for a rollback.
+7. **Staging** on a host of its own, compared page by page against the inventory's kept pages.
+8. **Switch.** The website's Application takes the site's chart from here; dropped pages answer 404 (D10);
+   `/presentaciones` keeps its route. The old website's repository is archived, and its last image stays available
+   for a rollback.
 
-**Done when:** pauseai.es is served from here, and every URL in the map answers or redirects.
+**Done when:** pauseai.es is served from here, and every kept page answers at its address.
 
 ### Phase 5: The presentations and the merchandise move in
 
@@ -152,17 +150,19 @@ repository, where the list of apps would live (Dani, 2026-12-06).
 
 ## Decisions
 
-| ID     | Decision                                                                                                                                                                                     | Who, when        |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| **D1** | A new repository, `pauseai-es`, rather than restructuring the backoffice's ([ADR-0001](adr/0001-monorepo-layout.md))                                                                         | Dani, 2026-12-05 |
-| **D2** | In: the backoffice, the new site, the presentations, the merchandise. Out: `outreach` (private, contact lists) and `aiontheballot` (a platform for others too)                               | Dani, 2026-12-05 |
-| **D3** | One folder per app under `apps/`; the root `packages/` for what two or more apps use ([ADR-0001](adr/0001-monorepo-layout.md))                                                               | Dani, 2026-12-05 |
-| **D4** | Every repository is imported with its history; CI fetches only what it needs ([ADR-0001](adr/0001-monorepo-layout.md), [ADR-0002](adr/0002-release-and-deploy.md))                           | Dani, 2026-12-05 |
-| **D5** | The site's content is edited in the backoffice, not in Payload or another CMS ([ADR-0003](adr/0003-site-content.md))                                                                         | Dani, 2026-12-05 |
-| **D6** | The website is rebuilt in Next.js, in Spanish only, without the automatic translation pipeline inherited from Global's                                                                       | Dani, 2026-12-05 |
-| **D7** | One toolchain for every app, the slango configs' with Knip; the site on the backoffice's frontend stack ([ADR-0004](adr/0004-technology-and-conventions.md))                                 | Dani, 2026-12-05 |
-| **D8** | The backoffice keeps its own folders (`apps/backoffice/apps/web`), so the move changes only what reaches the root ([ADR-0001 §2](adr/0001-monorepo-layout.md#2-where-each-repository-lands)) | Dani, 2026-12-06 |
-| **D9** | The code is MIT; the merchandise's designs stay CC BY-SA 4.0; the presentations' content is CC BY 4.0 ([ADR-0001 §5](adr/0001-monorepo-layout.md#5-licences))                                | Dani, 2026-12-06 |
+| ID      | Decision                                                                                                                                                                                                                                                         | Who, when        |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| **D1**  | A new repository, `pauseai-es`, rather than restructuring the backoffice's ([ADR-0001](adr/0001-monorepo-layout.md))                                                                                                                                             | Dani, 2026-12-05 |
+| **D2**  | In: the backoffice, the new site, the presentations, the merchandise. Out: `outreach` (private, contact lists) and `aiontheballot` (a platform for others too)                                                                                                   | Dani, 2026-12-05 |
+| **D3**  | One folder per app under `apps/`; the root `packages/` for what two or more apps use ([ADR-0001](adr/0001-monorepo-layout.md))                                                                                                                                   | Dani, 2026-12-05 |
+| **D4**  | Every repository is imported with its history; CI fetches only what it needs ([ADR-0001](adr/0001-monorepo-layout.md), [ADR-0002](adr/0002-release-and-deploy.md))                                                                                               | Dani, 2026-12-05 |
+| **D5**  | The site's content is edited in the backoffice, not in Payload or another CMS ([ADR-0003](adr/0003-site-content.md))                                                                                                                                             | Dani, 2026-12-05 |
+| **D6**  | The website is rebuilt in Next.js, in Spanish only, without the automatic translation pipeline inherited from Global's                                                                                                                                           | Dani, 2026-12-05 |
+| **D7**  | One toolchain for every app, the slango configs' with Knip; the site on the backoffice's frontend stack ([ADR-0004](adr/0004-technology-and-conventions.md))                                                                                                     | Dani, 2026-12-05 |
+| **D8**  | The backoffice keeps its own folders (`apps/backoffice/apps/web`), so the move changes only what reaches the root ([ADR-0001 §2](adr/0001-monorepo-layout.md#2-where-each-repository-lands))                                                                     | Dani, 2026-12-06 |
+| **D9**  | The code is MIT; the merchandise's designs stay CC BY-SA 4.0; the presentations' content is CC BY 4.0 ([ADR-0001 §5](adr/0001-monorepo-layout.md#5-licences))                                                                                                    | Dani, 2026-12-06 |
+| **D10** | The new site keeps 17 of the current site's 91 pages: PauseAI España's own, the proposal, six explainers and the legal pages, rewritten. Gone content is gone: dropped pages answer 404, nothing forwards to Global's ([inventory](site/inventory.md))           | Dani, 2026-12-07 |
+| **D11** | Content: `redaccion` writes, `publicacion` publishes; optional bylines; nothing recorded about images of people; reads through the `public` role; images on a persistent volume the API owns ([content spec §9](site/content-spec.md#9-decided-dani-2026-12-07)) | Dani, 2026-12-07 |
 
 ## Open questions
 
@@ -175,6 +175,8 @@ repository, where the list of apps would live (Dani, 2026-12-06).
 - **Q4. Who edits content.** A new staff role, or a capability of the existing ones (the content spec).
 - **Q5. Analytics on the new site.** None, or a cookie-less, self-hosted one; either way no third-party trackers
   ([ADR-0004 §3](adr/0004-technology-and-conventions.md#3-the-site)). Before the site goes to staging.
+- **Q6. PauseAI España's own donations.** The site links to Global's donation page until PauseAI España can take
+  donations itself, wanted as soon as possible (Dani, 2026-12-07).
 
 ## Tracking
 
