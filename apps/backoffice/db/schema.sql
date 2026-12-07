@@ -158,6 +158,18 @@ CREATE TYPE app.contact_outcome AS ENUM (
 ALTER TYPE app.contact_outcome OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: content_kind; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TYPE app.content_kind AS ENUM (
+    'page',
+    'article'
+);
+
+
+ALTER TYPE app.content_kind OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: counterparty_kind; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -334,7 +346,9 @@ CREATE TYPE app.staff_role AS ENUM (
     'admin',
     'onboarding',
     'outreach',
-    'tesoreria'
+    'tesoreria',
+    'redaccion',
+    'publicacion'
 );
 
 
@@ -1361,6 +1375,50 @@ CREATE FUNCTION private.contact_timeline() RETURNS trigger
 
 
 ALTER FUNCTION private.contact_timeline() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: content_publication_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_publication_rules() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF TG_OP = 'INSERT' OR NEW.published_revision_id IS DISTINCT FROM OLD.published_revision_id THEN
+      NEW.published_at := CASE WHEN NEW.published_revision_id IS NULL THEN NULL ELSE now() END;
+    ELSE
+      NEW.published_at := OLD.published_at;
+    END IF;
+    IF NEW.publish_at IS NOT NULL AND NEW.publish_at <= now()
+       AND (TG_OP = 'INSERT' OR NEW.publish_at IS DISTINCT FROM OLD.publish_at) THEN
+      RAISE EXCEPTION 'a page is scheduled for later' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+
+
+ALTER FUNCTION private.content_publication_rules() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: content_revision_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_revision_rules() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF NEW.happened_on > current_date THEN
+      RAISE EXCEPTION 'an article''s day can''t be in the future' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+
+
+ALTER FUNCTION private.content_revision_rules() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: current_aal(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -4114,6 +4172,71 @@ COMMENT ON COLUMN app.contacts.external_ref IS 'personal data';
 
 
 --
+-- Name: content_items; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.content_items (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    kind app.content_kind NOT NULL,
+    path text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT content_items_path_check CHECK (((path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$'::text) AND (length(path) <= 200)))
+);
+
+
+ALTER TABLE app.content_items OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: content_publications; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.content_publications (
+    item_id uuid NOT NULL,
+    published_revision_id uuid,
+    published_at timestamp with time zone,
+    scheduled_revision_id uuid,
+    publish_at timestamp with time zone,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT content_publications_check CHECK (((scheduled_revision_id IS NULL) = (publish_at IS NULL))),
+    CONSTRAINT content_publications_check1 CHECK (((published_revision_id IS NULL) = (published_at IS NULL)))
+);
+
+
+ALTER TABLE app.content_publications OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: content_revisions; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.content_revisions (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    item_id uuid NOT NULL,
+    title text NOT NULL,
+    description text,
+    body text NOT NULL,
+    happened_on date,
+    byline text,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT content_revisions_body_check CHECK ((length(body) <= 200000)),
+    CONSTRAINT content_revisions_byline_check CHECK (((btrim(byline) <> ''::text) AND (length(byline) <= 200))),
+    CONSTRAINT content_revisions_description_check CHECK (((btrim(description) <> ''::text) AND (length(description) <= 300))),
+    CONSTRAINT content_revisions_title_check CHECK (((btrim(title) <> ''::text) AND (length(title) <= 200)))
+);
+
+
+ALTER TABLE app.content_revisions OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: COLUMN content_revisions.byline; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+COMMENT ON COLUMN app.content_revisions.byline IS 'personal data';
+
+
+--
 -- Name: counterparties; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -5424,6 +5547,46 @@ ALTER TABLE ONLY app.contacts
 
 
 --
+-- Name: content_items content_items_path_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_items
+    ADD CONSTRAINT content_items_path_key UNIQUE (path);
+
+
+--
+-- Name: content_items content_items_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_items
+    ADD CONSTRAINT content_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: content_publications content_publications_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_publications
+    ADD CONSTRAINT content_publications_pkey PRIMARY KEY (item_id);
+
+
+--
+-- Name: content_revisions content_revisions_item_id_id_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_revisions
+    ADD CONSTRAINT content_revisions_item_id_id_key UNIQUE (item_id, id);
+
+
+--
+-- Name: content_revisions content_revisions_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_revisions
+    ADD CONSTRAINT content_revisions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: counterparties counterparties_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -5944,6 +6107,13 @@ CREATE INDEX contacts_private_to_idx ON app.contacts USING btree (private_to) WH
 
 
 --
+-- Name: content_revisions_item_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE INDEX content_revisions_item_idx ON app.content_revisions USING btree (item_id, id DESC);
+
+
+--
 -- Name: identities_person_id_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6252,6 +6422,27 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.contacts FOR EACH R
 
 
 --
+-- Name: content_items audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.content_items FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: content_publications audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.content_publications FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: content_revisions audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
 -- Name: counterparties audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6490,6 +6681,13 @@ CREATE TRIGGER forbid_mutation BEFORE DELETE OR UPDATE ON app.contact_events FOR
 
 
 --
+-- Name: content_revisions forbid_mutation; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER forbid_mutation BEFORE DELETE OR UPDATE ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.forbid_mutation();
+
+
+--
 -- Name: organisation_notes forbid_mutation; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6522,6 +6720,13 @@ CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.consents FOR EACH STATEMEN
 --
 
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.contact_events FOR EACH STATEMENT EXECUTE FUNCTION private.forbid_mutation();
+
+
+--
+-- Name: content_revisions forbid_truncate; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.content_revisions FOR EACH STATEMENT EXECUTE FUNCTION private.forbid_mutation();
 
 
 --
@@ -6641,6 +6846,20 @@ CREATE TRIGGER rules BEFORE INSERT OR DELETE OR UPDATE ON app.budget_lines FOR E
 --
 
 CREATE TRIGGER rules BEFORE INSERT OR UPDATE ON app.campaign_targets FOR EACH ROW EXECUTE FUNCTION private.target_rules();
+
+
+--
+-- Name: content_publications rules; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER rules BEFORE INSERT OR UPDATE ON app.content_publications FOR EACH ROW EXECUTE FUNCTION private.content_publication_rules();
+
+
+--
+-- Name: content_revisions rules; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER rules BEFORE INSERT ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.content_revision_rules();
 
 
 --
@@ -6823,6 +7042,27 @@ CREATE TRIGGER stamp BEFORE INSERT ON app.contact_events FOR EACH ROW EXECUTE FU
 --
 
 CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.contacts FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
+
+
+--
+-- Name: content_items stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.content_items FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at');
+
+
+--
+-- Name: content_publications stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.content_publications FOR EACH ROW EXECUTE FUNCTION private.stamp('updated_by', 'updated_at');
+
+
+--
+-- Name: content_revisions stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at');
 
 
 --
@@ -7294,6 +7534,38 @@ ALTER TABLE ONLY app.contacts
 
 ALTER TABLE ONLY app.contacts
     ADD CONSTRAINT contacts_private_to_fkey FOREIGN KEY (private_to) REFERENCES app.staff(user_id);
+
+
+--
+-- Name: content_publications content_publications_item_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_publications
+    ADD CONSTRAINT content_publications_item_id_fkey FOREIGN KEY (item_id) REFERENCES app.content_items(id);
+
+
+--
+-- Name: content_publications content_publications_item_id_published_revision_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_publications
+    ADD CONSTRAINT content_publications_item_id_published_revision_id_fkey FOREIGN KEY (item_id, published_revision_id) REFERENCES app.content_revisions(item_id, id);
+
+
+--
+-- Name: content_publications content_publications_item_id_scheduled_revision_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_publications
+    ADD CONSTRAINT content_publications_item_id_scheduled_revision_id_fkey FOREIGN KEY (item_id, scheduled_revision_id) REFERENCES app.content_revisions(item_id, id);
+
+
+--
+-- Name: content_revisions content_revisions_item_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_revisions
+    ADD CONSTRAINT content_revisions_item_id_fkey FOREIGN KEY (item_id) REFERENCES app.content_items(id);
 
 
 --
@@ -7911,6 +8183,59 @@ ALTER TABLE app.contact_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.contacts ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: content_items content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_insert ON app.content_items FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: content_revisions content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_insert ON app.content_revisions FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: content_items; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.content_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: content_publications; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.content_publications ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: content_items content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.content_items FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: content_publications content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.content_publications FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: content_revisions content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: content_revisions; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.content_revisions ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: counterparties; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8363,6 +8688,20 @@ ALTER TABLE app.person_sources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.projects ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: content_publications publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_insert ON app.content_publications FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: content_publications publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_update ON app.content_publications FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: receipts; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8398,14 +8737,14 @@ CREATE POLICY staff_read ON app.settings FOR SELECT TO pauseai_backoffice_app US
 -- Name: staff staff_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY staff_read ON app.staff FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'onboarding'::app.staff_role, 'outreach'::app.staff_role, 'tesoreria'::app.staff_role]) AS staff_can));
+CREATE POLICY staff_read ON app.staff FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'onboarding'::app.staff_role, 'outreach'::app.staff_role, 'tesoreria'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: staff_roles staff_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY staff_read ON app.staff_roles FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'onboarding'::app.staff_role, 'outreach'::app.staff_role, 'tesoreria'::app.staff_role]) AS staff_can));
+CREATE POLICY staff_read ON app.staff_roles FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'onboarding'::app.staff_role, 'outreach'::app.staff_role, 'tesoreria'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
@@ -8852,6 +9191,20 @@ REVOKE ALL ON FUNCTION private.contact_attempt_rules() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.contact_timeline() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION content_publication_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_publication_rules() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION content_revision_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_revision_rules() FROM PUBLIC;
 
 
 --
@@ -10274,6 +10627,111 @@ GRANT INSERT(external_ref) ON TABLE app.contacts TO pauseai_backoffice_app;
 --
 
 GRANT INSERT(private_to),UPDATE(private_to) ON TABLE app.contacts TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE content_items; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_items.kind; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(kind) ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_items.path; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(path) ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE content_publications; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.content_publications TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_publications.item_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(item_id) ON TABLE app.content_publications TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_publications.published_revision_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(published_revision_id),UPDATE(published_revision_id) ON TABLE app.content_publications TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_publications.scheduled_revision_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(scheduled_revision_id),UPDATE(scheduled_revision_id) ON TABLE app.content_publications TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_publications.publish_at; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(publish_at),UPDATE(publish_at) ON TABLE app.content_publications TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE content_revisions; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.item_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(item_id) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.title; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(title) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.description; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(description) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.body; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(body) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.happened_on; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(happened_on) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.byline; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(byline) ON TABLE app.content_revisions TO pauseai_backoffice_app;
 
 
 --

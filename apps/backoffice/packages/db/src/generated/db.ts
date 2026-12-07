@@ -20,6 +20,8 @@ export type AppContactEventKind =
   | 'stage_changed'
   | 'status_changed';
 
+export type AppContentKind = 'article' | 'page';
+
 export type AppCounterpartyKind = 'organisation' | 'person';
 
 export type AppEntryKind =
@@ -67,7 +69,8 @@ export type AppRelationshipStage =
 
 export type AppSourceKind = 'airtable' | 'census' | 'csv' | 'manual' | 'telegram';
 
-export type AppStaffRole = 'admin' | 'onboarding' | 'outreach' | 'tesoreria';
+export type AppStaffRole =
+  'admin' | 'onboarding' | 'outreach' | 'publicacion' | 'redaccion' | 'tesoreria';
 
 export type AppStage =
   'active' | 'contacting' | 'discarded' | 'dormant' | 'left' | 'new' | 'unresponsive' | 'welcomed';
@@ -406,6 +409,39 @@ export interface AppContacts {
    * personal data
    */
   website: string | null;
+}
+
+export interface AppContentItems {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  kind: AppContentKind;
+  path: string;
+}
+
+export interface AppContentPublications {
+  item_id: string;
+  publish_at: Timestamp | null;
+  published_at: Timestamp | null;
+  published_revision_id: string | null;
+  scheduled_revision_id: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface AppContentRevisions {
+  body: string;
+  /**
+   * personal data
+   */
+  byline: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  description: string | null;
+  happened_on: Timestamp | null;
+  id: Generated<string>;
+  item_id: string;
+  title: string;
 }
 
 export interface AppCounterparties {
@@ -811,6 +847,9 @@ export interface DB {
   'app.consents': AppConsents;
   'app.contact_events': AppContactEvents;
   'app.contacts': AppContacts;
+  'app.content_items': AppContentItems;
+  'app.content_publications': AppContentPublications;
+  'app.content_revisions': AppContentRevisions;
   'app.counterparties': AppCounterparties;
   'app.exports': AppExports;
   'app.fiscal_years': AppFiscalYears;

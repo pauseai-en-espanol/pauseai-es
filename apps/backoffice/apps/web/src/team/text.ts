@@ -10,6 +10,8 @@ export const roleNames = (t: Translator): Record<StaffRole, string> => ({
   onboarding: t('roles.onboarding'),
   outreach: t('roles.outreach'),
   tesoreria: t('roles.tesoreria'),
+  redaccion: t('roles.redaccion'),
+  publicacion: t('roles.publicacion'),
 });
 
 /** What each role may do, under its checkbox. */
@@ -18,6 +20,8 @@ export const roleHelp = (t: Translator): Record<StaffRole, string> => ({
   onboarding: t('team.roleHelp.onboarding'),
   outreach: t('team.roleHelp.outreach'),
   tesoreria: t('team.roleHelp.tesoreria'),
+  redaccion: t('team.roleHelp.redaccion'),
+  publicacion: t('team.roleHelp.publicacion'),
 });
 
 /**

@@ -3,7 +3,9 @@
     "admin": "Administración",
     "onboarding": "Onboarding",
     "outreach": "Relaciones externas",
-    "tesoreria": "Tesorería"
+    "tesoreria": "Tesorería",
+    "redaccion": "Redacción",
+    "publicacion": "Publicación"
   },
   "email": {
     "invitation": {
@@ -336,7 +338,9 @@
       "admin": "Gestiona el equipo, los ajustes y el registro de cambios.",
       "onboarding": "Acoge a las personas nuevas y lleva el Onboarding Pipeline.",
       "outreach": "Lleva las organizaciones, los contactos y las campañas.",
-      "tesoreria": "Lleva las cuentas de la asociación: anota los movimientos y sus justificantes y cierra los ejercicios. Las personas de administración las leen."
+      "tesoreria": "Lleva las cuentas de la asociación: anota los movimientos y sus justificantes y cierra los ejercicios. Las personas de administración las leen.",
+      "redaccion": "Escribe las páginas y los artículos de la web y guarda sus versiones. No los publica.",
+      "publicacion": "Decide qué muestra la web: publica, programa y retira páginas y artículos."
     },
     "errors": {
       "lastAdmin": "No puedes quitar a la última persona con administración: da antes ese permiso a otra persona.",

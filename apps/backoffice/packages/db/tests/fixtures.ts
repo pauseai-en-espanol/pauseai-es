@@ -24,9 +24,14 @@ export const USERS = {
   newcomer: id(9),
   /** Keeps the books (ADR-0006): tesorería alone. */
   treasurer: id(10),
+  /** Writes the site's pages (content spec §2): redacción alone. */
+  writer: id(11),
+  /** Decides what the site shows (content spec §2): publicación alone. */
+  publisher: id(12),
 } as const;
 
-export type StaffRole = 'admin' | 'onboarding' | 'outreach' | 'tesoreria';
+export type StaffRole =
+  'admin' | 'onboarding' | 'outreach' | 'tesoreria' | 'redaccion' | 'publicacion';
 export type UserKey = keyof typeof USERS;
 
 /** Each staff member's roles; `inactive` is deactivated. `notStaff` and `newcomer` aren't staff at all. */
@@ -39,6 +44,8 @@ export const STAFF: Readonly<Partial<Record<UserKey, readonly StaffRole[]>>> = {
   inactive: ['onboarding'],
   noRole: [],
   treasurer: ['tesoreria'],
+  writer: ['redaccion'],
+  publisher: ['publicacion'],
 };
 
 export const INACTIVE: readonly UserKey[] = ['inactive'];
@@ -140,6 +147,20 @@ export const ACCOUNTING = {
   /** The budget: the closed year's for 74 (income), this year's for 62 (expenses). */
   closedBudget: '0190f8c4-0000-7000-8000-0000000006a8',
   budget: '0190f8c4-0000-7000-8000-0000000006a9',
+} as const;
+
+/**
+ * The site's content (content spec §3): a page published at its first revision, with a later draft not yet shown,
+ * and an article never published. Written by the writer, published by the publisher, through the staff app.
+ */
+export const CONTENT = {
+  page: '0190f8c4-0000-7000-8000-0000000007a1',
+  /** What the site shows of the page. */
+  pageRevision: '0190f8c4-0000-7000-8000-0000000007b1',
+  /** Saved after it, so the page's draft; not shown. */
+  pageDraft: '0190f8c4-0000-7000-8000-0000000007b2',
+  article: '0190f8c4-0000-7000-8000-0000000007a2',
+  articleRevision: '0190f8c4-0000-7000-8000-0000000007b3',
 } as const;
 
 /** A fictional IBAN (the bank and branch codes are zeros) whose check digits are right. */
@@ -321,6 +342,7 @@ export const loadFixtures = async (client: pg.Client): Promise<void> => {
       ],
     );
     await loadAccounting(client);
+    await loadContent(client);
     // An expired one can only be made in the past, past the stamp trigger: as superuser, with triggers off.
     await client.query("SET LOCAL session_replication_role = 'replica'");
     await client.query(
@@ -507,5 +529,34 @@ const loadAccounting = async (client: pg.Client): Promise<void> => {
      VALUES ($1, $2, 'justificante-de-ejemplo.pdf', 'application/pdf', 1024, repeat('a', 64)),
             ($3, $4, 'ticket-de-ejemplo.jpg', 'image/jpeg', 2048, repeat('b', 64))`,
     [A.receipt, A.posted, A.draftReceipt, A.draftWithReceipt],
+  );
+};
+
+/** The site's content (CONTENT): written as the writer, the page published as the publisher, through the staff app. */
+const loadContent = async (client: pg.Client): Promise<void> => {
+  const as = (userId: string) =>
+    client.query(
+      `SELECT set_config('app.user_id', $1, true), set_config('app.aal', '2', true),
+              set_config('app.channel', 'web', true)`,
+      [userId],
+    );
+  const C = CONTENT;
+  await as(USERS.writer);
+  await client.query(
+    `INSERT INTO app.content_items (id, kind, path) VALUES ($1, 'page', '/pagina-de-ejemplo'),
+                                                         ($2, 'article', '/articulos/articulo-de-ejemplo')`,
+    [C.page, C.article],
+  );
+  await client.query(
+    `INSERT INTO app.content_revisions (id, item_id, title, body, happened_on, byline)
+     VALUES ($1, $2, 'Página de ejemplo', 'Texto de ejemplo.', NULL, NULL),
+            ($3, $2, 'Página de ejemplo, corregida', 'Texto de ejemplo, corregido.', NULL, NULL),
+            ($4, $5, 'Artículo de ejemplo', 'Texto del artículo.', current_date - 1, 'Persona de ejemplo')`,
+    [C.pageRevision, C.page, C.pageDraft, C.articleRevision, C.article],
+  );
+  await as(USERS.publisher);
+  await client.query(
+    `INSERT INTO app.content_publications (item_id, published_revision_id) VALUES ($1, $2)`,
+    [C.page, C.pageRevision],
   );
 };

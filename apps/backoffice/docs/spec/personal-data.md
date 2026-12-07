@@ -124,6 +124,15 @@ and six as the usual practice (Código de Comercio art. 30), which the associati
   encrypted, until a person deletes it ([receipts runbook](../runbooks/receipts.md)). A draft's receipt removed by
   tesorería is deleted at once.
 
+## 9b. The site's content (M7)
+
+The site's articles may name who wrote them (`content_revisions.byline`, [content spec](content.md) §3): optional,
+and only with that person's agreement (pauseai-es PLAN D11). It is personal data, commented so the audit log never
+copies it, and public once published. Revisions are append-only, so removing a byline is publishing a revision
+without it; erasing it from the older revisions too needs a definer function using `app.redact`, added when first
+asked for. Nothing is recorded about the people in an image (C-Q3): their agreement is the team's to get, as for any
+photo.
+
 ## 10. Processors
 
 Everything else runs on our own cluster, in the EU. No third-party analytics in the staff app. Sending personal

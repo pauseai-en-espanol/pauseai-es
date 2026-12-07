@@ -1,0 +1,162 @@
+[
+  {
+    "name": "an address takes any text",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CHECK (path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$' AND length(path) <= 200)",
+    "new": "CHECK (length(path) <= 200)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an address may end in a slash",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CHECK (path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$' AND",
+    "new": "CHECK (path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+/?$' AND",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "two items share an address",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "path        text NOT NULL UNIQUE CHECK",
+    "new": "path        text NOT NULL CHECK",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a revision changes",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CREATE TRIGGER forbid_mutation BEFORE UPDATE OR DELETE ON app.content_revisions",
+    "new": "CREATE TRIGGER forbid_mutation BEFORE DELETE ON app.content_revisions",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a revision is deleted",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CREATE TRIGGER forbid_mutation BEFORE UPDATE OR DELETE ON app.content_revisions",
+    "new": "CREATE TRIGGER forbid_mutation BEFORE UPDATE ON app.content_revisions",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the revisions are truncated",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.content_revisions\n  FOR EACH STATEMENT EXECUTE FUNCTION private.forbid_mutation();",
+    "new": "-- no truncate rule",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a revision says who saved it as the caller wants",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CREATE TRIGGER stamp BEFORE INSERT ON app.content_revisions\n  FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at');",
+    "new": "-- no stamp",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an article's day is in the future",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "IF NEW.happened_on > current_date THEN",
+    "new": "IF NEW.happened_on > current_date + 1 THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page shows another item's revision",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "FOREIGN KEY (item_id, published_revision_id) REFERENCES app.content_revisions (item_id, id),",
+    "new": "FOREIGN KEY (published_revision_id) REFERENCES app.content_revisions (id),",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page schedules another item's revision",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "FOREIGN KEY (item_id, scheduled_revision_id) REFERENCES app.content_revisions (item_id, id),",
+    "new": "FOREIGN KEY (scheduled_revision_id) REFERENCES app.content_revisions (id),",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a schedule without its time, or a time without what it shows",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CHECK ((scheduled_revision_id IS NULL) = (publish_at IS NULL)),",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "going live keeps the old moment",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "IF TG_OP = 'INSERT' OR NEW.published_revision_id IS DISTINCT FROM OLD.published_revision_id THEN",
+    "new": "IF TG_OP = 'INSERT' THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a schedule is for a time already past",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "IF NEW.publish_at IS NOT NULL AND NEW.publish_at <= now()",
+    "new": "IF NEW.publish_at IS NOT NULL AND NEW.publish_at <= now() - interval '1 hour'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a schedule already due blocks every change",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "       AND (TG_OP = 'INSERT' OR NEW.publish_at IS DISTINCT FROM OLD.publish_at) THEN",
+    "new": "       THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redacción publishes",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CREATE POLICY publicacion_update ON app.content_publications FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')))\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
+    "new": "CREATE POLICY publicacion_update ON app.content_publications FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion', 'redaccion')))\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion', 'redaccion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redacción publishes a new item",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CREATE POLICY publicacion_insert ON app.content_publications FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
+    "new": "CREATE POLICY publicacion_insert ON app.content_publications FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion', 'redaccion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "onboarding reads the drafts",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "new": "CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion', 'onboarding')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an item's address changes",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "GRANT SELECT, INSERT (kind, path) ON app.content_items TO pauseai_backoffice_app;",
+    "new": "GRANT SELECT, INSERT (kind, path), UPDATE (path) ON app.content_items TO pauseai_backoffice_app;\nCREATE POLICY content_update ON app.content_items FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an item's revisions aren't audited",
+    "file": "db/migrations/20261207100200_content.sql",
+    "old": "CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON app.content_revisions\n  FOR EACH ROW EXECUTE FUNCTION private.audit();",
+    "new": "-- no audit",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redacción doesn't see the team",
+    "file": "db/migrations/20261207100100_content_roles_see_the_team.sql",
+    "old": "USING ((SELECT private.staff_can('admin', 'onboarding', 'outreach', 'tesoreria', 'redaccion', 'publicacion')));\nALTER POLICY staff_read ON app.staff_roles",
+    "new": "USING ((SELECT private.staff_can('admin', 'onboarding', 'outreach', 'tesoreria', 'publicacion')));\nALTER POLICY staff_read ON app.staff_roles",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  }
+]

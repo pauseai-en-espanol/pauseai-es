@@ -471,6 +471,7 @@ const APPEND_ONLY = [
   'audit_log',
   'consents',
   'contact_events',
+  'content_revisions',
   'organisation_notes',
   'person_events',
 ];
@@ -501,6 +502,8 @@ const PERSONAL_DATA: readonly string[] = [
   'contacts.website',
   // The books (ADR-0006, personal data spec §9a): who money came from or went to, an entry's concept (which may name
   // whoever was paid), and what a receipt's uploader called it.
+  // Who wrote an article, named with their agreement (content spec §3).
+  'content_revisions.byline',
   'counterparties.iban',
   'counterparties.name',
   'counterparties.province',

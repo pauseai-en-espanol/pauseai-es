@@ -46,7 +46,8 @@ PostgreSQL 18, database `pauseai_backoffice`.
 ## 3. Tables by module
 
 Each table is listed with its purpose. The M0 tables' columns are in [§4](#4-m0-tables); the others' are
-specified in the M1, M3 and M6 migrations (Cuentas: [accounting spec](accounting.md)).
+specified in the M1, M3, M6 and M7 migrations (Cuentas: [accounting spec](accounting.md); Contenido:
+[content spec](content.md)).
 
 | Table                      | Holds                                                                                      | Module     |
 | -------------------------- | ------------------------------------------------------------------------------------------ | ---------- |
@@ -90,6 +91,9 @@ specified in the M1, M3 and M6 migrations (Cuentas: [accounting spec](accounting
 | `bank_statements`          | An imported Norma 43 statement: treasury account, period, balances, the file's SHA-256     | Cuentas    |
 | `bank_statement_lines`     | Its lines: days, amount, the bank's text (personal data), fingerprint, the entry matched   | Cuentas    |
 | `budget_lines`             | A year's budget: an income or expense account (a group or a leaf), its amount              | Cuentas    |
+| `content_items`            | A page or an article of the site, at its address                                           | Contenido  |
+| `content_revisions`        | Every saved version: title, description, Markdown body, day, byline (personal data)        | Contenido  |
+| `content_publications`     | What the site shows of an item and since when; what it will show and when                  | Contenido  |
 | `private.telegram_updates` | Each processed `update_id`, so redeliveries are harmless; kept a week                      | Bot        |
 | `private.telegram_dialogs` | A conversation in progress; deleted after an hour                                          | Bot        |
 | `private.telegram_posts`   | Team-group messages per person, so a claim can edit them                                   | Bot        |
@@ -233,3 +237,7 @@ privileges the bot uses (a catalog test lists them), and they hold the bot's wor
   and never changes but for its match, which names a posted entry of a form, not corrected, that moves its account
   by its amount (one line per entry and account); a matched line is never deleted. A budget line is of an income or
   expense account, neither above nor below another of its year. Nothing dated in a closed year changes.
+- The site's content ([content spec](content.md) §3): an item's address is lower case segments, one item each, and
+  fixed once written; a revision never changes and is never deleted; an article's day is never in the future; a
+  publication shows or schedules only revisions of its own item, a schedule is for later and comes with what it
+  shows, and when a page went live is the database's.

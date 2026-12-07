@@ -133,7 +133,7 @@ They answer 404. Their links from the kept pages become plain text when the page
 ## Links from kept pages to dropped ones
 
 The import turns each into plain text and lists it in its report, for the team to rewrite or leave
-([content spec §7](content-spec.md#7-moving-the-current-pages-in)).
+([content spec §7](../../apps/backoffice/docs/spec/content.md#7-moving-the-current-pages-in)).
 
 | Kept page            | Links to dropped pages                                                                                |
 | -------------------- | ----------------------------------------------------------------------------------------------------- |

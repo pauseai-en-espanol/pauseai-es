@@ -4,6 +4,7 @@ import {
   ACCOUNTING,
   ANA_PHONE,
   CENSUS_LINK_ID,
+  CONTENT,
   EXPORT_ID,
   IMPORT_ID,
   INTAKE_ID,
@@ -33,8 +34,8 @@ export interface Rule {
 }
 
 const ANY_STAFF: readonly StaffRole[] = ['admin', 'onboarding', 'outreach'];
-/** Who sees the team: every staff member, tesorería too (migration tesoreria_sees_the_team). */
-const TEAM: readonly StaffRole[] = [...ANY_STAFF, 'tesoreria'];
+/** Who sees the team: every staff member, tesorería, redacción and publicación too (migrations *_sees_the_team). */
+const TEAM: readonly StaffRole[] = [...ANY_STAFF, 'tesoreria', 'redaccion', 'publicacion'];
 const ADMIN: Rule = { web: ['admin'] };
 /** Onboarding staff and admins, through the staff app; never the bot, which has its own functions (ADR-0004). */
 const ONBOARDING: Rule = { web: ['admin', 'onboarding'] };
@@ -47,6 +48,10 @@ const ONBOARDER_ALONE: Rule = { ...ONBOARDING, only: [USERS.onboarder] };
 /** The books (ADR-0006): admins read, so they never depend on one person; tesorería records. */
 const BOOKS: Rule = { web: ['admin', 'tesoreria'] };
 const TESORERIA: Rule = { web: ['tesoreria'] };
+/** The site's content (content spec §2): redacción writes, publicación too, and admins; through the staff app. */
+const CONTENT_STAFF: Rule = { web: ['admin', 'redaccion', 'publicacion'] };
+/** What the site shows: publicación and admins decide, not redacción. */
+const PUBLISHERS: Rule = { web: ['admin', 'publicacion'] };
 const NOBODY: Rule = {};
 
 export interface Row {
@@ -1068,6 +1073,70 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       },
     ],
   },
+  'app.content_items': {
+    rows: [
+      {
+        // Its address and kind are fixed once written (no grant); nothing is deleted.
+        id: 'a published page',
+        where: `id = ${quote(CONTENT.page)}`,
+        select: CONTENT_STAFF,
+        update: { set: "path = '/otra-direccion'", rule: NOBODY },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: 'a new page',
+        sql: `INSERT INTO app.content_items (kind, path) VALUES ('page', '/pagina-nueva')`,
+        rule: CONTENT_STAFF,
+      },
+    ],
+  },
+  'app.content_revisions': {
+    rows: [
+      {
+        // Never changed nor deleted: undoing is publishing an earlier one (content.spec.ts).
+        id: "the page's shown revision",
+        where: `id = ${quote(CONTENT.pageRevision)}`,
+        select: CONTENT_STAFF,
+        update: { set: "title = 'Título cambiado'", rule: NOBODY },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: 'a new draft of the article',
+        sql: `INSERT INTO app.content_revisions (item_id, title, body)
+              VALUES (${quote(CONTENT.article)}, 'Artículo, otra versión', 'Otro texto.')`,
+        rule: CONTENT_STAFF,
+      },
+    ],
+  },
+  'app.content_publications': {
+    rows: [
+      {
+        id: "showing the page's draft",
+        where: `item_id = ${quote(CONTENT.page)}`,
+        select: CONTENT_STAFF,
+        update: { set: `published_revision_id = ${quote(CONTENT.pageDraft)}`, rule: PUBLISHERS },
+        delete: NOBODY,
+      },
+      {
+        id: 'withdrawing the page',
+        where: `item_id = ${quote(CONTENT.page)}`,
+        select: CONTENT_STAFF,
+        update: { set: 'published_revision_id = NULL', rule: PUBLISHERS },
+      },
+    ],
+    inserts: [
+      {
+        id: 'publishing the article',
+        sql: `INSERT INTO app.content_publications (item_id, published_revision_id)
+              VALUES (${quote(CONTENT.article)}, ${quote(CONTENT.articleRevision)})`,
+        rule: PUBLISHERS,
+      },
+    ],
+  },
 };
 
 const APP = 'pauseai_backoffice_app' as const;
@@ -1087,6 +1156,10 @@ export const PRINCIPALS: readonly Principal[] = [
   { id: 'onboarding and outreach web', role: APP, userId: USERS.both, aal: 2, channel: 'web' },
   { id: 'tesoreria web', role: APP, userId: USERS.treasurer, aal: 2, channel: 'web' },
   { id: 'tesoreria bot', role: APP, userId: USERS.treasurer, aal: 2, channel: 'bot' },
+  { id: 'redaccion web', role: APP, userId: USERS.writer, aal: 2, channel: 'web' },
+  { id: 'redaccion bot', role: APP, userId: USERS.writer, aal: 2, channel: 'bot' },
+  { id: 'publicacion web', role: APP, userId: USERS.publisher, aal: 2, channel: 'web' },
+  { id: 'publicacion bot', role: APP, userId: USERS.publisher, aal: 2, channel: 'bot' },
   { id: 'deactivated web', role: APP, userId: USERS.inactive, aal: 2, channel: 'web' },
   { id: 'no role web', role: APP, userId: USERS.noRole, aal: 2, channel: 'web' },
   { id: 'not staff web', role: APP, userId: USERS.notStaff, aal: 2, channel: 'web' },
@@ -1103,4 +1176,6 @@ export const ROLES_OF: Readonly<Record<string, readonly StaffRole[]>> = {
   [USERS.outreacher]: ['outreach'],
   [USERS.both]: ['onboarding', 'outreach'],
   [USERS.treasurer]: ['tesoreria'],
+  [USERS.writer]: ['redaccion'],
+  [USERS.publisher]: ['publicacion'],
 };
