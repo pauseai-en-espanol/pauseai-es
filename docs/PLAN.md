@@ -22,10 +22,7 @@ in [adr/](adr/); once an app has moved in, its own plan stays in its folder.
      backoffice's ADR-0005 §6), with an update for its conditions: opt-outs honoured, a daily refresh.
    - Backoffice work: in its repository until phase 2, here after.
 2. **The current website** gets security updates only until the new site replaces it (Q1).
-3. **The backoffice's main is red since its dependency update of 2026-12-05,** so neither that update nor the
-   Airtable change before it was released: the update moved Postgres to 18.7 without dumping the schema again, and
-   CI's check that the dump is current failed. The fix (the dump's two version lines, and a changeset for the
-   migrations) is committed in the backoffice's checkout, not pushed. Pushing it releases both.
+3. ~~**The backoffice's main was red** after its dependency update of 2026-12-05~~: fixed and released the same day.
 
 ## Phases
 
@@ -70,7 +67,8 @@ All of it is built and `pnpm verify` passes locally (2026-12-05); actionlint pas
 **Deployed from here 2026-12-07** (steps 4 and 5): the first release built the four images, migrations 0.12.5, API
 0.14.8, web 0.19.7 and forms 0.1.36, and the deployment repository pointed the Application at
 `apps/backoffice/helm-charts/backoffice`; Argo CD ran the release commit Synced and Healthy, every deployment on the
-new images (`scripts/watch-release.sh`, from its new place). Left: step 6.
+new images (`scripts/watch-release.sh`, from its new place). **Step 6, 2026-12-07:** the old repository is
+archived, the deployment repository no longer allows it, and the dependency tooling's entry is this repository's.
 
 **Imported 2026-12-06** (steps 1 to 3), from the backoffice's `main` at its release commit: 292 commits, then the
 rehearsal's root merge, whose only conflict was the two changesets the release had consumed since. Everything the
@@ -180,12 +178,12 @@ repository, where the list of apps would live (Dani, 2026-12-06).
 
 ## Tracking
 
-| Phase                            | Status                             | Notes                                          |
-| -------------------------------- | ---------------------------------- | ---------------------------------------------- |
-| 1. Skeleton                      | Done                               | CI and the release green on `main`, 2026-12-06 |
-| 2. The backoffice moves in       | Deployed from here; archiving left |                                                |
-| 3. The shared brand              | Not started                        |                                                |
-| 4. The new site                  | Started                            |                                                |
-| 5. Presentations and merchandise | Not started                        |                                                |
+| Phase                            | Status      | Notes                                          |
+| -------------------------------- | ----------- | ---------------------------------------------- |
+| 1. Skeleton                      | Done        | CI and the release green on `main`, 2026-12-06 |
+| 2. The backoffice moves in       | Done        |                                                |
+| 3. The shared brand              | Not started |                                                |
+| 4. The new site                  | Started     |                                                |
+| 5. Presentations and merchandise | Not started |                                                |
 
 **Last reviewed:** 2026-12-05
