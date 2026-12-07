@@ -22,13 +22,19 @@
     "prepare": "[ \"$PACKAGED\" = true ] && echo 'Skipping prepare for packaged production dependencies install' || tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "libphonenumber-js": "1.13.17"
+    "libphonenumber-js": "1.13.17",
+    "remark-directive": "4.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "unist-util-visit": "5.2.0"
   },
   "devDependencies": {
     "@slango.configs/lint-staged": "2.0.11",
     "@slango.configs/oxlint": "0.1.16",
     "@slango.configs/typescript": "3.0.1",
     "@slango.configs/vitest": "2.1.7",
+    "@types/mdast": "4.0.4",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
     "oxlint": "1.96.0",

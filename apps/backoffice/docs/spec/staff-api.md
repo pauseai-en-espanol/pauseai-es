@@ -352,3 +352,37 @@ the contact has a phone).
 | `POST /api/outreach/targets/:id/claim`                                                                                                                                                                                                                                                    | "Me lo quedo": the target becomes mine, so Siguiente offers it to nobody else while I write: `204`; `409 taken` if someone else holds it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `POST /api/outreach/targets/:id/sent` `{ templateVersion? }`                                                                                                                                                                                                                              | "Sí, enviado", by whoever holds the target (mine, or nobody's, which makes it mine): it becomes `sent`, dated now: `204`; `409 taken` if someone else holds it; `409 stale` if it was already sent. `templateVersion` is kept only if the campaign's template for the contact's tier has reached it                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `POST /api/outreach/import` `{ dryRun, files: { campaign, contacts, anchors?, templates: { A?, B? }, tracking? } }`                                                                                                                                                                       | Admins: one campaign from the `outreach` repo's files (at most 5,000 contacts), as text; a body from anyone not signed in through the staff app is refused before it is read (`campaign.yaml`, `contacts/contacts.yaml`, `templates/anchors.yaml`, `templates/tier-a.md` and `tier-b.md`, `tracking.csv`), at most 5 MB: `{ dryRun, counts: { organisations, contacts, targets, templates, anchors }, problems: [{ file, line?, message }], warnings: [{ file, line?, message }] }`, messages in Spanish. A dry run is a rolled-back transaction; with problems, nothing is written (`422`). Warnings don't stop it: a phone or website dropped, a contact without a source imported to review, a tracking row for no contact |
+
+## M7: the site's content
+
+Redacción, Publicación and admins, through the staff app ([content spec](content.md)); never the bot. Step C1 writes
+and reads; publishing comes with step C2. A body is Markdown with the site's named blocks (content spec §4), checked
+here before the database: a problem answers `400 invalidBody` with `problems`, each `{ kind, line }`, plus `name` for
+a block and `attribute` for its attribute. Kinds: `html`, `unknownBlock`, `blockForm`, `blockAttribute`, `image`.
+Writes take bodies of up to 640 KB, refused before they are read unless they come through the staff app from someone
+signed in.
+
+A **content summary**, as the list shows one:
+
+```json
+{
+  "id": "…",
+  "kind": "page",
+  "path": "/pausa",
+  "title": "¿Por qué pausar la IA avanzada?",
+  "savedAt": "2026-12-07T10:00:00+01:00",
+  "savedBy": "Persona de ejemplo",
+  "published": true,
+  "publishedIsDraft": false,
+  "publishedAt": "2026-12-06T18:00:00+01:00",
+  "publishAt": null
+}
+```
+
+| Route                                                                                   | What                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/content`                                                                      | Every page and article, the latest saved first: `{ items: summary[] }`. `publishedIsDraft` is whether the site shows the latest revision                                                                                                                                                                                                    |
+| `POST /api/content` `{ kind, path, title, description?, body, happenedOn?, byline? }`   | A page or article at `path` (lower case segments, single hyphens), with its first revision: `201 { id, revisionId }`; `409 taken` (`content_items_path_key`) if the address is someone else's; `400 invalid` (`field: happenedOn`) for a day in the future. Blank optional text is none                                                     |
+| `GET /api/content/:id`                                                                  | One item: `{ id, kind, path, createdAt, publishedRevisionId, publishedAt, scheduledRevisionId, publishAt, draft, revisions }`, `draft` the latest revision in full (`{ id, title, description, body, happenedOn, byline, savedAt, savedBy }`), `revisions` every one the latest first (`{ id, title, savedAt, savedBy, shown, scheduled }`) |
+| `POST /api/content/:id/revisions` `{ title, description?, body, happenedOn?, byline? }` | Saves a revision, which becomes the draft: `201 { revisionId }`; `404` if there's no such item                                                                                                                                                                                                                                              |
+| `GET /api/content/:id/revisions/:revisionId`                                            | One revision in full; `404` if it isn't the item's                                                                                                                                                                                                                                                                                          |

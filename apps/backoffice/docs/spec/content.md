@@ -1,8 +1,8 @@
 # Content: the site's pages, written and published in the backoffice
 
 - **Status:** Drafted 2026-12-05 in pauseai-es's docs, its questions decided by Dani on 2026-12-07 (§9; pauseai-es
-  PLAN D11), moved here as building started. **Step C1's database built** on 2026-12-07 (§8), not released:
-  migrations `20261207100000` to `100200`.
+  PLAN D11), moved here as building started. **Step C1 built** on 2026-12-07 (§8), not released: migrations
+  `20261207100000` to `100200`, the staff API ([staff API](staff-api.md), M7) and the body's check.
 - **Relates to:** pauseai-es [ADR-0003](../../../../docs/adr/0003-site-content.md) (content in the backoffice),
   [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md) (the site's stack), the
   [inventory](../../../../docs/site/inventory.md) (what moves) and [PLAN](../../../../docs/PLAN.md) phase 4; here,
@@ -137,6 +137,12 @@ Texto del recuadro, en Markdown.
 | `cita`                    | A quote with its source                                                  |
 | `imagen:<id>` in an image | An uploaded image, with its variants and its `alt`                       |
 
+As built (C1, `packages/domain/src/content.ts`): `recuadro` takes an optional `titulo`, `cita` an optional `fuente`
+(each non-blank, 200 characters at most); `video` needs `youtube`, an 11-character video id;
+`formulario-inscripcion` takes nothing. Only whole lines are blocks (`:::name` and `::name`): an inline `:name`, which
+the directive syntax also reads, is ordinary text (a time such as 10:30), printed as written. An image's address must
+be an uploaded one, `imagen:<uuid>` (step C4); until then a page has none.
+
 Content is data, never code (pauseai-es [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md)): the API
 refuses a body with raw HTML or an unknown block, and the site renders only these. A new block is a change to both,
 reviewed as code.
@@ -200,7 +206,7 @@ Run against a local database first, then once in production, by an admin, with i
 
 | Step | Ships                                                                                           |
 | ---- | ----------------------------------------------------------------------------------------------- |
-| C1   | The roles, tables, RLS, grants, triggers, matrix and mutations (built); staff API to save, list |
+| C1   | The roles, tables, RLS, grants, triggers, matrix and mutations; staff API to save, list (built) |
 | C2   | The editor screen with preview; publish, withdraw, the revisions list                           |
 | C3   | The site's read route and port, the refresh call, redirects                                     |
 | C4   | Images: upload, resizing, the persistent volume (the deployment repository's part first)        |

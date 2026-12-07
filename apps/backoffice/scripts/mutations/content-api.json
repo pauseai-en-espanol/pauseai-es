@@ -1,0 +1,179 @@
+[
+  {
+    "name": "raw HTML passes",
+    "file": "packages/domain/src/content.ts",
+    "old": "      problems.push({ kind: 'html', line });",
+    "new": "      // raw HTML let through",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "any image passes",
+    "file": "packages/domain/src/content.ts",
+    "old": "if (!IMAGE_URL.test(node.url)) {",
+    "new": "if (!IMAGE_URL.test(node.url) && node.url === '') {",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "an inline name is a block",
+    "file": "packages/domain/src/content.ts",
+    "old": "} else if (node.type === 'containerDirective' || node.type === 'leafDirective') {",
+    "new": "} else if (\n      node.type === 'containerDirective' ||\n      node.type === 'leafDirective' ||\n      node.type === 'textDirective'\n    ) {",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "names inherited from Object count as blocks",
+    "file": "packages/domain/src/content.ts",
+    "old": "const rule = Object.hasOwn(CONTENT_BLOCKS, node.name) ? CONTENT_BLOCKS[node.name] : undefined;",
+    "new": "const rule = CONTENT_BLOCKS[node.name];",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a block in the wrong form passes",
+    "file": "packages/domain/src/content.ts",
+    "old": "if ((rule.form === 'container') !== (node.type === 'containerDirective')) {",
+    "new": "if (rule.form === 'leaf' && node.type === 'containerDirective') {",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "an attribute a block doesn't take passes",
+    "file": "packages/domain/src/content.ts",
+    "old": "if (!allowed || typeof value !== 'string' || !allowed.pattern.test(value)) {",
+    "new": "if (allowed && typeof value === 'string' && !allowed.pattern.test(value)) {",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a required attribute may be missing",
+    "file": "packages/domain/src/content.ts",
+    "old": "if (allowed.required && !Object.hasOwn(given, attribute)) {",
+    "new": "if (allowed.required && given[attribute] === '') {",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a video takes any id",
+    "file": "packages/domain/src/content.ts",
+    "old": "pattern: /^[\\w-]{11}$/u",
+    "new": "pattern: /^\\S+$/u",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a title may be blank inside",
+    "file": "packages/domain/src/content.ts",
+    "old": "const ANY_TEXT: AttributeRule = { pattern: /^\\S(?:.{0,198}\\S)?$/su };",
+    "new": "const ANY_TEXT: AttributeRule = { pattern: /^.{0,200}$/su };",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the body isn't checked",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "const problems = contentProblems(body.body);",
+    "new": "const problems: ReturnType<typeof contentProblems> = [];",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an article may be dated in the future",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "if (happenedOn !== null && happenedOn > madridToday()) {",
+    "new": "if (happenedOn !== null && happenedOn > '9999-12-31') {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "anyone signed in reaches the content",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "if ((await CONTENT.execute(trx)).rows[0]?.ok !== true) {",
+    "new": "if ((await CONTENT.execute(trx)).rows.length === 0) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a write from another site passes",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "if (request.method !== 'GET' && request.headers.origin !== staffOrigin) {",
+    "new": "if (request.method !== 'GET' && request.headers.origin === undefined) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "optional text keeps its blanks",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "  return trimmed === '' ? null : trimmed;",
+    "new": "  return value ?? null;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the address isn't checked before the database",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "path: { type: 'string', maxLength: 200, pattern: CONTENT_PATH },",
+    "new": "path: { type: 'string', maxLength: 200 },",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "fields the editor never sends pass",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "            required: ['kind', 'path', ...REVISION_REQUIRED],\n            additionalProperties: false,",
+    "new": "            required: ['kind', 'path', ...REVISION_REQUIRED],",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a title of blanks passes",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "title: { type: 'string', minLength: 1, maxLength: 200, pattern: '\\\\S' },",
+    "new": "title: { type: 'string', minLength: 1, maxLength: 200 },",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a revision of another item is served",
+    "file": "apps/api/src/content/content.ts",
+    "old": "WHERE v.item_id = ${itemId} AND v.id = ${revisionId}`",
+    "new": "WHERE v.id = ${revisionId}`",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a revision is saved to an item that isn't there",
+    "file": "apps/api/src/content/content.ts",
+    "old": "  return exists ? insertRevision(trx, itemId, input) : undefined;",
+    "new": "  return insertRevision(trx, itemId, input);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the list says the draft is shown when it isn't",
+    "file": "apps/api/src/content/content.ts",
+    "old": "p.published_revision_id IS NOT DISTINCT FROM r.id AS \"publishedIsDraft\"",
+    "new": "true AS \"publishedIsDraft\"",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a long page is refused",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "      bodyLimit: CONTENT_BODY_LIMIT,",
+    "new": "      bodyLimit: 64 * 1024,",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a big body is read before knowing who sends it",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "        if (!(await actorFor(request))) {\n          return reply.code(401).send({ error: 'signIn' });\n        }\n      },\n    };",
+    "new": "      },\n    };",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api",
+    "equivalent": "signedIn refuses the same requests once the body is read: what the guard saves is reading up to 640 KB from someone not signed in, which no test can see"
+  }
+]

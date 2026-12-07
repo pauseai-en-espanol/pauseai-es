@@ -1,0 +1,364 @@
+import { createAuthPool } from '@backoffice/db/auth-pool';
+import { createDatabase } from '@backoffice/db/client';
+import { madridToday } from '@backoffice/domain/days';
+import { randomBytes } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { buildApp } from '../src/app.js';
+import { createAuth } from '../src/auth/auth.js';
+import {
+  browser,
+  createAccount,
+  deleteAccount,
+  limiterAddress,
+  PASSWORD,
+  SECRET,
+  STAFF_ORIGIN,
+  testAddress,
+  TOTP_ISSUER,
+  totpCode,
+} from './auth-fixtures.js';
+import './db.js';
+
+/**
+ * The site's content through the staff API (content spec, step C1): who may list, create and save, and what is
+ * refused. Revisions are never deleted, so the clean-up puts the database back past the triggers.
+ */
+
+const env = (name: string): string => {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`${name} is not set. Copy .env.example to .env.`);
+  }
+  return value;
+};
+
+const authPool = createAuthPool({
+  connectionString: env('TEST_AUTH_DATABASE_URL'),
+  maxConnections: 4,
+});
+const superuser = createAuthPool({
+  connectionString: env('TEST_SUPERUSER_DATABASE_URL'),
+  maxConnections: 1,
+});
+const appDb = createDatabase({ connectionString: env('TEST_APP_DATABASE_URL'), maxConnections: 2 });
+
+const app = buildApp({
+  api: {
+    auth: {
+      auth: createAuth({
+        pool: authPool,
+        secret: SECRET,
+        staffOrigin: STAFF_ORIGIN,
+        totpIssuer: TOTP_ISSUER,
+      }),
+      staffOrigin: STAFF_ORIGIN,
+    },
+    app: appDb,
+  },
+});
+
+const accounts: string[] = [];
+const addresses: string[] = [];
+
+const staffMember = async (...roles: string[]) => {
+  const created = await createAccount(authPool);
+  accounts.push(created.id);
+  const address = testAddress();
+  addresses.push(address);
+  const who = browser(app, address);
+  await who.send('POST', '/api/auth/sign-in/email', { email: created.email, password: PASSWORD });
+  const { totpURI } = (
+    await who.send('POST', '/api/auth/two-factor/enable', { password: PASSWORD })
+  ).json<{ totpURI: string }>();
+  await who.send('POST', '/api/auth/two-factor/verify-totp', { code: totpCode(totpURI) });
+  await superuser.query(
+    'INSERT INTO app.staff (user_id, display_name) SELECT id, name FROM auth.users WHERE id = $1',
+    [created.id],
+  );
+  for (const role of roles) {
+    await superuser.query('INSERT INTO app.staff_roles (user_id, role) VALUES ($1, $2)', [
+      created.id,
+      role,
+    ]);
+  }
+  return { ...created, who };
+};
+
+let writer: Awaited<ReturnType<typeof staffMember>>;
+let publisher: Awaited<ReturnType<typeof staffMember>>;
+let admin: Awaited<ReturnType<typeof staffMember>>;
+let onboarder: Awaited<ReturnType<typeof staffMember>>;
+
+/** An address of the site nobody has taken, so tests and their reruns never collide. */
+const freshPath = (): string => `/prueba-${randomBytes(6).toString('hex')}`;
+const page = (overrides: Record<string, unknown> = {}) => ({
+  kind: 'page',
+  path: freshPath(),
+  title: 'Página de prueba',
+  body: 'Texto de prueba.',
+  ...overrides,
+});
+
+interface Item {
+  id: string;
+  kind: string;
+  path: string;
+  publishedRevisionId: string | null;
+  draft: {
+    id: string;
+    title: string;
+    body: string;
+    description: string | null;
+    byline: string | null;
+  };
+  revisions: { id: string; title: string; shown: boolean }[];
+}
+interface Summary {
+  id: string;
+  path: string;
+  title: string;
+  savedBy: string | null;
+  published: boolean;
+  publishedIsDraft: boolean;
+}
+
+beforeAll(async () => {
+  await app.ready();
+  writer = await staffMember('redaccion');
+  publisher = await staffMember('publicacion');
+  admin = await staffMember('admin');
+  onboarder = await staffMember('onboarding');
+});
+
+afterAll(async () => {
+  await superuser.query("SET session_replication_role = 'replica'");
+  const made = `(SELECT id FROM app.content_items WHERE created_by = ANY($1::uuid[]))`;
+  await superuser.query(`DELETE FROM app.content_publications WHERE item_id IN ${made}`, [
+    accounts,
+  ]);
+  await superuser.query(`DELETE FROM app.content_revisions WHERE item_id IN ${made}`, [accounts]);
+  await superuser.query('DELETE FROM app.content_items WHERE created_by = ANY($1::uuid[])', [
+    accounts,
+  ]);
+  await superuser.query('DELETE FROM app.staff_roles WHERE user_id = ANY($1::uuid[])', [accounts]);
+  await superuser.query('DELETE FROM app.staff WHERE user_id = ANY($1::uuid[])', [accounts]);
+  await superuser.query("SET session_replication_role = 'origin'");
+  for (const id of accounts) {
+    await deleteAccount(authPool, id);
+  }
+  for (const address of addresses) {
+    await authPool.query(
+      `DELETE FROM rate_limits WHERE key LIKE $1 || '|%' OR key LIKE $2 || '|%'`,
+      [address, limiterAddress(address)],
+    );
+  }
+  await app.close();
+  await appDb.destroy();
+  await superuser.end();
+  await authPool.end();
+});
+
+describe('who reaches the content (content spec §2)', () => {
+  it('lets Redacción, Publicación and admins in, and no one else', async () => {
+    for (const who of [writer, publisher, admin]) {
+      const response = await who.who.send('GET', '/api/content');
+      expect(response.statusCode).toBe(200);
+      expect(Array.isArray(response.json<{ items: unknown[] }>().items)).toBe(true);
+    }
+    const refused = await onboarder.who.send('GET', '/api/content');
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toEqual({ error: 'forbidden' });
+    expect((await onboarder.who.send('POST', '/api/content', page())).statusCode).toBe(403);
+    expect((await browser(app).send('GET', '/api/content')).statusCode).toBe(401);
+  });
+
+  it('refuses a write from another site', async () => {
+    const response = await writer.who.send('POST', '/api/content', page(), {
+      origin: 'https://otro.example.test',
+    });
+    expect(response.statusCode).toBe(403);
+  });
+});
+
+describe('creating and saving (content spec §5)', () => {
+  it('creates a page with its first revision, listed as not shown on the site', async () => {
+    const input = page({ description: '  Resumen  ', byline: '' });
+    const created = await writer.who.send('POST', '/api/content', input);
+    expect(created.statusCode).toBe(201);
+    const { id, revisionId } = created.json<{ id: string; revisionId: string }>();
+
+    const { items } = (await publisher.who.send('GET', '/api/content')).json<{
+      items: Summary[];
+    }>();
+    expect(items.find((item) => item.id === id)).toMatchObject({
+      path: input.path,
+      title: 'Página de prueba',
+      savedBy: expect.any(String),
+      published: false,
+      publishedIsDraft: false,
+    });
+
+    const item = (await writer.who.send('GET', `/api/content/${id}`)).json<Item>();
+    expect(item).toMatchObject({ id, kind: 'page', path: input.path, publishedRevisionId: null });
+    expect(item.draft).toMatchObject({ id: revisionId, description: 'Resumen', byline: null });
+    expect(item.revisions.map((revision) => revision.id)).toEqual([revisionId]);
+  });
+
+  it('saves a revision, which becomes the draft, and keeps the earlier one', async () => {
+    const { id, revisionId: first } = (await writer.who.send('POST', '/api/content', page())).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    const saved = await publisher.who.send('POST', `/api/content/${id}/revisions`, {
+      title: 'Página corregida',
+      body: 'Texto corregido.',
+    });
+    expect(saved.statusCode).toBe(201);
+    const { revisionId: second } = saved.json<{ revisionId: string }>();
+
+    const item = (await writer.who.send('GET', `/api/content/${id}`)).json<Item>();
+    expect(item.draft).toMatchObject({
+      id: second,
+      title: 'Página corregida',
+      body: 'Texto corregido.',
+    });
+    expect(item.revisions.map((revision) => revision.id)).toEqual([second, first]);
+
+    const earlier = await writer.who.send('GET', `/api/content/${id}/revisions/${first}`);
+    expect(earlier.json()).toMatchObject({ id: first, title: 'Página de prueba' });
+  });
+
+  it('says whether the site shows the draft or an earlier revision', async () => {
+    const { id, revisionId: first } = (await writer.who.send('POST', '/api/content', page())).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    // Publishing comes with step C2: here the database is told directly.
+    await superuser.query(
+      'INSERT INTO app.content_publications (item_id, published_revision_id) VALUES ($1, $2)',
+      [id, first],
+    );
+    const listed = async () =>
+      (await writer.who.send('GET', '/api/content'))
+        .json<{ items: Summary[] }>()
+        .items.find((item) => item.id === id);
+    expect(await listed()).toMatchObject({ published: true, publishedIsDraft: true });
+
+    await writer.who.send('POST', `/api/content/${id}/revisions`, {
+      title: 'Nueva',
+      body: 'Nuevo.',
+    });
+    expect(await listed()).toMatchObject({ published: true, publishedIsDraft: false });
+    const item = (await writer.who.send('GET', `/api/content/${id}`)).json<Item>();
+    expect(item.publishedRevisionId).toBe(first);
+    expect(item.revisions.map((revision) => revision.shown)).toEqual([false, true]);
+  });
+
+  it("answers 404 for an item that isn't there, and for a revision of another item", async () => {
+    const { revisionId } = (await writer.who.send('POST', '/api/content', page())).json<{
+      revisionId: string;
+    }>();
+    const { id: other } = (await writer.who.send('POST', '/api/content', page())).json<{
+      id: string;
+    }>();
+    const missing = '0190f8c4-0000-7000-8000-00000000ffff';
+    expect((await writer.who.send('GET', `/api/content/${missing}`)).statusCode).toBe(404);
+    expect(
+      (
+        await writer.who.send('POST', `/api/content/${missing}/revisions`, {
+          title: 'T',
+          body: 'B',
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (await writer.who.send('GET', `/api/content/${other}/revisions/${revisionId}`)).statusCode,
+    ).toBe(404);
+  });
+});
+
+describe('what is refused (content spec §3, §4)', () => {
+  it('refuses a body with raw HTML or an unknown block, saying what and where', async () => {
+    const response = await writer.who.send(
+      'POST',
+      '/api/content',
+      page({ body: 'Hola.\n\n<div class="info-box">Texto</div>\n\n:::caja\nTexto\n:::' }),
+    );
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: 'invalidBody',
+      problems: [
+        { kind: 'html', line: 3 },
+        { kind: 'unknownBlock', line: 5, name: 'caja' },
+      ],
+    });
+  });
+
+  it("refuses an address already taken, and one that isn't the site's form", async () => {
+    const input = page();
+    expect((await writer.who.send('POST', '/api/content', input)).statusCode).toBe(201);
+    const taken = await writer.who.send('POST', '/api/content', { ...input, kind: 'article' });
+    expect(taken.statusCode).toBe(409);
+    expect(taken.json()).toEqual({ error: 'taken', constraint: 'content_items_path_key' });
+    for (const path of ['/Con-Mayusculas', '/acaba/', 'sin-barra']) {
+      expect((await writer.who.send('POST', '/api/content', page({ path }))).statusCode, path).toBe(
+        400,
+      );
+    }
+  });
+
+  it('refuses an article dated in the future, and takes today', async () => {
+    const tomorrow = new Date(`${madridToday()}T12:00:00Z`);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    const future = await writer.who.send(
+      'POST',
+      '/api/content',
+      page({ kind: 'article', happenedOn: tomorrow.toISOString().slice(0, 10) }),
+    );
+    expect(future.statusCode).toBe(400);
+    expect(future.json()).toEqual({ error: 'invalid', field: 'happenedOn' });
+    expect(
+      (
+        await writer.who.send(
+          'POST',
+          '/api/content',
+          page({ kind: 'article', happenedOn: madridToday() }),
+        )
+      ).statusCode,
+    ).toBe(201);
+  });
+
+  it('takes a long page, and refuses a body past what any page needs', async () => {
+    const long = 'Un párrafo de ejemplo, con tildes. '.repeat(5_000);
+    expect(long.length).toBeGreaterThan(150_000);
+    expect((await writer.who.send('POST', '/api/content', page({ body: long }))).statusCode).toBe(
+      201,
+    );
+    const tooBig = await writer.who.send(
+      'POST',
+      '/api/content',
+      page({ body: 'x'.repeat(700 * 1024) }),
+    );
+    expect(tooBig.statusCode).toBe(413);
+  });
+
+  it("refuses a big body from someone not signed in, or from another site, before it's read", async () => {
+    const big = page({ body: 'x'.repeat(100 * 1024) });
+    expect((await browser(app).send('POST', '/api/content', big)).statusCode).toBe(401);
+    expect(
+      (await writer.who.send('POST', '/api/content', big, { origin: 'https://otro.example.test' }))
+        .statusCode,
+    ).toBe(403);
+  });
+
+  it('refuses a title of blanks, and fields the editor never sends', async () => {
+    expect((await writer.who.send('POST', '/api/content', page({ title: '   ' }))).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await writer.who.send('POST', '/api/content', page({ publishedRevisionId: null })))
+        .statusCode,
+    ).toBe(400);
+  });
+});

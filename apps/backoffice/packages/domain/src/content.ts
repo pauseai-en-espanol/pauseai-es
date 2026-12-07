@@ -1,0 +1,101 @@
+import type { Root } from 'mdast';
+
+import remarkDirective from 'remark-directive';
+import remarkGfm from 'remark-gfm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { visit } from 'unist-util-visit';
+
+/**
+ * The site's pages' bodies (content spec §4): Markdown, CommonMark with GFM's tables, strikethrough and autolinks, and
+ * a fixed set of named blocks in the directive syntax. Content is data, never code (pauseai-es ADR-0004): raw HTML, an
+ * unknown block, a block written the wrong way, or an image that isn't an uploaded one is refused here, and the site
+ * renders nothing else. The same parsing is what the site and the editor's preview render from, so they agree.
+ *
+ * Only whole lines are blocks: `:::name` and `::name`. An inline `:name`, which the directive syntax also reads, is
+ * ordinary text (a time such as 10:30, "Lugar:Madrid"), and the site prints it as it was written.
+ */
+
+/** An attribute's rule: what its value must match, and whether the block needs it. */
+interface AttributeRule {
+  pattern: RegExp;
+  required?: boolean;
+}
+
+interface BlockRule {
+  /** `container`: `:::name` … `:::`, with Markdown inside; `leaf`: `::name` on a line of its own. */
+  form: 'container' | 'leaf';
+  attributes: Readonly<Record<string, AttributeRule>>;
+}
+
+const ANY_TEXT: AttributeRule = { pattern: /^\S(?:.{0,198}\S)?$/su };
+
+/** The blocks the site renders (content spec §4). A new one is a change to this list and to the site's renderer. */
+export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
+  /** The info box of the risk articles, with an optional heading. */
+  recuadro: { form: 'container', attributes: { titulo: ANY_TEXT } },
+  /** A quote, and where it comes from. */
+  cita: { form: 'container', attributes: { fuente: ANY_TEXT } },
+  /** The join form (Global's embed until pauseai-es PLAN Q2 is decided). */
+  'formulario-inscripcion': { form: 'leaf', attributes: {} },
+  /** A YouTube video by its id, loaded only when played. */
+  video: { form: 'leaf', attributes: { youtube: { pattern: /^[\w-]{11}$/u, required: true } } },
+};
+
+/** An uploaded image (step C4), by its id: `![texto alternativo](imagen:<uuid>)`. */
+const IMAGE_URL = /^imagen:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
+
+export type ContentProblem =
+  | { kind: 'html'; line: number }
+  | { kind: 'unknownBlock'; line: number; name: string }
+  | { kind: 'blockForm'; line: number; name: string }
+  | { kind: 'blockAttribute'; line: number; name: string; attribute: string }
+  | { kind: 'image'; line: number };
+
+const parser = unified().use(remarkParse).use(remarkGfm).use(remarkDirective);
+
+/**
+ * A body's syntax tree, as the site renders it. The plugins only add syntax (GFM, directives) and transform nothing,
+ * so parsing is all there is to it.
+ */
+export const parseContent = (body: string): Root => parser.parse(body);
+
+/** What stops a body from being saved, in the order it's written; none when it's fine. */
+export const contentProblems = (body: string): ContentProblem[] => {
+  const problems: ContentProblem[] = [];
+  visit(parseContent(body), (node) => {
+    const line = node.position?.start.line ?? 0;
+    if (node.type === 'html') {
+      problems.push({ kind: 'html', line });
+    } else if (node.type === 'image') {
+      if (!IMAGE_URL.test(node.url)) {
+        problems.push({ kind: 'image', line });
+      }
+    } else if (node.type === 'containerDirective' || node.type === 'leafDirective') {
+      const rule = Object.hasOwn(CONTENT_BLOCKS, node.name) ? CONTENT_BLOCKS[node.name] : undefined;
+      if (!rule) {
+        problems.push({ kind: 'unknownBlock', line, name: node.name });
+        return;
+      }
+      if ((rule.form === 'container') !== (node.type === 'containerDirective')) {
+        problems.push({ kind: 'blockForm', line, name: node.name });
+        return;
+      }
+      const given = node.attributes ?? {};
+      for (const [attribute, value] of Object.entries(given)) {
+        const allowed = Object.hasOwn(rule.attributes, attribute)
+          ? rule.attributes[attribute]
+          : undefined;
+        if (!allowed || typeof value !== 'string' || !allowed.pattern.test(value)) {
+          problems.push({ kind: 'blockAttribute', line, name: node.name, attribute });
+        }
+      }
+      for (const [attribute, allowed] of Object.entries(rule.attributes)) {
+        if (allowed.required && !Object.hasOwn(given, attribute)) {
+          problems.push({ kind: 'blockAttribute', line, name: node.name, attribute });
+        }
+      }
+    }
+  });
+  return problems;
+};

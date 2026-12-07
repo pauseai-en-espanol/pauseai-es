@@ -1,0 +1,198 @@
+import type { DB } from '@backoffice/db/generated/db';
+import type { Transaction } from 'kysely';
+
+import { sql } from 'kysely';
+
+/**
+ * The site's content as the staff app writes and reads it (content spec §3, step C1): items, their revisions, what the
+ * site shows. Who may do what is the database's (migration content): these queries run in the actor's transaction.
+ */
+
+/** Redacción, Publicación and admins: who reads and writes the content. */
+export const CONTENT = sql<{
+  ok: boolean;
+}>`SELECT private.staff_can('admin', 'redaccion', 'publicacion') AS ok`;
+
+export const CONTENT_KINDS = ['page', 'article'] as const;
+export type ContentKind = (typeof CONTENT_KINDS)[number];
+
+/** An address of the site, as the database takes it: lower case segments of letters, digits and single hyphens. */
+export const CONTENT_PATH = '^(/[a-z0-9]+(-[a-z0-9]+)*)+$';
+
+const instant = (column: string) => sql.raw(`to_json(${column})#>>'{}'`);
+
+export interface RevisionInput {
+  title: string;
+  description: string | null;
+  body: string;
+  happenedOn: string | null;
+  byline: string | null;
+}
+
+export interface ContentSummary {
+  id: string;
+  kind: ContentKind;
+  path: string;
+  /** The draft's title: the latest revision's. */
+  title: string;
+  savedAt: string;
+  savedBy: string | null;
+  /** Whether the site shows a revision of it, and whether that's the draft. */
+  published: boolean;
+  publishedIsDraft: boolean;
+  publishedAt: string | null;
+  publishAt: string | null;
+}
+
+/** Every item, the latest saved first, with its draft's title and what the site shows of it. */
+export const listContent = async (trx: Transaction<DB>): Promise<ContentSummary[]> => {
+  const { rows } = await sql<ContentSummary>`
+    SELECT i.id, i.kind, i.path, r.title, ${instant('r.created_at')} AS "savedAt", s.display_name AS "savedBy",
+           p.published_revision_id IS NOT NULL AS published,
+           p.published_revision_id IS NOT DISTINCT FROM r.id AS "publishedIsDraft",
+           ${instant('p.published_at')} AS "publishedAt", ${instant('p.publish_at')} AS "publishAt"
+      FROM app.content_items i
+      JOIN LATERAL (
+        SELECT * FROM app.content_revisions v WHERE v.item_id = i.id ORDER BY v.created_at DESC, v.id DESC LIMIT 1
+      ) r ON true
+      LEFT JOIN app.content_publications p ON p.item_id = i.id
+      LEFT JOIN app.staff s ON s.user_id = r.created_by
+     ORDER BY r.created_at DESC, r.id DESC`.execute(trx);
+  return rows.map((row) => ({ ...row, publishedIsDraft: row.published && row.publishedIsDraft }));
+};
+
+export interface Revision extends RevisionInput {
+  id: string;
+  savedAt: string;
+  savedBy: string | null;
+}
+
+export interface RevisionSummary {
+  id: string;
+  title: string;
+  savedAt: string;
+  savedBy: string | null;
+  /** What the site shows, or will at publishAt. */
+  shown: boolean;
+  scheduled: boolean;
+}
+
+export interface ContentItem {
+  id: string;
+  kind: ContentKind;
+  path: string;
+  createdAt: string;
+  publishedRevisionId: string | null;
+  publishedAt: string | null;
+  scheduledRevisionId: string | null;
+  publishAt: string | null;
+  /** The latest saved, in full: the draft. */
+  draft: Revision;
+  /** Every revision, the latest first. */
+  revisions: RevisionSummary[];
+}
+
+const REVISION_COLUMNS = sql`v.id, v.title, v.description, v.body, to_json(v.happened_on)#>>'{}' AS "happenedOn",
+  v.byline, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy"`;
+
+/** An item with its draft and its revisions, or undefined when there's none (or the actor may not see it). */
+export const getContent = async (
+  trx: Transaction<DB>,
+  id: string,
+): Promise<ContentItem | undefined> => {
+  const item = (
+    await sql<Omit<ContentItem, 'draft' | 'revisions'>>`
+      SELECT i.id, i.kind, i.path, ${instant('i.created_at')} AS "createdAt",
+             p.published_revision_id AS "publishedRevisionId", ${instant('p.published_at')} AS "publishedAt",
+             p.scheduled_revision_id AS "scheduledRevisionId", ${instant('p.publish_at')} AS "publishAt"
+        FROM app.content_items i
+        LEFT JOIN app.content_publications p ON p.item_id = i.id
+       WHERE i.id = ${id}`.execute(trx)
+  ).rows[0];
+  if (!item) {
+    return undefined;
+  }
+  const { rows: revisions } = await sql<Omit<RevisionSummary, 'shown' | 'scheduled'>>`
+    SELECT v.id, v.title, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy"
+      FROM app.content_revisions v
+      LEFT JOIN app.staff s ON s.user_id = v.created_by
+     WHERE v.item_id = ${id}
+     ORDER BY v.created_at DESC, v.id DESC`.execute(trx);
+  const latest = revisions[0];
+  const draft = latest && (await getRevision(trx, id, latest.id));
+  if (!draft) {
+    return undefined;
+  }
+  return {
+    ...item,
+    draft,
+    revisions: revisions.map((revision) => ({
+      ...revision,
+      shown: revision.id === item.publishedRevisionId,
+      scheduled: revision.id === item.scheduledRevisionId,
+    })),
+  };
+};
+
+/** One revision of an item, in full, or undefined when it isn't one of the item's. */
+export const getRevision = async (
+  trx: Transaction<DB>,
+  itemId: string,
+  revisionId: string,
+): Promise<Revision | undefined> =>
+  (
+    await sql<Revision>`
+      SELECT ${REVISION_COLUMNS}
+        FROM app.content_revisions v
+        LEFT JOIN app.staff s ON s.user_id = v.created_by
+       WHERE v.item_id = ${itemId} AND v.id = ${revisionId}`.execute(trx)
+  ).rows[0];
+
+const insertRevision = async (
+  trx: Transaction<DB>,
+  itemId: string,
+  input: RevisionInput,
+): Promise<string> => {
+  const row = await trx
+    .insertInto('app.content_revisions')
+    .values({
+      item_id: itemId,
+      title: input.title,
+      description: input.description,
+      body: input.body,
+      happened_on: input.happenedOn,
+      byline: input.byline,
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return row.id;
+};
+
+/** A new page or article at `path`, with its first revision: their ids. */
+export const createContent = async (
+  trx: Transaction<DB>,
+  kind: ContentKind,
+  path: string,
+  input: RevisionInput,
+): Promise<{ id: string; revisionId: string }> => {
+  const item = await trx
+    .insertInto('app.content_items')
+    .values({ kind, path })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return { id: item.id, revisionId: await insertRevision(trx, item.id, input) };
+};
+
+/** Saves a new revision of an item, which becomes its draft; undefined when there's no such item. */
+export const saveRevision = async (
+  trx: Transaction<DB>,
+  itemId: string,
+  input: RevisionInput,
+): Promise<string | undefined> => {
+  const exists = await trx
+    .selectFrom('app.content_items')
+    .select('id')
+    .where('id', '=', itemId)
+    .executeTakeFirst();
+  return exists ? insertRevision(trx, itemId, input) : undefined;
+};

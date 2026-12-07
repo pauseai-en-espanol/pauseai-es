@@ -11,6 +11,7 @@ import type { PasswordLinks } from './password-links.js';
 
 import { accountingRoutes } from '../accounting/routes.js';
 import { censusRoutes } from '../census/routes.js';
+import { contentRoutes } from '../content/routes.js';
 import { outreachRoutes } from '../outreach/routes.js';
 import { peopleRoutes } from '../people/routes.js';
 import { type InvitationSender } from '../staff/invitations.js';
@@ -472,6 +473,15 @@ export const staffApiRoutes =
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),
         receipts,
+      }),
+    );
+
+    // The site's content (content/routes.ts): redacción, publicación and admins, as the database decides.
+    await scope.register(
+      contentRoutes({
+        app,
+        staffOrigin,
+        actorFor: async (request) => actorOf(await findSession(request)),
       }),
     );
 
