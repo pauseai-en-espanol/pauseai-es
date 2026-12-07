@@ -67,6 +67,11 @@ All of it is built and `pnpm verify` passes locally (2026-12-05); actionlint pas
    here. Check the deploy: sign-in, the Bandeja, the jobs' next runs.
 6. Archive the old repository with a pointer here, and move its dependency-tooling entry to this repository.
 
+**Deployed from here 2026-12-07** (steps 4 and 5): the first release built the four images, migrations 0.12.5, API
+0.14.8, web 0.19.7 and forms 0.1.36, and the deployment repository pointed the Application at
+`apps/backoffice/helm-charts/backoffice`; Argo CD ran the release commit Synced and Healthy, every deployment on the
+new images (`scripts/watch-release.sh`, from its new place). Left: step 6.
+
 **Imported 2026-12-06** (steps 1 to 3), from the backoffice's `main` at its release commit: 292 commits, then the
 rehearsal's root merge, whose only conflict was the two changesets the release had consumed since. Everything the
 rehearsal checked passed again, locally. Its three open pull requests are Renovate's, which the dependency tooling's
@@ -175,12 +180,12 @@ repository, where the list of apps would live (Dani, 2026-12-06).
 
 ## Tracking
 
-| Phase                            | Status      | Notes                                          |
-| -------------------------------- | ----------- | ---------------------------------------------- |
-| 1. Skeleton                      | Done        | CI and the release green on `main`, 2026-12-06 |
-| 2. The backoffice moves in       | Imported    |                                                |
-| 3. The shared brand              | Not started |                                                |
-| 4. The new site                  | Started     |                                                |
-| 5. Presentations and merchandise | Not started |                                                |
+| Phase                            | Status                             | Notes                                          |
+| -------------------------------- | ---------------------------------- | ---------------------------------------------- |
+| 1. Skeleton                      | Done                               | CI and the release green on `main`, 2026-12-06 |
+| 2. The backoffice moves in       | Deployed from here; archiving left |                                                |
+| 3. The shared brand              | Not started                        |                                                |
+| 4. The new site                  | Started                            |                                                |
+| 5. Presentations and merchandise | Not started                        |                                                |
 
 **Last reviewed:** 2026-12-05
