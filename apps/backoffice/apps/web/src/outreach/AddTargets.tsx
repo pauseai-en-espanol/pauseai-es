@@ -15,7 +15,7 @@ import { addTargets, searchContacts } from './actions';
 import { ContactFlags } from './ContactItem';
 import { Select } from './Field';
 import { contactFiltersFromPage, NO_CONTACT_FILTERS } from './filters';
-import { contactName } from './format';
+import { contactLabel } from './format';
 import * as styles from './styles';
 import {
   addedCount,
@@ -229,7 +229,7 @@ export const AddTargets = ({
                         }}
                       />
                       <label htmlFor={id}>
-                        {contactName(contact, text)} · {contact.orgDisplay}
+                        {contactLabel(contact, text)}
                         {inIt ? ` (${text.already})` : ''}
                       </label>
                       <div className={ui.checkboxHelp}>

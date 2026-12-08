@@ -369,7 +369,7 @@ export interface AppContacts {
    * personal data
    */
   notes: string | null;
-  org_display: string;
+  org_display: string | null;
   organisation_id: string | null;
   owner_id: string | null;
   /**

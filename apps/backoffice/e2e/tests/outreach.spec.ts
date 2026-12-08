@@ -60,3 +60,28 @@ test('Siguiente: take the next target, open the letter in my own mail, and recor
   await expect(page.getByRole('link', { name })).toBeVisible();
   await expectAccessible(page);
 });
+
+/** PLAN R99: a contact needn't be at an organisation, but is never nobody. */
+test('a contact at no organisation: added by name alone, never as nobody', async ({ page }) => {
+  await signedInStaff(page, ['outreach']);
+  await page.goto('/contactos#nuevo');
+  const form = page.locator('#nuevo');
+  const person = form.getByRole('textbox', { name: 'Persona', exact: true });
+  const create = form.getByRole('button', { name: 'Crear el contacto' });
+
+  await create.click();
+  await expect(
+    form.getByText('Falta a quién: el nombre de la persona, la organización o las dos cosas.'),
+  ).toBeVisible();
+  await expect(person).toHaveAttribute('aria-invalid', 'true');
+
+  const name = `Prueba Persona ${tag()}`;
+  await person.fill(name);
+  await form.getByRole('textbox', { name: 'Cargo', exact: true }).fill('Periodista por su cuenta');
+  await create.click();
+  await expect(page).toHaveURL(/\/contactos\/[0-9a-f-]{36}$/u);
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page.getByText('Periodista por su cuenta', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Organización, como sale en el listado')).toHaveCount(0);
+  await expectAccessible(page);
+});

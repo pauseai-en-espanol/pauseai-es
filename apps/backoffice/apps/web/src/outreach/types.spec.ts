@@ -13,6 +13,7 @@ import {
   parseNext,
   parseOrganisationPage,
   parseOrganisations,
+  parseRightsContacts,
   refusedFields,
 } from './types';
 
@@ -96,6 +97,18 @@ describe('outreach answers', () => {
         ],
       }) ?? [];
     expect(inbox).toMatchObject({ organisation: null, owner: null, personName: null, tags: [] });
+  });
+
+  it('reads someone at no organisation, and refuses an organisation that is not a text', () => {
+    const [alone] =
+      parseContacts({ contacts: [{ ...summary, orgDisplay: null, organisation: null }] }) ?? [];
+    expect(alone).toMatchObject({ orgDisplay: null, personName: 'Berta Ejemplo' });
+    expect(parseContacts({ contacts: [{ ...summary, orgDisplay: 7 }] })).toBeUndefined();
+    expect(
+      parseRightsContacts({
+        contacts: [{ id: summary.id, orgDisplay: null, personName: 'Berta Ejemplo' }],
+      }),
+    ).toEqual([{ id: summary.id, orgDisplay: null, personName: 'Berta Ejemplo', private: false }]);
   });
 
   it("reads a contact's page with its campaigns and timeline", () => {

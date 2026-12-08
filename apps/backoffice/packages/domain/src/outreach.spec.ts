@@ -40,6 +40,17 @@ describe('salutation', () => {
     ).toBe('Estimadas compañeras y compañeros de Sindicato Ejemplo, Sección de Fábrica:');
     expect(readableOrg('Asociación Ejemplo')).toBe('Asociación Ejemplo');
   });
+
+  it('greets someone at no organisation by name, and nobody when there is neither', () => {
+    expect(salutation({ orgDisplay: null, personName: 'Berta Ejemplo' })).toBe(
+      'Estimado/a Berta Ejemplo:',
+    );
+    expect(salutation({ personName: 'Berta Ejemplo', treatment: 'femenino' })).toBe(
+      'Estimada Berta Ejemplo:',
+    );
+    expect(salutation({ orgDisplay: null, personName: null })).toBeNull();
+    expect(salutation({ orgDisplay: ' ', personName: ' ' })).toBeNull();
+  });
 });
 
 describe('merge', () => {
@@ -151,6 +162,31 @@ describe('renderLetter', () => {
         { kind: 'prose', issue: expect.objectContaining({ rule: 'emDash' }) },
       ],
     });
+  });
+
+  it('writes to someone at no organisation, unless the letter names one', () => {
+    const alone = { ...berta, org: null, orgDisplay: null };
+    const letter = renderLetter({
+      template: { ...template, subject: 'Una carta de ejemplo' },
+      contact: alone,
+      anchors,
+      signature: 'Firma',
+    });
+    expect(letter.ok && letter.body).toBe(
+      'Estimado/a Berta Ejemplo:\n\nUn párrafo con una cifra de ejemplo.\n\nFirma',
+    );
+    expect(renderLetter({ template, contact: alone, anchors, signature: 'Firma' })).toEqual({
+      ok: false,
+      problems: [{ kind: 'unresolved', fields: ['org'] }],
+    });
+    expect(
+      renderLetter({
+        template: { ...template, subject: 'Hola', body: '{{saludo}} {{firma}}' },
+        contact: { ...alone, personName: null },
+        anchors,
+        signature: 'Firma',
+      }),
+    ).toEqual({ ok: false, problems: [{ kind: 'unresolved', fields: ['saludo'] }] });
   });
 
   it("says when the campaign has no template for the contact's tier", () => {

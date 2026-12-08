@@ -40,6 +40,37 @@ describe('contacts', () => {
     });
   });
 
+  it('are a person, an organisation or both, never neither', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await asStaff(client);
+      await client.query(
+        "INSERT INTO app.contacts (person_name, needs_review) VALUES ('Persona de ejemplo', true)",
+      );
+      for (const insert of [
+        'INSERT INTO app.contacts (needs_review) VALUES (true)',
+        "INSERT INTO app.contacts (person_name, needs_review) VALUES ('  ', true)",
+        "INSERT INTO app.contacts (org_display, needs_review) VALUES ('  ', true)",
+      ]) {
+        expect(await errorCode(client, insert)).toBe('23514');
+      }
+      // Berta may leave her organisation, but not lose her name as well; the inbox has only its organisation.
+      await client.query(
+        'UPDATE app.contacts SET organisation_id = NULL, org_display = NULL WHERE id = $1',
+        [OUTREACH.berta],
+      );
+      expect(
+        await errorCode(client, 'UPDATE app.contacts SET person_name = NULL WHERE id = $1', [
+          OUTREACH.berta,
+        ]),
+      ).toBe('23514');
+      expect(
+        await errorCode(client, 'UPDATE app.contacts SET org_display = NULL WHERE id = $1', [
+          OUTREACH.inbox,
+        ]),
+      ).toBe('23514');
+    });
+  });
+
   it('take a verified treatment, a lower-case address and an international phone, or nothing', async () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
@@ -782,6 +813,27 @@ describe('erasure of a contact', () => {
         [OUTREACH.berta],
       );
       expect(audit.rows[0]?.diff).not.toContain('berta@ejemplo.test');
+    });
+  });
+
+  it('leaves one that had no organisation with neither a person nor an organisation', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await asStaff(client, USERS.adminA);
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO app.contacts (person_name, email, needs_review)
+         VALUES ('Persona de ejemplo', 'persona@ejemplo.test', true) RETURNING id`,
+      );
+      const id = rows[0]?.id;
+      const done = await client.query<{ done: boolean }>(
+        'SELECT private.anonymise_contact($1) AS done',
+        [id],
+      );
+      expect(done.rows[0]?.done).toBe(true);
+      const erased = await client.query(
+        'SELECT person_name, org_display, email FROM app.contacts WHERE id = $1',
+        [id],
+      );
+      expect(erased.rows[0]).toEqual({ person_name: null, org_display: null, email: null });
     });
   });
 });

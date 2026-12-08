@@ -20,7 +20,7 @@ import { ContactFlags, RelationshipTag } from '@/outreach/ContactItem';
 import { EraseContact, HoldPanel, NoteForm, ReviewPanel } from '@/outreach/ContactPanels';
 import { getContact, getMatches, getOrganisations } from '@/outreach/data';
 import { EntryWhen } from '@/outreach/EntryWhen';
-import { contactName, isWebLink } from '@/outreach/format';
+import { contactLabel, contactName, isWebLink, placeAndRole } from '@/outreach/format';
 import { OutreachForbidden, OutreachOnly, Unavailable } from '@/outreach/OutreachOnly';
 import { PrivateMark } from '@/outreach/PrivateMark';
 import * as outreach from '@/outreach/styles';
@@ -108,10 +108,7 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
         </p>
         {readOnly ? <p className={styles.notice}>{t('contacts.anonymisedNotice')}</p> : null}
         <h1 className={styles.h1}>{name}</h1>
-        <p className={styles.text}>
-          {contact.orgDisplay}
-          {contact.role ? ` · ${contact.role}` : ''}
-        </p>
+        {placeAndRole(contact) ? <p className={styles.text}>{placeAndRole(contact)}</p> : null}
         <ul className={onboarding.meta}>
           <li>
             <RelationshipTag stage={contact.stage} label={words.stages[contact.stage]} />
@@ -223,7 +220,7 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                       record={{ kind: 'contact', id: contact.id }}
                       matches={matches.map((match) => ({
                         id: match.id,
-                        name: `${contactName(match, words)} · ${match.orgDisplay}`,
+                        name: contactLabel(match, words),
                       }))}
                       text={shareText(t, 'contact')}
                     />
@@ -260,8 +257,12 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                 {t('contacts.details')}
               </h2>
               <dl className={styles.facts}>
-                <dt>{t('contacts.orgDisplay')}</dt>
-                <dd>{contact.orgDisplay}</dd>
+                {contact.orgDisplay ? (
+                  <>
+                    <dt>{t('contacts.orgDisplay')}</dt>
+                    <dd>{contact.orgDisplay}</dd>
+                  </>
+                ) : null}
                 {contact.personName ? (
                   <>
                     <dt>{t('contacts.personName')}</dt>

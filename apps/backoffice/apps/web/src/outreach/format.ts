@@ -61,13 +61,31 @@ export const countsByStatus = (
   return { rows, total: rows.reduce((sum, [, count]) => sum + count, 0) };
 };
 
-/** Who a contact is, in a line: the person, or the organisation's own inbox. */
+/**
+ * Who a contact is, in a line: the person, or the organisation's own inbox. The database keeps a contact from being
+ * neither until it is erased.
+ */
 export const contactName = (
   contact: Pick<ContactSummary, 'personName' | 'orgDisplay' | 'anonymised'>,
   words: { inbox: string; anonymised: string },
 ): string =>
   contact.personName?.trim() ||
-  (contact.anonymised ? words.anonymised : fill(words.inbox, { org: contact.orgDisplay }));
+  (contact.anonymised || !contact.orgDisplay
+    ? words.anonymised
+    : fill(words.inbox, { org: contact.orgDisplay }));
+
+/** Who a contact is and where: "Berta Ejemplo · Asociación Ejemplo", the name alone for someone at no organisation. */
+export const contactLabel = (
+  contact: Pick<ContactSummary, 'personName' | 'orgDisplay' | 'anonymised'>,
+  words: { inbox: string; anonymised: string },
+): string =>
+  contact.orgDisplay
+    ? `${contactName(contact, words)} · ${contact.orgDisplay}`
+    : contactName(contact, words);
+
+/** Where a contact is and what they do: "Asociación Ejemplo · Presidencia", either alone, or nothing. */
+export const placeAndRole = (contact: Pick<ContactSummary, 'orgDisplay' | 'role'>): string =>
+  [contact.orgDisplay, contact.role].filter(Boolean).join(' · ');
 
 /** Where a problem is put right: the contact's page, or a part of the campaign's. */
 export type Fix = 'contact' | 'campaign' | 'templates' | 'anchors';

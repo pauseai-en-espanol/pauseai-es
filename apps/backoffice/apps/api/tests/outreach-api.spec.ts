@@ -99,7 +99,7 @@ afterAll(async () => {
   await superuser.query("SET session_replication_role = 'replica'");
   const campaigns = `(SELECT id FROM app.campaigns WHERE slug LIKE 'prueba-%')`;
   const contacts = `(SELECT id FROM app.contacts WHERE org_display LIKE 'Prueba %'
-                        OR external_ref LIKE 'outreach:prueba-%')`;
+                        OR person_name LIKE 'Prueba %' OR external_ref LIKE 'outreach:prueba-%')`;
   await superuser.query(`DELETE FROM app.contact_events WHERE contact_id IN ${contacts}`);
   await superuser.query(`DELETE FROM app.campaign_targets WHERE campaign_id IN ${campaigns}
                             OR contact_id IN ${contacts}`);
@@ -358,6 +358,40 @@ describe('organisations and contacts (M3)', () => {
         })
       ).statusCode,
     ).toBe(403);
+  });
+
+  it('may be someone at no organisation, but never nobody', async () => {
+    const name = `Prueba Persona ${unique()}`;
+    const id = await newContact({ orgDisplay: null, personName: name });
+    const contact = await outreacher.who.send('GET', `/api/outreach/contacts/${id}`);
+    expect(contact.json<{ contact: unknown }>().contact).toMatchObject({
+      orgDisplay: null,
+      organisation: null,
+      personName: name,
+    });
+    const listed = await outreacher.who.send(
+      'GET',
+      `/api/outreach/contacts?q=${encodeURIComponent(name)}`,
+    );
+    expect(listed.json<{ contacts: unknown[] }>().contacts).toEqual([
+      expect.objectContaining({ id, orgDisplay: null }),
+    ]);
+    const alone = await outreacher.who.send('POST', '/api/outreach/contacts', {
+      personName: `Prueba Persona ${unique()}`,
+      needsReview: true,
+    });
+    expect(alone.statusCode).toBe(201);
+    for (const fields of [{}, { orgDisplay: ' ', personName: ' ' }]) {
+      const nobody = await outreacher.who.send('POST', '/api/outreach/contacts', {
+        needsReview: true,
+        ...fields,
+      });
+      expect(nobody.json()).toEqual({ error: 'invalid', field: 'personName' });
+    }
+    const nameless = await outreacher.who.send('PATCH', `/api/outreach/contacts/${id}`, {
+      personName: null,
+    });
+    expect(nameless.json()).toEqual({ error: 'invalid', field: 'personName' });
   });
 
   it('say why they matter, unless they are still to review, and take valid details only', async () => {

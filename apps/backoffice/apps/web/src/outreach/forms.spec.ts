@@ -5,7 +5,9 @@ import type { Campaign, ContactDetail, Organisation, Target } from './types';
 import {
   campaignChange,
   contactChange,
+  isNobody,
   listFrom,
+  listingName,
   mustStayInReview,
   newCampaign,
   newContact,
@@ -57,7 +59,7 @@ const contact: ContactDetail = {
 
 /** The contact's edit form, filled as the page fills it. */
 const asTyped = {
-  orgDisplay: contact.orgDisplay,
+  orgDisplay: 'Sindicato Ejemplo — Aragón',
   organisationId: 'o1',
   personName: 'Berta Ejemplo',
   territory: 'Aragón',
@@ -115,6 +117,27 @@ describe('a new contact', () => {
     });
   });
 
+  it('may be someone at no organisation, but never nobody', () => {
+    const alone = newContact(reader({ orgDisplay: ' ', personName: 'Berta Ejemplo' }));
+    expect(alone).not.toHaveProperty('orgDisplay');
+    expect(isNobody(alone)).toBe(false);
+    expect(isNobody(newContact(reader({ orgDisplay: 'Sindicato Ejemplo' })))).toBe(false);
+    expect(isNobody(newContact(reader({ orgDisplay: ' ', personName: ' ' })))).toBe(true);
+    expect(isNobody({ orgDisplay: null, personName: null })).toBe(true);
+  });
+
+  it("reads in the listing as the directory's organisation it is linked to, unless named otherwise", () => {
+    const directory = [{ id: 'o1', name: 'Sindicato Ejemplo' }];
+    expect(listingName(null, 'o1', directory)).toBe('Sindicato Ejemplo');
+    expect(listingName(' ', 'o1', directory)).toBe('Sindicato Ejemplo');
+    expect(listingName('Sindicato Ejemplo — Aragón', 'o1', directory)).toBe(
+      'Sindicato Ejemplo — Aragón',
+    );
+    expect(listingName('Medio Ejemplo', null, directory)).toBe('Medio Ejemplo');
+    expect(listingName(undefined, null, directory)).toBeNull();
+    expect(listingName(null, 'o2', directory)).toBeNull();
+  });
+
   it('keeps the reason for a hold only when it is held', () => {
     const held = newContact(reader({ orgDisplay: 'X', hold: '1', holdReason: 'Correo personal' }));
     expect(held).toMatchObject({ hold: true, holdReason: 'Correo personal' });
@@ -157,6 +180,12 @@ describe("a contact's changes", () => {
       ownerId: 'u1',
       organisationId: null,
     });
+  });
+
+  it('takes the organisation away, emptied, as null', () => {
+    expect(
+      contactChange(contact, reader({ ...asTyped, orgDisplay: ' ', organisationId: '' })),
+    ).toEqual({ orgDisplay: null, organisationId: null });
   });
 });
 

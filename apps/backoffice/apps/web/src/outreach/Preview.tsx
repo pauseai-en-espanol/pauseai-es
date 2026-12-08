@@ -11,7 +11,7 @@ import type { LetterText } from './text';
 
 import { previewLetter, searchContacts } from './actions';
 import { NO_CONTACT_FILTERS } from './filters';
-import { contactName } from './format';
+import { contactLabel } from './format';
 import { LetterView } from './LetterView';
 import { type Handover, parseContacts, parseHandover } from './types';
 
@@ -80,7 +80,7 @@ export const Preview = ({
     }
     const options = contacts.map((item) => ({
       id: item.id,
-      label: `${contactName(item, text)} · ${item.orgDisplay}`,
+      label: contactLabel(item, text),
     }));
     setFound(options);
     if (options[0]) {

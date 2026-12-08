@@ -10,7 +10,7 @@ import { ClaimTarget } from '@/outreach/ClaimTarget';
 import { ContactFlags } from '@/outreach/ContactItem';
 import { getCampaigns, getNext } from '@/outreach/data';
 import { nextFiltersFromPage, nextPageQuery } from '@/outreach/filters';
-import { contactName, priorityLabel } from '@/outreach/format';
+import { contactName, placeAndRole, priorityLabel } from '@/outreach/format';
 import { LetterView } from '@/outreach/LetterView';
 import { OutreachOnly } from '@/outreach/OutreachOnly';
 import { SentQuestion } from '@/outreach/SentQuestion';
@@ -137,10 +137,9 @@ const NextPage = async ({
                 >
                   {contactName(next.target.contact, words)}
                 </TargetHeading>
-                <p>
-                  {next.target.contact.orgDisplay}
-                  {next.target.contact.role ? ` · ${next.target.contact.role}` : ''}
-                </p>
+                {placeAndRole(next.target.contact) ? (
+                  <p>{placeAndRole(next.target.contact)}</p>
+                ) : null}
                 <ul className={onboarding.meta}>
                   <li>
                     {t('siguiente.inCampaign')}:{' '}

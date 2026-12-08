@@ -142,5 +142,29 @@
     "new": "OR false));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
+  },
+  {
+    "name": "a contact may be nobody",
+    "file": "db/migrations/20261208120000_contacts_without_organisation.sql",
+    "old": "CHECK (anonymised_at IS NOT NULL OR org_display IS NOT NULL OR btrim(coalesce(person_name, '')) <> '');",
+    "new": "CHECK (true);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a blank name makes a contact somebody",
+    "file": "db/migrations/20261208120000_contacts_without_organisation.sql",
+    "old": "btrim(coalesce(person_name, '')) <> '');",
+    "new": "person_name IS NOT NULL);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "erasing a contact with no organisation is refused",
+    "file": "db/migrations/20261208120000_contacts_without_organisation.sql",
+    "old": "CHECK (anonymised_at IS NOT NULL OR org_display",
+    "new": "CHECK (org_display",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
   }
 ]

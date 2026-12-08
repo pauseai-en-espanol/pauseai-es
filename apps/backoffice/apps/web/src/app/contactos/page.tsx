@@ -143,11 +143,13 @@ const ContactsPage = async ({
           ) : (
             <ul className={onboarding.personList}>
               {rights.map((found) => {
-                const name = found.personName ?? found.orgDisplay;
+                // Never erased ones, so a person, an organisation or both (outreach spec §1).
+                const name = found.personName ?? found.orgDisplay ?? '';
                 return (
                   <li key={found.id} className={onboarding.personItem}>
                     <p>
-                      <strong>{name}</strong> · {found.orgDisplay}
+                      <strong>{name}</strong>
+                      {found.personName && found.orgDisplay ? ` · ${found.orgDisplay}` : ''}
                     </p>
                     {found.private ? (
                       <PrivateMark label={t('outreach.private.rights.privateMark')} />

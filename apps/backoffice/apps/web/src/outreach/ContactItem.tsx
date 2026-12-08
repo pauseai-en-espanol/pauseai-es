@@ -13,7 +13,7 @@ import { Status } from '@/ui/Status';
 import type { SummaryWords } from './text';
 import type { ContactSummary, RelationshipStage } from './types';
 
-import { contactName } from './format';
+import { contactName, placeAndRole } from './format';
 
 /**
  * Whether a contact may be written to, in words with its mark: "Por revisar", "En pausa", "Datos borrados". Never by
@@ -90,10 +90,7 @@ export const ContactItem = ({
       </Link>
       <RelationshipTag stage={contact.stage} label={words.stages[contact.stage]} />
     </div>
-    <p>
-      {contact.orgDisplay}
-      {contact.role ? ` · ${contact.role}` : ''}
-    </p>
+    {placeAndRole(contact) ? <p>{placeAndRole(contact)}</p> : null}
     <ul className={onboarding.meta}>
       <li>
         <TierTag label={fill(words.tier, { tier: contact.tier })} />

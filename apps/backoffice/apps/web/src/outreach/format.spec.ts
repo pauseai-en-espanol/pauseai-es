@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Target } from './types';
 
 import {
+  contactLabel,
   contactName,
   countsByStatus,
   fieldNames,
@@ -10,6 +11,7 @@ import {
   importFiles,
   isWebLink,
   type LetterWords,
+  placeAndRole,
   priorityLabel,
   problemText,
   queuePositions,
@@ -142,6 +144,24 @@ describe("a campaign's board", () => {
     expect(contactName({ ...contact, personName: null, anonymised: true }, labels)).toBe(
       'Datos borrados',
     );
+  });
+
+  it('names someone at no organisation by name alone, and says where and what only when known', () => {
+    const labels = { inbox: 'Buzón de {org}', anonymised: 'Datos borrados' };
+    const berta = { personName: 'Berta Ejemplo', anonymised: false };
+    expect(contactLabel({ ...berta, orgDisplay: 'Sindicato Ejemplo' }, labels)).toBe(
+      'Berta Ejemplo · Sindicato Ejemplo',
+    );
+    expect(contactLabel({ ...berta, orgDisplay: null }, labels)).toBe('Berta Ejemplo');
+    expect(
+      contactName({ ...berta, personName: null, orgDisplay: null, anonymised: true }, labels),
+    ).toBe('Datos borrados');
+    expect(placeAndRole({ orgDisplay: 'Sindicato Ejemplo', role: 'Presidencia' })).toBe(
+      'Sindicato Ejemplo · Presidencia',
+    );
+    expect(placeAndRole({ orgDisplay: null, role: 'Periodista' })).toBe('Periodista');
+    expect(placeAndRole({ orgDisplay: 'Sindicato Ejemplo', role: null })).toBe('Sindicato Ejemplo');
+    expect(placeAndRole({ orgDisplay: null, role: null })).toBe('');
   });
 });
 

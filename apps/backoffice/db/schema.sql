@@ -4135,7 +4135,7 @@ COMMENT ON COLUMN app.contact_events.body IS 'personal data';
 CREATE TABLE app.contacts (
     id uuid DEFAULT uuidv7() NOT NULL,
     organisation_id uuid,
-    org_display text NOT NULL,
+    org_display text,
     person_name text,
     role text,
     treatment text DEFAULT 'neutral'::text NOT NULL,
@@ -4174,6 +4174,7 @@ CREATE TABLE app.contacts (
     CONSTRAINT contacts_notes_check CHECK ((length(notes) <= 4000)),
     CONSTRAINT contacts_org_display_check CHECK (((btrim(org_display) <> ''::text) AND (length(org_display) <= 300))),
     CONSTRAINT contacts_person_name_check CHECK ((length(person_name) <= 200)),
+    CONSTRAINT contacts_person_or_organisation_check CHECK (((anonymised_at IS NOT NULL) OR (org_display IS NOT NULL) OR (btrim(COALESCE(person_name, ''::text)) <> ''::text))),
     CONSTRAINT contacts_phone_check CHECK ((phone ~ '^\+[1-9][0-9]{6,14}$'::text)),
     CONSTRAINT contacts_reason_check CHECK ((length(reason) <= 2000)),
     CONSTRAINT contacts_reason_sources_check CHECK ((needs_review OR ((btrim(COALESCE(reason, ''::text)) <> ''::text) AND (cardinality(sources) > 0)))),

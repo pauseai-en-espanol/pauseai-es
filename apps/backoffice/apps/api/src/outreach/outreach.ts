@@ -113,7 +113,7 @@ const CONTACT_FROM = sql`
 
 interface ContactRow {
   id: string;
-  org_display: string;
+  org_display: string | null;
   organisation_id: string | null;
   org_name: string | null;
   org_kind: string | null;
@@ -181,7 +181,7 @@ export interface ContactFilter {
   visibility?: Visibility | undefined;
 }
 
-/** Contactos: by organisation, then person, at most 500. */
+/** Contactos: by organisation, then person, those at no organisation last; at most 500. */
 export const listContacts = async (
   trx: Transaction<DB>,
   filter: ContactFilter,
@@ -226,7 +226,7 @@ export const listContacts = async (
   const { rows } = await sql<ContactRow>`
     SELECT ${CONTACT_COLUMNS} FROM ${CONTACT_FROM}
      WHERE ${sql.join(where, sql` AND `)}
-     ORDER BY c.org_display, c.person_name NULLS FIRST, c.id
+     ORDER BY c.org_display NULLS LAST, c.person_name NULLS FIRST, c.id
      LIMIT 500`.execute(trx);
   return rows.map(toContactSummary);
 };
@@ -472,7 +472,7 @@ export const teamMatches = async (trx: Transaction<DB>, id: string): Promise<Con
                       AND ((m.email IS NOT NULL AND (c.email = m.email OR m.email = ANY (c.emails_extra)))
                            OR c.email = ANY (m.emails_extra)
                            OR (m.phone IS NOT NULL AND c.phone = m.phone)))
-     ORDER BY c.org_display, c.person_name NULLS FIRST, c.id
+     ORDER BY c.org_display NULLS LAST, c.person_name NULLS FIRST, c.id
      LIMIT 10`.execute(trx);
   return rows.map(toContactSummary);
 };
@@ -493,7 +493,7 @@ export const mergePrivateContact = async (
 export const rightsContacts = async (trx: Transaction<DB>, query: string) => {
   const { rows } = await sql<{
     id: string;
-    org_display: string;
+    org_display: string | null;
     person_name: string | null;
     is_private: boolean;
   }>`SELECT * FROM private.rights_contacts(${query})`.execute(trx);
@@ -1080,9 +1080,12 @@ export interface Handover {
   templateVersion: number | null;
 }
 
-/** "Sindicato Ejemplo — Aragón" is "Sindicato Ejemplo" for `{{org}}` when the contact has no organisation. */
-const orgOf = (name: string | null, display: string): string =>
-  name ?? display.split(' — ')[0] ?? display;
+/**
+ * "Sindicato Ejemplo — Aragón" is "Sindicato Ejemplo" for `{{org}}` when the contact isn't linked to an organisation
+ * of the directory; nothing when they are at none.
+ */
+const orgOf = (name: string | null, display: string | null): string | null =>
+  name ?? display?.split(' — ')[0] ?? display;
 
 /**
  * The letter a contact gets from a campaign, and how to hand it over: `undefined` when there's no such contact or
@@ -1096,7 +1099,7 @@ export const handoverFor = async (
 ): Promise<Handover | undefined> => {
   const who = (
     await sql<{
-      org_display: string;
+      org_display: string | null;
       org_name: string | null;
       territory: string | null;
       person_name: string | null;

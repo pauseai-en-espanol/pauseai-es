@@ -51,7 +51,7 @@ export const positiveInteger = (value: string): number | null | undefined => {
 /** What `POST /api/outreach/contacts` takes. */
 export interface ContactInput {
   organisationId?: string | null;
-  orgDisplay?: string;
+  orgDisplay?: string | null;
   personName?: string | null;
   role?: string | null;
   treatment?: string;
@@ -82,6 +82,7 @@ export interface ContactInput {
 
 /** The free-text fields a contact's form has, each sent trimmed or null. */
 const CONTACT_TEXTS = [
+  'orgDisplay',
   'personName',
   'role',
   'greetingName',
@@ -99,7 +100,7 @@ const CONTACT_TEXTS = [
 
 /** A new contact from its form: what was filled in, nothing for what wasn't. */
 export const newContact = (read: Read): ContactInput => {
-  const input: ContactInput = { orgDisplay: read('orgDisplay').trim() };
+  const input: ContactInput = {};
   for (const key of CONTACT_TEXTS) {
     const value = optional(read(key));
     if (value !== null) {
@@ -153,16 +154,29 @@ export const mustStayInReview = (contact: {
   sources?: readonly string[];
 }): boolean => (contact.reason ?? '').trim() === '' || (contact.sources ?? []).length === 0;
 
+/** Whether a contact, as it would be saved, is nobody: a contact is a person, an organisation or both (spec §1). */
+export const isNobody = (contact: {
+  personName?: string | null;
+  orgDisplay?: string | null;
+}): boolean => !contact.personName?.trim() && !contact.orgDisplay?.trim();
+
+/**
+ * The organisation as a contact's listing shows it: as typed, or, left empty, the name of the directory's organisation
+ * they are linked to; none for someone at no organisation.
+ */
+export const listingName = (
+  orgDisplay: string | null | undefined,
+  organisationId: string | null | undefined,
+  organisations: readonly { id: string; name: string }[],
+): string | null =>
+  orgDisplay?.trim() || organisations.find((item) => item.id === organisationId)?.name || null;
+
 /** The fields the contact's edit form shows (review and hold have their own panels). */
 export const EDITED_TEXTS = CONTACT_TEXTS.filter((key) => key !== 'holdReason');
 
 /** A contact's changes from its edit form: only what changed, an emptied field as null. */
 export const contactChange = (contact: ContactDetail, read: Read): ContactInput => {
   const change: ContactInput = {};
-  const orgDisplay = read('orgDisplay').trim();
-  if (orgDisplay !== contact.orgDisplay) {
-    change.orgDisplay = orgDisplay;
-  }
   for (const key of EDITED_TEXTS) {
     const value = optional(read(key));
     if (value !== contact[key]) {

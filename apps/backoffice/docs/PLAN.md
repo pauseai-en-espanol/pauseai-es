@@ -948,6 +948,18 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   Airtable's own host, wherever the page keeps it: the next change around it won't matter. A page that names two views'
   data is refused, since choosing would be a guess. The log now says which step failed, and with which status, in our
   own words only; the reason kept for Ajustes is the same. Mutation list `airtable-page`.
+- **R99. A contact needn't be at an organisation** (Dani, 2026-12-08: "contactos must have an organization, right? i
+  do not want that"). A contact's organisation as the listing shows it ("Organización, como sale en el listado") was
+  required, since outreach started from unions' inboxes, so a journalist on their own, an academic or a politician
+  could only be added under an organisation made up for them. Options: drop the requirement and nothing else; make
+  it optional, but never let a contact be nobody. **Chose optional, never nobody:** a contact is a person, an
+  organisation's inbox, or a person at an organisation, and the database refuses one with neither a name nor an
+  organisation (the form says so at the name); erasing one that had no organisation leaves it with neither. Linked to
+  an organisation of the directory with the listing's name left empty, the form fills in that organisation's name.
+  Lists show the organisation only when there is one, and Contactos puts those at none last, by name. A letter whose
+  template uses `{{org}}` or `{{orgDisplay}}` is refused for them, as for any field that doesn't resolve. The outreach
+  repo's importer still requires `org`, since that format always has one. Mutation lists `outreach` and
+  `outreach-api`.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (only an admin, the importer, adds history).

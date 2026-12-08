@@ -92,7 +92,8 @@ export interface OrganisationRef {
 /** A contact as lists show one: never an email or a phone. */
 export interface ContactSummary {
   id: string;
-  orgDisplay: string;
+  /** How their organisation reads in a listing; none for someone at no organisation. */
+  orgDisplay: string | null;
   organisation: OrganisationRef | null;
   personName: string | null;
   role: string | null;
@@ -425,6 +426,7 @@ const parseOrganisationRef = (value: unknown): OrganisationRef | null | undefine
 };
 
 const summaryOf = (value: Record<string, unknown>): ContactSummary | undefined => {
+  const orgDisplay = nullable(value.orgDisplay);
   const organisation = parseOrganisationRef(value.organisation);
   const personName = nullable(value.personName);
   const role = nullable(value.role);
@@ -434,7 +436,7 @@ const summaryOf = (value: Record<string, unknown>): ContactSummary | undefined =
   const tags = strings(value.tags);
   if (
     !str(value.id) ||
-    !str(value.orgDisplay) ||
+    orgDisplay === undefined ||
     !isTier(value.tier) ||
     !isRelationshipStage(value.stage) ||
     organisation === undefined ||
@@ -449,7 +451,7 @@ const summaryOf = (value: Record<string, unknown>): ContactSummary | undefined =
   }
   return {
     id: value.id,
-    orgDisplay: value.orgDisplay,
+    orgDisplay,
     organisation,
     personName,
     role,
@@ -1009,19 +1011,20 @@ export const refusedFields = (body: unknown): string[] =>
 /** A contact a rights request found (PLAN M5, step 6): private ones too, for an admin to export or erase. */
 export interface RightsContact {
   id: string;
-  orgDisplay: string;
+  orgDisplay: string | null;
   personName: string | null;
   private: boolean;
 }
 
 const parseRightsContact = (value: unknown): RightsContact | undefined => {
-  if (!isRecord(value) || !str(value.id) || !str(value.orgDisplay)) {
+  if (!isRecord(value) || !str(value.id)) {
     return undefined;
   }
+  const orgDisplay = nullable(value.orgDisplay);
   const personName = nullable(value.personName);
-  return personName === undefined
+  return orgDisplay === undefined || personName === undefined
     ? undefined
-    : { id: value.id, orgDisplay: value.orgDisplay, personName, private: value.private === true };
+    : { id: value.id, orgDisplay, personName, private: value.private === true };
 };
 
 /** `GET /api/outreach/rights`'s body. */

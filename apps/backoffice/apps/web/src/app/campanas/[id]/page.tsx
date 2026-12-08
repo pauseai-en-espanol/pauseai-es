@@ -25,6 +25,7 @@ import { ContactItem } from '@/outreach/ContactItem';
 import { getCampaign } from '@/outreach/data';
 import { nextPageQuery } from '@/outreach/filters';
 import {
+  contactLabel,
   contactName,
   groupByStatus,
   priorityLabel,
@@ -302,7 +303,7 @@ const CampaignPage = async ({ params }: { params: Promise<{ id: string }> }) => 
             campaignId={campaign.id}
             targets={targets.map((target) => ({
               id: target.contact.id,
-              label: `${contactName(target.contact, words)} · ${target.contact.orgDisplay}`,
+              label: contactLabel(target.contact, words),
             }))}
             text={previewText(t)}
             letter={letterWords(t)}

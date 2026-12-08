@@ -102,8 +102,9 @@ const seedOutreach = async (db: pg.Client): Promise<void> => {
     [campaignId],
   );
   const contacts: {
-    org: number;
-    display: string;
+    /** None for someone at no organisation (PLAN R99). */
+    org?: number;
+    display?: string;
     person?: string;
     role?: string;
     tier: 'A' | 'B';
@@ -170,6 +171,7 @@ const seedOutreach = async (db: pg.Client): Promise<void> => {
       anchor: 'prensa',
       hold: true,
     },
+    { person: 'Hugo Ejemplo', role: 'Periodista por su cuenta', tier: 'B', anchor: 'prensa' },
   ];
   for (const [n, contact] of contacts.entries()) {
     const handle = (contact.person ?? `buzon ${n + 1}`)
@@ -182,12 +184,12 @@ const seedOutreach = async (db: pg.Client): Promise<void> => {
                                  reason, sources, needs_review, hold, hold_reason)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
       [
-        orgIds[contact.org],
-        contact.display,
+        contact.org === undefined ? null : orgIds[contact.org],
+        contact.display ?? null,
         contact.person ?? null,
         contact.role ?? null,
         `${handle}@ejemplo.test`,
-        organisations[contact.org]?.[2] ?? null,
+        contact.org === undefined ? null : (organisations[contact.org]?.[2] ?? null),
         contact.tier,
         contact.anchor,
         contact.review ? null : 'Contacto de ejemplo para la campaña de ejemplo',

@@ -13,7 +13,9 @@ relationship stands.
   territory (state, autonomous community or province) and website.
 - **Contact:** a person we want a relationship with: a politician, journalist, academic or someone at an
   organisation. Name, role, organisation, territory, professional contact details, tier (A for state-level
-  decision-makers, B for everyone else, as in the outreach guidelines), tags, and a **relationship stage**.
+  decision-makers, B for everyone else, as in the outreach guidelines), tags, and a **relationship stage**. The
+  organisation is optional and so is the name, but never both: a contact is a person, an organisation's inbox, or a
+  person at an organisation (PLAN R99).
 - **Why they matter:** every contact carries at least one source URL and a reason. Contacts imported or suggested
   by tools start with `needs_review` set.
 - **Campaign:** a goal, a language, a sender, templates by tier, evidence paragraphs ("anchors") with their

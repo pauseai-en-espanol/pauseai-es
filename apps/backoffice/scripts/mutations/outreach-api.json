@@ -121,5 +121,13 @@
     "new": "return digits === undefined ? sql`true` : sql`strpos(c.phone, ${digits}) > 0`;",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
     "cwd": "apps/api"
+  },
+  {
+    "name": "a contact that is nobody is refused without naming the field",
+    "file": "apps/api/src/outreach/routes.ts",
+    "old": "constraint === 'contacts_person_or_organisation_check'",
+    "new": "constraint === 'contacts_person_or_organisation'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts tests/census-api.spec.ts",
+    "cwd": "apps/api"
   }
 ]

@@ -1661,7 +1661,8 @@
     "fields": {
       "reason": "Sin un motivo y al menos una fuente, el contacto tiene que quedar «por revisar».",
       "sources": "Revisa las fuentes: una dirección por línea.",
-      "orgDisplay": "Falta la organización tal como sale en el listado.",
+      "orgDisplay": "La organización, tal como sale en el listado, tiene como mucho 300 caracteres.",
+      "personName": "Falta a quién: el nombre de la persona, la organización o las dos cosas.",
       "email": "El correo no es válido.",
       "emailsExtra": "Alguno de los otros correos no es válido.",
       "phone": "El teléfono no es válido. Escríbelo con su prefijo internacional.",
@@ -1934,7 +1935,7 @@
     "new": "Nuevo contacto",
     "newIntro": "Un contacto dice siempre por qué importa y de dónde sale. Sin un motivo y al menos una fuente tiene que quedar por revisar, y hasta entonces no se le puede escribir.",
     "orgDisplay": "Organización, como sale en el listado",
-    "orgDisplayHint": "Por ejemplo «Sindicato Ejemplo — Aragón».",
+    "orgDisplayHint": "Por ejemplo «Sindicato Ejemplo — Aragón». Vacía si la persona no es de ninguna.",
     "organisation": "Organización del directorio",
     "organisationNone": "Ninguna",
     "personName": "Persona",

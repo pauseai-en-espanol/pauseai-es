@@ -8,10 +8,12 @@
 export type Tier = 'A' | 'B';
 export type Treatment = 'neutral' | 'masculino' | 'femenino';
 
-/** Who a letter is addressed to: a person at an organisation, or the organisation's own inbox (no person). */
+/**
+ * Who a letter is addressed to: a person, at an organisation or at none, or an organisation's own inbox (no person).
+ */
 export interface Addressee {
-  /** How the organisation reads in a listing: "Sindicato Ejemplo — Aragón". */
-  orgDisplay: string;
+  /** How the organisation reads in a listing: "Sindicato Ejemplo — Aragón"; none for someone at no organisation. */
+  orgDisplay?: string | null;
   territory?: string | null;
   personName?: string | null;
   /** The name to greet them by, when the full name won't do; never derived. */
@@ -39,12 +41,16 @@ export const readableOrg = (orgDisplay: string, territory?: string | null): stri
 /**
  * The Spanish greeting. "Estimado/a" whenever we don't positively know how someone is addressed: guessing from a
  * first name would misgender real people in a cold email. An inbox gets "compañeras y compañeros", the ordinary
- * register of union correspondence.
+ * register of union correspondence. Null when there is nobody to greet: no person, and no organisation either (an
+ * erased contact that had none).
  */
-export const salutation = (addressee: Addressee): string => {
+export const salutation = (addressee: Addressee): string | null => {
   const person = addressee.personName?.trim();
   if (!person) {
-    return `Estimadas compañeras y compañeros de ${readableOrg(addressee.orgDisplay, addressee.territory)}:`;
+    const org = addressee.orgDisplay?.trim();
+    return org
+      ? `Estimadas compañeras y compañeros de ${readableOrg(org, addressee.territory)}:`
+      : null;
   }
   const name = addressee.greetingName?.trim() || person;
   switch (addressee.treatment) {
@@ -191,8 +197,8 @@ export interface LetterTemplate {
 }
 
 export interface LetterContact extends Addressee {
-  /** The organisation's short name, `{{org}}`. */
-  org: string;
+  /** The organisation's short name, `{{org}}`; none for someone at no organisation. */
+  org: string | null;
   /** Which of the campaign's templates they get. */
   tier: Tier;
   sector?: string | null;

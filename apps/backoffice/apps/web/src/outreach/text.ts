@@ -97,6 +97,7 @@ export const outreachErrors = (t: Translator): Record<string, string> => ({
   reason: t('outreach.fields.reason'),
   sources: t('outreach.fields.sources'),
   orgDisplay: t('outreach.fields.orgDisplay'),
+  personName: t('outreach.fields.personName'),
   email: t('outreach.fields.email'),
   emailsExtra: t('outreach.fields.emailsExtra'),
   phone: t('outreach.fields.phone'),

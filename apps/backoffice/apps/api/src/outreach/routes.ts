@@ -98,7 +98,7 @@ const TIER = { type: 'string', enum: ['A', 'B'] } as const;
 
 const CONTACT_PROPERTIES = {
   organisationId: NULLABLE_UUID,
-  orgDisplay: REQUIRED_TEXT(300),
+  orgDisplay: NULLABLE_TEXT(300),
   personName: NULLABLE_TEXT(200),
   role: NULLABLE_TEXT(200),
   treatment: { type: 'string', enum: [...TREATMENTS] },
@@ -206,6 +206,10 @@ const outreachRefusal = (error: unknown): Refusal | undefined => {
   }
   if (code === '23514' && constraint === 'contacts_reason_sources_check') {
     return new Refusal(400, 'invalid', { field: 'reason' });
+  }
+  // A contact is a person, an organisation or both (outreach spec §1): the form asks for the person's name first.
+  if (code === '23514' && constraint === 'contacts_person_or_organisation_check') {
+    return new Refusal(400, 'invalid', { field: 'personName' });
   }
   // Private records (PLAN M5, step 6): the team's stay the team's; a team contact's organisation is the team's; a
   // campaign writes to team contacts only.
@@ -483,7 +487,6 @@ export const outreachRoutes =
         schema: {
           body: {
             type: 'object',
-            required: ['orgDisplay'],
             additionalProperties: false,
             properties: CONTACT_PROPERTIES,
           },

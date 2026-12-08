@@ -11,7 +11,7 @@ import { useWrite } from '@/ui/useWrite';
 
 import { createContact, updateContact } from './actions';
 import { Field, OwnerSelect, Select } from './Field';
-import { contactChange, mustStayInReview, newContact } from './forms';
+import { contactChange, isNobody, listingName, mustStayInReview, newContact } from './forms';
 import {
   type ContactDetail,
   createdId,
@@ -169,7 +169,6 @@ const ContactFields = ({
           name="orgDisplay"
           className={ui.input}
           defaultValue={defaults.orgDisplay ?? ''}
-          required
           maxLength={300}
           aria-invalid={refused === 'orgDisplay'}
           aria-describedby={describedBy(
@@ -337,8 +336,12 @@ export const NewContactForm = ({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const input = newContact(reader(event.currentTarget));
-    if (input.orgDisplay === '') {
-      setProblem('orgDisplay');
+    const listed = listingName(input.orgDisplay, input.organisationId, organisations);
+    if (listed !== null) {
+      input.orgDisplay = listed;
+    }
+    if (isNobody(input)) {
+      setProblem('personName');
       return;
     }
     if (!input.needsReview && mustStayInReview(input)) {
@@ -424,8 +427,23 @@ export const ContactEditor = ({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const change = contactChange(contact, reader(event.currentTarget));
-    if (change.orgDisplay === '') {
-      setProblem('orgDisplay');
+    const listed = listingName(
+      change.orgDisplay === undefined ? contact.orgDisplay : change.orgDisplay,
+      change.organisationId === undefined ? contact.organisationId : change.organisationId,
+      organisations,
+    );
+    if (listed === contact.orgDisplay) {
+      delete change.orgDisplay;
+    } else {
+      change.orgDisplay = listed;
+    }
+    if (
+      isNobody({
+        personName: change.personName === undefined ? contact.personName : change.personName,
+        orgDisplay: listed,
+      })
+    ) {
+      setProblem('personName');
       return;
     }
     if (
