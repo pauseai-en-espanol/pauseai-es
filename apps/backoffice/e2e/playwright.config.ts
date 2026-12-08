@@ -79,6 +79,7 @@ export default defineConfig({
         HOST: '127.0.0.1',
         PORT: String(PORTS.api),
         FORMS_PORT: String(PORTS.apiForms),
+        SITE_PORT: String(PORTS.apiSite),
         LOG_LEVEL: 'warn',
         SENTRY_DSN: DSNS.api,
         AUTH_DATABASE_URL,

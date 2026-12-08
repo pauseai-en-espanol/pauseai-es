@@ -54,6 +54,13 @@ backoffice-api:
     mail:
       namespace: example-mail
       podLabels: { app.kubernetes.io/name: example-mail }
+    site:
+      namespace: example-site
+      podLabels: { app.kubernetes.io/name: example-site }
+      port: 3000
+  siteTokenSecret: { name: backoffice-site-token }
+  site:
+    refreshUrl: http://example-site.example-site.svc:3000/api/refresh
 backoffice-web:
   image: { repository: registry.example/backoffice/web, tag: 0.1.0.abc1234 }
   productName: Backoffice de ejemplo

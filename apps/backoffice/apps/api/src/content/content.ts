@@ -16,6 +16,12 @@ export const CONTENT = sql<{
 export const CONTENT_KINDS = ['page', 'article'] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
+/** Where an item is on the site and what it is: what a change to it makes the site refresh. */
+export interface SiteItem {
+  path: string;
+  kind: ContentKind;
+}
+
 /** An address of the site, as the database takes it: lower case segments of letters, digits and single hyphens. */
 export const CONTENT_PATH = '^(/[a-z0-9]+(-[a-z0-9]+)*)+$';
 
@@ -203,22 +209,23 @@ export const PUBLISH = sql<{
 }>`SELECT private.staff_can('admin', 'publicacion') AS ok`;
 
 /**
- * Makes the site show `revisionId` of an item (its draft, or an earlier revision to undo a change): true, or false when
- * it isn't one of the item's revisions. The database stamps who and when.
+ * Makes the site show `revisionId` of an item (its draft, or an earlier revision to undo a change): the item's address
+ * and kind, or undefined when it isn't one of the item's revisions. The database stamps who and when.
  */
 export const publishRevision = async (
   trx: Transaction<DB>,
   itemId: string,
   revisionId: string,
-): Promise<boolean> => {
+): Promise<SiteItem | undefined> => {
   const own = await trx
-    .selectFrom('app.content_revisions')
-    .select('id')
-    .where('item_id', '=', itemId)
-    .where('id', '=', revisionId)
+    .selectFrom('app.content_revisions as v')
+    .innerJoin('app.content_items as i', 'i.id', 'v.item_id')
+    .select(['i.path', 'i.kind'])
+    .where('v.item_id', '=', itemId)
+    .where('v.id', '=', revisionId)
     .executeTakeFirst();
   if (!own) {
-    return false;
+    return undefined;
   }
   await trx
     .insertInto('app.content_publications')
@@ -227,26 +234,29 @@ export const publishRevision = async (
       conflict.column('item_id').doUpdateSet({ published_revision_id: revisionId }),
     )
     .execute();
-  return true;
+  return own;
 };
 
 /**
- * Stops the site showing an item, and drops what was scheduled for it, so nothing brings it back unasked: true, or
- * false when there's no such item.
+ * Stops the site showing an item, and drops what was scheduled for it, so nothing brings it back unasked: the item's
+ * address and kind, or undefined when there's no such item.
  */
-export const withdrawContent = async (trx: Transaction<DB>, itemId: string): Promise<boolean> => {
-  const exists = await trx
+export const withdrawContent = async (
+  trx: Transaction<DB>,
+  itemId: string,
+): Promise<SiteItem | undefined> => {
+  const item = await trx
     .selectFrom('app.content_items')
-    .select('id')
+    .select(['path', 'kind'])
     .where('id', '=', itemId)
     .executeTakeFirst();
-  if (!exists) {
-    return false;
+  if (!item) {
+    return undefined;
   }
   await trx
     .updateTable('app.content_publications')
     .set({ published_revision_id: null, scheduled_revision_id: null, publish_at: null })
     .where('item_id', '=', itemId)
     .execute();
-  return true;
+  return item;
 };

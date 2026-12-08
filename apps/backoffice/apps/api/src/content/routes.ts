@@ -7,10 +7,12 @@ import type { Transaction } from 'kysely';
 import { withActor } from '@backoffice/db/actor';
 import { contentProblems } from '@backoffice/domain/content';
 import { madridToday } from '@backoffice/domain/days';
+import { siteTags } from '@backoffice/domain/site';
 import { captureException } from '@sentry/node';
 
 import { databaseRefusal } from '../database-errors.js';
 import { schemaRefusal } from '../schema-refusal.js';
+import { type RefreshSite } from '../site/refresh.js';
 import {
   CONTENT,
   CONTENT_KINDS,
@@ -24,6 +26,7 @@ import {
   publishRevision,
   type RevisionInput,
   saveRevision,
+  type SiteItem,
   withdrawContent,
 } from './content.js';
 
@@ -47,7 +50,15 @@ export interface ContentRoutesOptions {
   app: Database | undefined;
   staffOrigin: string;
   actorFor: (request: FastifyRequest) => Promise<Actor | undefined>;
+  /** Told what the site shows has changed (content spec §6); undefined, the site's cache runs out on its own. */
+  refreshSite?: RefreshSite | undefined;
 }
+
+/** What the site reads of an item whose publication changed: its page, and its kind's index. */
+const shownBy = (item: SiteItem): string[] => [
+  siteTags.content(item.path),
+  siteTags.index(item.kind),
+];
 
 const UUID = { type: 'string', format: 'uuid' } as const;
 const ID_PARAMS = { type: 'object', properties: { id: UUID }, required: ['id'] } as const;
@@ -104,7 +115,7 @@ const require = async (trx: Transaction<DB>, check = CONTENT): Promise<void> => 
 };
 
 export const contentRoutes =
-  ({ app, staffOrigin, actorFor }: ContentRoutesOptions) =>
+  ({ app, staffOrigin, actorFor, refreshSite }: ContentRoutesOptions) =>
   async (scope: FastifyInstance): Promise<void> => {
     scope.setErrorHandler(async (error, _request, reply) => {
       const refusal = schemaRefusal(error);
@@ -301,6 +312,7 @@ export const contentRoutes =
           if (!published) {
             throw new Refusal(404, 'notFound');
           }
+          refreshSite?.(shownBy(published));
           return reply.code(204).send();
         }),
     );
@@ -319,6 +331,7 @@ export const contentRoutes =
           if (!withdrawn) {
             throw new Refusal(404, 'notFound');
           }
+          refreshSite?.(shownBy(withdrawn));
           return reply.code(204).send();
         }),
     );

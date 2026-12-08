@@ -14,6 +14,11 @@ export interface ApiConfig {
    * port only (ADR-0002 §7).
    */
   formsPort: number;
+  /**
+   * The site's routes, on a port of their own (SITE_PORT, 3004), so that the site's pods, public-facing, reach nothing
+   * else of the API: the network policy admits them to this port only (ADR-0002 §7, content spec §6).
+   */
+  sitePort: number;
   logLevel: string;
   /** GlitchTip project for the API (in-cluster Service); undefined turns error tracking off. */
   sentryDsn: Dsn | undefined;
@@ -37,8 +42,22 @@ export interface ApiConfig {
   census: CensusConfig | undefined;
   /** The forms app's routes (ADR-0002 §7). Undefined: /public/census answers 503. */
   forms: FormsConfig | undefined;
+  /** The site's routes and refreshes (content spec §6). Undefined: /site answers 503, and the site isn't told. */
+  site: SiteConfig | undefined;
   /** Receipts' files on the API's volume (ADR-0006 decision 7). Undefined: none can be stored or read (503). */
   receipts: ReceiptsConfig | undefined;
+}
+
+export interface SiteConfig {
+  /** PUBLIC_DATABASE_URL: pauseai_backoffice_public, as for the forms app's routes. */
+  databaseUrl: string;
+  /** SITE_TOKEN: the secret the site sends with every read, and the API with every refresh. */
+  token: string;
+  /**
+   * SITE_REFRESH_URL: the site's refresh route, inside the cluster. Undefined: the site isn't told, and its cache runs
+   * out on its own.
+   */
+  refreshUrl: string | undefined;
 }
 
 export interface ReceiptsConfig {
@@ -59,7 +78,7 @@ export interface CensusConfig {
 }
 
 export interface FormsConfig {
-  /** pauseai_backoffice_public, which may only run the census form's two functions. */
+  /** pauseai_backoffice_public, which may only run the census form's two functions and the site's three. */
   databaseUrl: string;
   /** The secret the forms app sends with every call (FORMS_TOKEN): 32 characters or more. */
   token: string;
@@ -262,6 +281,37 @@ const readForms = (env: NodeJS.ProcessEnv): FormsConfig | undefined => {
   return { databaseUrl, token };
 };
 
+/**
+ * The site's routes need the public role's connection and the shared secret; the refresh route, the secret too. Never
+ * echoed.
+ */
+export const readSite = (env: NodeJS.ProcessEnv): SiteConfig | undefined => {
+  const token = env.SITE_TOKEN || undefined;
+  const refreshUrl = env.SITE_REFRESH_URL || undefined;
+  if (!token) {
+    if (refreshUrl) {
+      throw new Error('SITE_REFRESH_URL needs SITE_TOKEN, which the site checks on every refresh');
+    }
+    return undefined;
+  }
+  const databaseUrl = env.PUBLIC_DATABASE_URL || undefined;
+  if (!databaseUrl) {
+    throw new Error('The site is half configured: PUBLIC_DATABASE_URL not set');
+  }
+  if (token.length < MIN_SECRET_LENGTH || !/^[\w-]+$/u.test(token)) {
+    throw new Error(
+      `SITE_TOKEN must have at least ${MIN_SECRET_LENGTH} letters, digits, dashes or underscores`,
+    );
+  }
+  if (refreshUrl !== undefined) {
+    const url = URL.parse(refreshUrl);
+    if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+      throw new Error('SITE_REFRESH_URL must be an http or https URL, without credentials');
+    }
+  }
+  return { databaseUrl, token, refreshUrl };
+};
+
 /** Receipts need the volume's folder and the key, or neither: one without the other is a deployment mistake. */
 export const readReceipts = (env: NodeJS.ProcessEnv): ReceiptsConfig | undefined => {
   const root = env.RECEIPTS_ROOT || undefined;
@@ -298,6 +348,18 @@ export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
       `FORMS_PORT must be an integer between 1 and 65535 other than PORT, got "${env.FORMS_PORT}"`,
     );
   }
+  const sitePort = Number(env.SITE_PORT ?? 3004);
+  if (
+    !Number.isInteger(sitePort) ||
+    sitePort < 1 ||
+    sitePort > 65_535 ||
+    sitePort === port ||
+    sitePort === formsPort
+  ) {
+    throw new Error(
+      `SITE_PORT must be an integer between 1 and 65535 other than PORT and FORMS_PORT, got "${env.SITE_PORT}"`,
+    );
+  }
   const logLevel = env.LOG_LEVEL ?? 'info';
   if (!LOG_LEVELS.includes(logLevel)) {
     throw new Error(`LOG_LEVEL must be one of ${LOG_LEVELS.join(', ')}, got "${logLevel}"`);
@@ -306,6 +368,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
     host: env.HOST ?? '0.0.0.0',
     port,
     formsPort,
+    sitePort,
     logLevel,
     sentryDsn: readDsn(env),
     auth: readAuth(env),
@@ -315,6 +378,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
     telegram: readTelegram(env),
     census: readCensus(env),
     forms: readForms(env),
+    site: readSite(env),
     receipts: readReceipts(env),
   };
 };

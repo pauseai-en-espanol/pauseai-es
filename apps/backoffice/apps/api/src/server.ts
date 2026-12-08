@@ -4,7 +4,7 @@ import { captureException, flush } from '@sentry/node';
 import { sql } from 'kysely';
 
 import { createReceiptStore } from './accounting/receipt-store.js';
-import { buildApp, buildFormsApp } from './app.js';
+import { buildApp, buildFormsApp, buildSiteApp } from './app.js';
 import { createAuth } from './auth/auth.js';
 import { endSessions } from './auth/cleanup.js';
 import { createInvitedAccounts } from './auth/invited-accounts.js';
@@ -16,6 +16,7 @@ import { initErrorTracking } from './error-tracking.js';
 import { runAirtableSync } from './imports/airtable-sync.js';
 import { createMailer, mailFailure } from './mail/mailer.js';
 import { singleFlight } from './single-flight.js';
+import { siteRefresher } from './site/refresh.js';
 import { createInvitationSender } from './staff/invitations.js';
 import { registerCommands } from './telegram/commands.js';
 import { botFailure } from './telegram/failure.js';
@@ -47,11 +48,12 @@ const ingest = config.airtable?.ingestDatabaseUrl
       applicationName: 'backoffice-api-ingest',
     })
   : undefined;
-// The forms app's routes (ADR-0002 §7): their own pool, as the public role, which may only run the census form's two
-// functions.
-const publicDb = config.forms
+// The forms app's and the site's routes (ADR-0002 §7): their own pool, as the public role, which may only run the
+// census form's two functions and the site's three.
+const publicDatabaseUrl = config.forms?.databaseUrl ?? config.site?.databaseUrl;
+const publicDb = publicDatabaseUrl
   ? createDatabase({
-      connectionString: config.forms.databaseUrl,
+      connectionString: publicDatabaseUrl,
       maxConnections: 2,
       applicationName: 'backoffice-api-public',
     })
@@ -178,6 +180,17 @@ const server = buildApp({
     census: config.census,
     telegram: bot?.linking,
     receipts,
+    // What the site shows changed: the site drops those pages from its cache (content spec §6).
+    refreshSite: config.site?.refreshUrl
+      ? siteRefresher({
+          url: config.site.refreshUrl,
+          token: config.site.token,
+          onFailure: (error) => {
+            server.log.warn("The site couldn't be told to refresh");
+            captureException(error);
+          },
+        })
+      : undefined,
   },
   telegram: bot?.webhook,
 });
@@ -195,9 +208,15 @@ const formsServer = buildFormsApp({
       : undefined,
 });
 
+// The site's routes, on a port of their own that only the site's pods reach (ADR-0002 §7, content spec §6).
+const siteServer = buildSiteApp({
+  logger: { level: config.logLevel },
+  site: config.site && publicDb ? { db: publicDb, token: config.site.token } : undefined,
+});
+
 const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
   server.log.info({ signal }, 'Shutting down');
-  await Promise.all([server.close(), formsServer.close()]);
+  await Promise.all([server.close(), formsServer.close(), siteServer.close()]);
   await app?.destroy();
   await ingest?.destroy();
   await publicDb?.destroy();
@@ -216,6 +235,7 @@ await Promise.race([
 ]);
 await server.listen({ host: config.host, port: config.port });
 await formsServer.listen({ host: config.host, port: config.formsPort });
+await siteServer.listen({ host: config.host, port: config.sitePort });
 
 // As it starts, the receipts' volume is checked: writable, and every file written before this start with a row, or
 // set aside (ADR-0006 decision 7). The database says which ids have no row, through the one function made for it,

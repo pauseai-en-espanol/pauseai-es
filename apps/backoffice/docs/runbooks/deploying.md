@@ -135,6 +135,20 @@ key of their own ([receipts](receipts.md)):
 3. **The backup plan:** the volume, copied after each database dump, and the key kept outside the cluster too.
 4. **Push gitops**, and check as [receipts](receipts.md) says.
 
+## M7: the site's routes
+
+Off until the new site is deployed (pauseai-es's PLAN, phase 4): without `backoffice-api.siteTokenSecret`, `/site`
+answers 503, nothing tells the site to refresh, and no pod is admitted to the API's site port (3004). When the site has
+its chart:
+
+1. **The secret** `SITE_TOKEN`, 32 characters or more, sealed twice: for the API's namespace and for the site's (a
+   script like `seal-forms-token.sh`, written with the site's chart). The API takes `siteTokenSecret` and needs
+   `publicDatabaseUrlSecret` (already set for the census); without it, the chart refuses to render.
+2. **The refresh route:** `backoffice-api.site.refreshUrl`, the site's Service inside the cluster.
+3. **The network policy:** `backoffice-api.networkPolicy.site`, the site's namespace, its pods' labels and their port:
+   they are admitted to the site port alone, and the API is let out to them for the refresh. A namespace without labels
+   refuses to render.
+
 ## Rotating
 
 - **Database passwords or Better Auth's secret:** delete the sealed files and run `scripts/seal-gitops-secrets.sh`

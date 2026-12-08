@@ -1,0 +1,146 @@
+[
+  {
+    "name": "the site's routes take any secret",
+    "file": "apps/api/src/site/routes.ts",
+    "old": "if (!sameSecret(request.headers[SITE_TOKEN_HEADER], token)) {",
+    "new": "if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site's answers may be cached on the way",
+    "file": "apps/api/src/site/routes.ts",
+    "old": "      void reply.header('cache-control', 'no-store');\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "any address is read",
+    "file": "apps/api/src/site/routes.ts",
+    "old": "properties: { path: { type: 'string', maxLength: 200, pattern: CONTENT_PATH } },",
+    "new": "properties: { path: { type: 'string', maxLength: 200 } },",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "any kind is indexed",
+    "file": "apps/api/src/site/routes.ts",
+    "old": "properties: { kind: { type: 'string', enum: CONTENT_KINDS } },",
+    "new": "properties: { kind: { type: 'string' } },",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a read takes fields the site never sends",
+    "file": "apps/api/src/site/routes.ts",
+    "old": "            required: ['path'],\n            additionalProperties: false,",
+    "new": "            required: ['path'],",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "publishing doesn't tell the site",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "          refreshSite?.(shownBy(published));\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "withdrawing doesn't tell the site",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "          refreshSite?.(shownBy(withdrawn));\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site's index isn't refreshed",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "  siteTags.content(item.path),\n  siteTags.index(item.kind),\n];",
+    "new": "  siteTags.content(item.path),\n];",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the refresh carries no secret",
+    "file": "apps/api/src/site/refresh.ts",
+    "old": "headers: { 'content-type': 'application/json', [SITE_TOKEN_HEADER]: token },",
+    "new": "headers: { 'content-type': 'application/json' },",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the refresh follows redirects",
+    "file": "apps/api/src/site/refresh.ts",
+    "old": "      redirect: 'error',\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a refused refresh goes unreported",
+    "file": "apps/api/src/site/refresh.ts",
+    "old": "        if (!response.ok) {",
+    "new": "        if (false) {",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a tag is sent twice",
+    "file": "apps/api/src/site/refresh.ts",
+    "old": "body: JSON.stringify({ tags: [...new Set(tags)] }),",
+    "new": "body: JSON.stringify({ tags }),",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site is called for nothing",
+    "file": "apps/api/src/site/refresh.ts",
+    "old": "    if (tags.length === 0) {\n      return;\n    }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an unreachable site throws, unhandled",
+    "file": "apps/api/src/site/refresh.ts",
+    "old": "      .catch((error: unknown) => onFailure(error));",
+    "new": "      ;",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site port may be the staff port",
+    "file": "apps/api/src/config.ts",
+    "old": "    sitePort === port ||\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site runs without the public role",
+    "file": "apps/api/src/config.ts",
+    "old": "  if (!databaseUrl) {\n    throw new Error('The site is half configured: PUBLIC_DATABASE_URL not set');\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a refresh route may carry credentials",
+    "file": "apps/api/src/config.ts",
+    "old": "!['http:', 'https:'].includes(url.protocol) || url.username || url.password",
+    "new": "!['http:', 'https:'].includes(url.protocol)",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a short site secret is taken",
+    "file": "apps/api/src/config.ts",
+    "old": "  if (token.length < MIN_SECRET_LENGTH || !/^[\\w-]+$/u.test(token)) {\n    throw new Error(\n      `SITE_TOKEN",
+    "new": "  if (!/^[\\w-]+$/u.test(token)) {\n    throw new Error(\n      `SITE_TOKEN",
+    "cmd": "pnpm exec vitest run src/site src/config.spec.ts",
+    "cwd": "apps/api"
+  }
+]

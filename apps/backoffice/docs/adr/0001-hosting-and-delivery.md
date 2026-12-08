@@ -101,8 +101,9 @@ In the private gitops repository, following its onboarding conventions:
 - **Pods:** requests and limits, a restrictive securityContext (non-root, read-only root filesystem, no
   capabilities, `RuntimeDefault` seccomp), no service-account token, `/healthz` probes.
 - **NetworkPolicies:** web and forms accept only the gateway, and reach only the API, DNS and GlitchTip. The API
-  accepts the gateway and the web pods on its staff port (3001), and the forms pods on its forms port (3003) alone
-  (ADR-0002 §7); it reaches Postgres, GlitchTip, the mail server, DNS, and the internet on 443 for Telegram and
+  accepts the gateway and the web pods on its staff port (3001), the forms pods on its forms port (3003) alone, and the
+  site's pods, from their namespace when set, on its site port (3004) alone (ADR-0002 §7); it reaches Postgres,
+  GlitchTip, the mail server, DNS, the site's refresh route when set, and the internet on 443 for Telegram and
   Airtable. `scripts/check-network-policies.mjs` checks in CI that each side's rules match the other's.
 
 ### 6. Routes and mail

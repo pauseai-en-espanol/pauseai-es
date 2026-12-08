@@ -19,12 +19,17 @@
 {{- if and $policy.mail.namespace (not $policy.mail.podLabels) }}
 {{- fail "networkPolicy.mail.podLabels is required with its namespace: without them every pod there is reachable" }}
 {{- end }}
+{{- $site := $policy.site | default dict }}
+{{- if and $site.namespace (not $site.podLabels) }}
+{{- fail "networkPolicy.site.podLabels is required with its namespace: without them every pod there reaches the site port" }}
+{{- end }}
 {{- $internet := or .Values.telegram.enabled .Values.airtableSync.enabled }}
 # The API's pods (ADR-0001, network policies): requests to the staff port only from the gateways' Envoy pods (the staff
-# host's /api and /telegram/webhook) and the web app's pods (its server-side calls), and to the forms port only from
-# the forms app's pods (the census, ADR-0002 §7), so a forms pod taken over reaches neither sign-in nor the staff
-# routes; out only to the database, DNS, error tracking and mail when set, and the internet on 443 while the bot or
-# the Airtable sync is on (Telegram, Airtable). The kubelet's probes come from the node, which Cilium always admits.
+# host's /api and /telegram/webhook) and the web app's pods (its server-side calls), to the forms port only from the
+# forms app's pods (the census, ADR-0002 §7), and to the site port only from the site's pods when set (content spec
+# §6), so a forms or site pod taken over reaches neither sign-in nor the staff routes; out only to the database, DNS,
+# error tracking, mail and the site's refresh route when set, and the internet on 443 while the bot or the Airtable
+# sync is on (Telegram, Airtable). The kubelet's probes come from the node, which Cilium always admits.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -64,8 +69,34 @@ spec:
       ports:
         - port: {{ .Values.service.formsPort }}
           protocol: TCP
+    {{- if $site.namespace }}
+    - from:
+        # The site's pods (its server reads /site), in their own namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $site.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $site.podLabels | nindent 14 }}
+      ports:
+        - port: {{ .Values.service.sitePort }}
+          protocol: TCP
+    {{- end }}
   egress:
     {{- include "backoffice-api.egress" (dict "policy" $policy "mail" true "internet" $internet) | nindent 4 }}
+    {{- if $site.namespace }}
+    # The site's refresh route (content spec §6): its pods, on their port.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $site.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $site.podLabels | nindent 14 }}
+      ports:
+        - port: {{ $site.port | default 3000 }}
+          protocol: TCP
+    {{- end }}
 ---
 # The jobs' pods: nothing may connect to them; they reach the database, DNS and error tracking.
 apiVersion: networking.k8s.io/v1

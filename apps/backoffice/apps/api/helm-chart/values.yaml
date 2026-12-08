@@ -10,6 +10,8 @@ service:
   # The forms app's routes alone (/public/census): only the forms app's pods reach it (ADR-0002 §7). The forms chart's
   # api.servicePort names it.
   formsPort: 3003
+  # The site's routes alone (/site): only the site's pods reach it (ADR-0002 §7, content spec §6).
+  sitePort: 3004
 resources:
   requests:
     cpu: 100m
@@ -183,6 +185,18 @@ census:
   # wordingVersion, which its draft notice shows, should be the same.
   wordingVersion: ''
 
+# The site (M7, content spec §6): its routes at /site, which only the site's pods reach, inside the cluster, as the
+# public role (publicDatabaseUrlSecret, above, which the census's routes need too). Off without the secret: /site
+# answers 503 and the site isn't told to refresh.
+# The secret the site sends with every read and the API with every refresh (SITE_TOKEN, 32 characters or more).
+siteTokenSecret:
+  name: ''
+  key: token
+site:
+  # The site's refresh route inside the cluster (SITE_REFRESH_URL), e.g. http://site.example.svc:3000/api/refresh.
+  # Empty: the site isn't told, and its pages change when its cache runs out.
+  refreshUrl: ''
+
 # Receipts (M6, ADR-0006 decision 7): a persistent volume mounted in the API alone, where each receipt's file is kept
 # encrypted with RECEIPTS_KEY, from its sealed secret (scripts/seal-receipts-key.sh). Off by default. On, the API mounts
 # the claim at mountPath (RECEIPTS_ROOT), reads the key, and deploys with the Recreate strategy: the claim is
@@ -235,3 +249,9 @@ networkPolicy:
     namespace: ''
     podLabels: {}
     ports: [465]
+  # The site's pods (its own release, elsewhere): their namespace and labels, admitted to the site port alone, and the
+  # port of theirs the refresh call reaches. Without a namespace, no pod reaches the site port and no refresh leaves.
+  site:
+    namespace: ''
+    podLabels: {}
+    port: 3000

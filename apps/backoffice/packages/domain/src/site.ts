@@ -1,0 +1,23 @@
+/**
+ * What the backoffice and the site share about the site's reads (content spec §6). The site caches what it reads from
+ * the API's site routes under these names, and the API names them when it tells the site what to refresh.
+ */
+
+/** What the site shows: a page, or an article, which has its day and its place in the articles' index. */
+export type SiteKind = 'page' | 'article';
+
+/** The site's cached reads, by name: one per address, one per kind's index, and the redirects. */
+export const siteTags = {
+  /** The page or article at an address, or that there is none. */
+  content: (path: string): string => `content:${path}`,
+  /** A kind's index: the articles' list, the sitemap and the feed read it. */
+  index: (kind: SiteKind): string => `index:${kind}`,
+  /** Every redirect. */
+  redirects: 'redirects',
+} as const;
+
+/**
+ * The header the secret shared by the API and the site travels in, both ways (ADR-0002 §7): the site sends it with
+ * every read, the API with every refresh.
+ */
+export const SITE_TOKEN_HEADER = 'x-backoffice-site-token';

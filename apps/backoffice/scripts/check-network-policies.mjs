@@ -8,11 +8,14 @@
 //   API;
 // - the forms app's pods are admitted to the API's forms port alone, which is the one the forms app calls, and nobody
 //   else is admitted to it (ADR-0002 §7): a forms pod taken over reaches neither sign-in nor the staff routes;
+// - likewise the site's pods, from their own namespace, to the site port alone, which nobody reaches without them set
+//   (content spec §6); and the API is let out to them on the port its refresh calls;
 // - the web and forms apps' own policies let their pods out to the API's pods on the port each calls (their egress is
 //   otherwise only DNS and error tracking), or every page would hang;
 // - every job's pods are selected by the jobs' policy, and none carries the API's selector labels, which would let the
 //   API's Service send them requests;
-// - the bot can't be turned on without sign-in and the app role, nor the forms app's routes with half their settings.
+// - the bot can't be turned on without sign-in and the app role, nor the forms app's or the site's routes with half
+//   their settings, nor the site's pods be named without their labels.
 // Usage: node scripts/check-network-policies.mjs (needs helm, and the umbrella's dependencies built)
 import { spawnSync } from 'node:child_process';
 
@@ -97,6 +100,30 @@ const refusals = [
     'apps/api/helm-chart',
     "the forms app's secret without its role",
     ['--set', 'formsTokenSecret.name=backoffice-forms-token'],
+  ],
+  [
+    'apps/api/helm-chart',
+    "the site's secret without the public role",
+    ['--set', 'siteTokenSecret.name=backoffice-site-token'],
+  ],
+  [
+    'apps/api/helm-chart',
+    "the site's refresh route without its secret",
+    ['--set', 'site.refreshUrl=http://site.example-site.svc:3000/api/refresh'],
+  ],
+  [
+    'apps/api/helm-chart',
+    "the site's namespace without pod labels",
+    [
+      '--set',
+      'networkPolicy.enabled=true',
+      '--set',
+      'networkPolicy.database.namespace=example-postgres',
+      '--set-json',
+      'networkPolicy.gateways=[{"namespace":"gw","podLabels":{"a":"b"}}]',
+      '--set',
+      'networkPolicy.site.namespace=example-site',
+    ],
   ],
 ];
 for (const [chart, what, extra] of refusals) {
@@ -184,6 +211,57 @@ if (rules.some((rule) => rule !== formsRules[0] && rule.ports.includes(formsPort
   fail(
     `only the forms app's pods may reach the API's forms port ${formsPort}: ${JSON.stringify(rules)}`,
   );
+}
+
+// The site's pods, from their own release (content spec §6): admitted, alone, to the site port, which nobody else
+// reaches; and the API let out to them on the port its refresh calls.
+const sitePort = /name: SITE_PORT\n\s+value: "(\d+)"/.exec(api)?.[1];
+const siteRules = rules.filter((rule) => rule.names.includes('example-site'));
+if (
+  !sitePort ||
+  siteRules.length !== 1 ||
+  siteRules[0].names.length !== 1 ||
+  siteRules[0].ports.length !== 1 ||
+  siteRules[0].ports[0] !== sitePort
+) {
+  fail(
+    `the site's pods must be admitted, alone, to the API's site port (${sitePort}): ${JSON.stringify(rules)}`,
+  );
+}
+if (rules.some((rule) => rule !== siteRules[0] && rule.ports.includes(sitePort))) {
+  fail(`only the site's pods may reach the API's site port ${sitePort}: ${JSON.stringify(rules)}`);
+}
+const refreshPort = /^https?:\/\/[^/:]+:(\d+)\//.exec(
+  /name: SITE_REFRESH_URL\n\s+value: "([^"]+)"/.exec(api)?.[1] ?? '',
+)?.[1];
+const toSite =
+  /kubernetes\.io\/metadata\.name: example-site\n\s+podSelector:\n\s+matchLabels:\n\s+app\.kubernetes\.io\/name: example-site\n\s+ports:\n\s+- port: (\d+)/.exec(
+    apiPolicy.slice(apiPolicy.indexOf('  egress:')),
+  );
+if (!refreshPort || toSite?.[1] !== refreshPort) {
+  fail(
+    `the API's policy lets it out to the site's pods on ${toSite?.[1]}, but its refresh calls port ${refreshPort}`,
+  );
+}
+// Without the site's namespace, no rule admits anyone to the site port.
+const closed = helm(
+  'helm-charts/backoffice',
+  '--values',
+  'helm-charts/backoffice/ci/example-values.yaml',
+  '--set',
+  'backoffice-api.networkPolicy.site.namespace=',
+);
+const closedPolicy =
+  closed.stdout
+    .split(/^---$/m)
+    .find((doc) => /kind: NetworkPolicy\n/.test(doc) && doc.includes('name: backoffice-api\n')) ??
+  '';
+const closedIngress = closedPolicy.slice(
+  closedPolicy.indexOf('  ingress:'),
+  closedPolicy.indexOf('  egress:'),
+);
+if (closed.status !== 0 || !closedPolicy || closedIngress.includes(`- port: ${sitePort}\n`)) {
+  fail(`without the site's namespace, the API's site port ${sitePort} should admit no one`);
 }
 
 const jobsPolicy = named('NetworkPolicy', 'backoffice-api-jobs');

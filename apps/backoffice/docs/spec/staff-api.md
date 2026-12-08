@@ -356,7 +356,8 @@ the contact has a phone).
 ## M7: the site's content
 
 Redacción, Publicación and admins, through the staff app ([content spec](content.md)); never the bot. Step C1 writes and
-reads; step C2 publishes and withdraws, for Publicación and admins alone. A body is Markdown with the site's named
+reads; step C2 publishes and withdraws, for Publicación and admins alone; step C3b serves the site what is published,
+on a port of its own. A body is Markdown with the site's named
 blocks (content spec §4), checked here before the database: a problem answers `400 invalidBody` with `problems`, each `{
 kind, line }`, plus `name` for a block and `attribute` for its attribute. Kinds: `html`, `unknownBlock`, `blockForm`,
 `blockAttribute`, `image`. Writes take bodies of up to 640 KB, refused before they are read unless they come through the
@@ -388,3 +389,24 @@ A **content summary**, as the list shows one:
 | `GET /api/content/:id/revisions/:revisionId`                                            | One revision in full; `404` if it isn't the item's                                                                                                                                                                                                                                                                                          |
 | `POST /api/content/:id/publish` `{ revisionId }`                                        | Publicación and admins (C2): the site shows that revision of the item, its draft or an earlier one: `204`; `403` for anyone else; `404` if the revision isn't the item's                                                                                                                                                                    |
 | `POST /api/content/:id/withdraw`                                                        | Publicación and admins (C2): the site stops showing the item, and what was scheduled for it is dropped: `204`, also when nothing was shown; `404` if there's no such item                                                                                                                                                                   |
+
+### The site's routes (C3b)
+
+The site reaches the API inside the cluster only, never through the gateway, on the API's site port (`SITE_PORT`,
+3004), which serves these routes and nothing else (ADR-0002 §7). Every call carries the shared secret in
+`X-Backoffice-Site-Token` (compared in constant time), or the routes answer `404` as if they weren't there; without
+`SITE_TOKEN` they answer `503`. They run as `pauseai_backoffice_public` and answer `Cache-Control: no-store`: the site
+does the caching. A query that isn't the site's form (an address, a kind, a field it never sends) is `400 invalid`.
+
+| Route                           | Does                                                                                                                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /site/content?path=/pausa` | The page or article published at that address: `{ kind, path, title, description, body, happenedOn, byline, publishedAt }`; `404` when nothing is published there                                             |
+| `GET /site/index?kind=article`  | Everything published of a kind, the latest first (an article by its day, a page by when it was published), without bodies: `{ items: [{ kind, path, title, description, happenedOn, byline, publishedAt }] }` |
+| `GET /site/redirects`           | Every redirect: `{ redirects: [{ from, to }] }`                                                                                                                                                               |
+
+**Refreshing.** When what the site shows changes, the API posts `{ tags: [...] }` to the site's refresh route
+(`SITE_REFRESH_URL`, inside the cluster) with the same secret in the same header, once the change is committed. Nothing
+waits for the answer: a refusal or an unreachable site is reported to error tracking, and the site's own cache lifetime
+puts it right later. The tags, from `@backoffice/domain/site`: `content:<path>` for the page at an address,
+`index:<kind>` for a kind's index, `redirects`. Publishing and withdrawing send the item's `content:` and `index:`
+tags; moving a page and changing redirects (C3c) send theirs.

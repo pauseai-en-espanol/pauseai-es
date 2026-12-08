@@ -90,8 +90,8 @@
   {
     "name": "anyone signed in reaches the content",
     "file": "apps/api/src/content/routes.ts",
-    "old": "if ((await CONTENT.execute(trx)).rows[0]?.ok !== true) {",
-    "new": "if ((await CONTENT.execute(trx)).rows.length === 0) {",
+    "old": "if ((await check.execute(trx)).rows[0]?.ok !== true) {",
+    "new": "if ((await check.execute(trx)).rows.length === 0) {",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
   },

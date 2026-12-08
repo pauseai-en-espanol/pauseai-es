@@ -38,5 +38,61 @@
     "new": "        - port: {{ .Values.service.port }}",
     "cmd": "helm dependency build helm-charts/backoffice >/dev/null && node scripts/check-network-policies.mjs",
     "cwd": "."
+  },
+  {
+    "name": "the site's pods reach the staff port too",
+    "file": "apps/api/helm-chart/templates/networkpolicy.yaml",
+    "old": "      ports:\n        - port: {{ .Values.service.sitePort }}\n          protocol: TCP\n    {{- end }}",
+    "new": "      ports:\n        - port: {{ .Values.service.sitePort }}\n          protocol: TCP\n        - port: {{ .Values.service.port }}\n          protocol: TCP\n    {{- end }}",
+    "cmd": "helm dependency build helm-charts/backoffice >/dev/null && node scripts/check-network-policies.mjs",
+    "cwd": "."
+  },
+  {
+    "name": "the forms app's pods reach the site port",
+    "file": "apps/api/helm-chart/templates/networkpolicy.yaml",
+    "old": "      ports:\n        - port: {{ .Values.service.formsPort }}\n          protocol: TCP\n    {{- if $site.namespace }}",
+    "new": "      ports:\n        - port: {{ .Values.service.formsPort }}\n          protocol: TCP\n        - port: {{ .Values.service.sitePort }}\n          protocol: TCP\n    {{- if $site.namespace }}",
+    "cmd": "helm dependency build helm-charts/backoffice >/dev/null && node scripts/check-network-policies.mjs",
+    "cwd": "."
+  },
+  {
+    "name": "the site port is open to all",
+    "file": "apps/api/helm-chart/templates/networkpolicy.yaml",
+    "old": "    {{- if $site.namespace }}\n    - from:",
+    "new": "    {{- if true }}\n    - from:",
+    "cmd": "helm dependency build helm-charts/backoffice >/dev/null && node scripts/check-network-policies.mjs",
+    "cwd": "."
+  },
+  {
+    "name": "the site's whole namespace is admitted",
+    "file": "apps/api/helm-chart/templates/networkpolicy.yaml",
+    "old": "{{- if and $site.namespace (not $site.podLabels) }}",
+    "new": "{{- if false }}",
+    "cmd": "helm dependency build helm-charts/backoffice >/dev/null && node scripts/check-network-policies.mjs",
+    "cwd": "."
+  },
+  {
+    "name": "no refresh leaves for the site",
+    "file": "apps/api/helm-chart/templates/networkpolicy.yaml",
+    "old": "        - port: {{ $site.port | default 3000 }}",
+    "new": "        - port: 1",
+    "cmd": "helm dependency build helm-charts/backoffice >/dev/null && node scripts/check-network-policies.mjs",
+    "cwd": "."
+  },
+  {
+    "name": "the site's secret needs no public role",
+    "file": "apps/api/helm-chart/templates/deployment.yaml",
+    "old": "{{- if not .Values.publicDatabaseUrlSecret.name }}",
+    "new": "{{- if false }}",
+    "cmd": "helm dependency build helm-charts/backoffice >/dev/null && node scripts/check-network-policies.mjs",
+    "cwd": "."
+  },
+  {
+    "name": "a refresh route without the secret",
+    "file": "apps/api/helm-chart/templates/deployment.yaml",
+    "old": "            {{- else if .Values.site.refreshUrl }}",
+    "new": "            {{- else if false }}",
+    "cmd": "helm dependency build helm-charts/backoffice >/dev/null && node scripts/check-network-policies.mjs",
+    "cwd": "."
   }
 ]

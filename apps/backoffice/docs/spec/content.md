@@ -3,7 +3,8 @@
 - **Status:** Drafted 2026-12-05 in pauseai-es's docs, its questions decided by Dani on 2026-12-07 (§9; pauseai-es PLAN
   D11), moved here as building started. **Steps C1 and C2 built** on 2026-12-07 and 08 (§8): C1 released 2026-12-08
   (migrations `20261207100000` to `100200`, the staff API, the body's check); C2 (publishing, the editor) released
-  2026-12-08; C3a (redirects, moving, the site's functions) built 2026-12-08.
+  2026-12-08; C3a (redirects, moving, the site's functions) and C3b (the site's routes and port, the refresh call) built
+  2026-12-08.
 - **Relates to:** pauseai-es [ADR-0003](../../../../docs/adr/0003-site-content.md) (content in the backoffice),
   [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md) (the site's stack), the
   [inventory](../../../../docs/site/inventory.md) (what moves) and [PLAN](../../../../docs/PLAN.md) phase 4; here,
@@ -189,11 +190,14 @@ census form has its own:
   first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
   `private.image(id, variant)` from C4 and `private.search(query)` from C5. A new grant to a runtime role (C-Q4,
   decided: the existing role): ADR-0002 and the catalog test's allowlists are updated with it.
-- **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article`, `GET /site/search?q=…`,
-  `GET /site/redirects`, `GET /site/images/<id>/<variant>`. Cached by the site; refreshed when told. The site serves
+- **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article` and `GET /site/redirects` (C3b, [staff
+  API](staff-api.md)); `GET /site/images/<id>/<variant>` (C4) and `GET /site/search?q=…` (C5). Cached by the site;
+  refreshed when told. The site serves
   the images under its own address, so its pages load nothing from another (C-Q5).
-- **Refreshing:** the API calls the site's refresh route, inside the cluster, with a shared secret and the paths;
-  the site drops those pages from its cache (Next.js's cache tags) and serves the new ones on the next request.
+- **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache
+  tags to drop (`content:<path>`, `index:<kind>`, `redirects`: `@backoffice/domain/site`), once the change is
+  committed and without waiting for it; the site drops them from its cache (Next.js's cache tags) and serves the new
+  pages on the next request. Its cache also runs out on its own, so a refresh that never arrived is put right.
 - **Search:** Postgres full-text search with the `spanish` configuration over published revisions, ranked, with
   highlighted snippets.
 
@@ -218,7 +222,7 @@ Run against a local database first, then once in production, by an admin, with i
 | ---- | ----------------------------------------------------------------------------------------------- |
 | C1   | The roles, tables, RLS, grants, triggers, matrix and mutations; staff API to save, list (built) |
 | C2   | The editor screen with preview; publish, withdraw, the revisions list (built)                   |
-| C3   | The site's read route and port, the refresh call, redirects (C3a, the database: built)          |
+| C3   | The site's read route and port, the refresh call, redirects (C3a database, C3b API: built)      |
 | C4   | Images: upload, resizing, the persistent volume (the deployment repository's part first)        |
 | C5   | Scheduling and its job; search                                                                  |
 | C6   | The import script, run locally, then in production with the site's switch                       |

@@ -49,11 +49,16 @@ spec:
             - name: forms
               containerPort: {{ .Values.service.formsPort }}
               protocol: TCP
+            - name: site
+              containerPort: {{ .Values.service.sitePort }}
+              protocol: TCP
           env:
             - name: PORT
               value: {{ .Values.service.port | quote }}
             - name: FORMS_PORT
               value: {{ .Values.service.formsPort | quote }}
+            - name: SITE_PORT
+              value: {{ .Values.service.sitePort | quote }}
             - name: LOG_LEVEL
               value: {{ .Values.logLevel | quote }}
             {{- if .Values.appDatabaseUrlSecret.name }}
@@ -122,6 +127,23 @@ spec:
                 secretKeyRef:
                   name: {{ required "formsTokenSecret.name is required with publicDatabaseUrlSecret" .Values.formsTokenSecret.name }}
                   key: {{ .Values.formsTokenSecret.key }}
+            {{- end }}
+            {{- if .Values.siteTokenSecret.name }}
+            {{- if not .Values.publicDatabaseUrlSecret.name }}
+            {{- fail "siteTokenSecret needs publicDatabaseUrlSecret: the site's routes run as the public role" }}
+            {{- end }}
+            # The site's routes and refreshes (content spec §6): the secret both carry.
+            - name: SITE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.siteTokenSecret.name }}
+                  key: {{ .Values.siteTokenSecret.key }}
+            {{- with .Values.site.refreshUrl }}
+            - name: SITE_REFRESH_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- else if .Values.site.refreshUrl }}
+            {{- fail "site.refreshUrl needs siteTokenSecret, which the site checks on every refresh" }}
             {{- end }}
             {{- with .Values.census.formsOrigin }}
             # Where personal census links point (M2).

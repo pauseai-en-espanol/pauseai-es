@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { readReceipts } from './config.js';
+import { loadConfig, readReceipts, readSite } from './config.js';
 
 describe('readReceipts (ADR-0006 decision 7)', () => {
   const key = randomBytes(32).toString('base64');
@@ -26,5 +26,60 @@ describe('readReceipts (ADR-0006 decision 7)', () => {
     } catch (error) {
       expect((error as Error).message).not.toContain(short);
     }
+  });
+});
+
+describe('readSite (content spec §6)', () => {
+  const token = 'a-site-token-of-more-than-thirty-two-characters';
+  const db = 'postgres://public@db/backoffice';
+
+  it('takes the secret with the public role’s connection, the refresh route if given', () => {
+    expect(readSite({})).toBeUndefined();
+    expect(readSite({ SITE_TOKEN: token, PUBLIC_DATABASE_URL: db })).toEqual({
+      databaseUrl: db,
+      token,
+      refreshUrl: undefined,
+    });
+    expect(
+      readSite({
+        SITE_TOKEN: token,
+        PUBLIC_DATABASE_URL: db,
+        SITE_REFRESH_URL: 'http://site.example.svc:3000/api/refresh',
+      })?.refreshUrl,
+    ).toBe('http://site.example.svc:3000/api/refresh');
+  });
+
+  it('refuses half a configuration, a short secret and a refresh route that isn’t a plain http one', () => {
+    expect(() => readSite({ SITE_TOKEN: token })).toThrow('PUBLIC_DATABASE_URL not set');
+    expect(() => readSite({ SITE_REFRESH_URL: 'http://site/api/refresh' })).toThrow(
+      'needs SITE_TOKEN',
+    );
+    expect(() => readSite({ SITE_TOKEN: 'short', PUBLIC_DATABASE_URL: db })).toThrow(
+      /^SITE_TOKEN must/u,
+    );
+    for (const url of ['ftp://site/refresh', 'http://user:secret@site/refresh', 'not a url']) {
+      expect(() =>
+        readSite({ SITE_TOKEN: token, PUBLIC_DATABASE_URL: db, SITE_REFRESH_URL: url }),
+      ).toThrow(/^SITE_REFRESH_URL must/u);
+    }
+  });
+
+  it('never echoes the secret', () => {
+    const secret = 'has spaces so it is refused, but it is still a secret';
+    try {
+      readSite({ SITE_TOKEN: secret, PUBLIC_DATABASE_URL: db });
+    } catch (error) {
+      expect((error as Error).message).not.toContain(secret);
+    }
+  });
+});
+
+describe('the ports (ADR-0002 §7)', () => {
+  it('gives the site’s routes a port of their own, 3004 unless told', () => {
+    expect(loadConfig({}).sitePort).toBe(3004);
+    expect(loadConfig({ SITE_PORT: '4300' }).sitePort).toBe(4300);
+    expect(() => loadConfig({ SITE_PORT: '3001' })).toThrow(/^SITE_PORT must/u);
+    expect(() => loadConfig({ SITE_PORT: '3003' })).toThrow(/^SITE_PORT must/u);
+    expect(() => loadConfig({ SITE_PORT: '0' })).toThrow(/^SITE_PORT must/u);
   });
 });

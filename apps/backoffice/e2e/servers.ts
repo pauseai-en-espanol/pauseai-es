@@ -11,6 +11,8 @@ export const PORTS = {
   gateway: 4205,
   smtp: 4206,
   mailbox: 4207,
+  /** The API's port for the site's routes: unused here, but its own, as in the cluster. */
+  apiSite: 4208,
 } as const;
 
 export const WEB_URL = `http://127.0.0.1:${PORTS.web}`;

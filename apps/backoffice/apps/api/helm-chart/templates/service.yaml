@@ -15,5 +15,9 @@ spec:
       targetPort: forms
       protocol: TCP
       name: forms
+    - port: {{ .Values.service.sitePort }}
+      targetPort: site
+      protocol: TCP
+      name: site
   selector:
     {{- include "backoffice-api.selectorLabels" . | nindent 4 }}

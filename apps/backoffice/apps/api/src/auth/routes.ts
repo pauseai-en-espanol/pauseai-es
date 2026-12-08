@@ -14,6 +14,7 @@ import { censusRoutes } from '../census/routes.js';
 import { contentRoutes } from '../content/routes.js';
 import { outreachRoutes } from '../outreach/routes.js';
 import { peopleRoutes } from '../people/routes.js';
+import { type RefreshSite } from '../site/refresh.js';
 import { type InvitationSender } from '../staff/invitations.js';
 import { staffDataRoutes } from '../staff/routes.js';
 import { staffSelf } from '../staff/staff.js';
@@ -157,6 +158,8 @@ export interface StaffApiOptions {
   telegram?: TelegramLinking | undefined;
   /** Receipts' files on the API's volume (ADR-0006); without them, none can be stored or read. */
   receipts?: ReceiptStore | undefined;
+  /** Tells the site what it shows has changed (content spec §6); without it, its cache runs out on its own. */
+  refreshSite?: RefreshSite | undefined;
 }
 
 /**
@@ -179,6 +182,7 @@ export const staffApiRoutes =
     census,
     telegram,
     receipts,
+    refreshSite,
   }: StaffApiOptions) =>
   async (scope: FastifyInstance): Promise<void> => {
     if (!signIn) {
@@ -482,6 +486,7 @@ export const staffApiRoutes =
         app,
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),
+        refreshSite,
       }),
     );
 

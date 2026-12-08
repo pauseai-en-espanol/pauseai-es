@@ -1,10 +1,11 @@
 import { createAuthPool } from '@backoffice/db/auth-pool';
 import { createDatabase } from '@backoffice/db/client';
 import { madridToday } from '@backoffice/domain/days';
+import { SITE_TOKEN_HEADER } from '@backoffice/domain/site';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { buildApp } from '../src/app.js';
+import { buildApp, buildSiteApp } from '../src/app.js';
 import { createAuth } from '../src/auth/auth.js';
 import {
   browser,
@@ -42,6 +43,13 @@ const superuser = createAuthPool({
   maxConnections: 1,
 });
 const appDb = createDatabase({ connectionString: env('TEST_APP_DATABASE_URL'), maxConnections: 2 });
+const publicDb = createDatabase({
+  connectionString: env('TEST_PUBLIC_DATABASE_URL'),
+  maxConnections: 2,
+});
+
+/** What the API told the site to refresh, call by call. */
+const refreshed: string[][] = [];
 
 const app = buildApp({
   api: {
@@ -55,8 +63,22 @@ const app = buildApp({
       staffOrigin: STAFF_ORIGIN,
     },
     app: appDb,
+    refreshSite: (tags) => {
+      refreshed.push([...tags]);
+    },
   },
 });
+
+/** The site's routes, on their own server (SITE_PORT), as the public role. */
+const SITE_TOKEN = 'a-test-site-token-of-more-than-thirty-two-characters';
+const siteApp = buildSiteApp({ site: { db: publicDb, token: SITE_TOKEN } });
+/** A read as the site makes it; `null` sends no secret. */
+const site = (url: string, token: string | null = SITE_TOKEN) =>
+  siteApp.inject({
+    method: 'GET',
+    url: `/site${url}`,
+    headers: token === null ? {} : { [SITE_TOKEN_HEADER]: token },
+  });
 
 const accounts: string[] = [];
 const addresses: string[] = [];
@@ -125,6 +147,7 @@ interface Summary {
 
 beforeAll(async () => {
   await app.ready();
+  await siteApp.ready();
   writer = await staffMember('redaccion');
   publisher = await staffMember('publicacion');
   admin = await staffMember('admin');
@@ -134,6 +157,10 @@ beforeAll(async () => {
 afterAll(async () => {
   await superuser.query("SET session_replication_role = 'replica'");
   const made = `(SELECT id FROM app.content_items WHERE created_by = ANY($1::uuid[]))`;
+  await superuser.query(
+    'DELETE FROM app.redirects WHERE to_path IN (SELECT path FROM app.content_items WHERE created_by = ANY($1::uuid[]))',
+    [accounts],
+  );
   await superuser.query(`DELETE FROM app.content_publications WHERE item_id IN ${made}`, [
     accounts,
   ]);
@@ -154,7 +181,9 @@ afterAll(async () => {
     );
   }
   await app.close();
+  await siteApp.close();
   await appDb.destroy();
+  await publicDb.destroy();
   await superuser.end();
   await authPool.end();
 });
@@ -455,5 +484,122 @@ describe('publishing and withdrawing (content spec §5, step C2)', () => {
       { origin: 'https://otro.example.test' },
     );
     expect(response.statusCode).toBe(403);
+  });
+});
+
+describe('what the site reads (content spec §6, step C3b)', () => {
+  const created = async (fields: Record<string, unknown> = {}) => {
+    const body = page(fields);
+    const { id, revisionId } = (await writer.who.send('POST', '/api/content', body)).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    return { id, revisionId, path: body.path as string };
+  };
+  const publish = (id: string, revisionId: string) =>
+    publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
+
+  it('answers only the site, which sends the shared secret', async () => {
+    expect((await site('/redirects')).statusCode).toBe(200);
+    expect((await site('/redirects', null)).statusCode).toBe(404);
+    expect((await site('/redirects', `${SITE_TOKEN}x`)).statusCode).toBe(404);
+    expect((await site('/redirects')).headers['cache-control']).toBe('no-store');
+  });
+
+  it('reads the revision published, nothing before or after, and tells the site each time it changes', async () => {
+    const { id, revisionId: first, path } = await created();
+    const read = async () => site(`/content?path=${encodeURIComponent(path)}`);
+    expect((await read()).statusCode).toBe(404);
+
+    const { revisionId: second } = (
+      await writer.who.send('POST', `/api/content/${id}/revisions`, {
+        title: 'Corregida',
+        body: 'Texto corregido.',
+        description: 'Una descripción.',
+      })
+    ).json<{ revisionId: string }>();
+    expect((await read()).statusCode).toBe(404);
+
+    refreshed.length = 0;
+    expect((await publish(id, second)).statusCode).toBe(204);
+    const shown = await read();
+    expect(shown.statusCode).toBe(200);
+    expect(shown.json()).toEqual({
+      kind: 'page',
+      path,
+      title: 'Corregida',
+      description: 'Una descripción.',
+      body: 'Texto corregido.',
+      happenedOn: null,
+      byline: null,
+      publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u),
+    });
+    expect(refreshed).toEqual([[`content:${path}`, 'index:page']]);
+
+    expect((await publish(id, first)).statusCode).toBe(204);
+    expect((await read()).json<{ title: string }>().title).toBe('Página de prueba');
+
+    expect((await publisher.who.send('POST', `/api/content/${id}/withdraw`)).statusCode).toBe(204);
+    expect((await read()).statusCode).toBe(404);
+    expect(refreshed).toHaveLength(3);
+    expect(refreshed[2]).toEqual([`content:${path}`, 'index:page']);
+  });
+
+  it("tells the site nothing when nothing changed: a refusal, or a revision that isn't the item's", async () => {
+    const { id, revisionId } = await created();
+    const other = await created();
+    refreshed.length = 0;
+    expect(
+      (await writer.who.send('POST', `/api/content/${id}/publish`, { revisionId })).statusCode,
+    ).toBe(403);
+    expect((await publish(id, other.revisionId)).statusCode).toBe(404);
+    expect(refreshed).toEqual([]);
+  });
+
+  it('lists what is published of a kind, the latest first, without bodies', async () => {
+    const earlier = await created({
+      kind: 'article',
+      path: `/articulos${freshPath()}`,
+      happenedOn: '2026-01-02',
+      byline: 'Persona de prueba',
+    });
+    const later = await created({
+      kind: 'article',
+      path: `/articulos${freshPath()}`,
+      happenedOn: '2026-01-03',
+    });
+    await publish(earlier.id, earlier.revisionId);
+    await publish(later.id, later.revisionId);
+    const index = await site('/index?kind=article');
+    expect(index.statusCode).toBe(200);
+    const items = index.json<{ items: Record<string, unknown>[] }>().items;
+    const ours = items.filter((item) => [earlier.path, later.path].includes(String(item.path)));
+    expect(ours.map((item) => item.path)).toEqual([later.path, earlier.path]);
+    expect(ours[1]).toMatchObject({ happenedOn: '2026-01-02', byline: 'Persona de prueba' });
+    expect(ours[1]).not.toHaveProperty('body');
+    expect(items.every((item) => item.kind === 'article')).toBe(true);
+  });
+
+  it('reads the redirects', async () => {
+    const { id, revisionId, path } = await created();
+    await publish(id, revisionId);
+    const from = freshPath();
+    await superuser.query('INSERT INTO app.redirects (from_path, to_path) VALUES ($1, $2)', [
+      from,
+      path,
+    ]);
+    const { redirects } = (await site('/redirects')).json<{
+      redirects: { from: string; to: string }[];
+    }>();
+    expect(redirects).toContainEqual({ from, to: path });
+  });
+
+  it("refuses an address that isn't of the site's form, a kind it doesn't have, and anything else", async () => {
+    expect((await site('/content?path=pausa')).statusCode).toBe(400);
+    expect((await site('/content?path=%2FPausa')).statusCode).toBe(400);
+    expect((await site('/content')).statusCode).toBe(400);
+    expect((await site('/index?kind=event')).statusCode).toBe(400);
+    expect((await site('/content?path=%2Fpausa&id=1')).statusCode).toBe(400);
+    expect((await site('/staff')).statusCode).toBe(404);
   });
 });

@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 
 import { type StaffApiOptions, staffApiRoutes } from './auth/routes.js';
 import { type CensusPublicOptions, censusPublicRoutes } from './census/public-routes.js';
+import { siteRoutes, type SiteRoutesOptions } from './site/routes.js';
 import { telegramWebhookRoutes, type WebhookOptions } from './telegram/webhook.js';
 
 export interface AppOptions {
@@ -17,6 +18,12 @@ export interface FormsAppOptions {
   logger?: FastifyServerOptions['logger'];
   /** The forms app's routes (ADR-0002 §7); without them, /public/census answers 503. */
   forms?: CensusPublicOptions | undefined;
+}
+
+export interface SiteAppOptions {
+  logger?: FastifyServerOptions['logger'];
+  /** The site's routes (content spec §6); without them, /site answers 503. */
+  site?: SiteRoutesOptions | undefined;
 }
 
 /**
@@ -122,5 +129,16 @@ export const buildApp = ({
 export const buildFormsApp = ({ logger = false, forms }: FormsAppOptions = {}): FastifyInstance => {
   const app = baseApp(logger);
   void app.register(censusPublicRoutes(forms), { prefix: '/public/census' });
+  return app;
+};
+
+/**
+ * The site's routes on their own server (SITE_PORT), for the site's pods inside the cluster with their shared secret
+ * (ADR-0002 §7), and nothing else: what is published. The site's pods are admitted to this port only, so one taken
+ * over reaches neither sign-in, the staff routes nor the census.
+ */
+export const buildSiteApp = ({ logger = false, site }: SiteAppOptions = {}): FastifyInstance => {
+  const app = baseApp(logger);
+  void app.register(siteRoutes(site), { prefix: '/site' });
   return app;
 };

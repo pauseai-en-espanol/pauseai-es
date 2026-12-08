@@ -4,10 +4,10 @@ import type { FastifyInstance } from 'fastify';
 import { normalizeEmail, normalizePhone } from '@backoffice/domain/identities';
 import { COUNTRY_CODES } from '@backoffice/domain/places';
 import { captureException } from '@sentry/node';
-import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { visitorAddress } from '../auth/visitor.js';
 import { createRateLimiter, visitorKey } from '../rate-limit.js';
+import { sameSecret } from '../shared-secret.js';
 import { censusForm, submitCensus } from './census.js';
 
 /** The header the forms app sends its shared secret in (staff API spec, the forms app's routes). */
@@ -26,12 +26,6 @@ export interface CensusPublicOptions {
   submitsPerVisitor?: number;
   now?: () => number;
 }
-
-const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
-
-/** Compares two secrets in constant time, whatever their lengths. */
-const sameSecret = (sent: string | string[] | undefined, expected: string): boolean =>
-  typeof sent === 'string' && timingSafeEqual(digest(sent), digest(expected));
 
 const TOKEN = {
   type: 'string',
