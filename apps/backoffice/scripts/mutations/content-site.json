@@ -1,0 +1,196 @@
+[
+  {
+    "name": "a redirect starts anywhere",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "from_path   text NOT NULL UNIQUE CHECK (from_path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$' AND length(from_path) <= 200)",
+    "new": "from_path   text NOT NULL UNIQUE CHECK (length(from_path) <= 200)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "two redirects from one address",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "from_path   text NOT NULL UNIQUE CHECK",
+    "new": "from_path   text NOT NULL CHECK",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a redirect starts at a page",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "    IF EXISTS (SELECT 1 FROM app.content_items i WHERE i.path = NEW.from_path) THEN\n      RAISE EXCEPTION 'a page is at that address'",
+    "new": "    IF false THEN\n      RAISE EXCEPTION 'a page is at that address'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a redirect leads nowhere",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "    IF NOT EXISTS (SELECT 1 FROM app.content_items i WHERE i.path = NEW.to_path) THEN",
+    "new": "    IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the redirect rules run before the policies",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "CREATE TRIGGER rules AFTER INSERT OR UPDATE ON app.redirects",
+    "new": "CREATE TRIGGER rules BEFORE INSERT OR UPDATE ON app.redirects",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a redirect's target is never checked again",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "CREATE TRIGGER rules AFTER INSERT OR UPDATE ON app.redirects",
+    "new": "CREATE TRIGGER rules AFTER INSERT ON app.redirects",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a new page takes a redirected address",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "    IF EXISTS (SELECT 1 FROM app.redirects r WHERE r.from_path = NEW.path) THEN",
+    "new": "    IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "moving leaves no redirect",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "    INSERT INTO app.redirects (from_path, to_path) VALUES (OLD.path, NEW.path);\n",
+    "new": "\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "moving strands the redirects to the old address",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "    UPDATE app.redirects r SET to_path = NEW.path WHERE r.to_path = OLD.path;\n",
+    "new": "\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "moving back keeps the redirect from there",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "    DELETE FROM app.redirects r WHERE r.from_path = NEW.path;\n",
+    "new": "\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redacción can't read the redirects",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "CREATE POLICY content_read ON app.redirects FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "new": "CREATE POLICY content_read ON app.redirects FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redacción adds redirects",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "CREATE POLICY publicacion_insert ON app.redirects FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
+    "new": "CREATE POLICY publicacion_insert ON app.redirects FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redacción deletes redirects",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "CREATE POLICY publicacion_delete ON app.redirects FOR DELETE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')));",
+    "new": "CREATE POLICY publicacion_delete ON app.redirects FOR DELETE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a redirect's start can change",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "UPDATE (to_path), DELETE ON app.redirects",
+    "new": "UPDATE (from_path, to_path), DELETE ON app.redirects",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redacción moves pages",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "CREATE POLICY publicacion_update ON app.content_items FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')))",
+    "new": "CREATE POLICY publicacion_update ON app.content_items FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db",
+    "equivalent": "moving a page writes its redirect in the same statement, which Redacción may not: the move is refused by the redirects' insert policy all the same"
+  },
+  {
+    "name": "a page's kind can change",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "GRANT UPDATE (path) ON app.content_items",
+    "new": "GRANT UPDATE (kind, path) ON app.content_items",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site reads a draft",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "      JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.id = p.published_revision_id\n     WHERE i.path = published_content.content_path",
+    "new": "      LEFT JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.item_id = i.id\n     WHERE i.path = published_content.content_path",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the index lists the unpublished",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "      JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.id = p.published_revision_id\n     WHERE i.kind = published_index.content_kind",
+    "new": "      LEFT JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.item_id = i.id\n     WHERE i.kind = published_index.content_kind",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the index lists the oldest first",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "ORDER BY coalesce(r.happened_on, (p.published_at AT TIME ZONE 'Europe/Madrid')::date) DESC, i.path",
+    "new": "ORDER BY coalesce(r.happened_on, (p.published_at AT TIME ZONE 'Europe/Madrid')::date), i.path",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the index ignores the kind",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "     WHERE i.kind = published_index.content_kind\n",
+    "new": "\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site reads the redirects table",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "GRANT EXECUTE ON FUNCTION private.published_content(text), private.published_index(app.content_kind),\n  private.content_redirects() TO pauseai_backoffice_public;",
+    "new": "GRANT EXECUTE ON FUNCTION private.published_content(text), private.published_index(app.content_kind),\n  private.content_redirects() TO pauseai_backoffice_public;\nGRANT SELECT ON app.redirects TO pauseai_backoffice_public;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site can't read the redirects",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "GRANT EXECUTE ON FUNCTION private.published_content(text), private.published_index(app.content_kind),\n  private.content_redirects() TO pauseai_backoffice_public;",
+    "new": "GRANT EXECUTE ON FUNCTION private.published_content(text), private.published_index(app.content_kind)\n  TO pauseai_backoffice_public;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "everyone runs the site's functions",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "REVOKE ALL ON FUNCTION private.published_content(text), private.published_index(app.content_kind),\n  private.content_redirects() FROM PUBLIC;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db",
+    "equivalent": "the baseline revokes EXECUTE on new functions from PUBLIC by default (20261015223000_baseline.sql); the REVOKE says so where the grant is, as the census form's does"
+  },
+  {
+    "name": "the redirects go unaudited",
+    "file": "db/migrations/20261208100000_content_site.sql",
+    "old": "CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON app.redirects\n  FOR EACH ROW EXECUTE FUNCTION private.audit();\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  }
+]

@@ -42,6 +42,10 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   // The census form's (ADR-0002 §7): its lists and greeting, and one answer at a time; nothing else.
   'pauseai_backoffice_public private.census_form(token_hash text)',
   'pauseai_backoffice_public private.submit_census(token_hash text, answer jsonb)',
+  // What the site reads (content spec §6, ADR-0002 §7): what is published and the redirects; nothing else.
+  'pauseai_backoffice_public private.content_redirects()',
+  'pauseai_backoffice_public private.published_content(content_path text)',
+  'pauseai_backoffice_public private.published_index(content_kind app.content_kind)',
 ];
 
 /** SECURITY DEFINER functions allowed in `app`, `private` and `auth` (ADR-0002). */
@@ -62,6 +66,8 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   // The census form's two (ADR-0002 §7), for the public role alone.
   'private.census_form',
   'private.claim_person',
+  // What the site reads (content spec §6), for the public role alone: published pages and the redirects.
+  'private.content_redirects',
   // Outreach's private records (PLAN M5, step 6), past the policies that hide them: for admins, a rights request's
   // export (recorded) and lookup by an exact email, phone or name, and a departed member's records, counted (never
   // shown) and handed to someone in outreach; for a private contact's own person, its merge into a team contact.
@@ -74,6 +80,8 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.merge_private_contact',
   'private.pending_invitation',
   'private.private_records',
+  'private.published_content',
+  'private.published_index',
   // Which receipt files on the API's volume have no row (ADR-0006 decision 7): ids among those given, nothing else,
   // for the API's start, which has no actor to see the rows with.
   'private.receipts_without_row',

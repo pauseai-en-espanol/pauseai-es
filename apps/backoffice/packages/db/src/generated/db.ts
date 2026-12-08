@@ -790,6 +790,16 @@ export interface AppReceipts {
   sha256: string;
 }
 
+export interface AppRedirects {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  from_path: string;
+  id: Generated<string>;
+  to_path: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface AppSettings {
   community_chats: Generated<string[]>;
   follow_up_days: Generated<number>;
@@ -870,6 +880,7 @@ export interface DB {
   'app.person_sources': AppPersonSources;
   'app.projects': AppProjects;
   'app.receipts': AppReceipts;
+  'app.redirects': AppRedirects;
   'app.settings': AppSettings;
   'app.staff': AppStaff;
   'app.staff_roles': AppStaffRoles;

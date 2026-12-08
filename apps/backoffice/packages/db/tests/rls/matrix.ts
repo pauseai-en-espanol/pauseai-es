@@ -1076,12 +1076,19 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
   'app.content_items': {
     rows: [
       {
-        // Its address and kind are fixed once written (no grant); nothing is deleted.
-        id: 'a published page',
+        // Moving a page is Publicación's (it leaves a redirect: content.spec.ts); nothing is deleted.
+        id: 'moving a published page',
         where: `id = ${quote(CONTENT.page)}`,
         select: CONTENT_STAFF,
-        update: { set: "path = '/otra-direccion'", rule: NOBODY },
+        update: { set: "path = '/otra-direccion'", rule: PUBLISHERS },
         delete: NOBODY,
+      },
+      {
+        // Its kind is fixed once written (no grant).
+        id: "a page's kind",
+        where: `id = ${quote(CONTENT.page)}`,
+        select: CONTENT_STAFF,
+        update: { set: "kind = 'article'", rule: NOBODY },
       },
     ],
     inserts: [
@@ -1109,6 +1116,31 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         sql: `INSERT INTO app.content_revisions (item_id, title, body)
               VALUES (${quote(CONTENT.article)}, 'Artículo, otra versión', 'Otro texto.')`,
         rule: CONTENT_STAFF,
+      },
+    ],
+  },
+  'app.redirects': {
+    rows: [
+      {
+        id: "the page's old address",
+        where: `id = ${quote(CONTENT.redirect)}`,
+        select: CONTENT_STAFF,
+        update: { set: "to_path = '/articulos/articulo-de-ejemplo'", rule: PUBLISHERS },
+        delete: PUBLISHERS,
+      },
+      {
+        // Where it starts is fixed once written (no grant).
+        id: "a redirect's start",
+        where: `id = ${quote(CONTENT.redirect)}`,
+        select: CONTENT_STAFF,
+        update: { set: "from_path = '/otra-antigua'", rule: NOBODY },
+      },
+    ],
+    inserts: [
+      {
+        id: 'another old address',
+        sql: `INSERT INTO app.redirects (from_path, to_path) VALUES ('/otra-antigua', '/pagina-de-ejemplo')`,
+        rule: PUBLISHERS,
       },
     ],
   },

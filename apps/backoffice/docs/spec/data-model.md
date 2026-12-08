@@ -94,6 +94,7 @@ specified in the M1, M3, M6 and M7 migrations (Cuentas: [accounting spec](accoun
 | `content_items`            | A page or an article of the site, at its address                                           | Contenido  |
 | `content_revisions`        | Every saved version: title, description, Markdown body, day, byline (personal data)        | Contenido  |
 | `content_publications`     | What the site shows of an item and since when; what it will show and when                  | Contenido  |
+| `redirects`                | An address the site had, sent on to where its page is now (moving a page writes it)        | Contenido  |
 | `private.telegram_updates` | Each processed `update_id`, so redeliveries are harmless; kept a week                      | Bot        |
 | `private.telegram_dialogs` | A conversation in progress; deleted after an hour                                          | Bot        |
 | `private.telegram_posts`   | Team-group messages per person, so a claim can edit them                                   | Bot        |

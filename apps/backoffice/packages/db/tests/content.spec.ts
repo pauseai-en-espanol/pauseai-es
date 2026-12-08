@@ -238,3 +238,190 @@ describe('a schedule is for later, with what it will show (content spec §5)', (
     });
   });
 });
+
+const redirectsNow = async (client: pg.Client) =>
+  (
+    await client.query<{ from_path: string; to_path: string }>(
+      'SELECT from_path, to_path FROM app.redirects ORDER BY from_path',
+    )
+  ).rows.map((row) => `${row.from_path} → ${row.to_path}`);
+
+describe('moving a page leaves its redirect (content spec §3, step C3)', () => {
+  it('redirects the old address to the new, and what led to the old leads to the new', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.publisher);
+      await client.query("UPDATE app.content_items SET path = '/pagina-nueva' WHERE id = $1", [
+        CONTENT.page,
+      ]);
+      expect(await redirectsNow(client)).toEqual([
+        '/pagina-antigua → /pagina-nueva',
+        '/pagina-de-ejemplo → /pagina-nueva',
+      ]);
+    });
+  });
+
+  it('drops the redirect from an address the page moves back to', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.publisher);
+      await client.query("UPDATE app.content_items SET path = '/pagina-nueva' WHERE id = $1", [
+        CONTENT.page,
+      ]);
+      await client.query("UPDATE app.content_items SET path = '/pagina-de-ejemplo' WHERE id = $1", [
+        CONTENT.page,
+      ]);
+      expect(await redirectsNow(client)).toEqual([
+        '/pagina-antigua → /pagina-de-ejemplo',
+        '/pagina-nueva → /pagina-de-ejemplo',
+      ]);
+    });
+  });
+
+  it("refuses moving a page to another page's address", async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.publisher);
+      expect(
+        await errorCode(
+          client,
+          "UPDATE app.content_items SET path = '/articulos/articulo-de-ejemplo' WHERE id = $1",
+          [CONTENT.page],
+        ),
+      ).toBe(UNIQUE);
+    });
+  });
+});
+
+describe('a redirect leads straight to its page (content spec §3)', () => {
+  it("refuses one from a page's address, and one to an address without a page, another redirect's among them", async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.publisher);
+      const add = (from: string, to: string) =>
+        errorCode(client, 'INSERT INTO app.redirects (from_path, to_path) VALUES ($1, $2)', [
+          from,
+          to,
+        ]);
+      expect(await add('/articulos/articulo-de-ejemplo', '/pagina-de-ejemplo')).toBe(CHECK);
+      expect(await add('/sin-pagina', '/no-existe')).toBe(CHECK);
+      expect(await add('/otra-antigua', '/pagina-antigua')).toBe(CHECK);
+      expect(await add('/otra-antigua', '/articulos/articulo-de-ejemplo')).toBeNull();
+      expect(
+        await errorCode(
+          client,
+          "UPDATE app.redirects SET to_path = '/otra-antigua' WHERE id = $1",
+          [CONTENT.redirect],
+        ),
+      ).toBe(CHECK);
+    });
+  });
+
+  it('takes an address of the site, once', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.publisher);
+      const add = (from: string) =>
+        errorCode(
+          client,
+          "INSERT INTO app.redirects (from_path, to_path) VALUES ($1, '/pagina-de-ejemplo')",
+          [from],
+        );
+      expect(await add('/Pagina-Antigua')).toBe(CHECK);
+      expect(await add('pagina-antigua')).toBe(CHECK);
+      expect(await add('/pagina antigua')).toBe(CHECK);
+      expect(await add('/pagina-antigua')).toBe(UNIQUE);
+    });
+  });
+
+  it('refuses a new page at an address that redirects', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.writer);
+      expect(
+        await errorCode(
+          client,
+          "INSERT INTO app.content_items (kind, path) VALUES ('page', '/pagina-antigua')",
+        ),
+      ).toBe(CHECK);
+    });
+  });
+});
+
+describe('what the site reads (content spec §6)', () => {
+  const asSite = (client: pg.Client) => actAs(client, 'pauseai_backoffice_public');
+
+  it('reads the published revision at an address, never the draft, and nothing unpublished', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await asSite(client);
+      const read = async (path: string) =>
+        (await client.query('SELECT * FROM private.published_content($1)', [path])).rows;
+      const [page] = await read('/pagina-de-ejemplo');
+      expect(page).toMatchObject({
+        kind: 'page',
+        title: 'Página de ejemplo',
+        body: 'Texto de ejemplo.',
+      });
+      expect(Object.keys(page ?? {}).sort()).toEqual([
+        'body',
+        'byline',
+        'description',
+        'happened_on',
+        'kind',
+        'path',
+        'published_at',
+        'title',
+      ]);
+      expect(await read('/articulos/articulo-de-ejemplo')).toEqual([]);
+      expect(await read('/no-existe')).toEqual([]);
+    });
+  });
+
+  it('lists what is published of a kind, without bodies, and the redirects', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await asSite(client);
+      const pages = (await client.query("SELECT * FROM private.published_index('page')")).rows;
+      expect(pages.map((row: { path: string }) => row.path)).toEqual(['/pagina-de-ejemplo']);
+      expect(pages[0]).not.toHaveProperty('body');
+      expect((await client.query("SELECT * FROM private.published_index('article')")).rows).toEqual(
+        [],
+      );
+      expect((await client.query('SELECT * FROM private.content_redirects()')).rows).toEqual([
+        { from_path: '/pagina-antigua', to_path: '/pagina-de-ejemplo' },
+      ]);
+    });
+  });
+
+  it('lists articles by their day, the latest first, and pages without one by when they were published', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.writer);
+      const older = (
+        await client.query<{ id: string }>(
+          "INSERT INTO app.content_items (kind, path) VALUES ('article', '/articulos/anterior') RETURNING id",
+        )
+      ).rows[0]?.id;
+      const olderRevision = (
+        await client.query<{ id: string }>(
+          `INSERT INTO app.content_revisions (item_id, title, body, happened_on)
+           VALUES ($1, 'Anterior', 'Texto.', current_date - 30) RETURNING id`,
+          [older],
+        )
+      ).rows[0]?.id;
+      await as(client, USERS.publisher);
+      await client.query(
+        `INSERT INTO app.content_publications (item_id, published_revision_id) VALUES ($1, $2), ($3, $4)`,
+        [older, olderRevision, CONTENT.article, CONTENT.articleRevision],
+      );
+      await asSite(client);
+      const articles = (
+        await client.query<{ path: string }>("SELECT * FROM private.published_index('article')")
+      ).rows;
+      expect(articles.map((row) => row.path)).toEqual([
+        '/articulos/articulo-de-ejemplo',
+        '/articulos/anterior',
+      ]);
+    });
+  });
+
+  it('reads nothing else', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await asSite(client);
+      expect(await errorCode(client, 'SELECT * FROM app.content_revisions')).toBe('42501');
+      expect(await errorCode(client, 'SELECT * FROM app.redirects')).toBe('42501');
+    });
+  });
+});

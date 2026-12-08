@@ -1377,6 +1377,44 @@ CREATE FUNCTION private.contact_timeline() RETURNS trigger
 ALTER FUNCTION private.contact_timeline() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: content_item_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_item_rules() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF EXISTS (SELECT 1 FROM app.redirects r WHERE r.from_path = NEW.path) THEN
+      RAISE EXCEPTION 'that address redirects' USING ERRCODE = 'check_violation', HINT = 'redirected';
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+
+
+ALTER FUNCTION private.content_item_rules() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: content_moved(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_moved() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    DELETE FROM app.redirects r WHERE r.from_path = NEW.path;
+    UPDATE app.redirects r SET to_path = NEW.path WHERE r.to_path = OLD.path;
+    INSERT INTO app.redirects (from_path, to_path) VALUES (OLD.path, NEW.path);
+    RETURN NULL;
+  END
+  $$;
+
+
+ALTER FUNCTION private.content_moved() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: content_publication_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -1400,6 +1438,20 @@ CREATE FUNCTION private.content_publication_rules() RETURNS trigger
 
 
 ALTER FUNCTION private.content_publication_rules() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: content_redirects(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_redirects() RETURNS TABLE(from_path text, to_path text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT r.from_path, r.to_path FROM app.redirects r ORDER BY r.from_path
+  $$;
+
+
+ALTER FUNCTION private.content_redirects() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: content_revision_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -2783,6 +2835,43 @@ CREATE FUNCTION private.private_rules() RETURNS trigger
 ALTER FUNCTION private.private_rules() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: published_content(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, body text, happened_on date, byline text, published_at timestamp with time zone)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT i.kind, i.path, r.title, r.description, r.body, r.happened_on, r.byline, p.published_at
+      FROM app.content_items i
+      JOIN app.content_publications p ON p.item_id = i.id
+      JOIN app.content_revisions r ON r.id = p.published_revision_id
+     WHERE i.path = published_content.content_path
+  $$;
+
+
+ALTER FUNCTION private.published_content(content_path text) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: published_index(app.content_kind); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.published_index(content_kind app.content_kind) RETURNS TABLE(kind app.content_kind, path text, title text, description text, happened_on date, byline text, published_at timestamp with time zone)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT i.kind, i.path, r.title, r.description, r.happened_on, r.byline, p.published_at
+      FROM app.content_items i
+      JOIN app.content_publications p ON p.item_id = i.id
+      JOIN app.content_revisions r ON r.id = p.published_revision_id
+     WHERE i.kind = published_index.content_kind
+     ORDER BY coalesce(r.happened_on, (p.published_at AT TIME ZONE 'Europe/Madrid')::date) DESC, i.path
+  $$;
+
+
+ALTER FUNCTION private.published_index(content_kind app.content_kind) OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: receipt_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -2822,6 +2911,28 @@ CREATE FUNCTION private.receipts_without_row(ids uuid[]) RETURNS SETOF uuid
 
 
 ALTER FUNCTION private.receipts_without_row(ids uuid[]) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: redirect_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.redirect_rules() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF EXISTS (SELECT 1 FROM app.content_items i WHERE i.path = NEW.from_path) THEN
+      RAISE EXCEPTION 'a page is at that address' USING ERRCODE = 'check_violation', HINT = 'pageThere';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM app.content_items i WHERE i.path = NEW.to_path) THEN
+      RAISE EXCEPTION 'no page is at that address' USING ERRCODE = 'check_violation', HINT = 'noPage';
+    END IF;
+    RETURN NULL;
+  END
+  $$;
+
+
+ALTER FUNCTION private.redirect_rules() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: refuse_anonymised_detail(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -4970,6 +5081,26 @@ COMMENT ON COLUMN app.receipts.file_name IS 'personal data';
 
 
 --
+-- Name: redirects; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.redirects (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    from_path text NOT NULL,
+    to_path text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT redirects_check CHECK ((from_path <> to_path)),
+    CONSTRAINT redirects_from_path_check CHECK (((from_path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$'::text) AND (length(from_path) <= 200))),
+    CONSTRAINT redirects_to_path_check CHECK (((to_path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$'::text) AND (length(to_path) <= 200)))
+);
+
+
+ALTER TABLE app.redirects OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: staff; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -5819,6 +5950,22 @@ ALTER TABLE ONLY app.receipts
 
 
 --
+-- Name: redirects redirects_from_path_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.redirects
+    ADD CONSTRAINT redirects_from_path_key UNIQUE (from_path);
+
+
+--
+-- Name: redirects redirects_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.redirects
+    ADD CONSTRAINT redirects_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: settings settings_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6576,6 +6723,13 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.receipts FOR EACH R
 
 
 --
+-- Name: redirects audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.redirects FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
 -- Name: settings audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6786,6 +6940,13 @@ CREATE TRIGGER link_set BEFORE INSERT OR UPDATE ON app.airtable_sync FOR EACH RO
 
 
 --
+-- Name: content_items moved; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER moved AFTER UPDATE OF path ON app.content_items FOR EACH ROW WHEN ((old.path IS DISTINCT FROM new.path)) EXECUTE FUNCTION private.content_moved();
+
+
+--
 -- Name: staff person_is_live; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6849,6 +7010,13 @@ CREATE TRIGGER rules BEFORE INSERT OR UPDATE ON app.campaign_targets FOR EACH RO
 
 
 --
+-- Name: content_items rules; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER rules BEFORE INSERT ON app.content_items FOR EACH ROW EXECUTE FUNCTION private.content_item_rules();
+
+
+--
 -- Name: content_publications rules; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6902,6 +7070,13 @@ CREATE TRIGGER rules BEFORE UPDATE ON app.people FOR EACH ROW EXECUTE FUNCTION p
 --
 
 CREATE TRIGGER rules BEFORE INSERT OR DELETE ON app.receipts FOR EACH ROW EXECUTE FUNCTION private.receipt_rules();
+
+
+--
+-- Name: redirects rules; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER rules AFTER INSERT OR UPDATE ON app.redirects FOR EACH ROW EXECUTE FUNCTION private.redirect_rules();
 
 
 --
@@ -7182,6 +7357,13 @@ CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.projects FOR EACH ROW EXECUT
 --
 
 CREATE TRIGGER stamp BEFORE INSERT ON app.receipts FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at');
+
+
+--
+-- Name: redirects stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.redirects FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
 
 
 --
@@ -8230,6 +8412,13 @@ CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backof
 
 
 --
+-- Name: redirects content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.redirects FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: content_revisions; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8688,10 +8877,31 @@ ALTER TABLE app.person_sources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.projects ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: redirects publicacion_delete; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_delete ON app.redirects FOR DELETE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: content_publications publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
 CREATE POLICY publicacion_insert ON app.content_publications FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: redirects publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_insert ON app.redirects FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: content_items publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_update ON app.content_items FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
@@ -8702,10 +8912,23 @@ CREATE POLICY publicacion_update ON app.content_publications FOR UPDATE TO pause
 
 
 --
+-- Name: redirects publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_update ON app.redirects FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: receipts; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
 ALTER TABLE app.receipts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: redirects; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.redirects ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: settings; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
@@ -9194,10 +9417,32 @@ REVOKE ALL ON FUNCTION private.contact_timeline() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION content_item_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_item_rules() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION content_moved(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_moved() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION content_publication_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
 REVOKE ALL ON FUNCTION private.content_publication_rules() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION content_redirects(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_redirects() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.content_redirects() TO pauseai_backoffice_public;
 
 
 --
@@ -9479,6 +9724,22 @@ REVOKE ALL ON FUNCTION private.private_rules() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION published_content(content_path text); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.published_content(content_path text) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.published_content(content_path text) TO pauseai_backoffice_public;
+
+
+--
+-- Name: FUNCTION published_index(content_kind app.content_kind); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.published_index(content_kind app.content_kind) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.published_index(content_kind app.content_kind) TO pauseai_backoffice_public;
+
+
+--
 -- Name: FUNCTION receipt_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -9491,6 +9752,13 @@ REVOKE ALL ON FUNCTION private.receipt_rules() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.receipts_without_row(ids uuid[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.receipts_without_row(ids uuid[]) TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION redirect_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.redirect_rules() FROM PUBLIC;
 
 
 --
@@ -10647,7 +10915,7 @@ GRANT INSERT(kind) ON TABLE app.content_items TO pauseai_backoffice_app;
 -- Name: COLUMN content_items.path; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-GRANT INSERT(path) ON TABLE app.content_items TO pauseai_backoffice_app;
+GRANT INSERT(path),UPDATE(path) ON TABLE app.content_items TO pauseai_backoffice_app;
 
 
 --
@@ -11572,6 +11840,27 @@ GRANT INSERT(byte_size) ON TABLE app.receipts TO pauseai_backoffice_app;
 --
 
 GRANT INSERT(sha256) ON TABLE app.receipts TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE redirects; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT,DELETE ON TABLE app.redirects TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN redirects.from_path; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(from_path) ON TABLE app.redirects TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN redirects.to_path; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(to_path),UPDATE(to_path) ON TABLE app.redirects TO pauseai_backoffice_app;
 
 
 --

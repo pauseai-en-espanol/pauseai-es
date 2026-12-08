@@ -151,7 +151,8 @@ export const ACCOUNTING = {
 
 /**
  * The site's content (content spec §3): a page published at its first revision, with a later draft not yet shown,
- * and an article never published. Written by the writer, published by the publisher, through the staff app.
+ * an article never published, and the page's old address redirecting to it. Written by the writer, published and
+ * redirected by the publisher, through the staff app.
  */
 export const CONTENT = {
   page: '0190f8c4-0000-7000-8000-0000000007a1',
@@ -161,6 +162,8 @@ export const CONTENT = {
   pageDraft: '0190f8c4-0000-7000-8000-0000000007b2',
   article: '0190f8c4-0000-7000-8000-0000000007a2',
   articleRevision: '0190f8c4-0000-7000-8000-0000000007b3',
+  /** The page's old address, sent on to it. */
+  redirect: '0190f8c4-0000-7000-8000-0000000007c1',
 } as const;
 
 /** A fictional IBAN (the bank and branch codes are zeros) whose check digits are right. */
@@ -558,5 +561,9 @@ const loadContent = async (client: pg.Client): Promise<void> => {
   await client.query(
     `INSERT INTO app.content_publications (item_id, published_revision_id) VALUES ($1, $2)`,
     [C.page, C.pageRevision],
+  );
+  await client.query(
+    `INSERT INTO app.redirects (id, from_path, to_path) VALUES ($1, '/pagina-antigua', '/pagina-de-ejemplo')`,
+    [C.redirect],
   );
 };

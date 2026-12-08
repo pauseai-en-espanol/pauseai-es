@@ -2,8 +2,8 @@
 
 - **Status:** Drafted 2026-12-05 in pauseai-es's docs, its questions decided by Dani on 2026-12-07 (§9; pauseai-es PLAN
   D11), moved here as building started. **Steps C1 and C2 built** on 2026-12-07 and 08 (§8): C1 released 2026-12-08
-  (migrations `20261207100000` to `100200`, the staff API, the body's check); C2 (publishing, the editor) not released
-  yet.
+  (migrations `20261207100000` to `100200`, the staff API, the body's check); C2 (publishing, the editor) released
+  2026-12-08; C3a (redirects, moving, the site's functions) built 2026-12-08.
 - **Relates to:** pauseai-es [ADR-0003](../../../../docs/adr/0003-site-content.md) (content in the backoffice),
   [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md) (the site's stack), the
   [inventory](../../../../docs/site/inventory.md) (what moves) and [PLAN](../../../../docs/PLAN.md) phase 4; here,
@@ -56,7 +56,8 @@ mutations (`scripts/mutations/content.json`). Nothing is deleted.
 | `path`                     | `text`             | Unique: `/pausa`, `/riesgos/empleo`; lower case segments, single hyphens |
 | `created_by`, `created_at` | as everywhere      | Stamped                                                                  |
 
-Its address and kind are fixed once written: moving a page comes with its redirect, in step C3.
+Its kind is fixed once written. Publicación and admins may move it to another address, and its old address then
+redirects to the new one, in the same transaction (`app.redirects`, below).
 
 ### `app.content_revisions`: every saved version, append-only (C1, built)
 
@@ -109,15 +110,18 @@ the backoffice doesn't record it (C-Q3).
 
 ### `app.redirects` (C3)
 
-| Column                   | Type          | Notes                                   |
-| ------------------------ | ------------- | --------------------------------------- |
-| `from_path`              | `text`        | Unique; never a path a content item has |
-| `to`                     | `text`        | A path of the site                      |
-| `created_*`, `updated_*` | as everywhere | Stamped                                 |
+| Column                   | Type          | Notes                                              |
+| ------------------------ | ------------- | -------------------------------------------------- |
+| `from_path`              | `text`        | Unique, fixed once written; never a page's address |
+| `to_path`                | `text`        | A page's address: the one it leads to              |
+| `created_*`, `updated_*` | as everywhere | Stamped                                            |
 
-Always permanent (308), and only from an address the site had to where its page now is. A redirect to a path that
-redirects in turn is refused, so none chains. Step C3 also grants moving an item's address, with its redirect in the
-same transaction.
+Always permanent (308), and only from an address the site had to where its page now is: dropped content answers
+404 (pauseai-es PLAN D10). A redirect never starts at a page's address and always leads to one, and no page takes an
+address that redirects, so none chains and none leads nowhere (pages are never deleted). Moving a page redirects its
+old address to the new one and sends what led to the old address on to the new one too; moving it back where a
+redirect started removes that redirect. Redacción reads the redirects; Publicación and admins add them, change where
+one leads, or delete one.
 
 ## 4. Writing: Markdown and named blocks
 
@@ -181,9 +185,10 @@ census form has its own:
   (`FORMS_PORT`); the staff port doesn't serve these routes, and these routes serve nothing else. The network policy
   check covers it.
 - **As `pauseai_backoffice_public`, through definer functions** that return only what is published, and none of the
-  stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)`, `private.search(query)`,
-  `private.redirects()`, `private.image(id, variant)`. A new grant to a runtime role (C-Q4, decided: the existing
-  role): ADR-0002 and the catalog test's allowlists are updated with it.
+  stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)` (without bodies, the latest
+  first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
+  `private.image(id, variant)` from C4 and `private.search(query)` from C5. A new grant to a runtime role (C-Q4,
+  decided: the existing role): ADR-0002 and the catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article`, `GET /site/search?q=…`,
   `GET /site/redirects`, `GET /site/images/<id>/<variant>`. Cached by the site; refreshed when told. The site serves
   the images under its own address, so its pages load nothing from another (C-Q5).
@@ -213,7 +218,7 @@ Run against a local database first, then once in production, by an admin, with i
 | ---- | ----------------------------------------------------------------------------------------------- |
 | C1   | The roles, tables, RLS, grants, triggers, matrix and mutations; staff API to save, list (built) |
 | C2   | The editor screen with preview; publish, withdraw, the revisions list (built)                   |
-| C3   | The site's read route and port, the refresh call, redirects                                     |
+| C3   | The site's read route and port, the refresh call, redirects (C3a, the database: built)          |
 | C4   | Images: upload, resizing, the persistent volume (the deployment repository's part first)        |
 | C5   | Scheduling and its job; search                                                                  |
 | C6   | The import script, run locally, then in production with the site's switch                       |

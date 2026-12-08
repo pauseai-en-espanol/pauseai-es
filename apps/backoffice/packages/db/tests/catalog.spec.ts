@@ -180,7 +180,7 @@ describe('catalog: closed by default', () => {
     }
   });
 
-  it('keeps the ingest role to the sync’s three functions (ADR-0005), and the public role to the census form’s two', async () => {
+  it('keeps the ingest role to the sync’s three functions (ADR-0005), and the public role to the census form’s two and the site’s three (ADR-0002 §7)', async () => {
     expect(await reachable('pauseai_backoffice_ingest', SCHEMAS)).toEqual([
       'private USAGE',
       'private.airtable_link EXECUTE',
@@ -190,6 +190,9 @@ describe('catalog: closed by default', () => {
     expect(await reachable('pauseai_backoffice_public', SCHEMAS)).toEqual([
       'private USAGE',
       'private.census_form EXECUTE',
+      'private.content_redirects EXECUTE',
+      'private.published_content EXECUTE',
+      'private.published_index EXECUTE',
       'private.submit_census EXECUTE',
     ]);
   });
