@@ -362,3 +362,98 @@ describe('what is refused (content spec §3, §4)', () => {
     ).toBe(400);
   });
 });
+
+describe('publishing and withdrawing (content spec §5, step C2)', () => {
+  const create = async () => {
+    const { id, revisionId: first } = (await writer.who.send('POST', '/api/content', page())).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    const { revisionId: second } = (
+      await writer.who.send('POST', `/api/content/${id}/revisions`, {
+        title: 'Corregida',
+        body: 'Texto corregido.',
+      })
+    ).json<{ revisionId: string }>();
+    return { id, first, second };
+  };
+  const itemOf = async (id: string) =>
+    (await writer.who.send('GET', `/api/content/${id}`)).json<
+      Item & { scheduledRevisionId: string | null }
+    >();
+
+  it('lets Publicación publish the draft, and an admin an earlier revision', async () => {
+    const { id, first, second } = await create();
+    const published = await publisher.who.send('POST', `/api/content/${id}/publish`, {
+      revisionId: second,
+    });
+    expect(published.statusCode).toBe(204);
+    expect((await itemOf(id)).publishedRevisionId).toBe(second);
+
+    expect(
+      (await admin.who.send('POST', `/api/content/${id}/publish`, { revisionId: first }))
+        .statusCode,
+    ).toBe(204);
+    const item = await itemOf(id);
+    expect(item.publishedRevisionId).toBe(first);
+    expect(item.revisions.map((revision) => revision.shown)).toEqual([false, true]);
+  });
+
+  it("refuses Redacción, and a revision that isn't the item's", async () => {
+    const { id, second } = await create();
+    const refused = await writer.who.send('POST', `/api/content/${id}/publish`, {
+      revisionId: second,
+    });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toEqual({ error: 'forbidden' });
+    expect((await writer.who.send('POST', `/api/content/${id}/withdraw`)).statusCode).toBe(403);
+
+    const other = await create();
+    expect(
+      (await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId: other.first }))
+        .statusCode,
+    ).toBe(404);
+    const missing = '0190f8c4-0000-7000-8000-00000000ffff';
+    expect(
+      (await publisher.who.send('POST', `/api/content/${missing}/publish`, { revisionId: second }))
+        .statusCode,
+    ).toBe(404);
+    expect((await publisher.who.send('POST', `/api/content/${missing}/withdraw`)).statusCode).toBe(
+      404,
+    );
+  });
+
+  it('withdraws what the site shows and what was scheduled, and again without harm', async () => {
+    const { id, first, second } = await create();
+    await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId: first });
+    // Scheduling comes with step C5: here the database is told directly.
+    await superuser.query(
+      `UPDATE app.content_publications SET scheduled_revision_id = $1, publish_at = now() + interval '1 day'
+        WHERE item_id = $2`,
+      [second, id],
+    );
+    expect((await publisher.who.send('POST', `/api/content/${id}/withdraw`)).statusCode).toBe(204);
+    const item = await itemOf(id);
+    expect(item.publishedRevisionId).toBeNull();
+    expect(item.scheduledRevisionId).toBeNull();
+    const { items } = (await writer.who.send('GET', '/api/content')).json<{ items: Summary[] }>();
+    expect(items.find((listed) => listed.id === id)).toMatchObject({ published: false });
+
+    expect((await publisher.who.send('POST', `/api/content/${id}/withdraw`)).statusCode).toBe(204);
+    const never = await create();
+    expect((await publisher.who.send('POST', `/api/content/${never.id}/withdraw`)).statusCode).toBe(
+      204,
+    );
+  });
+
+  it('refuses a publication from another site', async () => {
+    const { id, second } = await create();
+    const response = await publisher.who.send(
+      'POST',
+      `/api/content/${id}/publish`,
+      { revisionId: second },
+      { origin: 'https://otro.example.test' },
+    );
+    expect(response.statusCode).toBe(403);
+  });
+});

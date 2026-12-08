@@ -20,13 +20,16 @@ import {
   getContent,
   getRevision,
   listContent,
+  PUBLISH,
+  publishRevision,
   type RevisionInput,
   saveRevision,
+  withdrawContent,
 } from './content.js';
 
 /**
  * The site's content through the staff app (content spec, step C1): Redacción, Publicación and admins list, create and
- * save pages and articles, as the database decides. Publishing comes with step C2.
+ * save pages and articles; Publicación and admins publish and withdraw them (step C2). The database decides again.
  */
 
 /** A refusal the API decides itself: its status and key, which the staff app shows in words. */
@@ -94,8 +97,8 @@ const revisionOf = (body: RevisionBody): RevisionInput => {
 /** A revision's body may be 200,000 characters, up to three bytes each, with the other fields: past the 64 KB default. */
 const CONTENT_BODY_LIMIT = 640 * 1024;
 
-const require = async (trx: Transaction<DB>): Promise<void> => {
-  if ((await CONTENT.execute(trx)).rows[0]?.ok !== true) {
+const require = async (trx: Transaction<DB>, check = CONTENT): Promise<void> => {
+  if ((await check.execute(trx)).rows[0]?.ok !== true) {
     throw new Refusal(403, 'forbidden');
   }
 };
@@ -152,10 +155,15 @@ export const contentRoutes =
       }
     };
 
-    /** Runs `run` in the actor's transaction once they're Redacción, Publicación or an admin. */
-    const content = <T>(db: Database, actor: Actor, run: (trx: Transaction<DB>) => Promise<T>) =>
+    /** Runs `run` in the actor's transaction once they're Redacción, Publicación or an admin (or `check`'s). */
+    const content = <T>(
+      db: Database,
+      actor: Actor,
+      run: (trx: Transaction<DB>) => Promise<T>,
+      check = CONTENT,
+    ) =>
       withActor(db, actor, async (trx) => {
-        await require(trx);
+        await require(trx, check);
         return run(trx);
       });
 
@@ -267,5 +275,51 @@ export const contentRoutes =
             ),
           ),
         ),
+    );
+
+    scope.post<{ Params: { id: string }; Body: { revisionId: string } }>(
+      '/content/:id/publish',
+      {
+        schema: {
+          params: ID_PARAMS,
+          body: {
+            type: 'object',
+            properties: { revisionId: UUID },
+            required: ['revisionId'],
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const published = await content(
+            db,
+            actor,
+            (trx) => publishRevision(trx, request.params.id, request.body.revisionId),
+            PUBLISH,
+          );
+          if (!published) {
+            throw new Refusal(404, 'notFound');
+          }
+          return reply.code(204).send();
+        }),
+    );
+
+    scope.post<{ Params: { id: string } }>(
+      '/content/:id/withdraw',
+      { schema: { params: ID_PARAMS } },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const withdrawn = await content(
+            db,
+            actor,
+            (trx) => withdrawContent(trx, request.params.id),
+            PUBLISH,
+          );
+          if (!withdrawn) {
+            throw new Refusal(404, 'notFound');
+          }
+          return reply.code(204).send();
+        }),
     );
   };

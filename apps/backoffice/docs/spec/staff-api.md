@@ -355,12 +355,12 @@ the contact has a phone).
 
 ## M7: the site's content
 
-Redacción, Publicación and admins, through the staff app ([content spec](content.md)); never the bot. Step C1 writes
-and reads; publishing comes with step C2. A body is Markdown with the site's named blocks (content spec §4), checked
-here before the database: a problem answers `400 invalidBody` with `problems`, each `{ kind, line }`, plus `name` for
-a block and `attribute` for its attribute. Kinds: `html`, `unknownBlock`, `blockForm`, `blockAttribute`, `image`.
-Writes take bodies of up to 640 KB, refused before they are read unless they come through the staff app from someone
-signed in.
+Redacción, Publicación and admins, through the staff app ([content spec](content.md)); never the bot. Step C1 writes and
+reads; step C2 publishes and withdraws, for Publicación and admins alone. A body is Markdown with the site's named
+blocks (content spec §4), checked here before the database: a problem answers `400 invalidBody` with `problems`, each `{
+kind, line }`, plus `name` for a block and `attribute` for its attribute. Kinds: `html`, `unknownBlock`, `blockForm`,
+`blockAttribute`, `image`. Writes take bodies of up to 640 KB, refused before they are read unless they come through the
+staff app from someone signed in.
 
 A **content summary**, as the list shows one:
 
@@ -386,3 +386,5 @@ A **content summary**, as the list shows one:
 | `GET /api/content/:id`                                                                  | One item: `{ id, kind, path, createdAt, publishedRevisionId, publishedAt, scheduledRevisionId, publishAt, draft, revisions }`, `draft` the latest revision in full (`{ id, title, description, body, happenedOn, byline, savedAt, savedBy }`), `revisions` every one the latest first (`{ id, title, savedAt, savedBy, shown, scheduled }`) |
 | `POST /api/content/:id/revisions` `{ title, description?, body, happenedOn?, byline? }` | Saves a revision, which becomes the draft: `201 { revisionId }`; `404` if there's no such item                                                                                                                                                                                                                                              |
 | `GET /api/content/:id/revisions/:revisionId`                                            | One revision in full; `404` if it isn't the item's                                                                                                                                                                                                                                                                                          |
+| `POST /api/content/:id/publish` `{ revisionId }`                                        | Publicación and admins (C2): the site shows that revision of the item, its draft or an earlier one: `204`; `403` for anyone else; `404` if the revision isn't the item's                                                                                                                                                                    |
+| `POST /api/content/:id/withdraw`                                                        | Publicación and admins (C2): the site stops showing the item, and what was scheduled for it is dropped: `204`, also when nothing was shown; `404` if there's no such item                                                                                                                                                                   |

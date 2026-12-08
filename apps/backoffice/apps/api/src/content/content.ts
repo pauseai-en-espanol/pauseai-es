@@ -196,3 +196,57 @@ export const saveRevision = async (
     .executeTakeFirst();
   return exists ? insertRevision(trx, itemId, input) : undefined;
 };
+
+/** Publicación and admins: who decides what the site shows. */
+export const PUBLISH = sql<{
+  ok: boolean;
+}>`SELECT private.staff_can('admin', 'publicacion') AS ok`;
+
+/**
+ * Makes the site show `revisionId` of an item (its draft, or an earlier revision to undo a change): true, or false when
+ * it isn't one of the item's revisions. The database stamps who and when.
+ */
+export const publishRevision = async (
+  trx: Transaction<DB>,
+  itemId: string,
+  revisionId: string,
+): Promise<boolean> => {
+  const own = await trx
+    .selectFrom('app.content_revisions')
+    .select('id')
+    .where('item_id', '=', itemId)
+    .where('id', '=', revisionId)
+    .executeTakeFirst();
+  if (!own) {
+    return false;
+  }
+  await trx
+    .insertInto('app.content_publications')
+    .values({ item_id: itemId, published_revision_id: revisionId })
+    .onConflict((conflict) =>
+      conflict.column('item_id').doUpdateSet({ published_revision_id: revisionId }),
+    )
+    .execute();
+  return true;
+};
+
+/**
+ * Stops the site showing an item, and drops what was scheduled for it, so nothing brings it back unasked: true, or
+ * false when there's no such item.
+ */
+export const withdrawContent = async (trx: Transaction<DB>, itemId: string): Promise<boolean> => {
+  const exists = await trx
+    .selectFrom('app.content_items')
+    .select('id')
+    .where('id', '=', itemId)
+    .executeTakeFirst();
+  if (!exists) {
+    return false;
+  }
+  await trx
+    .updateTable('app.content_publications')
+    .set({ published_revision_id: null, scheduled_revision_id: null, publish_at: null })
+    .where('item_id', '=', itemId)
+    .execute();
+  return true;
+};
