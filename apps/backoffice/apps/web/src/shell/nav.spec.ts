@@ -54,6 +54,20 @@ describe('the menu in groups by role (PLAN M5)', () => {
     );
   });
 
+  it('gives redacción and publicación Web and Equipo, nothing else (the content spec)', () => {
+    for (const role of ['redaccion', 'publicacion'] as const) {
+      expect(groups([role])).toEqual([
+        { id: 'content', hrefs: ['/contenido'] },
+        { id: 'team', hrefs: ['/equipo'] },
+      ]);
+    }
+  });
+
+  it('gives Web to an admin only with Redacción or Publicación, so an admin’s menu fits a laptop (PLAN R95)', () => {
+    expect(groups(['admin']).map((group) => group.id)).not.toContain('content');
+    expect(groups(['admin', 'publicacion']).map((group) => group.id)).toContain('content');
+  });
+
   it('gives onboarding staff Onboarding and Equipo, without Relaciones externas or Registro', () => {
     expect(groups(['onboarding']).map((group) => group.id)).toEqual(['onboarding', 'team']);
     expect(groups(['onboarding']).at(-1)?.hrefs).toEqual(['/equipo']);

@@ -6,6 +6,8 @@ import { defineConfig, mergeConfig } from 'vitest/config';
 export default mergeConfig(
   base,
   defineConfig({
+    // Next.js leaves JSX as written (tsconfig's "preserve"); a component under test is compiled here instead.
+    oxc: { jsx: { runtime: 'automatic' } },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

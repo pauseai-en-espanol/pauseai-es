@@ -1,0 +1,58 @@
+[
+  {
+    "name": "an unsafe link becomes a link",
+    "file": "apps/web/src/content/Preview.tsx",
+    "old": "const SAFE_LINK = /^(?:https?:|mailto:|tel:|\\/|#)/iu;",
+    "new": "const SAFE_LINK = /^/u;",
+    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "raw HTML is rendered as HTML",
+    "file": "apps/web/src/content/Preview.tsx",
+    "old": "        return <code>{node.value}</code>;\n      default:",
+    "new": "        return <span dangerouslySetInnerHTML={{ __html: node.value ?? '' }} />;\n      default:",
+    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the body's headings take the page's levels",
+    "file": "apps/web/src/content/Preview.tsx",
+    "old": "HEADINGS[Math.min(Math.max((node.depth ?? 1) - 1, 0), HEADINGS.length - 1)]",
+    "new": "HEADINGS[Math.min(Math.max(node.depth ?? 1, 0), HEADINGS.length - 1)]",
+    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "an inline name disappears",
+    "file": "apps/web/src/content/Preview.tsx",
+    "old": "      case 'textDirective':\n        return source(node);",
+    "new": "      case 'textDirective':\n        return null;",
+    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a video loads from YouTube",
+    "file": "apps/web/src/content/Preview.tsx",
+    "old": "        <p className={styles.placeholder}>\n          {fill(text.video, { id: node.attributes?.youtube ?? '' })}\n        </p>",
+    "new": "        <iframe title=\"video\" src={`https://www.youtube.com/embed/${node.attributes?.youtube ?? ''}`} />",
+    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "Web is in every admin's menu",
+    "file": "apps/web/src/shell/nav.ts",
+    "old": "  const writesSite = roles.includes('redaccion') || roles.includes('publicacion');",
+    "new": "  const writesSite = admin || roles.includes('redaccion') || roles.includes('publicacion');",
+    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "Web is in everyone's menu",
+    "file": "apps/web/src/shell/nav.ts",
+    "old": "  const writesSite = roles.includes('redaccion') || roles.includes('publicacion');",
+    "new": "  const writesSite = true;",
+    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
+    "cwd": "apps/web"
+  }
+]

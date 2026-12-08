@@ -74,7 +74,9 @@
       "newMovement": "Nuevo movimiento",
       "reports": "Informes",
       "chart": "Plan de cuentas",
-      "years": "Ejercicios"
+      "years": "Ejercicios",
+      "groupContent": "Web",
+      "content": "Páginas y artículos"
     },
     "home": {
       "title": "Hoy",
@@ -131,6 +133,10 @@
     "booksOnly": {
       "title": "Cuentas",
       "body": "Las cuentas de la asociación las lleva Tesorería y las leen las personas de administración. Si las necesitas, pide el rol de Tesorería a alguien de administración."
+    },
+    "contentOnly": {
+      "title": "Páginas y artículos",
+      "body": "Las páginas de la web las escriben las personas con el rol de Redacción y las publican las de Publicación. Si lo necesitas, pide uno de esos roles a alguien de administración."
     }
   },
   "auth": {
@@ -2601,6 +2607,94 @@
         "forbidden": "Solo Tesorería puede hacer esto.",
         "unexpected": "No se ha podido guardar. Inténtalo de nuevo."
       }
+    }
+  },
+  "content": {
+    "title": "Páginas y artículos",
+    "intro": "Lo que muestra la web, escrito aquí. Redacción escribe y guarda versiones; Publicación decide qué versión muestra la web.",
+    "new": "Nueva página o artículo",
+    "empty": "Todavía no hay páginas ni artículos.",
+    "columns": {
+      "title": "Título",
+      "path": "Dirección",
+      "kind": "Tipo",
+      "state": "En la web",
+      "saved": "Última versión"
+    },
+    "kinds": {
+      "page": "Página",
+      "article": "Artículo"
+    },
+    "state": {
+      "draftShown": "Publicada",
+      "earlierShown": "Publicada, con cambios sin publicar",
+      "notShown": "Sin publicar",
+      "scheduled": "Programada para el {date}"
+    },
+    "savedBy": "{date}, por {name}",
+    "savedByNobody": "{date}",
+    "editor": {
+      "newTitle": "Nueva página o artículo",
+      "editTitle": "Editar «{title}»",
+      "kind": "Tipo",
+      "path": "Dirección en la web",
+      "pathHint": "Empieza por / y usa minúsculas, números y guiones: /riesgos/empleo. No se puede cambiar después.",
+      "titleLabel": "Título",
+      "description": "Descripción",
+      "descriptionHint": "Lo que muestran los buscadores y las redes sociales. Opcional, hasta 300 caracteres.",
+      "happenedOn": "Fecha del artículo",
+      "happenedOnHint": "Opcional. No puede ser posterior a hoy.",
+      "byline": "Firma",
+      "bylineHint": "Opcional, y solo con el permiso de quien firma.",
+      "body": "Texto",
+      "bodyHint": "En Markdown. Bloques de la web: :::recuadro{titulo=\"…\"} y :::cita{fuente=\"…\"} (cada uno se cierra con :::), ::formulario-inscripcion y ::video{youtube=\"…\"}.",
+      "preview": "Vista previa",
+      "previewEmpty": "La vista previa aparece al escribir el texto.",
+      "save": "Guardar versión",
+      "create": "Crear",
+      "saved": "Versión guardada.",
+      "created": "Página creada.",
+      "problems": "Hay que corregir el texto:",
+      "pathMissing": "Escribe la dirección.",
+      "pathInvalid": "La dirección empieza por / y lleva solo minúsculas, números y guiones.",
+      "titleMissing": "Escribe el título.",
+      "pathTaken": "Esa dirección ya es de otra página o artículo.",
+      "dayInFuture": "La fecha no puede ser posterior a hoy.",
+      "unsaved": "Hay cambios sin guardar.",
+      "back": "Volver a páginas y artículos"
+    },
+    "problem": {
+      "html": "Línea {line}: lleva HTML, que la web no muestra. Usa Markdown o uno de los bloques.",
+      "unknownBlock": "Línea {line}: la web no tiene el bloque «{name}».",
+      "blockForm": "Línea {line}: el bloque «{name}» se escribe de otra forma (mira la ayuda del texto).",
+      "blockAttribute": "Línea {line}: el bloque «{name}» no admite «{attribute}» así.",
+      "image": "Línea {line}: las imágenes aún no se pueden subir; quítala por ahora."
+    },
+    "blocks": {
+      "joinForm": "Aquí va el formulario de inscripción.",
+      "video": "Aquí va el vídeo de YouTube {id}.",
+      "image": "Aquí va la imagen «{alt}».",
+      "quoteSource": "— {source}"
+    },
+    "revisions": {
+      "title": "Versiones",
+      "shown": "En la web",
+      "scheduled": "Programada",
+      "draft": "Borrador",
+      "view": "Ver",
+      "publishThis": "Publicar esta versión",
+      "of": "Versión del {date}"
+    },
+    "publish": {
+      "title": "En la web",
+      "notShown": "La web no la muestra.",
+      "draftShown": "La web muestra la última versión, desde el {date}.",
+      "earlierShown": "La web muestra una versión anterior, desde el {date}. La última no está publicada.",
+      "publishDraft": "Publicar la última versión",
+      "withdraw": "Retirar de la web",
+      "published": "Publicada.",
+      "withdrawn": "Retirada de la web.",
+      "onlyPublishers": "Solo Publicación y administración publican y retiran."
     }
   }
 }

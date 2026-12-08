@@ -1,8 +1,9 @@
 # Content: the site's pages, written and published in the backoffice
 
-- **Status:** Drafted 2026-12-05 in pauseai-es's docs, its questions decided by Dani on 2026-12-07 (§9; pauseai-es
-  PLAN D11), moved here as building started. **Step C1 built** on 2026-12-07 (§8), not released: migrations
-  `20261207100000` to `100200`, the staff API ([staff API](staff-api.md), M7) and the body's check.
+- **Status:** Drafted 2026-12-05 in pauseai-es's docs, its questions decided by Dani on 2026-12-07 (§9; pauseai-es PLAN
+  D11), moved here as building started. **Steps C1 and C2 built** on 2026-12-07 and 08 (§8): C1 released 2026-12-08
+  (migrations `20261207100000` to `100200`, the staff API, the body's check); C2 (publishing, the editor) not released
+  yet.
 - **Relates to:** pauseai-es [ADR-0003](../../../../docs/adr/0003-site-content.md) (content in the backoffice),
   [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md) (the site's stack), the
   [inventory](../../../../docs/site/inventory.md) (what moves) and [PLAN](../../../../docs/PLAN.md) phase 4; here,
@@ -32,6 +33,10 @@ hold every power of both. Both see the team, as every staff member does, and not
 | `admin`               | yes                    | yes                             | yes            | uploads     |
 | Other staff, the bot  | no                     | no                              | no             | no          |
 | The site (read route) | published only         | no                              | read           | served      |
+
+In the staff app's menu, the Web group (Páginas y artículos) is for whoever holds `redaccion` or `publicacion`: an
+admin's menu has to fit a laptop's screen (PLAN R95), so an admin who works on the site holds one of them too; every
+admin may open `/contenido` all the same.
 
 Publishing is writing to `app.content_publications` (§3), which only `publicacion` and admins may write: who may
 publish is a policy, and no rule inside a trigger needs to know a role.
@@ -207,7 +212,7 @@ Run against a local database first, then once in production, by an admin, with i
 | Step | Ships                                                                                           |
 | ---- | ----------------------------------------------------------------------------------------------- |
 | C1   | The roles, tables, RLS, grants, triggers, matrix and mutations; staff API to save, list (built) |
-| C2   | The editor screen with preview; publish, withdraw, the revisions list                           |
+| C2   | The editor screen with preview; publish, withdraw, the revisions list (built)                   |
 | C3   | The site's read route and port, the refresh call, redirects                                     |
 | C4   | Images: upload, resizing, the persistent volume (the deployment repository's part first)        |
 | C5   | Scheduling and its job; search                                                                  |

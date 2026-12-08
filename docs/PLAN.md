@@ -118,8 +118,8 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building (**drafted 2026-12-05,** its
    questions decided 2026-12-07: [the backoffice's content spec](../apps/backoffice/docs/spec/content.md), D11).
 4. **In the backoffice:** migrations, API routes, the editor screen, image upload, scheduled publishing, in the
-   spec's steps C1 to C6 (its PLAN, M7). **C1 built 2026-12-07** (database and staff API), not released; C2, the
-   editor screen and publishing, next.
+   spec's steps C1 to C6 (its PLAN, M7). **C1 released 2026-12-08; C2 built** (the editor
+   screen and publishing), not released.
 5. **`apps/site`** in Next.js:
    - templates for pages and posts;
    - join (Global's form embedded, Q2), contact (email only, no Airtable), and the menu's donation link to Global's

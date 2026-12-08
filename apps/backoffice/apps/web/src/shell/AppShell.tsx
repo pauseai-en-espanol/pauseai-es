@@ -23,6 +23,7 @@ const GROUP_LABELS = {
   onboarding: 'web.nav.groupOnboarding',
   outreach: 'web.nav.groupOutreach',
   books: 'web.nav.groupBooks',
+  content: 'web.nav.groupContent',
   team: 'web.nav.groupTeam',
 } as const satisfies Record<NavGroup['id'], string>;
 

@@ -1,0 +1,44 @@
+import type { Metadata } from 'next';
+
+import { getTranslator } from '@backoffice/i18n/messages';
+import Link from 'next/link';
+
+import { ContentEditor } from '@/content/ContentEditor';
+import { ContentOnly } from '@/content/ContentOnly';
+import { canWriteContent } from '@/content/roles';
+import { contentText } from '@/content/text';
+import { requireStaff } from '@/session';
+import { AppShell } from '@/shell/AppShell';
+import { Announcer } from '@/ui/Announcer';
+import * as styles from '@/ui/styles';
+
+const t = getTranslator();
+
+export const metadata: Metadata = { title: t('content.editor.newTitle') };
+
+/** A new page or article (content spec, step C2): its kind and address, then its first revision. */
+const NewContentPage = async () => {
+  const me = await requireStaff();
+  if (!canWriteContent(me)) {
+    return (
+      <AppShell me={me}>
+        <ContentOnly />
+      </AppShell>
+    );
+  }
+  return (
+    <AppShell me={me}>
+      <Announcer>
+        <p>
+          <Link href="/contenido" className={styles.link}>
+            {t('content.editor.back')}
+          </Link>
+        </p>
+        <h1 className={styles.h1}>{t('content.editor.newTitle')}</h1>
+        <ContentEditor item={null} text={contentText(t)} />
+      </Announcer>
+    </AppShell>
+  );
+};
+
+export default NewContentPage;

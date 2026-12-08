@@ -22,20 +22,24 @@ export interface NavItem {
     | 'reports'
     | 'chart'
     | 'years'
+    | 'content'
     | 'team'
     | 'audit';
 }
 
-/** A group of sections in the menu, named under `web.nav` (groupOnboarding, groupOutreach, groupBooks, groupTeam). */
+/**
+ * A group of sections in the menu, named under `web.nav` (groupOnboarding, groupOutreach, groupBooks, groupContent,
+ * groupTeam).
+ */
 export interface NavGroup {
-  id: 'onboarding' | 'outreach' | 'books' | 'team';
+  id: 'onboarding' | 'outreach' | 'books' | 'content' | 'team';
   items: NavItem[];
 }
 
 /**
  * The menu's groups for a staff member's roles (PLAN M5): Onboarding to onboarding staff and admins, Relaciones
  * externas to outreach staff and admins, Cuentas to tesorería and admins (Nuevo movimiento to tesorería only, which
- * alone records; ADR-0006), Equipo to everyone (Registro in it to admins only). Censo is listed only while
+ * alone records; ADR-0006), Web to redacción and publicación (the content spec), Equipo to everyone (Registro in it to admins only). Censo is listed only while
  * the census form is configured (CENSUS_URL): with it off there is nothing to send or to read there. Mensajes, the
  * WhatsApp messages the team writes, closes Onboarding. Ajustes and Salir follow the groups, for everyone.
  */
@@ -47,6 +51,9 @@ export const navGroups = (
   const onboarding = admin || roles.includes('onboarding');
   const outreach = admin || roles.includes('outreach');
   const keepsBooks = roles.includes('tesoreria');
+  // Not admins as such: their menu has to fit a laptop's screen (PLAN R95). An admin who writes or publishes the site
+  // holds Redacción or Publicación too, and every admin may open /contenido anyway.
+  const writesSite = roles.includes('redaccion') || roles.includes('publicacion');
   const groups: NavGroup[] = [];
   if (onboarding) {
     groups.push({
@@ -86,6 +93,9 @@ export const navGroups = (
         { href: '/cuentas/ejercicios', label: 'years' },
       ],
     });
+  }
+  if (writesSite) {
+    groups.push({ id: 'content', items: [{ href: '/contenido', label: 'content' }] });
   }
   groups.push({
     id: 'team',

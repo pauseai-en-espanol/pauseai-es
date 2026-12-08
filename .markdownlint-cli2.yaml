@@ -18,3 +18,6 @@ ignores:
   - 'LICENSE*'
   # Managed by turbo (agent guidance block), kept as turbo writes it
   - '**/AGENTS.md'
+  # What the E2E tests leave behind (git ignores it too).
+  - '**/playwright-report/**'
+  - '**/test-results/**'
