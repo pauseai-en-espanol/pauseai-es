@@ -13,6 +13,8 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
   page,
   newContext,
 }) => {
+  // Two people sign in and enrol a second factor: room for a busy runner.
+  test.setTimeout(60_000);
   await signedInStaff(page, ['redaccion']);
   await page.goto('/contenido');
   await expect(page.getByRole('heading', { level: 1, name: 'Páginas y artículos' })).toBeVisible();

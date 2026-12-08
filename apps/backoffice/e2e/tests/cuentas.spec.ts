@@ -249,6 +249,8 @@ test('Cuentas: tesorería imports a statement, matches one line and records the 
   page,
   newContext,
 }) => {
+  // A long journey too: past the default 30 s on a busy runner (CI, 2026-12-08).
+  test.setTimeout(90_000);
   await signedInStaff(page, ['tesoreria']);
   await openThisYear(page);
   const origin = new URL(page.url()).origin;
