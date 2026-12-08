@@ -1,5 +1,14 @@
 # @backoffice/domain
 
+## 0.8.0
+
+### Minor Changes
+
+- 8c7cbff: The site's content through the staff API (content spec, M7 step C1): Redacción, Publicación and admins list pages
+  and articles, create one with its first revision, save revisions, and read any of them. A body is checked before it
+  is saved: Markdown with the site's named blocks (recuadro, cita, formulario-inscripcion, video) and uploaded images
+  only; raw HTML, an unknown block or a block written the wrong way is refused, saying where.
+
 ## 0.7.6
 
 ### Patch Changes

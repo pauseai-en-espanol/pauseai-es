@@ -1,5 +1,27 @@
 # @backoffice/api
 
+## 0.15.0
+
+### Minor Changes
+
+- 8c7cbff: The site's content through the staff API (content spec, M7 step C1): Redacción, Publicación and admins list pages
+  and articles, create one with its first revision, save revisions, and read any of them. A body is checked before it
+  is saved: Markdown with the site's named blocks (recuadro, cita, formulario-inscripcion, video) and uploaded images
+  only; raw HTML, an unknown block or a block written the wrong way is refused, saying where.
+- 949ad2d: The site's content's database (content spec, M7 step C1): Redacción and Publicación roles, which Equipo can grant
+  and which see the team; pages and articles at their addresses, every saved version append-only, and what the site
+  shows of each, which only Publicación and admins write. Addresses are lower case and unique, an article's day is
+  never in the future, a publication shows only its own item's revisions, a schedule is for later, and when a page
+  went live is the database's.
+
+### Patch Changes
+
+- Updated dependencies [8c7cbff]
+- Updated dependencies [949ad2d]
+  - @backoffice/domain@0.8.0
+  - @backoffice/db@0.8.0
+  - @backoffice/i18n@0.20.0
+
 ## 0.14.8
 
 ### Patch Changes
