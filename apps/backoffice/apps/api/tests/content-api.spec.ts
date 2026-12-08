@@ -603,3 +603,99 @@ describe('what the site reads (content spec §6, step C3b)', () => {
     expect((await site('/staff')).statusCode).toBe(404);
   });
 });
+
+describe('moving a page and the redirects (content spec §3, step C3c)', () => {
+  const published = async () => {
+    const body = page();
+    const { id, revisionId } = (await writer.who.send('POST', '/api/content', body)).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
+    return { id, path: body.path };
+  };
+  const redirects = async () =>
+    (await writer.who.send('GET', '/api/redirects')).json<{
+      redirects: { id: string; from: string; to: string }[];
+    }>().redirects;
+
+  it('lets Publicación move a page: its old address redirects, the site reads it at the new one and is told', async () => {
+    const { id, path } = await published();
+    const to = freshPath();
+    refreshed.length = 0;
+    const moved = await publisher.who.send('POST', `/api/content/${id}/move`, { path: to });
+    expect(moved.statusCode).toBe(200);
+    expect(moved.json()).toEqual({ path: to });
+    expect(await redirects()).toContainEqual(expect.objectContaining({ from: path, to }));
+    expect((await site(`/content?path=${encodeURIComponent(to)}`)).statusCode).toBe(200);
+    expect((await site(`/content?path=${encodeURIComponent(path)}`)).statusCode).toBe(404);
+    expect(refreshed).toEqual([[`content:${path}`, `content:${to}`, 'index:page', 'redirects']]);
+  });
+
+  it("refuses Redacción, another page's address and one not of the site's form; moving it where it is tells no one", async () => {
+    const { id, path } = await published();
+    const other = await published();
+    refreshed.length = 0;
+    expect(
+      (await writer.who.send('POST', `/api/content/${id}/move`, { path: freshPath() })).statusCode,
+    ).toBe(403);
+    const taken = await publisher.who.send('POST', `/api/content/${id}/move`, { path: other.path });
+    expect(taken.statusCode).toBe(409);
+    expect(taken.json()).toMatchObject({ error: 'taken', constraint: 'content_items_path_key' });
+    expect(
+      (await publisher.who.send('POST', `/api/content/${id}/move`, { path: '/Mal' })).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await publisher.who.send('POST', `/api/content/${crypto.randomUUID()}/move`, {
+          path: freshPath(),
+        })
+      ).statusCode,
+    ).toBe(404);
+    const still = await publisher.who.send('POST', `/api/content/${id}/move`, { path });
+    expect(still.statusCode).toBe(200);
+    expect(refreshed).toEqual([]);
+  });
+
+  it('lets Publicación add a redirect to a page and remove it; refuses one from a page, to none, or twice', async () => {
+    const { path } = await published();
+    const other = await published();
+    const from = freshPath();
+    refreshed.length = 0;
+    const added = await publisher.who.send('POST', '/api/redirects', { from, to: path });
+    expect(added.statusCode).toBe(201);
+    const { id } = added.json<{ id: string }>();
+    expect(refreshed).toEqual([['redirects']]);
+    expect((await site('/redirects')).json<{ redirects: unknown[] }>().redirects).toContainEqual({
+      from,
+      to: path,
+    });
+
+    const refusal = async (body: { from: string; to: string }) => {
+      const answer = await publisher.who.send('POST', '/api/redirects', body);
+      return [answer.statusCode, answer.json<{ error: string }>().error];
+    };
+    expect(await refusal({ from: other.path, to: path })).toEqual([409, 'pageThere']);
+    expect(await refusal({ from: freshPath(), to: freshPath() })).toEqual([409, 'noPage']);
+    expect(await refusal({ from, to: path })).toEqual([409, 'taken']);
+    expect(
+      (await writer.who.send('POST', '/api/redirects', { from: freshPath(), to: path })).statusCode,
+    ).toBe(403);
+    expect((await writer.who.send('DELETE', `/api/redirects/${id}`)).statusCode).toBe(403);
+
+    expect((await publisher.who.send('DELETE', `/api/redirects/${id}`)).statusCode).toBe(204);
+    expect((await publisher.who.send('DELETE', `/api/redirects/${id}`)).statusCode).toBe(404);
+    expect((await redirects()).map((redirect) => redirect.id)).not.toContain(id);
+    expect(refreshed).toEqual([['redirects'], ['redirects']]);
+  });
+
+  it('refuses a new page at an address that redirects, and lets no one else read the redirects', async () => {
+    const { path } = await published();
+    const from = freshPath();
+    await publisher.who.send('POST', '/api/redirects', { from, to: path });
+    const answer = await writer.who.send('POST', '/api/content', page({ path: from }));
+    expect(answer.statusCode).toBe(409);
+    expect(answer.json()).toMatchObject({ error: 'redirected' });
+    expect((await onboarder.who.send('GET', '/api/redirects')).statusCode).toBe(403);
+  });
+});

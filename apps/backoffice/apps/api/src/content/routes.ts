@@ -14,6 +14,7 @@ import { databaseRefusal } from '../database-errors.js';
 import { schemaRefusal } from '../schema-refusal.js';
 import { type RefreshSite } from '../site/refresh.js';
 import {
+  addRedirect,
   CONTENT,
   CONTENT_KINDS,
   CONTENT_PATH,
@@ -22,8 +23,11 @@ import {
   getContent,
   getRevision,
   listContent,
+  listRedirects,
+  moveContent,
   PUBLISH,
   publishRevision,
+  removeRedirect,
   type RevisionInput,
   saveRevision,
   type SiteItem,
@@ -53,6 +57,18 @@ export interface ContentRoutesOptions {
   /** Told what the site shows has changed (content spec §6); undefined, the site's cache runs out on its own. */
   refreshSite?: RefreshSite | undefined;
 }
+
+/**
+ * The refusals the content's rules raise that the API answers in their own words (migration content_site): a redirect
+ * from a page's address, or to an address without one; a new page at an address that redirects.
+ */
+const contentRefusal = (error: unknown): Refusal | undefined => {
+  const { code, hint } = (error ?? {}) as { code?: unknown; hint?: unknown };
+  if (code === '23514' && (hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')) {
+    return new Refusal(409, hint);
+  }
+  return undefined;
+};
 
 /** What the site reads of an item whose publication changed: its page, and its kind's index. */
 const shownBy = (item: SiteItem): string[] => [
@@ -143,8 +159,9 @@ export const contentRoutes =
       try {
         return await run(app, actor);
       } catch (error) {
-        if (error instanceof Refusal) {
-          return reply.code(error.status).send({ error: error.key, ...error.extra });
+        const known = error instanceof Refusal ? error : contentRefusal(error);
+        if (known) {
+          return reply.code(known.status).send({ error: known.key, ...known.extra });
         }
         const refusal = databaseRefusal(error);
         if (refusal.report) {
@@ -332,6 +349,90 @@ export const contentRoutes =
             throw new Refusal(404, 'notFound');
           }
           refreshSite?.(shownBy(withdrawn));
+          return reply.code(204).send();
+        }),
+    );
+
+    // Moving a page and the redirects (step C3c): Publicación and admins; Redacción reads the redirects.
+    const PATH = { type: 'string', maxLength: 200, pattern: CONTENT_PATH } as const;
+
+    scope.post<{ Params: { id: string }; Body: { path: string } }>(
+      '/content/:id/move',
+      {
+        schema: {
+          params: ID_PARAMS,
+          body: {
+            type: 'object',
+            properties: { path: PATH },
+            required: ['path'],
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const moved = found(
+            await content(
+              db,
+              actor,
+              (trx) => moveContent(trx, request.params.id, request.body.path),
+              PUBLISH,
+            ),
+          );
+          if (moved.from !== moved.to) {
+            refreshSite?.([
+              siteTags.content(moved.from),
+              siteTags.content(moved.to),
+              siteTags.index(moved.kind),
+              siteTags.redirects,
+            ]);
+          }
+          return { path: moved.to };
+        }),
+    );
+
+    scope.get('/redirects', async (request, reply) =>
+      signedIn(request, reply, async (db, actor) => ({
+        redirects: await content(db, actor, (trx) => listRedirects(trx)),
+      })),
+    );
+
+    scope.post<{ Body: { from: string; to: string } }>(
+      '/redirects',
+      {
+        schema: {
+          body: {
+            type: 'object',
+            properties: { from: PATH, to: PATH },
+            required: ['from', 'to'],
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const id = await content(
+            db,
+            actor,
+            (trx) => addRedirect(trx, request.body.from, request.body.to),
+            PUBLISH,
+          );
+          refreshSite?.([siteTags.redirects]);
+          return reply.code(201).send({ id });
+        }),
+    );
+
+    scope.delete<{ Params: { id: string } }>(
+      '/redirects/:id',
+      { schema: { params: ID_PARAMS } },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          if (
+            !(await content(db, actor, (trx) => removeRedirect(trx, request.params.id), PUBLISH))
+          ) {
+            throw new Refusal(404, 'notFound');
+          }
+          refreshSite?.([siteTags.redirects]);
           return reply.code(204).send();
         }),
     );

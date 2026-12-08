@@ -4,12 +4,15 @@ import { getFromApi } from '@/api';
 import { readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
 import { forwardedRequest, PAGE_OF } from '@/session';
 
-import { parseContentItem, parseContentList, parseRevision } from './types';
+import { parseContentItem, parseContentList, parseRedirects, parseRevision } from './types';
 
 /** What the content's pages read (docs/spec/staff-api.md, M7), each checked before a page renders it. */
 
 /** Páginas y artículos: every one, the latest saved first. */
 export const getContentList = () => readFromApi('/api/content', parseContentList);
+
+/** Redirecciones: every one, by the address it starts from. */
+export const getRedirects = () => readFromApi('/api/redirects', parseRedirects);
 
 /** One read of an item's: 404 (or an id that isn't one, 400) is the not-found page, a lost session sign-in again. */
 const readOne = async <T>(

@@ -91,3 +91,76 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
     'Sin publicar',
   );
 });
+
+/**
+ * Moving a page and the redirects (content spec §3, step C3c): Publicación moves a page, and its old address shows
+ * among the redirects, leading to the new one; it adds another and removes it, and is told why a redirect from a
+ * page's own address can't be. Redacción reads the redirects and adds none.
+ */
+test('Publicación moves a page, whose old address redirects, and adds and removes a redirect; Redacción only reads them', async ({
+  page,
+  newContext,
+}) => {
+  // Two people sign in and enrol a second factor: room for a busy runner.
+  test.setTimeout(60_000);
+  await signedInStaff(page, ['publicacion']);
+  await page.goto('/contenido/nuevo');
+  const path = `/prueba-${tag()}`;
+  const title = `Página que se mueve ${tag()}`;
+  await page.getByLabel('Dirección en la web').fill(path);
+  await page.getByLabel('Título').fill(title);
+  await page.getByLabel('Texto', { exact: true }).fill('Texto.');
+  await page.getByRole('button', { name: 'Crear' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+
+  const moved = `/movida-${tag()}`;
+  const address = page.getByRole('region', { name: 'Dirección', exact: true });
+  await address.getByLabel('Nueva dirección').fill('Mal');
+  await address.getByRole('button', { name: 'Cambiar la dirección' }).click();
+  await expect(address.getByRole('alert')).toContainText('dirección');
+  await address.getByLabel('Nueva dirección').fill(moved);
+  await address.getByRole('button', { name: 'Cambiar la dirección' }).click();
+  await expect(
+    page.getByText('Dirección cambiada. La anterior redirige a la nueva.'),
+  ).toBeVisible();
+  await expect(address.getByText(moved, { exact: true })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/contenido');
+  await page.getByRole('link', { name: 'Redirecciones' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Redirecciones' })).toBeVisible();
+  await expect(page.getByRole('row', { name: new RegExp(`${path} ${moved}`, 'u') })).toBeVisible();
+
+  const old = `/antigua-${tag()}`;
+  await page.getByLabel('Dirección antigua').fill(moved);
+  await page.getByLabel('Página a la que lleva').fill(path);
+  await page.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(
+    page.getByText('Esa dirección es la de una página: no puede redirigir.'),
+  ).toBeVisible();
+  await page.getByLabel('Dirección antigua').fill(old);
+  await page.getByLabel('Página a la que lleva').fill(moved);
+  await page.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(page.getByText('Redirección añadida.')).toBeVisible();
+  const added = page.getByRole('row', { name: new RegExp(`${old} ${moved}`, 'u') });
+  await expect(added).toBeVisible();
+  await expectAccessible(page);
+  await added.getByRole('button', { name: `Quitar la redirección desde ${old}` }).click();
+  await expect(
+    page.getByText('Redirección quitada. Esa dirección vuelve a no existir.'),
+  ).toBeVisible();
+  await expect(added).toHaveCount(0);
+
+  // Redacción, in a browser of its own: reads them, adds none, moves nothing.
+  const writer = await (await newContext()).newPage();
+  await signedInStaff(writer, ['redaccion']);
+  await writer.goto('/contenido/redirecciones');
+  await expect(
+    writer.getByRole('row', { name: new RegExp(`${path} ${moved}`, 'u') }),
+  ).toBeVisible();
+  await expect(
+    writer.getByText('Solo Publicación y administración añaden y quitan redirecciones.'),
+  ).toBeVisible();
+  await expect(writer.getByRole('button', { name: /^Quitar/u })).toHaveCount(0);
+  await expectAccessible(writer);
+});

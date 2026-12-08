@@ -1,0 +1,123 @@
+[
+  {
+    "name": "moving doesn't tell the site",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "          if (moved.from !== moved.to) {\n            refreshSite?.([",
+    "new": "          if (false) {\n            refreshSite?.([",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "moving where it is tells the site",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "          if (moved.from !== moved.to) {",
+    "new": "          if (true) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Redacción moves pages",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "              (trx) => moveContent(trx, request.params.id, request.body.path),\n              PUBLISH,",
+    "new": "              (trx) => moveContent(trx, request.params.id, request.body.path),",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Redacción adds redirects",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "            (trx) => addRedirect(trx, request.body.from, request.body.to),\n            PUBLISH,",
+    "new": "            (trx) => addRedirect(trx, request.body.from, request.body.to),",
+    "equivalent": "the redirects' insert policy refuses Redacción with the same 403: the API's check only answers before the database does",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Redacción removes redirects",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "(trx) => removeRedirect(trx, request.params.id), PUBLISH)",
+    "new": "(trx) => removeRedirect(trx, request.params.id))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a redirect from a page's address is 'incomplete'",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "(hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')",
+    "new": "(hint === 'noPage' || hint === 'redirected')",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a redirect to no page is 'incomplete'",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "(hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')",
+    "new": "(hint === 'pageThere' || hint === 'redirected')",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a page at a redirected address is 'incomplete'",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "(hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')",
+    "new": "(hint === 'pageThere' || hint === 'noPage')",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "adding a redirect doesn't tell the site",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "          refreshSite?.([siteTags.redirects]);\n          return reply.code(201).send({ id });",
+    "new": "          return reply.code(201).send({ id });",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "removing a redirect doesn't tell the site",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "          refreshSite?.([siteTags.redirects]);\n          return reply.code(204).send();",
+    "new": "          return reply.code(204).send();",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told of the redirects a move leaves",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "              siteTags.index(moved.kind),\n              siteTags.redirects,\n            ]);",
+    "new": "              siteTags.index(moved.kind),\n            ]);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the old address isn't refreshed",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "            refreshSite?.([\n              siteTags.content(moved.from),\n",
+    "new": "            refreshSite?.([\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "removing nothing is done",
+    "file": "apps/api/src/content/content.ts",
+    "old": ".numDeletedRows >\n  0n;",
+    "new": ".numDeletedRows >=\n  0n;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "moving no page is done",
+    "file": "apps/api/src/content/content.ts",
+    "old": "  if (!item) {\n    return undefined;\n  }\n  if (item.path !== path) {",
+    "new": "  if (!item) {\n    return { from: path, to: path, kind: 'page' };\n  }\n  if (item.path !== path) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a redirect lists the wrong way round",
+    "file": "apps/api/src/content/content.ts",
+    "old": "SELECT r.id, r.from_path AS \"from\", r.to_path AS \"to\"",
+    "new": "SELECT r.id, r.to_path AS \"from\", r.from_path AS \"to\"",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  }
+]

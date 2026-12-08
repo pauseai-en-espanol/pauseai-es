@@ -2661,7 +2661,10 @@
       "pathTaken": "Esa dirección ya es de otra página o artículo.",
       "dayInFuture": "La fecha no puede ser posterior a hoy.",
       "unsaved": "Hay cambios sin guardar.",
-      "back": "Volver a páginas y artículos"
+      "back": "Volver a páginas y artículos",
+      "pageThere": "Esa dirección es la de una página: no puede redirigir.",
+      "noPage": "Ninguna página ni artículo está en esa dirección.",
+      "redirected": "Esa dirección redirige a una página. Quita antes la redirección, en Redirecciones."
     },
     "problem": {
       "html": "Línea {line}: lleva HTML, que la web no muestra. Usa Markdown o uno de los bloques.",
@@ -2695,6 +2698,36 @@
       "published": "Publicada.",
       "withdrawn": "Retirada de la web.",
       "onlyPublishers": "Solo Publicación y administración publican y retiran."
+    },
+    "redirectsLink": "Redirecciones",
+    "move": {
+      "title": "Dirección",
+      "label": "Nueva dirección",
+      "hint": "Empieza por / y usa minúsculas, números y guiones: /pausa, /riesgos/empleo. La dirección actual redirigirá a la nueva, y también lo que ya redirigía a ella.",
+      "submit": "Cambiar la dirección",
+      "moved": "Dirección cambiada. La anterior redirige a la nueva.",
+      "onlyPublishers": "Solo Publicación y administración cambian direcciones."
+    },
+    "redirects": {
+      "title": "Redirecciones",
+      "intro": "Direcciones que tuvo la web y que ahora llevan a una página. Cambiar la dirección de una página deja la suya; aquí se añaden otras y se quitan. Lo que se quitó de la web no se redirige: responde que no existe.",
+      "back": "← Páginas y artículos",
+      "empty": "No hay redirecciones.",
+      "from": "Desde",
+      "to": "Hasta",
+      "createdAt": "Desde el",
+      "add": "Añadir una redirección",
+      "fromLabel": "Dirección antigua",
+      "fromHint": "Una dirección que tuvo la web y que ninguna página tiene ahora.",
+      "toLabel": "Página a la que lleva",
+      "toHint": "La dirección de una página o artículo, como /pausa.",
+      "submit": "Añadir",
+      "added": "Redirección añadida.",
+      "remove": "Quitar",
+      "removeLabel": "Quitar la redirección desde {from}",
+      "removed": "Redirección quitada. Esa dirección vuelve a no existir.",
+      "onlyPublishers": "Solo Publicación y administración añaden y quitan redirecciones.",
+      "taken": "Esa dirección ya redirige a una página."
     }
   }
 }

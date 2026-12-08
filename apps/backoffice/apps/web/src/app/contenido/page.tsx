@@ -62,9 +62,12 @@ const ContentPage = async () => {
     <AppShell me={me}>
       <h1 className={styles.h1}>{t('content.title')}</h1>
       <p className={styles.text}>{t('content.intro')}</p>
-      <p>
+      <p className={styles.rowActions}>
         <Link href="/contenido/nuevo" className={styles.button}>
           {t('content.new')}
+        </Link>
+        <Link href="/contenido/redirecciones" className={styles.link}>
+          {t('content.redirectsLink')}
         </Link>
       </p>
       {items.length === 0 ? (

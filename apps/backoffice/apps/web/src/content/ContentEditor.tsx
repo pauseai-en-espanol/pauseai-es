@@ -12,12 +12,10 @@ import { useWrite } from '@/ui/useWrite';
 import type { ContentKind, Revision } from './types';
 
 import { createContent, type RevisionFields, saveRevision } from './actions';
+import { SITE_PATH } from './path';
 import { Preview } from './Preview';
 import * as styles from './styles';
 import { type ContentText, problemText } from './text';
-
-/** An address of the site, as the database takes it (content spec §3). */
-const PATH = /^(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+$/u;
 
 const optional = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
@@ -58,7 +56,7 @@ export const ContentEditor = ({
     const why =
       !item && path === ''
         ? words.pathMissing
-        : !item && !PATH.test(path)
+        : !item && !SITE_PATH.test(path)
           ? words.pathInvalid
           : title === ''
             ? words.titleMissing

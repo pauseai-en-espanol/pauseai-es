@@ -173,3 +173,24 @@ export const parseContentItem = (body: unknown): ContentItem | undefined => {
       }
     : undefined;
 };
+
+/** An address the site had, sent on to where its page is now (step C3c). */
+export interface RedirectEntry {
+  id: string;
+  from: string;
+  to: string;
+  createdAt: string;
+}
+
+const parseRedirect = (value: unknown): RedirectEntry | undefined =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.from) &&
+  isString(value.to) &&
+  isString(value.createdAt)
+    ? { id: value.id, from: value.from, to: value.to, createdAt: value.createdAt }
+    : undefined;
+
+/** `GET /api/redirects`'s body: every redirect, by the address it starts from. */
+export const parseRedirects = (body: unknown): RedirectEntry[] | undefined =>
+  isRecord(body) ? every(body.redirects, parseRedirect) : undefined;

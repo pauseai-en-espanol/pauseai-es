@@ -260,3 +260,70 @@ export const withdrawContent = async (
     .execute();
   return item;
 };
+
+/** An item's move: its address before and after, and its kind. */
+export interface Move {
+  from: string;
+  to: string;
+  kind: ContentKind;
+}
+
+/**
+ * Moves an item to another address (Publicación and admins, step C3c). The database redirects the old address, and
+ * whatever led there, to the new one, in the same transaction (migration content_site). Undefined when there's no
+ * such item; moving it where it is changes nothing.
+ */
+export const moveContent = async (
+  trx: Transaction<DB>,
+  itemId: string,
+  path: string,
+): Promise<Move | undefined> => {
+  const item = await trx
+    .selectFrom('app.content_items')
+    .select(['path', 'kind'])
+    .where('id', '=', itemId)
+    .executeTakeFirst();
+  if (!item) {
+    return undefined;
+  }
+  if (item.path !== path) {
+    await trx.updateTable('app.content_items').set({ path }).where('id', '=', itemId).execute();
+  }
+  return { from: item.path, to: path, kind: item.kind };
+};
+
+/** An address the site had, sent on to where its page is now. */
+export interface RedirectEntry {
+  id: string;
+  from: string;
+  to: string;
+  createdAt: string;
+}
+
+/** Every redirect, by the address it starts from. */
+export const listRedirects = async (trx: Transaction<DB>): Promise<RedirectEntry[]> => {
+  const { rows } = await sql<RedirectEntry>`
+    SELECT r.id, r.from_path AS "from", r.to_path AS "to", ${instant('r.created_at')} AS "createdAt"
+      FROM app.redirects r
+     ORDER BY r.from_path`.execute(trx);
+  return rows;
+};
+
+/** A redirect from an address the site had to a page's (Publicación and admins). The database checks both. */
+export const addRedirect = async (
+  trx: Transaction<DB>,
+  from: string,
+  to: string,
+): Promise<string> =>
+  (
+    await trx
+      .insertInto('app.redirects')
+      .values({ from_path: from, to_path: to })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+  ).id;
+
+/** Removes a redirect: its address answers 404 again. False when there's no such redirect. */
+export const removeRedirect = async (trx: Transaction<DB>, id: string): Promise<boolean> =>
+  (await trx.deleteFrom('app.redirects').where('id', '=', id).executeTakeFirst()).numDeletedRows >
+  0n;

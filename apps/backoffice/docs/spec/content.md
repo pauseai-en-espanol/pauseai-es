@@ -1,10 +1,9 @@
 # Content: the site's pages, written and published in the backoffice
 
 - **Status:** Drafted 2026-12-05 in pauseai-es's docs, its questions decided by Dani on 2026-12-07 (§9; pauseai-es PLAN
-  D11), moved here as building started. **Steps C1 and C2 built** on 2026-12-07 and 08 (§8): C1 released 2026-12-08
-  (migrations `20261207100000` to `100200`, the staff API, the body's check); C2 (publishing, the editor) released
-  2026-12-08; C3a (redirects, moving, the site's functions) and C3b (the site's routes and port, the refresh call) built
-  2026-12-08.
+  D11), moved here as building started. **Steps C1 to C3 built** (§8): C1 (migrations `20261207100000` to `100200`, the
+  staff API, the body's check) and C2 (publishing, the editor) released 2026-12-08; C3 (redirects and moving, the site's
+  functions, routes and port, the refresh call) built 2026-12-08.
 - **Relates to:** pauseai-es [ADR-0003](../../../../docs/adr/0003-site-content.md) (content in the backoffice),
   [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md) (the site's stack), the
   [inventory](../../../../docs/site/inventory.md) (what moves) and [PLAN](../../../../docs/PLAN.md) phase 4; here,
@@ -121,8 +120,8 @@ Always permanent (308), and only from an address the site had to where its page 
 404 (pauseai-es PLAN D10). A redirect never starts at a page's address and always leads to one, and no page takes an
 address that redirects, so none chains and none leads nowhere (pages are never deleted). Moving a page redirects its
 old address to the new one and sends what led to the old address on to the new one too; moving it back where a
-redirect started removes that redirect. Redacción reads the redirects; Publicación and admins add them, change where
-one leads, or delete one.
+redirect started removes that redirect. Redacción reads the redirects; Publicación and admins add and remove them in
+the staff app (Páginas y artículos › Redirecciones), and move a page from its own screen.
 
 ## 4. Writing: Markdown and named blocks
 
@@ -222,7 +221,7 @@ Run against a local database first, then once in production, by an admin, with i
 | ---- | ----------------------------------------------------------------------------------------------- |
 | C1   | The roles, tables, RLS, grants, triggers, matrix and mutations; staff API to save, list (built) |
 | C2   | The editor screen with preview; publish, withdraw, the revisions list (built)                   |
-| C3   | The site's read route and port, the refresh call, redirects (C3a database, C3b API: built)      |
+| C3   | The site's read route and port, the refresh call, redirects (built)                             |
 | C4   | Images: upload, resizing, the persistent volume (the deployment repository's part first)        |
 | C5   | Scheduling and its job; search                                                                  |
 | C6   | The import script, run locally, then in production with the site's switch                       |

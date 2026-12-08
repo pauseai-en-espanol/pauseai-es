@@ -29,3 +29,15 @@ export const publishRevision = (id: string, revisionId: string) =>
 /** The site stops showing the item: Publicación and admins. */
 export const withdrawContent = (id: string) =>
   send('POST', `/api/content/${encodeURIComponent(id)}/withdraw`);
+
+/** Moves the item to `path`; its old address redirects there (step C3c): Publicación and admins. */
+export const moveContent = (id: string, path: string) =>
+  send('POST', `/api/content/${encodeURIComponent(id)}/move`, { path });
+
+/** A redirect from an address the site had to a page's: Publicación and admins. */
+export const addRedirect = (from: string, to: string) =>
+  send('POST', '/api/redirects', { from, to });
+
+/** Removes a redirect: Publicación and admins. */
+export const removeRedirect = (id: string) =>
+  send('DELETE', `/api/redirects/${encodeURIComponent(id)}`);

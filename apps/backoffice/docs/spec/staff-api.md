@@ -356,8 +356,8 @@ the contact has a phone).
 ## M7: the site's content
 
 Redacción, Publicación and admins, through the staff app ([content spec](content.md)); never the bot. Step C1 writes and
-reads; step C2 publishes and withdraws, for Publicación and admins alone; step C3b serves the site what is published,
-on a port of its own. A body is Markdown with the site's named
+reads; step C2 publishes and withdraws, for Publicación and admins alone; step C3b serves the site what is published, on
+a port of its own. A new page at an address that redirects is `409 redirected`. A body is Markdown with the site's named
 blocks (content spec §4), checked here before the database: a problem answers `400 invalidBody` with `problems`, each `{
 kind, line }`, plus `name` for a block and `attribute` for its attribute. Kinds: `html`, `unknownBlock`, `blockForm`,
 `blockAttribute`, `image`. Writes take bodies of up to 640 KB, refused before they are read unless they come through the
@@ -389,6 +389,10 @@ A **content summary**, as the list shows one:
 | `GET /api/content/:id/revisions/:revisionId`                                            | One revision in full; `404` if it isn't the item's                                                                                                                                                                                                                                                                                          |
 | `POST /api/content/:id/publish` `{ revisionId }`                                        | Publicación and admins (C2): the site shows that revision of the item, its draft or an earlier one: `204`; `403` for anyone else; `404` if the revision isn't the item's                                                                                                                                                                    |
 | `POST /api/content/:id/withdraw`                                                        | Publicación and admins (C2): the site stops showing the item, and what was scheduled for it is dropped: `204`, also when nothing was shown; `404` if there's no such item                                                                                                                                                                   |
+| `POST /api/content/:id/move` `{ path }`                                                 | Publicación and admins (C3c): the item moves to `path`, and its old address, and whatever redirected there, redirects to it: `200 { path }`; `409 taken` (`content_items_path_key`) if a page is there; `404` if there's no such item. Moving it where it is changes nothing                                                                |
+| `GET /api/redirects`                                                                    | Every redirect, by the address it starts from: `{ redirects: [{ id, from, to, createdAt }] }`                                                                                                                                                                                                                                               |
+| `POST /api/redirects` `{ from, to }`                                                    | Publicación and admins (C3c): `201 { id }`; `409 pageThere` if a page is at `from`, `409 noPage` if none is at `to`, `409 taken` (`redirects_from_path_key`) if `from` redirects already                                                                                                                                                    |
+| `DELETE /api/redirects/:id`                                                             | Publicación and admins (C3c): `204`; `404` if there's no such redirect                                                                                                                                                                                                                                                                      |
 
 ### The site's routes (C3b)
 

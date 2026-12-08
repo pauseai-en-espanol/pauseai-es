@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation';
 import { ContentEditor } from '@/content/ContentEditor';
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
 import { getContentItem } from '@/content/data';
+import { MoveForm } from '@/content/MoveForm';
 import { PublishButtons } from '@/content/PublishButtons';
 import { canPublish, canWriteContent } from '@/content/roles';
 import * as content from '@/content/styles';
@@ -28,8 +29,8 @@ const raw = (key: Parameters<typeof t.raw>[0]) => String(t.raw(key));
 
 /**
  * A page or article (content spec, step C2): what the site shows of it and, for Publicación and admins, publishing
- * and withdrawing; the editor, whose save is a new revision; and every revision, the latest first, each to read and,
- * for Publicación and admins, to publish again.
+ * and withdrawing, and moving it to another address (C3c); the editor, whose save is a new revision; and every
+ * revision, the latest first, each to read and, for Publicación and admins, to publish again.
  */
 const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const me = await requireStaff();
@@ -90,6 +91,20 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
             />
           ) : (
             <p className={styles.hint}>{t('content.publish.onlyPublishers')}</p>
+          )}
+        </section>
+
+        <section aria-labelledby="direccion">
+          <h2 id="direccion" className={styles.h2}>
+            {text.move.title}
+          </h2>
+          <p className={styles.text}>
+            <code>{item.path}</code>
+          </p>
+          {publisher ? (
+            <MoveForm id={item.id} text={text} />
+          ) : (
+            <p className={styles.hint}>{t('content.move.onlyPublishers')}</p>
           )}
         </section>
 
