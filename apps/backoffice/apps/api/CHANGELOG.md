@@ -1,5 +1,17 @@
 # @backoffice/api
 
+## 0.16.0
+
+### Minor Changes
+
+- c72ad0b: Publishing the site's content through the staff API (content spec, M7 step C2): Publicación and admins make the site
+  show an item's draft or an earlier revision, and withdraw it, which also drops what was scheduled for it.
+
+### Patch Changes
+
+- Updated dependencies [f8ed3ec]
+  - @backoffice/i18n@0.21.0
+
 ## 0.15.0
 
 ### Minor Changes
