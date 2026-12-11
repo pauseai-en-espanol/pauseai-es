@@ -1,5 +1,18 @@
 # @backoffice/migrations
 
+## 0.14.0
+
+### Minor Changes
+
+- ca8dba3: A contact needn't be at an organisation (PLAN R99): it is a person, an organisation's inbox, or a person at one, never
+  neither. The listing's organisation is optional in the database, the API and the contact's form, which fills it in
+  with the directory's organisation when the contact is linked to one. Lists show the organisation only when there is
+  one, and Contactos puts those at none last. A letter that names the organisation is refused for someone at none, as
+  for any field that doesn't resolve.
+- 08fbaa6: What the site reads (content spec, M7 step C3a): redirects, which moving a page writes, never from a page's address
+  and always to one; Publicación and admins move pages and manage redirects, Redacción reads them; and three functions
+  for the public role, the site's reads of what is published: a page at an address, a kind's index, the redirects.
+
 ## 0.13.0
 
 ### Minor Changes

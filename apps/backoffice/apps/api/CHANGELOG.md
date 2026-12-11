@@ -1,5 +1,31 @@
 # @backoffice/api
 
+## 0.17.0
+
+### Minor Changes
+
+- ca8dba3: A contact needn't be at an organisation (PLAN R99): it is a person, an organisation's inbox, or a person at one, never
+  neither. The listing's organisation is optional in the database, the API and the contact's form, which fills it in
+  with the directory's organisation when the contact is linked to one. Lists show the organisation only when there is
+  one, and Contactos puts those at none last. A letter that names the organisation is refused for someone at none, as
+  for any field that doesn't resolve.
+- 92c09cf: Moving a page and the redirects (content spec, M7 step C3c): Publicación and admins move a page from its screen, its
+  old address redirecting to the new one, and add and remove redirects in Páginas y artículos › Redirecciones, which
+  Redacción reads. The site is told what changed; the database's refusals are said in their own words.
+- cb520af: The site's routes (content spec, M7 step C3b): on a port of their own (SITE_PORT, 3004) and with a secret shared with
+  the site alone (SITE_TOKEN), the API serves what is published: the page at an address, a kind's index, the redirects.
+  Publishing and withdrawing tell the site which of its cached reads to drop (SITE_REFRESH_URL). Off until the site is
+  deployed: the chart's network policy admits no one to the port until the site's namespace is named.
+
+### Patch Changes
+
+- Updated dependencies [ca8dba3]
+- Updated dependencies [92c09cf]
+- Updated dependencies [cb520af]
+  - @backoffice/domain@0.9.0
+  - @backoffice/i18n@0.22.0
+  - @backoffice/db@0.8.1
+
 ## 0.16.0
 
 ### Minor Changes
