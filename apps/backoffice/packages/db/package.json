@@ -33,9 +33,9 @@
     "@types/pg": "8.23.1",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
-    "dbmate": "2.38.2",
+    "dbmate": "2.39.0",
     "kysely-codegen": "0.20.0",
-    "oxlint": "1.96.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

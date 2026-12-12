@@ -22,9 +22,9 @@
   "devDependencies": {
     "@slango.configs/lint-staged": "2.0.11",
     "@slango.configs/oxlint": "0.1.16",
-    "dbmate": "2.38.2",
+    "dbmate": "2.39.0",
     "kysely-codegen": "0.20.0",
-    "oxlint": "1.96.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009"
   }
 }
