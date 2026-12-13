@@ -1,6 +1,6 @@
 // Fictional demo data for a local database (`pnpm db:seed`): people in every stage, from every source, with notes,
 // contact attempts, community presence, and something waiting in the Bandeja; and an outreach campaign with its
-// organisations, contacts, templates and anchors, so every view has something to show.
+// organisations, contacts and letter, so every view has something to show.
 // Names and addresses are obviously made up (CLAUDE.md); no phone numbers. It refuses any database that isn't on this
 // machine, and adds nothing to a database it already seeded. Run directly by Node (type stripping), as the owner.
 import { existsSync } from 'node:fs';
@@ -63,7 +63,7 @@ const SOURCES = ['airtable', 'telegram', 'manual', 'csv'] as const;
 
 const OUTREACH_SLUG = 'campana-de-ejemplo';
 
-/** Outreach (M3): organisations, contacts of every kind (a person, an inbox, one to review, one held), a campaign. */
+/** Outreach (M3, PLAN R101): organisations, contacts of every kind (a person, an inbox, someone at none), a campaign. */
 const seedOutreach = async (db: pg.Client): Promise<void> => {
   const organisations: [string, string, string][] = [
     ['Sindicato Ejemplo', 'union', 'Aragón'],
@@ -87,91 +87,32 @@ const seedOutreach = async (db: pg.Client): Promise<void> => {
   );
   const campaignId = campaignRows[0]?.id ?? '';
   await db.query(
-    `INSERT INTO app.campaign_templates (campaign_id, tier, subject, body, max_words, sources)
-     VALUES ($1, 'A', 'Una propuesta para {{org}}',
-             E'{{saludo}}\n\nOs escribimos desde un equipo de ejemplo.\n\n{{anchor}}\n\n{{firma}}', 250,
-             '{https://ejemplo.test/carta-larga}'),
-            ($1, 'B', 'Hola, {{org}}', E'{{saludo}}\n\n{{anchor}}\n\n{{firma}}', 150, '{}')`,
-    [campaignId],
-  );
-  await db.query(
-    `INSERT INTO app.campaign_anchors (campaign_id, key, label, text, sources)
-     VALUES ($1, 'empleo', 'Empleo', 'Un párrafo de ejemplo con una cifra inventada: el 42 % de algo.',
-             '{https://ejemplo.test/cifra-empleo}'),
-            ($1, 'prensa', 'Prensa', 'Un párrafo de ejemplo pensado para medios.', '{https://ejemplo.test/prensa}')`,
+    `INSERT INTO app.campaign_templates (campaign_id, subject, body, max_words, sources)
+     VALUES ($1, 'Una propuesta para {{org}}',
+             E'{{saludo}}\n\nOs escribimos desde un equipo de ejemplo. Un párrafo con una cifra inventada: el 42 % de algo.\n\n{{firma}}',
+             250, '{https://ejemplo.test/cifra-empleo}')`,
     [campaignId],
   );
   const contacts: {
     /** None for someone at no organisation (PLAN R99). */
     org?: number;
-    display?: string;
     person?: string;
     role?: string;
-    tier: 'A' | 'B';
-    anchor: string;
     status?: string;
     priority?: number;
-    review?: boolean;
-    hold?: boolean;
+    /** Kept out of the campaign. */
+    alone?: boolean;
   }[] = [
-    {
-      org: 0,
-      display: 'Sindicato Ejemplo — Aragón',
-      person: 'Berta Ejemplo',
-      role: 'Secretaría general',
-      tier: 'A',
-      anchor: 'empleo',
-      priority: 1,
-    },
-    { org: 0, display: 'Sindicato Ejemplo — Aragón', tier: 'B', anchor: 'empleo', status: 'sent' },
-    { org: 0, display: 'Sindicato Ejemplo — Sección de Fábrica', tier: 'B', anchor: 'empleo' },
-    {
-      org: 1,
-      display: 'Partido Ficticio',
-      person: 'Carlos Muestra',
-      role: 'Portavoz',
-      tier: 'A',
-      anchor: 'empleo',
-      status: 'replied',
-    },
-    {
-      org: 1,
-      display: 'Partido Ficticio',
-      person: 'Dana Prueba',
-      role: 'Diputación',
-      tier: 'A',
-      anchor: 'empleo',
-      priority: 2,
-    },
-    {
-      org: 2,
-      display: 'Universidad de Muestra',
-      person: 'Eva Inventada',
-      role: 'Cátedra de ética',
-      tier: 'B',
-      anchor: 'empleo',
-      status: 'meeting',
-    },
-    { org: 2, display: 'Universidad de Muestra', tier: 'B', anchor: 'empleo', review: true },
-    {
-      org: 3,
-      display: 'Diario Inventado',
-      person: 'Fede Demo',
-      role: 'Redacción de tecnología',
-      tier: 'B',
-      anchor: 'prensa',
-    },
-    { org: 3, display: 'Diario Inventado', tier: 'B', anchor: 'prensa', status: 'bounced' },
-    {
-      org: 3,
-      display: 'Diario Inventado',
-      person: 'Gala Ficticia',
-      role: 'Dirección',
-      tier: 'A',
-      anchor: 'prensa',
-      hold: true,
-    },
-    { person: 'Hugo Ejemplo', role: 'Periodista por su cuenta', tier: 'B', anchor: 'prensa' },
+    { org: 0, person: 'Berta Ejemplo', role: 'Secretaría general', priority: 1 },
+    { org: 0, status: 'sent' },
+    { org: 1, person: 'Carlos Muestra', role: 'Portavoz', status: 'replied' },
+    { org: 1, person: 'Dana Prueba', role: 'Diputación', priority: 2 },
+    { org: 2, person: 'Eva Inventada', role: 'Cátedra de ética', status: 'meeting' },
+    { org: 2, alone: true },
+    { org: 3, person: 'Fede Demo', role: 'Redacción de tecnología' },
+    { org: 3, status: 'bounced' },
+    { org: 3, person: 'Gala Ficticia', role: 'Dirección', alone: true },
+    { person: 'Hugo Ejemplo', role: 'Periodista por su cuenta' },
   ];
   for (const [n, contact] of contacts.entries()) {
     const handle = (contact.person ?? `buzon ${n + 1}`)
@@ -180,26 +121,16 @@ const seedOutreach = async (db: pg.Client): Promise<void> => {
       .normalize('NFD')
       .replaceAll(/\p{M}/gu, '');
     const { rows } = await db.query<{ id: string }>(
-      `INSERT INTO app.contacts (organisation_id, org_display, person_name, role, email, territory, tier, anchor,
-                                 reason, sources, needs_review, hold, hold_reason)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+      `INSERT INTO app.contacts (organisation_id, person_name, role, emails)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
       [
         contact.org === undefined ? null : orgIds[contact.org],
-        contact.display ?? null,
         contact.person ?? null,
         contact.role ?? null,
-        `${handle}@ejemplo.test`,
-        contact.org === undefined ? null : (organisations[contact.org]?.[2] ?? null),
-        contact.tier,
-        contact.anchor,
-        contact.review ? null : 'Contacto de ejemplo para la campaña de ejemplo',
-        contact.review ? [] : ['https://ejemplo.test/fuente'],
-        contact.review === true,
-        contact.hold === true,
-        contact.hold ? 'Lo lleva otro equipo (ejemplo)' : null,
+        [`${handle}@ejemplo.test`],
       ],
     );
-    if (contact.hold) {
+    if (contact.alone) {
       continue;
     }
     const target = await db.query<{ id: string }>(
