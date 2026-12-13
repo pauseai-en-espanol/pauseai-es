@@ -102,15 +102,7 @@ const NextPage = async ({
           <>
             <p className={styles.text}>
               {t('siguiente.remaining', { remaining: next.remaining })}
-              {next.blocked > 0 ? (
-                <>
-                  {' '}
-                  {t('siguiente.blocked', { blocked: next.blocked })}{' '}
-                  <Link className={styles.link} href="/contactos?revisar=si">
-                    {t('siguiente.toBlocked')}
-                  </Link>
-                </>
-              ) : null}
+              {next.blocked > 0 ? <> {t('siguiente.blocked', { blocked: next.blocked })}</> : null}
             </p>
             {next.target === null || next.campaign === null ? (
               <>
@@ -150,7 +142,6 @@ const NextPage = async ({
                       {next.campaign.name}
                     </Link>
                   </li>
-                  <li>{t('outreach.summary.tier', { tier: next.target.contact.tier })}</li>
                   <li>
                     {priorityLabel(next.target.priority, {
                       priority: raw('campaigns.priorityValue'),

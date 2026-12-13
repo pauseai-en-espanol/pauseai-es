@@ -3,12 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { Campaign, ContactDetail, Organisation, Target } from './types';
 
 import {
+  anotherOrganisation,
   campaignChange,
   contactChange,
   isNobody,
   listFrom,
-  listingName,
-  mustStayInReview,
   newCampaign,
   newContact,
   newOrganisation,
@@ -18,7 +17,10 @@ import {
   templateInput,
 } from './forms';
 
-/** A form's fields as typed: anything not given reads as empty, as an untouched field does. */
+/**
+ * A form's fields as typed: anything not given reads as empty, as an untouched field does; a field that repeats (a
+ * contact's emails) as its boxes one a line, as the page reads them.
+ */
 const reader =
   (fields: Readonly<Record<string, string>>) =>
   (name: string): string =>
@@ -27,47 +29,26 @@ const reader =
 // Fictional records only (CLAUDE.md).
 const contact: ContactDetail = {
   id: 'k1',
-  orgDisplay: 'Sindicato Ejemplo — Aragón',
   organisation: { id: 'o1', name: 'Sindicato Ejemplo', kind: 'union' },
   organisationId: 'o1',
   personName: 'Berta Ejemplo',
   role: null,
-  tier: 'B',
-  territory: 'Aragón',
-  sector: null,
-  stage: 'identified',
+  stage: 'to_contact',
   owner: null,
-  needsReview: true,
-  hold: false,
-  tags: ['educación'],
   anonymised: false,
   private: false,
-  treatment: 'neutral',
-  greetingName: null,
-  email: 'berta@ejemplo.test',
-  emailsExtra: [],
-  phone: null,
-  website: null,
-  scope: null,
-  anchor: null,
-  reason: null,
-  sources: [],
-  holdReason: null,
-  notes: null,
+  emails: ['berta@ejemplo.test', 'secretaria@ejemplo.test'],
+  phones: [],
+  websites: [],
   createdAt: '2026-10-15T10:00:00Z',
 };
 
 /** The contact's edit form, filled as the page fills it. */
 const asTyped = {
-  orgDisplay: 'Sindicato Ejemplo — Aragón',
   organisationId: 'o1',
   personName: 'Berta Ejemplo',
-  territory: 'Aragón',
-  email: 'berta@ejemplo.test',
-  treatment: 'neutral',
-  tier: 'B',
-  stage: 'identified',
-  tags: 'educación',
+  emails: 'berta@ejemplo.test\nsecretaria@ejemplo.test\n',
+  stage: 'to_contact',
 };
 
 describe('lists as typed', () => {
@@ -88,68 +69,56 @@ describe('lists as typed', () => {
 });
 
 describe('a new contact', () => {
-  it('sends what was filled in, the treatment neutral unless chosen', () => {
+  it('sends what was filled in, its lists without blanks or repeats', () => {
     expect(
       newContact(
         reader({
-          orgDisplay: ' Sindicato Ejemplo ',
-          personName: 'Berta Ejemplo',
-          treatment: '',
-          tier: 'A',
-          stage: 'qualified',
-          sources: 'https://ejemplo.test/a\nhttps://ejemplo.test/b',
-          tags: 'educación, sanidad',
-          reason: 'Dirige el sindicato.',
-          holdReason: 'Escrito sin pausa',
+          organisationId: 'o1',
+          personName: ' Berta Ejemplo ',
+          role: '',
+          emails: 'berta@ejemplo.test\n\n berta@ejemplo.test \nsecretaria@ejemplo.test',
+          phones: '',
+          websites: 'https://ejemplo.test',
+          stage: 'contacted',
         }),
       ),
     ).toEqual({
-      orgDisplay: 'Sindicato Ejemplo',
+      organisationId: 'o1',
       personName: 'Berta Ejemplo',
-      reason: 'Dirige el sindicato.',
-      treatment: 'neutral',
-      tier: 'A',
-      stage: 'qualified',
-      tags: ['educación', 'sanidad'],
-      sources: ['https://ejemplo.test/a', 'https://ejemplo.test/b'],
-      needsReview: false,
-      hold: false,
+      emails: ['berta@ejemplo.test', 'secretaria@ejemplo.test'],
+      websites: ['https://ejemplo.test'],
+      stage: 'contacted',
+    });
+    // A stage that is gone (PLAN R101) is left to the database's default.
+    expect(newContact(reader({ personName: 'Berta Ejemplo', stage: 'qualified' }))).toEqual({
+      personName: 'Berta Ejemplo',
     });
   });
 
   it('may be someone at no organisation, but never nobody', () => {
-    const alone = newContact(reader({ orgDisplay: ' ', personName: 'Berta Ejemplo' }));
-    expect(alone).not.toHaveProperty('orgDisplay');
+    const alone = newContact(reader({ organisationId: '', personName: 'Berta Ejemplo' }));
+    expect(alone).not.toHaveProperty('organisationId');
     expect(isNobody(alone)).toBe(false);
-    expect(isNobody(newContact(reader({ orgDisplay: 'Sindicato Ejemplo' })))).toBe(false);
-    expect(isNobody(newContact(reader({ orgDisplay: ' ', personName: ' ' })))).toBe(true);
-    expect(isNobody({ orgDisplay: null, personName: null })).toBe(true);
+    expect(isNobody(newContact(reader({ organisationId: 'o1' })))).toBe(false);
+    expect(isNobody(newContact(reader({ organisationId: '', personName: ' ' })))).toBe(true);
+    expect(isNobody({ organisationId: null, personName: null })).toBe(true);
+    // An organisation about to join the directory counts.
+    expect(isNobody({ personName: null, newOrganisation: 'Medio Ejemplo' })).toBe(false);
+    expect(isNobody({ personName: null, newOrganisation: ' ' })).toBe(true);
   });
 
-  it("reads in the listing as the directory's organisation it is linked to, unless named otherwise", () => {
-    const directory = [{ id: 'o1', name: 'Sindicato Ejemplo' }];
-    expect(listingName(null, 'o1', directory)).toBe('Sindicato Ejemplo');
-    expect(listingName(' ', 'o1', directory)).toBe('Sindicato Ejemplo');
-    expect(listingName('Sindicato Ejemplo — Aragón', 'o1', directory)).toBe(
-      'Sindicato Ejemplo — Aragón',
-    );
-    expect(listingName('Medio Ejemplo', null, directory)).toBe('Medio Ejemplo');
-    expect(listingName(undefined, null, directory)).toBeNull();
-    expect(listingName(null, 'o2', directory)).toBeNull();
-  });
-
-  it('keeps the reason for a hold only when it is held', () => {
-    const held = newContact(reader({ orgDisplay: 'X', hold: '1', holdReason: 'Correo personal' }));
-    expect(held).toMatchObject({ hold: true, holdReason: 'Correo personal' });
-  });
-
-  it('must stay in review without a reason and a source', () => {
+  it('adds an organisation to the directory first with "Otra…", never sending the choice itself', () => {
+    const read = reader({
+      organisationId: 'otra',
+      newOrganisation: ' Medio Ejemplo ',
+      personName: 'Ana',
+    });
+    expect(anotherOrganisation(read)).toBe('Medio Ejemplo');
+    expect(newContact(read)).not.toHaveProperty('organisationId');
+    expect(anotherOrganisation(reader({ organisationId: 'otra' }))).toBe('');
     expect(
-      mustStayInReview({ reason: 'Dirige el sindicato.', sources: ['https://ejemplo.test'] }),
-    ).toBe(false);
-    expect(mustStayInReview({ reason: ' ', sources: ['https://ejemplo.test'] })).toBe(true);
-    expect(mustStayInReview({ reason: 'Algo', sources: [] })).toBe(true);
-    expect(mustStayInReview({})).toBe(true);
+      anotherOrganisation(reader({ organisationId: 'o1', newOrganisation: 'X' })),
+    ).toBeUndefined();
   });
 });
 
@@ -158,7 +127,7 @@ describe("a contact's changes", () => {
     expect(contactChange(contact, reader(asTyped))).toEqual({});
   });
 
-  it('sends only what changed, an emptied field as null', () => {
+  it('sends only what changed, an emptied field as null and an emptied list as none', () => {
     expect(
       contactChange(
         contact,
@@ -166,26 +135,33 @@ describe("a contact's changes", () => {
           ...asTyped,
           personName: '',
           role: 'Secretaría general',
-          treatment: 'femenino',
-          tags: 'educación, sanidad',
+          emails: 'secretaria@ejemplo.test\nberta@ejemplo.test',
+          phones: '+34 600 000 000',
           ownerId: 'u1',
           organisationId: '',
+          stage: 'engaged',
         }),
       ),
     ).toEqual({
       personName: null,
       role: 'Secretaría general',
-      treatment: 'femenino',
-      tags: ['educación', 'sanidad'],
+      // The order matters: a letter goes to the first.
+      emails: ['secretaria@ejemplo.test', 'berta@ejemplo.test'],
+      phones: ['+34 600 000 000'],
       ownerId: 'u1',
       organisationId: null,
+      stage: 'engaged',
     });
+    expect(contactChange(contact, reader({ ...asTyped, emails: '' }))).toEqual({ emails: [] });
   });
 
-  it('takes the organisation away, emptied, as null', () => {
+  it('leaves the organisation to the page with "Otra…", which adds it first', () => {
     expect(
-      contactChange(contact, reader({ ...asTyped, orgDisplay: ' ', organisationId: '' })),
-    ).toEqual({ orgDisplay: null, organisationId: null });
+      contactChange(
+        contact,
+        reader({ ...asTyped, organisationId: 'otra', newOrganisation: 'Medio' }),
+      ),
+    ).toEqual({});
   });
 });
 
@@ -259,7 +235,6 @@ describe('targets', () => {
     status: 'pending',
     owner: null,
     priority: null,
-    anchor: null,
     nextAction: null,
     nextActionDue: null,
     sentAt: null,
@@ -303,10 +278,10 @@ describe('organisations', () => {
     expect(newOrganisation(reader({ name: 'A', visibility: 'private' }))).toMatchObject({
       private: true,
     });
-    expect(newContact(reader({ orgDisplay: 'X', visibility: 'private' }))).toMatchObject({
+    expect(newContact(reader({ personName: 'X', visibility: 'private' }))).toMatchObject({
       private: true,
     });
-    expect(newContact(reader({ orgDisplay: 'X' }))).not.toHaveProperty('private');
+    expect(newContact(reader({ personName: 'X' }))).not.toHaveProperty('private');
   });
 
   it('changes only what changed', () => {

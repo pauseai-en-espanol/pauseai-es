@@ -18,23 +18,20 @@ test('a private contact: mine alone, then shared into the team contact that is t
   const email = `privada.${tag()}@ejemplo.test`;
   const team = await page.request.post('/api/outreach/contacts', {
     headers: { origin },
-    data: {
-      orgDisplay: `Prueba Medio ${tag()}`,
-      personName: 'Persona del equipo',
-      email,
-      reason: 'Cubre tecnología',
-      sources: ['https://ejemplo.test/fuente'],
-    },
+    data: { personName: 'Persona del equipo', emails: [email] },
   });
   expect(team.status()).toBe(201);
   const { id: teamId } = (await team.json()) as { id: string };
 
-  // Made in Contactos, "Solo yo".
+  // Made in Contactos, "Solo yo", at an organisation that joins the directory as mine too.
   const org = `Prueba Privada ${tag()}`;
   await page.goto('/contactos#nuevo');
   const form = page.locator('#nuevo');
-  await form.getByRole('textbox', { name: 'Organización, como sale en el listado' }).fill(org);
-  await form.getByRole('textbox', { name: 'Correo', exact: true }).fill(email);
+  await form
+    .getByRole('combobox', { name: 'Organización', exact: true })
+    .selectOption({ label: 'Otra…' });
+  await form.getByRole('textbox', { name: 'Nombre de la organización' }).fill(org);
+  await form.getByRole('textbox', { name: 'Correo 1' }).fill(email);
   await form.getByRole('radio', { name: 'Solo yo' }).check();
   await form.getByRole('button', { name: 'Crear el contacto' }).click();
   await expect(page).toHaveURL(/\/contactos\/[0-9a-f-]{36}$/u);

@@ -5,15 +5,14 @@ import { MERGE_FIELDS } from '@backoffice/domain/outreach';
 import type { Staff } from '@/session';
 import type { TeamMember } from '@/team/data';
 
-import { IMPORT_FILE_KINDS, type LetterWords } from './format';
+import type { LetterWords } from './format';
+
 import {
   CAMPAIGN_STATUSES,
+  CONTACT_STAGES,
   ORGANISATION_KINDS,
-  RELATIONSHIP_STAGES,
   type StaffRef,
   TARGET_STATUSES,
-  TIERS,
-  TREATMENTS,
 } from './types';
 
 type Translator = ReturnType<typeof getTranslator>;
@@ -31,25 +30,16 @@ export const kindNames = (t: Translator) =>
   labels(ORGANISATION_KINDS, (kind) => t(`outreach.kinds.${kind}`));
 
 export const stageNames = (t: Translator) =>
-  labels(RELATIONSHIP_STAGES, (stage) => t(`outreach.stages.${stage}`));
+  labels(CONTACT_STAGES, (stage) => t(`outreach.stages.${stage}`));
 
 export const stageHints = (t: Translator) =>
-  labels(RELATIONSHIP_STAGES, (stage) => t(`outreach.stageHints.${stage}`));
+  labels(CONTACT_STAGES, (stage) => t(`outreach.stageHints.${stage}`));
 
 export const statusNames = (t: Translator) =>
   labels(TARGET_STATUSES, (status) => t(`outreach.statuses.${status}`));
 
-export const treatmentNames = (t: Translator) =>
-  labels(TREATMENTS, (treatment) => t(`outreach.treatments.${treatment}`));
-
 export const campaignStatusNames = (t: Translator) =>
   labels(CAMPAIGN_STATUSES, (status) => t(`outreach.campaignStatuses.${status}`));
-
-export const tierNames = (t: Translator) => labels(TIERS, (tier) => t(`outreach.tiers.${tier}`));
-
-/** The outreach repo's files, by what each holds (the importer). */
-export const importFileNames = (t: Translator) =>
-  labels(IMPORT_FILE_KINDS, (kind) => t(`campaignImport.kinds.${kind}`));
 
 /** The words a contact's line in a list uses (ContactItem). */
 export const summaryWords = (t: Translator) => ({
@@ -57,12 +47,8 @@ export const summaryWords = (t: Translator) => ({
   kinds: kindNames(t),
   inbox: String(t.raw('outreach.summary.inbox')),
   anonymised: t('outreach.summary.anonymised'),
-  needsReview: t('outreach.summary.needsReview'),
-  held: t('outreach.summary.held'),
-  tier: String(t.raw('outreach.summary.tier')),
   owner: t('outreach.summary.owner'),
   noOwner: t('outreach.summary.noOwner'),
-  territory: t('outreach.summary.territory'),
   relationship: t('outreach.summary.relationship'),
   /** "Solo tú lo ves" (PLAN M5, step 6). */
   private: t('outreach.private.mark'),
@@ -87,23 +73,19 @@ export const outreachErrors = (t: Translator): Record<string, string> => ({
   notFound: t('errors.notFound'),
   network: t('errors.network'),
   unavailable: t('web.unavailable.body'),
-  needsReview: t('outreach.errors.needsReview'),
+  erased: t('outreach.errors.erased'),
   sent: t('outreach.errors.sent'),
   // Private records (PLAN M5, step 6).
   shared: t('outreach.private.errors.shared'),
   organisationPrivate: t('outreach.private.errors.organisationPrivate'),
   private: t('outreach.private.errors.private'),
-  inUse: t('outreach.errors.inUse'),
-  reason: t('outreach.fields.reason'),
   sources: t('outreach.fields.sources'),
-  orgDisplay: t('outreach.fields.orgDisplay'),
   personName: t('outreach.fields.personName'),
-  email: t('outreach.fields.email'),
-  emailsExtra: t('outreach.fields.emailsExtra'),
-  phone: t('outreach.fields.phone'),
+  newOrganisation: t('outreach.fields.newOrganisation'),
+  emails: t('outreach.fields.emails'),
+  phones: t('outreach.fields.phones'),
+  websites: t('outreach.fields.websites'),
   website: t('outreach.fields.website'),
-  anchor: t('outreach.fields.anchor'),
-  tags: t('outreach.fields.tags'),
   name: t('outreach.fields.name'),
   slug: t('outreach.fields.slug'),
   language: t('outreach.fields.language'),
@@ -112,9 +94,6 @@ export const outreachErrors = (t: Translator): Record<string, string> => ({
   subject: t('outreach.fields.subject'),
   body: t('outreach.fields.body'),
   maxWords: t('outreach.fields.maxWords'),
-  label: t('outreach.fields.label'),
-  text: t('outreach.fields.text'),
-  key: t('outreach.fields.key'),
   priority: t('outreach.fields.priority'),
   nextActionDue: t('outreach.fields.nextActionDue'),
   status: t('outreach.fields.status'),
@@ -127,10 +106,7 @@ export const outreachErrors = (t: Translator): Record<string, string> => ({
 export const letterWords = (t: Translator) => {
   const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
   const words: LetterWords = {
-    needsReview: t('outreach.letter.needsReview'),
-    held: t('outreach.letter.held'),
-    noTemplate: raw('outreach.letter.noTemplate'),
-    unknownAnchor: raw('outreach.letter.unknownAnchor'),
+    noTemplate: t('outreach.letter.noTemplate'),
     unresolved: raw('outreach.letter.unresolved'),
     emDash: raw('outreach.letter.emDash'),
     enDash: raw('outreach.letter.enDash'),
@@ -155,8 +131,7 @@ export const letterWords = (t: Translator) => {
     fix: {
       contact: t('outreach.letter.fix.contact'),
       campaign: t('outreach.letter.fix.campaign'),
-      templates: t('outreach.letter.fix.templates'),
-      anchors: t('outreach.letter.fix.anchors'),
+      template: t('outreach.letter.fix.template'),
     },
     send: t('outreach.letter.send'),
     openMail: t('outreach.letter.openMail'),

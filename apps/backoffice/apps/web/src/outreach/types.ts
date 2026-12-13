@@ -8,9 +8,6 @@ import { parseStaffRef, type StaffRef } from '@/onboarding/types';
 
 export type { StaffRef } from '@/onboarding/types';
 
-export const TIERS = ['A', 'B'] as const;
-export type Tier = (typeof TIERS)[number];
-
 export const ORGANISATION_KINDS = [
   'party',
   'union',
@@ -24,17 +21,9 @@ export const ORGANISATION_KINDS = [
 ] as const;
 export type OrganisationKind = (typeof ORGANISATION_KINDS)[number];
 
-/** Where a relationship stands (outreach spec §2). */
-export const RELATIONSHIP_STAGES = [
-  'identified',
-  'qualified',
-  'contacted',
-  'engaged',
-  'ally',
-  'declined',
-  'dormant',
-] as const;
-export type RelationshipStage = (typeof RELATIONSHIP_STAGES)[number];
+/** Where things stand with a contact (outreach spec §2, PLAN R101). */
+export const CONTACT_STAGES = ['to_contact', 'contacted', 'engaged', 'ally', 'declined'] as const;
+export type ContactStage = (typeof CONTACT_STAGES)[number];
 
 /** A contact in a campaign: the outreach CLI's statuses, in the order the board shows them. */
 export const TARGET_STATUSES = [
@@ -50,23 +39,17 @@ export const TARGET_STATUSES = [
 ] as const;
 export type TargetStatus = (typeof TARGET_STATUSES)[number];
 
-/** How a greeting addresses someone: neutral unless a person has checked (never guessed from a name). */
-export const TREATMENTS = ['neutral', 'masculino', 'femenino'] as const;
-export type Treatment = (typeof TREATMENTS)[number];
-
 export const CAMPAIGN_STATUSES = ['draft', 'active', 'closed'] as const;
 export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
 
 /** The outreach timeline's kinds (the database's `contact_event_kind`). */
 export const CONTACT_EVENT_KINDS = [
   'created',
-  'imported',
   'note',
   'stage_changed',
   'owner_changed',
   'status_changed',
   'sent',
-  'reviewed',
   'shared',
 ] as const;
 export type ContactEventKind = (typeof CONTACT_EVENT_KINDS)[number];
@@ -76,11 +59,9 @@ const oneOf =
   (value: unknown): value is T =>
     typeof value === 'string' && (list as readonly string[]).includes(value);
 
-export const isTier = oneOf(TIERS);
 export const isOrganisationKind = oneOf(ORGANISATION_KINDS);
-export const isRelationshipStage = oneOf(RELATIONSHIP_STAGES);
+export const isContactStage = oneOf(CONTACT_STAGES);
 export const isTargetStatus = oneOf(TARGET_STATUSES);
-export const isTreatment = oneOf(TREATMENTS);
 export const isCampaignStatus = oneOf(CAMPAIGN_STATUSES);
 
 export interface OrganisationRef {
@@ -92,19 +73,12 @@ export interface OrganisationRef {
 /** A contact as lists show one: never an email or a phone. */
 export interface ContactSummary {
   id: string;
-  /** How their organisation reads in a listing; none for someone at no organisation. */
-  orgDisplay: string | null;
+  /** Their organisation in the directory; none for someone at no organisation. */
   organisation: OrganisationRef | null;
   personName: string | null;
   role: string | null;
-  tier: Tier;
-  territory: string | null;
-  sector: string | null;
-  stage: RelationshipStage;
+  stage: ContactStage;
   owner: StaffRef | null;
-  needsReview: boolean;
-  hold: boolean;
-  tags: string[];
   anonymised: boolean;
   /** "Solo yo" (PLAN M5, step 6): the reader's own; nobody else sees it. */
   private: boolean;
@@ -112,18 +86,10 @@ export interface ContactSummary {
 
 export interface ContactDetail extends ContactSummary {
   organisationId: string | null;
-  treatment: Treatment;
-  greetingName: string | null;
-  email: string | null;
-  emailsExtra: string[];
-  phone: string | null;
-  website: string | null;
-  scope: string | null;
-  anchor: string | null;
-  reason: string | null;
-  sources: string[];
-  holdReason: string | null;
-  notes: string | null;
+  /** Any number of each (PLAN R101): the first email is where a letter goes, the others in copy. */
+  emails: string[];
+  phones: string[];
+  websites: string[];
   createdAt: string;
 }
 
@@ -147,7 +113,7 @@ export interface ContactEvent {
   id: string;
   kind: string;
   at: string;
-  /** Who did it: a staff member, their id, or nobody known (a trigger, an import). */
+  /** Who did it: a staff member, their id, or nobody known (a trigger). */
   actor: StaffRef | string | null;
   channel: 'web' | 'bot' | null;
   campaignId: string | null;
@@ -229,8 +195,8 @@ export interface Campaign {
   createdAt: string;
 }
 
+/** A campaign's one letter (PLAN R101). */
 export interface Template {
-  tier: Tier;
   subject: string;
   body: string;
   maxWords: number | null;
@@ -240,20 +206,12 @@ export interface Template {
   updatedAt: string;
 }
 
-export interface Anchor {
-  key: string;
-  label: string;
-  text: string;
-  sources: string[];
-}
-
 export interface Target {
   id: string;
   contact: ContactSummary;
   status: TargetStatus;
   owner: StaffRef | null;
   priority: number | null;
-  anchor: string | null;
   nextAction: string | null;
   nextActionDue: string | null;
   sentAt: string | null;
@@ -264,8 +222,8 @@ export interface Target {
 
 export interface CampaignPage {
   campaign: Campaign;
-  templates: Template[];
-  anchors: Anchor[];
+  /** None until someone writes it. */
+  template: Template | null;
   /** In send order. */
   targets: Target[];
 }
@@ -282,10 +240,7 @@ export interface ProseIssue {
  * yet: a letter that isn't ok can't be sent whatever the reason, so the page still says there is one.
  */
 export type LetterProblem =
-  | { kind: 'needsReview' }
-  | { kind: 'held' }
-  | { kind: 'noTemplate'; tier: Tier }
-  | { kind: 'unknownAnchor'; anchor: string }
+  | { kind: 'noTemplate' }
   | { kind: 'unresolved'; fields: string[] }
   | { kind: 'prose'; issue: ProseIssue }
   | { kind: 'unknown' };
@@ -325,31 +280,8 @@ export interface Next {
   campaign: CampaignRef | null;
   handover: Handover | null;
   remaining: number;
-  /** The targets skipped because their contact needs review or is held. */
+  /** The targets skipped because their contact was erased. */
   blocked: number;
-}
-
-export const IMPORT_COUNTS = [
-  'organisations',
-  'contacts',
-  'targets',
-  'templates',
-  'anchors',
-] as const;
-export type ImportCount = (typeof IMPORT_COUNTS)[number];
-
-export interface ImportProblem {
-  file: string;
-  line: number | null;
-  message: string;
-}
-
-/** A problem stops the import; a warning doesn't. Their messages come in Spanish from the API, shown as given. */
-export interface ImportResult {
-  dryRun: boolean;
-  counts: Partial<Record<ImportCount, number>>;
-  problems: ImportProblem[];
-  warnings: ImportProblem[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -426,43 +358,27 @@ const parseOrganisationRef = (value: unknown): OrganisationRef | null | undefine
 };
 
 const summaryOf = (value: Record<string, unknown>): ContactSummary | undefined => {
-  const orgDisplay = nullable(value.orgDisplay);
   const organisation = parseOrganisationRef(value.organisation);
   const personName = nullable(value.personName);
   const role = nullable(value.role);
-  const territory = nullable(value.territory);
-  const sector = nullable(value.sector);
   const owner = nullableRef(value.owner);
-  const tags = strings(value.tags);
   if (
     !str(value.id) ||
-    orgDisplay === undefined ||
-    !isTier(value.tier) ||
-    !isRelationshipStage(value.stage) ||
+    !isContactStage(value.stage) ||
     organisation === undefined ||
     personName === undefined ||
     role === undefined ||
-    territory === undefined ||
-    sector === undefined ||
-    owner === undefined ||
-    tags === undefined
+    owner === undefined
   ) {
     return undefined;
   }
   return {
     id: value.id,
-    orgDisplay,
     organisation,
     personName,
     role,
-    tier: value.tier,
-    territory,
-    sector,
     stage: value.stage,
     owner,
-    needsReview: value.needsReview === true,
-    hold: value.hold === true,
-    tags,
     anonymised: value.anonymised === true,
     private: value.private === true,
   };
@@ -477,52 +393,24 @@ export const parseContactDetail = (value: unknown): ContactDetail | undefined =>
   }
   const summary = summaryOf(value);
   const organisationId = nullable(value.organisationId);
-  const greetingName = nullable(value.greetingName);
-  const email = nullable(value.email);
-  const emailsExtra = strings(value.emailsExtra);
-  const phone = nullable(value.phone);
-  const website = nullable(value.website);
-  const scope = nullable(value.scope);
-  const anchor = nullable(value.anchor);
-  const reason = nullable(value.reason);
-  const sources = strings(value.sources);
-  const holdReason = nullable(value.holdReason);
-  const notes = nullable(value.notes);
-  const treatment =
-    value.treatment === undefined || value.treatment === null ? 'neutral' : value.treatment;
+  const emails = strings(value.emails);
+  const phones = strings(value.phones);
+  const websites = strings(value.websites);
   if (
     !summary ||
-    !isTreatment(treatment) ||
     organisationId === undefined ||
-    greetingName === undefined ||
-    email === undefined ||
-    emailsExtra === undefined ||
-    phone === undefined ||
-    website === undefined ||
-    scope === undefined ||
-    anchor === undefined ||
-    reason === undefined ||
-    sources === undefined ||
-    holdReason === undefined ||
-    notes === undefined
+    emails === undefined ||
+    phones === undefined ||
+    websites === undefined
   ) {
     return undefined;
   }
   return {
     ...summary,
     organisationId: organisationId ?? summary.organisation?.id ?? null,
-    treatment,
-    greetingName,
-    email,
-    emailsExtra,
-    phone,
-    website,
-    scope,
-    anchor,
-    reason,
-    sources,
-    holdReason,
-    notes,
+    emails,
+    phones,
+    websites,
     createdAt: str(value.createdAt) ? value.createdAt : '',
   };
 };
@@ -742,7 +630,7 @@ const parseCampaign = (value: unknown): Campaign | undefined => {
 };
 
 const parseTemplate = (value: unknown): Template | undefined => {
-  if (!isRecord(value) || !isTier(value.tier) || !str(value.subject) || !str(value.body)) {
+  if (!isRecord(value) || !str(value.subject) || !str(value.body)) {
     return undefined;
   }
   const maxWords = nullableInteger(value.maxWords);
@@ -751,7 +639,6 @@ const parseTemplate = (value: unknown): Template | undefined => {
   return maxWords === undefined || sources === undefined || notes === undefined
     ? undefined
     : {
-        tier: value.tier,
         subject: value.subject,
         body: value.body,
         maxWords,
@@ -762,14 +649,6 @@ const parseTemplate = (value: unknown): Template | undefined => {
       };
 };
 
-const parseAnchor = (value: unknown): Anchor | undefined => {
-  if (!isRecord(value) || !str(value.key) || !str(value.label) || !str(value.text)) {
-    return undefined;
-  }
-  const sources = strings(value.sources);
-  return sources ? { key: value.key, label: value.label, text: value.text, sources } : undefined;
-};
-
 export const parseTarget = (value: unknown): Target | undefined => {
   if (!isRecord(value) || !str(value.id) || !isTargetStatus(value.status)) {
     return undefined;
@@ -777,7 +656,6 @@ export const parseTarget = (value: unknown): Target | undefined => {
   const contact = parseContactSummary(value.contact);
   const owner = nullableRef(value.owner);
   const priority = nullableInteger(value.priority);
-  const anchor = nullable(value.anchor);
   const nextAction = nullable(value.nextAction);
   const nextActionDue = nullable(value.nextActionDue);
   const sentAt = nullable(value.sentAt);
@@ -788,7 +666,6 @@ export const parseTarget = (value: unknown): Target | undefined => {
     !contact ||
     owner === undefined ||
     priority === undefined ||
-    anchor === undefined ||
     nextAction === undefined ||
     nextActionDue === undefined ||
     sentAt === undefined ||
@@ -804,7 +681,6 @@ export const parseTarget = (value: unknown): Target | undefined => {
     status: value.status,
     owner,
     priority,
-    anchor,
     nextAction,
     nextActionDue,
     sentAt,
@@ -820,11 +696,11 @@ export const parseCampaignPage = (body: unknown): CampaignPage | undefined => {
     return undefined;
   }
   const campaign = parseCampaign(body.campaign);
-  const templates = body.templates === undefined ? [] : every(body.templates, parseTemplate);
-  const anchors = body.anchors === undefined ? [] : every(body.anchors, parseAnchor);
+  const template =
+    body.template === undefined || body.template === null ? null : parseTemplate(body.template);
   const targets = body.targets === undefined ? [] : every(body.targets, parseTarget);
-  return campaign && templates && anchors && targets
-    ? { campaign, templates, anchors, targets }
+  return campaign && template !== undefined && targets
+    ? { campaign, template, targets }
     : undefined;
 };
 
@@ -846,14 +722,8 @@ export const parseProblem = (value: unknown): LetterProblem | undefined => {
     return undefined;
   }
   switch (value.kind) {
-    case 'needsReview':
-      return { kind: 'needsReview' };
-    case 'held':
-      return { kind: 'held' };
     case 'noTemplate':
-      return isTier(value.tier) ? { kind: 'noTemplate', tier: value.tier } : undefined;
-    case 'unknownAnchor':
-      return str(value.anchor) ? { kind: 'unknownAnchor', anchor: value.anchor } : undefined;
+      return { kind: 'noTemplate' };
     case 'unresolved': {
       const fields = strings(value.fields);
       return fields ? { kind: 'unresolved', fields } : undefined;
@@ -966,36 +836,6 @@ export const parseNext = (body: unknown): Next | undefined => {
   };
 };
 
-const parseImportProblem = (value: unknown): ImportProblem | undefined =>
-  isRecord(value) && str(value.message)
-    ? {
-        file: str(value.file) ? value.file : '',
-        line: isCount(value.line) ? value.line : null,
-        message: value.message,
-      }
-    : undefined;
-
-/** `POST /api/outreach/import`'s body: a dry run's, an import's, or a refusal's (422) alike. */
-export const parseImportResult = (body: unknown): ImportResult | undefined => {
-  if (!isRecord(body)) {
-    return undefined;
-  }
-  const problems = body.problems === undefined ? [] : every(body.problems, parseImportProblem);
-  const warnings = body.warnings === undefined ? [] : every(body.warnings, parseImportProblem);
-  if (!problems || !warnings) {
-    return undefined;
-  }
-  const source = isRecord(body.counts) ? body.counts : {};
-  const counts: Partial<Record<ImportCount, number>> = {};
-  for (const key of IMPORT_COUNTS) {
-    const value = source[key];
-    if (isCount(value)) {
-      counts[key] = value;
-    }
-  }
-  return { dryRun: body.dryRun !== false, counts, problems, warnings };
-};
-
 /** `201 { id }`: the new row's id. */
 export const createdId = (body: unknown): string | undefined =>
   isRecord(body) && str(body.id) ? body.id : undefined;
@@ -1011,7 +851,7 @@ export const refusedFields = (body: unknown): string[] =>
 /** A contact a rights request found (PLAN M5, step 6): private ones too, for an admin to export or erase. */
 export interface RightsContact {
   id: string;
-  orgDisplay: string | null;
+  organisation: string | null;
   personName: string | null;
   private: boolean;
 }
@@ -1020,11 +860,11 @@ const parseRightsContact = (value: unknown): RightsContact | undefined => {
   if (!isRecord(value) || !str(value.id)) {
     return undefined;
   }
-  const orgDisplay = nullable(value.orgDisplay);
+  const organisation = nullable(value.organisation);
   const personName = nullable(value.personName);
-  return orgDisplay === undefined || personName === undefined
+  return organisation === undefined || personName === undefined
     ? undefined
-    : { id: value.id, orgDisplay, personName, private: value.private === true };
+    : { id: value.id, organisation, personName, private: value.private === true };
 };
 
 /** `GET /api/outreach/rights`'s body. */

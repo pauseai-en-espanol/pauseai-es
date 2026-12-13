@@ -8,86 +8,78 @@ import { OUTREACH, USERS } from './fixtures.js';
 const asStaff = (client: pg.Client, userId: string = USERS.outreacher) =>
   actAs(client, 'pauseai_backoffice_app', { userId, aal: 2, channel: 'web' });
 
-const kinds = async (client: pg.Client, contact: string): Promise<string[]> =>
-  (
-    await client.query<{ kind: string }>(
-      'SELECT kind::text FROM app.contact_events WHERE contact_id = $1 ORDER BY created_at, id',
-      [contact],
-    )
-  ).rows.map((r) => r.kind);
-
-describe('contacts', () => {
-  it('say why they matter, with a source, unless they still need review', async () => {
-    await inRolledBackTransaction(async (client) => {
-      await asStaff(client);
-      expect(
-        await errorCode(
-          client,
-          "INSERT INTO app.contacts (org_display, reason) VALUES ('Medio Ejemplo', 'Cubre tecnología')",
-        ),
-      ).toBe('23514');
-      expect(
-        await errorCode(client, 'UPDATE app.contacts SET needs_review = false WHERE id = $1', [
-          OUTREACH.unreviewed,
-        ]),
-      ).toBe('23514');
-      await client.query(
-        `UPDATE app.contacts SET needs_review = false, reason = 'Financia proyectos de ejemplo',
-                sources = '{https://ejemplo.test/memoria}' WHERE id = $1`,
-        [OUTREACH.unreviewed],
-      );
-      expect(await kinds(client, OUTREACH.unreviewed)).toEqual(['created', 'reviewed']);
-    });
-  });
-
+describe('contacts (PLAN R101)', () => {
   it('are a person, an organisation or both, never neither', async () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
-      await client.query(
-        "INSERT INTO app.contacts (person_name, needs_review) VALUES ('Persona de ejemplo', true)",
-      );
+      await client.query("INSERT INTO app.contacts (person_name) VALUES ('Persona de ejemplo')");
+      await client.query('INSERT INTO app.contacts (organisation_id) VALUES ($1)', [
+        OUTREACH.organisation,
+      ]);
       for (const insert of [
-        'INSERT INTO app.contacts (needs_review) VALUES (true)',
-        "INSERT INTO app.contacts (person_name, needs_review) VALUES ('  ', true)",
-        "INSERT INTO app.contacts (org_display, needs_review) VALUES ('  ', true)",
+        "INSERT INTO app.contacts (emails) VALUES ('{alguien@ejemplo.test}')",
+        "INSERT INTO app.contacts (person_name) VALUES ('  ')",
       ]) {
         expect(await errorCode(client, insert)).toBe('23514');
       }
       // Berta may leave her organisation, but not lose her name as well; the inbox has only its organisation.
-      await client.query(
-        'UPDATE app.contacts SET organisation_id = NULL, org_display = NULL WHERE id = $1',
-        [OUTREACH.berta],
-      );
+      await client.query('UPDATE app.contacts SET organisation_id = NULL WHERE id = $1', [
+        OUTREACH.berta,
+      ]);
       expect(
         await errorCode(client, 'UPDATE app.contacts SET person_name = NULL WHERE id = $1', [
           OUTREACH.berta,
         ]),
       ).toBe('23514');
       expect(
-        await errorCode(client, 'UPDATE app.contacts SET org_display = NULL WHERE id = $1', [
+        await errorCode(client, 'UPDATE app.contacts SET organisation_id = NULL WHERE id = $1', [
           OUTREACH.inbox,
         ]),
       ).toBe('23514');
     });
   });
 
-  it('take a verified treatment, a lower-case address and an international phone, or nothing', async () => {
+  it('take any number of emails, phones and webs, tidied, each of its kind, ten at most', async () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
-      for (const set of [
-        "treatment = 'señora'",
-        "email = 'Berta@Ejemplo.test'",
-        "phone = '600 000 001'",
-        "website = 'ejemplo.test'",
-      ]) {
-        expect(
-          await errorCode(client, `UPDATE app.contacts SET ${set} WHERE id = $1`, [OUTREACH.berta]),
-        ).toBe('23514');
-      }
       await client.query(
-        "UPDATE app.contacts SET treatment = 'femenino', phone = '+34600000002' WHERE id = $1",
+        `UPDATE app.contacts
+            SET emails = '{" Zoe@Ejemplo.test ", ana@ejemplo.test, zoe@ejemplo.test, ""}',
+                phones = '{+34600000003, " ", +34600000002, +34600000003}',
+                websites = '{https://ejemplo.test/berta, ""}'
+          WHERE id = $1`,
         [OUTREACH.berta],
       );
+      const { rows } = await client.query(
+        'SELECT emails, phones, websites FROM app.contacts WHERE id = $1',
+        [OUTREACH.berta],
+      );
+      // In the order given (never sorted), the first of each once, blanks out: the first email is the one a letter
+      // goes to.
+      expect(rows[0]).toEqual({
+        emails: ['zoe@ejemplo.test', 'ana@ejemplo.test'],
+        phones: ['+34600000003', '+34600000002'],
+        websites: ['https://ejemplo.test/berta'],
+      });
+      for (const [set, field] of [
+        ["emails = '{berta}'", 'emails'],
+        ["phones = '{600 000 001}'", 'phones'],
+        ["websites = '{ejemplo.test}'", 'websites'],
+        [
+          `emails = '{${Array.from({ length: 11 }, (_, n) => `p${n}@ejemplo.test`).join(',')}}'`,
+          'tooMany',
+        ],
+      ] as const) {
+        await client.query('SAVEPOINT detail');
+        const refused = await client
+          .query(`UPDATE app.contacts SET ${set} WHERE id = $1`, [OUTREACH.berta])
+          .then(
+            () => undefined,
+            (error: { code?: string; hint?: string }) => [error.code, error.hint],
+          );
+        await client.query('ROLLBACK TO SAVEPOINT detail');
+        expect({ set, refused }).toEqual({ set, refused: ['23514', field] });
+      }
     });
   });
 
@@ -95,7 +87,7 @@ describe('contacts', () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
       await client.query(
-        "UPDATE app.contacts SET stage = 'qualified', owner_id = $2 WHERE id = $1",
+        "UPDATE app.contacts SET stage = 'contacted', owner_id = $2 WHERE id = $1",
         [OUTREACH.berta, USERS.both],
       );
       const { rows } = await client.query(
@@ -114,7 +106,7 @@ describe('contacts', () => {
           kind: 'stage_changed',
           actor_id: USERS.outreacher,
           channel: 'web',
-          data: { from: 'identified', to: 'qualified' },
+          data: { from: 'to_contact', to: 'contacted' },
         },
       ]);
     });
@@ -307,11 +299,9 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
       expect(
-        await errorCode(
-          client,
-          "INSERT INTO app.contacts (organisation_id, org_display, needs_review) VALUES ($1, 'Privada', true)",
-          [OUTREACH.privateOrganisation],
-        ),
+        await errorCode(client, 'INSERT INTO app.contacts (organisation_id) VALUES ($1)', [
+          OUTREACH.privateOrganisation,
+        ]),
       ).toBe('23514');
       // Sharing a contact whose organisation is still private: the organisation first.
       expect(
@@ -323,8 +313,7 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
       expect(
         await errorCode(
           client,
-          `INSERT INTO app.contacts (organisation_id, org_display, needs_review, private_to)
-           VALUES ($1, 'Ajena', true, $2)`,
+          'INSERT INTO app.contacts (organisation_id, private_to) VALUES ($1, $2)',
           [OUTREACH.privateOrganisation, USERS.both],
         ),
       ).toBe('23514');
@@ -381,11 +370,22 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
       ).toEqual([
         {
           id: OUTREACH.privateContact,
-          org_display: 'Asociación Privada de Ejemplo',
+          organisation: 'Asociación Privada de Ejemplo',
           person_name: 'Carla Ejemplo',
           is_private: true,
         },
       ]);
+      // Any of a contact's emails or phones finds them, not only the first.
+      await client.query(
+        "UPDATE app.contacts SET emails = '{berta@ejemplo.test, secretaria@ejemplo.test}' WHERE id = $1",
+        [OUTREACH.berta],
+      );
+      for (const query of ['secretaria@ejemplo.test', '+34600000002', 'Berta Ejemplo']) {
+        expect(
+          (await client.query('SELECT id FROM private.rights_contacts($1)', [query])).rows,
+          query,
+        ).toEqual([{ id: OUTREACH.berta }]);
+      }
       const exported = (
         await client.query<{ data: { contact: Record<string, unknown>; timeline: unknown[] } }>(
           'SELECT private.export_contact($1) AS data',
@@ -464,7 +464,7 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
         ).rows,
       ).toEqual([{ done: false }]);
       await as(client, USERS.outreacher);
-      await client.query("UPDATE app.contacts SET phone = '+34600000003' WHERE id = $1", [
+      await client.query("UPDATE app.contacts SET phones = '{+34600000003}' WHERE id = $1", [
         OUTREACH.privateContact,
       ]);
       expect(
@@ -478,17 +478,15 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
       expect(await visible(client, 'app.contacts', OUTREACH.privateContact)).toBe(false);
       expect(
         (
-          await client.query(
-            'SELECT person_name, email, emails_extra, phone FROM app.contacts WHERE id = $1',
-            [OUTREACH.berta],
-          )
+          await client.query('SELECT person_name, emails, phones FROM app.contacts WHERE id = $1', [
+            OUTREACH.berta,
+          ])
         ).rows,
       ).toEqual([
         {
           person_name: 'Berta Ejemplo',
-          email: 'berta@ejemplo.test',
-          emails_extra: ['carla@ejemplo.test'],
-          phone: '+34600000003',
+          emails: ['berta@ejemplo.test', 'carla@ejemplo.test'],
+          phones: ['+34600000002', '+34600000003'],
         },
       ]);
       const kinds_ = async () =>
@@ -504,10 +502,40 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
     });
   });
 
+  it("merge into a team contact at no organisation, taking the private one's only if it is the team's", async () => {
+    const mergeAndRead = async (client: pg.Client) => {
+      const { rows } = await client.query<{ done: boolean }>(
+        'SELECT private.merge_private_contact($1, $2) AS done',
+        [OUTREACH.privateContact, OUTREACH.independent],
+      );
+      expect(rows).toEqual([{ done: true }]);
+      return (
+        await client.query<{ organisation_id: string | null }>(
+          'SELECT organisation_id FROM app.contacts WHERE id = $1',
+          [OUTREACH.independent],
+        )
+      ).rows[0]?.organisation_id;
+    };
+    // At a private organisation: the team contact stays at none, never at a private one.
+    await inRolledBackTransaction(async (client) => {
+      await asStaff(client);
+      expect(await mergeAndRead(client)).toBeNull();
+    });
+    // At the team's: it goes along.
+    await inRolledBackTransaction(async (client) => {
+      await asStaff(client);
+      await client.query('UPDATE app.contacts SET organisation_id = $1 WHERE id = $2', [
+        OUTREACH.organisation,
+        OUTREACH.privateContact,
+      ]);
+      expect(await mergeAndRead(client)).toBe(OUTREACH.organisation);
+    });
+  });
+
   it('merge with the private timeline when their person asks, and nothing else of theirs (PLAN R52)', async () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
-      await client.query("UPDATE app.contacts SET phone = '+34600000003' WHERE id = $1", [
+      await client.query("UPDATE app.contacts SET phones = '{+34600000003}' WHERE id = $1", [
         OUTREACH.privateContact,
       ]);
       await client.query("SELECT set_config('app.share_history', 'on', true)");
@@ -535,40 +563,38 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
 });
 
 describe('campaign targets', () => {
-  it('are never made ready or sent while their contact needs review or is held', async () => {
+  it('are never made ready or sent once their contact is erased', async () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
+      await client.query("UPDATE app.campaign_targets SET status = 'ready' WHERE id = $1", [
+        OUTREACH.pendingTarget,
+      ]);
+      await client.query("UPDATE app.campaign_targets SET status = 'pending' WHERE id = $1", [
+        OUTREACH.pendingTarget,
+      ]);
+      await client.query('RESET ROLE');
+      await asStaff(client, USERS.adminA);
+      await client.query('SELECT private.anonymise_contact($1)', [OUTREACH.berta]);
+      await client.query('RESET ROLE');
+      await asStaff(client);
+      expect(
+        await errorCode(client, "UPDATE app.campaign_targets SET status = 'ready' WHERE id = $1", [
+          OUTREACH.pendingTarget,
+        ]),
+      ).toBe('23514');
+      // Nor added to another campaign as ready.
+      const other = (
+        await client.query<{ id: string }>(
+          "INSERT INTO app.campaigns (slug, name) VALUES ('otra-de-ejemplo', 'Otra') RETURNING id",
+        )
+      ).rows[0]?.id;
       expect(
         await errorCode(
           client,
           "INSERT INTO app.campaign_targets (campaign_id, contact_id, status) VALUES ($1, $2, 'ready')",
-          [OUTREACH.campaign, OUTREACH.unreviewed],
+          [other, OUTREACH.berta],
         ),
       ).toBe('23514');
-      await client.query(
-        'INSERT INTO app.campaign_targets (campaign_id, contact_id) VALUES ($1, $2)',
-        [OUTREACH.campaign, OUTREACH.unreviewed],
-      );
-      expect(
-        await errorCode(
-          client,
-          "UPDATE app.campaign_targets SET status = 'ready' WHERE contact_id = $1",
-          [OUTREACH.unreviewed],
-        ),
-      ).toBe('23514');
-      await client.query(
-        "UPDATE app.contacts SET hold = true, hold_reason = 'Lo lleva otro equipo' WHERE id = $1",
-        [OUTREACH.berta],
-      );
-      expect(
-        await errorCode(client, "UPDATE app.campaign_targets SET status = 'sent' WHERE id = $1", [
-          OUTREACH.pendingTarget,
-        ]),
-      ).toBe('23514');
-      await client.query('UPDATE app.contacts SET hold = false WHERE id = $1', [OUTREACH.berta]);
-      await client.query("UPDATE app.campaign_targets SET status = 'ready' WHERE id = $1", [
-        OUTREACH.pendingTarget,
-      ]);
     });
   });
 
@@ -664,14 +690,14 @@ describe('history', () => {
     });
   });
 
-  it('starts in the queue: only an admin (the importer) adds a target already written to', async () => {
+  it('starts in the queue: nobody adds a target already written to, an admin neither (PLAN R101)', async () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
       const insert = (columns: string, values: string) =>
         errorCode(
           client,
           `INSERT INTO app.campaign_targets (campaign_id, contact_id, ${columns}) VALUES ($1, $2, ${values})`,
-          [OUTREACH.campaign, OUTREACH.unreviewed],
+          [OUTREACH.campaign, OUTREACH.independent],
         );
       expect(await insert('status', "'sent'")).toBe('42501');
       expect(await insert('status', "'replied'")).toBe('42501');
@@ -680,12 +706,14 @@ describe('history', () => {
       expect(await insert('meeting_at', "now() - interval '1 day'")).toBe('42501');
       expect(await insert('status', "'skip'")).toBeNull();
       await client.query('DELETE FROM app.campaign_targets WHERE contact_id = $1', [
-        OUTREACH.unreviewed,
+        OUTREACH.independent,
       ]);
       await asStaff(client, USERS.adminA);
       expect(
         await insert('status, sent_at, replied_at', "'replied', now() - interval '2 days', now()"),
-      ).toBeNull();
+      ).toBe('42501');
+      expect(await insert('status', "'sent'")).toBe('42501');
+      expect(await insert('status', "'pending'")).toBeNull();
     });
   });
 });
@@ -697,7 +725,7 @@ describe('templates', () => {
       const version = async () =>
         (
           await client.query<{ version: number }>(
-            "SELECT version FROM app.campaign_templates WHERE campaign_id = $1 AND tier = 'A'",
+            'SELECT version FROM app.campaign_templates WHERE campaign_id = $1',
             [OUTREACH.campaign],
           )
         ).rows[0]?.version;
@@ -726,24 +754,10 @@ describe('templates', () => {
       ).toBe('42501');
     });
   });
-
-  it('take only anchors with a source', async () => {
-    await inRolledBackTransaction(async (client) => {
-      await asStaff(client);
-      expect(
-        await errorCode(
-          client,
-          `INSERT INTO app.campaign_anchors (campaign_id, key, label, text, sources)
-           VALUES ($1, 'vivienda', 'Vivienda', 'Una cifra sin fuente.', '{}')`,
-          [OUTREACH.campaign],
-        ),
-      ).toBe('23514');
-    });
-  });
 });
 
 describe('erasure of a contact', () => {
-  it('is for admins only: their details, notes and timeline words go, and they are held for good', async () => {
+  it('is for admins only: their details and timeline words go, and they are never written to again', async () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
       await client.query(
@@ -768,21 +782,19 @@ describe('erasure of a contact', () => {
       expect(await done()).toBe(true);
       expect(await done()).toBe(false);
       const { rows } = await client.query(
-        `SELECT person_name, email, notes, role, reason, sources, hold, owner_id, org_display,
+        `SELECT person_name, emails, phones, websites, role, owner_id, organisation_id,
                 anonymised_at IS NOT NULL AS gone
            FROM app.contacts WHERE id = $1`,
         [OUTREACH.berta],
       );
       expect(rows[0]).toEqual({
         person_name: null,
-        email: null,
-        notes: null,
+        emails: [],
+        phones: [],
+        websites: [],
         role: null,
-        reason: null,
-        sources: [],
-        hold: true,
         owner_id: null,
-        org_display: 'Asociación Ejemplo',
+        organisation_id: OUTREACH.organisation,
         gone: true,
       });
       const notes = await client.query(
@@ -797,7 +809,7 @@ describe('erasure of a contact', () => {
       expect(target.rows[0]).toEqual({ notes: null, next_action: null, status: 'pending' });
       // Nobody brings them back, or writes to them again.
       const changed = await client.query(
-        "UPDATE app.contacts SET email = 'berta@ejemplo.test', hold = false WHERE id = $1",
+        "UPDATE app.contacts SET emails = '{berta@ejemplo.test}' WHERE id = $1",
         [OUTREACH.berta],
       );
       expect(changed.rowCount).toBe(0);
@@ -820,8 +832,8 @@ describe('erasure of a contact', () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client, USERS.adminA);
       const { rows } = await client.query<{ id: string }>(
-        `INSERT INTO app.contacts (person_name, email, needs_review)
-         VALUES ('Persona de ejemplo', 'persona@ejemplo.test', true) RETURNING id`,
+        `INSERT INTO app.contacts (person_name, emails)
+         VALUES ('Persona de ejemplo', '{persona@ejemplo.test}') RETURNING id`,
       );
       const id = rows[0]?.id;
       const done = await client.query<{ done: boolean }>(
@@ -830,10 +842,10 @@ describe('erasure of a contact', () => {
       );
       expect(done.rows[0]?.done).toBe(true);
       const erased = await client.query(
-        'SELECT person_name, org_display, email FROM app.contacts WHERE id = $1',
+        'SELECT person_name, organisation_id, emails FROM app.contacts WHERE id = $1',
         [id],
       );
-      expect(erased.rows[0]).toEqual({ person_name: null, org_display: null, email: null });
+      expect(erased.rows[0]).toEqual({ person_name: null, organisation_id: null, emails: [] });
     });
   });
 });

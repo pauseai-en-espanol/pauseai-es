@@ -99,7 +99,7 @@
   },
   {
     "name": "sharing a contact leaves no trace on its timeline",
-    "file": "db/migrations/20261017120100_private_records.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "      INSERT INTO app.contact_events (contact_id, kind) VALUES (NEW.id, 'shared');",
     "new": "      NULL;",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
@@ -107,7 +107,7 @@
   },
   {
     "name": "anyone in outreach looks up a rights request, private contacts included",
-    "file": "db/migrations/20261017120100_private_records.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "    wanted text := lower(btrim(query));\n  BEGIN\n    IF NOT private.staff_can('admin') THEN",
     "new": "    wanted text := lower(btrim(query));\n  BEGIN\n    IF NOT private.staff_can('admin', 'outreach') THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
@@ -163,17 +163,17 @@
   },
   {
     "name": "anyone merges someone else's private contact",
-    "file": "db/migrations/20261017120100_private_records.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "     WHERE c.id = private_contact AND c.private_to = private.current_user_id() AND c.anonymised_at IS NULL",
     "new": "     WHERE c.id = private_contact AND c.private_to IS NOT NULL AND c.anonymised_at IS NULL",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
     "cwd": "packages/db"
   },
   {
-    "name": "a merge drops what the team contact lacked",
-    "file": "db/migrations/20261017120100_private_records.sql",
-    "old": "           phone = coalesce(c.phone, mine.phone),",
-    "new": "           phone = c.phone,",
+    "name": "a merge drops the phones the team contact lacked",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "           phones = (c.phones || mine.phones)[1:10],",
+    "new": "           phones = c.phones,",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
     "cwd": "packages/db"
   },
@@ -267,7 +267,7 @@
   },
   {
     "name": "a merge never takes the private timeline along when asked (R52)",
-    "file": "db/migrations/20261017130000_share_history.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "CASE WHEN current_setting('app.share_history', true) = 'on' THEN NULL ELSE e.private_to END",
     "new": "e.private_to",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
@@ -275,7 +275,7 @@
   },
   {
     "name": "a merge takes the private timeline along unasked (R52)",
-    "file": "db/migrations/20261017130000_share_history.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "CASE WHEN current_setting('app.share_history', true) = 'on' THEN NULL ELSE e.private_to END",
     "new": "NULL",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
@@ -324,5 +324,21 @@
     "cmd": "pnpm exec playwright test tests/outreach-private.spec.ts --project chromium",
     "cwd": "e2e",
     "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a merge puts a team contact at a private organisation (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "WHERE o.id = mine.organisation_id AND o.private_to IS NULL)),",
+    "new": "WHERE o.id = mine.organisation_id)),",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a merge leaves a team contact at no organisation though the private one's is the team's (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "organisation_id = coalesce(c.organisation_id, (SELECT o.id FROM app.organisations o",
+    "new": "organisation_id = coalesce(c.organisation_id, (SELECT NULL::uuid FROM app.organisations o",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
+    "cwd": "packages/db"
   }
 ]

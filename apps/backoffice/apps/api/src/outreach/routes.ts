@@ -6,16 +6,14 @@ import type { Transaction } from 'kysely';
 
 import { withActor } from '@backoffice/db/actor';
 import { normalizeEmail, normalizePhone } from '@backoffice/domain/identities';
-import { fieldsIn, MERGE_FIELDS, type Tier } from '@backoffice/domain/outreach';
+import { fieldsIn, MERGE_FIELDS } from '@backoffice/domain/outreach';
 import { captureException } from '@sentry/node';
 import { sql } from 'kysely';
 
 import { RECENT_SECOND_FACTOR } from '../auth/step-up.js';
 import { databaseRefusal } from '../database-errors.js';
 import { fromAnotherSite } from '../fetch-site.js';
-import { createRateLimiter } from '../rate-limit.js';
 import { schemaRefusal } from '../schema-refusal.js';
-import { importCampaign, type ImportFiles } from './import.js';
 import {
   addContactNote,
   addOrganisationNote,
@@ -23,11 +21,11 @@ import {
   campaignExists,
   type CampaignInput,
   claimTarget,
+  CONTACT_STAGES,
   type ContactInput,
   createCampaign,
   createContact,
   createOrganisation,
-  deleteAnchor,
   deleteTarget,
   eraseContact,
   exportContact,
@@ -45,15 +43,12 @@ import {
   organisationExists,
   type OrganisationInput,
   type OrganisationKind,
-  putAnchor,
   putTemplate,
-  RELATIONSHIP_STAGES,
   rightsContacts,
   TARGET_STATUSES,
   targetCampaign,
   type TargetInput,
   teamMatches,
-  TREATMENTS,
   updateCampaign,
   updateContact,
   updateOrganisation,
@@ -90,37 +85,20 @@ const WEBSITE = {
   maxLength: 500,
   pattern: '^(https?://\\S+)?$',
 } as const;
-const KEY = { type: 'string', pattern: '^[a-z0-9_-]{1,60}$' } as const;
-const NULLABLE_KEY = { type: ['string', 'null'], pattern: '^([a-z0-9_-]{1,60})?$' } as const;
 const SOURCES = (max: number) =>
   ({ type: 'array', maxItems: max, items: REQUIRED_TEXT(500) }) as const;
-const TIER = { type: 'string', enum: ['A', 'B'] } as const;
+/** A list of a contact's emails, phones or webs (PLAN R101): ten at most, blanks dropped. */
+const LIST = (max: number) => ({ type: 'array', maxItems: 10, items: TEXT(max) }) as const;
 
 const CONTACT_PROPERTIES = {
   organisationId: NULLABLE_UUID,
-  orgDisplay: NULLABLE_TEXT(300),
   personName: NULLABLE_TEXT(200),
   role: NULLABLE_TEXT(200),
-  treatment: { type: 'string', enum: [...TREATMENTS] },
-  greetingName: NULLABLE_TEXT(200),
-  email: NULLABLE_TEXT(254),
-  emailsExtra: { type: 'array', maxItems: 10, items: TEXT(254) },
-  phone: NULLABLE_TEXT(50),
-  website: WEBSITE,
-  territory: NULLABLE_TEXT(100),
-  scope: NULLABLE_TEXT(50),
-  sector: NULLABLE_TEXT(100),
-  tier: TIER,
-  anchor: NULLABLE_KEY,
-  tags: { type: 'array', maxItems: 30, uniqueItems: true, items: REQUIRED_TEXT(50) },
-  stage: { type: 'string', enum: [...RELATIONSHIP_STAGES] },
+  emails: LIST(254),
+  phones: LIST(50),
+  websites: LIST(300),
+  stage: { type: 'string', enum: [...CONTACT_STAGES] },
   ownerId: NULLABLE_UUID,
-  reason: NULLABLE_TEXT(2000),
-  sources: SOURCES(30),
-  needsReview: { type: 'boolean' },
-  hold: { type: 'boolean' },
-  holdReason: NULLABLE_TEXT(500),
-  notes: NULLABLE_TEXT(4000),
   // "Solo yo" (true) or "Equipo" (false), PLAN M5, step 6: private only when made, then only ever shared.
   private: { type: 'boolean' },
   // With `private: false`: its history while private goes to the team too ("Compartir también mis notas", R52).
@@ -168,7 +146,6 @@ const TARGET_PROPERTIES = {
   status: { type: 'string', enum: [...TARGET_STATUSES] },
   ownerId: NULLABLE_UUID,
   priority: { type: ['integer', 'null'], minimum: 1, maximum: 1_000_000 },
-  anchor: NULLABLE_KEY,
   nextAction: NULLABLE_TEXT(300),
   nextActionDue: { type: ['string', 'null'], format: 'date' },
   notes: NULLABLE_TEXT(4000),
@@ -198,14 +175,18 @@ const outreachRefusal = (error: unknown): Refusal | undefined => {
     hint?: unknown;
     constraint?: unknown;
   };
-  if (code === '23514' && hint === 'needsReview') {
-    return new Refusal(409, 'needsReview');
+  if (code === '23514' && hint === 'erased') {
+    return new Refusal(409, 'erased');
   }
   if (code === '23514' && hint === 'sent') {
     return new Refusal(409, 'sent');
   }
-  if (code === '23514' && constraint === 'contacts_reason_sources_check') {
-    return new Refusal(400, 'invalid', { field: 'reason' });
+  // A contact's lists (PLAN R101): the database names the list that isn't of its kind, or has too many.
+  if (code === '23514' && (hint === 'emails' || hint === 'phones' || hint === 'websites')) {
+    return new Refusal(400, 'invalid', { field: hint });
+  }
+  if (code === '23514' && hint === 'tooMany') {
+    return new Refusal(400, 'invalid', { field: 'emails' });
   }
   // A contact is a person, an organisation or both (outreach spec §1): the form asks for the person's name first.
   if (code === '23514' && constraint === 'contacts_person_or_organisation_check') {
@@ -222,44 +203,34 @@ const outreachRefusal = (error: unknown): Refusal | undefined => {
   return undefined;
 };
 
-/** A contact's email, extra emails and phone, normalised as identities are; a field that won't is refused by name. */
+/**
+ * A contact's emails and phones, normalised as identities are, and its webs trimmed; blanks dropped, repeats once. A
+ * list with something that won't normalise is refused by its name.
+ */
 const normalisedContact = <T extends ContactInput>(input: T): T => {
   const out: ContactInput = { ...input };
-  const blank = (value: unknown) => typeof value !== 'string' || value.trim() === '';
-  if (input.email !== undefined && !blank(input.email)) {
-    out.email = normalizeEmail(input.email as string);
-    if (out.email === undefined) {
-      throw new Refusal(400, 'invalid', { field: 'email' });
+  const list = (
+    field: 'emails' | 'phones' | 'websites',
+    normalise: (value: string) => string | undefined,
+  ) => {
+    if (!Array.isArray(input[field])) {
+      return;
     }
-  }
-  if (input.phone !== undefined && !blank(input.phone)) {
-    out.phone = normalizePhone(input.phone as string);
-    if (out.phone === undefined) {
-      throw new Refusal(400, 'invalid', { field: 'phone' });
-    }
-  }
-  if (Array.isArray(input.emailsExtra)) {
-    const extra = (input.emailsExtra as string[])
+    const values = (input[field] as string[])
       .filter((value) => value.trim() !== '')
-      .map((value) => normalizeEmail(value));
-    if (extra.some((value) => value === undefined)) {
-      throw new Refusal(400, 'invalid', { field: 'emailsExtra' });
+      .map((value) => normalise(value));
+    if (values.some((value) => value === undefined)) {
+      throw new Refusal(400, 'invalid', { field });
     }
-    out.emailsExtra = [...new Set(extra)];
-  }
-  if (Array.isArray(input.tags)) {
-    out.tags = (input.tags as string[]).map((tag) => tag.trim());
-  }
-  if (Array.isArray(input.sources)) {
-    out.sources = (input.sources as string[]).map((source) => source.trim());
-  }
+    out[field] = [...new Set(values)];
+  };
+  list('emails', normalizeEmail);
+  list('phones', normalizePhone);
+  list('websites', (value) => (/^https?:\/\/\S+$/iu.test(value.trim()) ? value.trim() : undefined));
   return out as T;
 };
 
-const flag = (value: unknown): boolean | undefined =>
-  value === 'true' || value === '1' ? true : value === 'false' || value === '0' ? false : undefined;
-
-/** The outreach routes (staff API spec, M3): outreach staff and admins; erasure and import for admins. */
+/** The outreach routes (staff API spec, M3): outreach staff and admins; erasure for admins. */
 export const outreachRoutes =
   ({ app, staffOrigin, actorFor }: OutreachRoutesOptions) =>
   async (scope: FastifyInstance): Promise<void> => {
@@ -270,9 +241,6 @@ export const outreachRoutes =
       }
       return reply.code(400).send(refusal);
     });
-    // Imports per admin and hour: a campaign is imported once, after a dry run or two.
-    const allowImport = createRateLimiter({ limit: 20, windowMs: 60 * 60_000 });
-    const IMPORT_BODY_LIMIT = 5 * 1024 * 1024 + 64 * 1024;
 
     const signedIn = async (
       request: FastifyRequest,
@@ -443,13 +411,9 @@ export const outreachRoutes =
             type: 'object',
             properties: {
               q: TEXT(200),
-              tier: TIER,
-              territory: TEXT(100),
               kind: { type: 'string', enum: [...ORGANISATION_KINDS] },
-              stage: { type: 'string', enum: [...RELATIONSHIP_STAGES] },
+              stage: { type: 'string', enum: [...CONTACT_STAGES] },
               owner: { anyOf: [{ type: 'string', enum: ['me', 'none'] }, UUID] },
-              review: { type: 'string', enum: ['true', 'false'] },
-              hold: { type: 'string', enum: ['true', 'false'] },
               visibility: VISIBILITY,
             },
           },
@@ -457,21 +421,16 @@ export const outreachRoutes =
       },
       async (request, reply) =>
         signedIn(request, reply, async (db, actor) => {
-          const { q, tier, territory, kind, stage, owner, review, hold, visibility } =
-            request.query;
+          const { q, kind, stage, owner, visibility } = request.query;
           return {
             contacts: await outreach(db, actor, (trx) =>
               listContacts(
                 trx,
                 {
                   q,
-                  tier: tier as Tier | undefined,
-                  territory,
                   kind: kind as OrganisationKind | undefined,
                   stage,
                   owner,
-                  review: flag(review),
-                  hold: flag(hold),
                   visibility: visibility as Visibility | undefined,
                 },
                 actor.userId,
@@ -728,8 +687,9 @@ export const outreachRoutes =
         }),
     );
 
+    // The campaign's one letter (PLAN R101).
     scope.put<{
-      Params: { id: string; tier: Tier };
+      Params: { id: string };
       Body: {
         subject: string;
         body: string;
@@ -738,14 +698,10 @@ export const outreachRoutes =
         notes?: string | null;
       };
     }>(
-      '/outreach/campaigns/:id/templates/:tier',
+      '/outreach/campaigns/:id/template',
       {
         schema: {
-          params: {
-            type: 'object',
-            required: ['id', 'tier'],
-            properties: { id: UUID, tier: TIER },
-          },
+          params: ID_PARAMS,
           body: {
             type: 'object',
             required: ['subject', 'body', 'sources'],
@@ -771,7 +727,7 @@ export const outreachRoutes =
           }
           await outreach(db, actor, async (trx) => {
             found(await campaignExists(trx, request.params.id));
-            await putTemplate(trx, request.params.id, request.params.tier, {
+            await putTemplate(trx, request.params.id, {
               subject: subject.trim(),
               body: body.trim(),
               maxWords: maxWords ?? null,
@@ -779,62 +735,6 @@ export const outreachRoutes =
               notes: notes?.trim() || null,
             });
           });
-          return reply.code(204).send();
-        }),
-    );
-
-    const ANCHOR_PARAMS = {
-      type: 'object',
-      required: ['id', 'key'],
-      properties: { id: UUID, key: KEY },
-    } as const;
-
-    scope.put<{
-      Params: { id: string; key: string };
-      Body: { label: string; text: string; sources: string[] };
-    }>(
-      '/outreach/campaigns/:id/anchors/:key',
-      {
-        schema: {
-          params: ANCHOR_PARAMS,
-          body: {
-            type: 'object',
-            required: ['label', 'text', 'sources'],
-            additionalProperties: false,
-            properties: {
-              label: REQUIRED_TEXT(200),
-              text: REQUIRED_TEXT(4000),
-              sources: { ...SOURCES(30), minItems: 1 },
-            },
-          },
-        },
-      },
-      async (request, reply) =>
-        signedIn(request, reply, async (db, actor) => {
-          await outreach(db, actor, async (trx) => {
-            found(await campaignExists(trx, request.params.id));
-            await putAnchor(trx, request.params.id, request.params.key, {
-              label: request.body.label.trim(),
-              text: request.body.text.trim(),
-              sources: request.body.sources.map((source) => source.trim()),
-            });
-          });
-          return reply.code(204).send();
-        }),
-    );
-
-    scope.delete<{ Params: { id: string; key: string } }>(
-      '/outreach/campaigns/:id/anchors/:key',
-      { schema: { params: ANCHOR_PARAMS } },
-      async (request, reply) =>
-        signedIn(request, reply, async (db, actor) => {
-          const outcome = await outreach(db, actor, (trx) =>
-            deleteAnchor(trx, request.params.id, request.params.key),
-          );
-          if (outcome === 'inUse') {
-            throw new Refusal(409, 'inUse');
-          }
-          found(outcome === 'deleted');
           return reply.code(204).send();
         }),
     );
@@ -939,15 +839,13 @@ export const outreachRoutes =
             await outreach(db, actor, async (trx) => {
               const campaign = await targetCampaign(trx, request.params.id);
               const target = campaign
-                ? await sql<{ contact_id: string; anchor: string | null }>`
-                    SELECT contact_id, anchor FROM app.campaign_targets WHERE id = ${request.params.id}`.execute(
+                ? await sql<{ contact_id: string }>`
+                    SELECT contact_id FROM app.campaign_targets WHERE id = ${request.params.id}`.execute(
                     trx,
                   )
                 : undefined;
               const row = target?.rows[0];
-              return campaign && row
-                ? handoverFor(trx, campaign, row.contact_id, row.anchor)
-                : undefined;
+              return campaign && row ? handoverFor(trx, campaign, row.contact_id) : undefined;
             }),
           ),
         ),
@@ -1023,89 +921,5 @@ export const outreachRoutes =
             ),
           ),
         ),
-    );
-
-    // Import ----------------------------------------------------------------------------------------------------
-
-    const FILE = (max: number) => ({ type: 'string', maxLength: max }) as const;
-
-    scope.post<{ Body: { dryRun: boolean; files: ImportFiles } }>(
-      '/outreach/import',
-      {
-        bodyLimit: IMPORT_BODY_LIMIT,
-        // Up to 5 MB: refused before it is read, parsed or checked unless it comes through the staff app from someone
-        // signed in (signedIn checks again, with the role).
-        onRequest: async (request, reply) => {
-          if (request.headers.origin !== staffOrigin) {
-            return reply.code(403).send({ error: 'forbidden' });
-          }
-          if (!app) {
-            return reply.code(503).send({ error: 'unavailable' });
-          }
-          if (!(await actorFor(request))) {
-            return reply.code(401).send({ error: 'signIn' });
-          }
-        },
-        schema: {
-          body: {
-            type: 'object',
-            required: ['dryRun', 'files'],
-            additionalProperties: false,
-            properties: {
-              dryRun: { type: 'boolean' },
-              files: {
-                type: 'object',
-                required: ['campaign', 'contacts'],
-                additionalProperties: false,
-                properties: {
-                  campaign: FILE(64 * 1024),
-                  contacts: FILE(4 * 1024 * 1024),
-                  anchors: FILE(512 * 1024),
-                  templates: {
-                    type: 'object',
-                    additionalProperties: false,
-                    properties: { A: FILE(256 * 1024), B: FILE(256 * 1024) },
-                  },
-                  tracking: FILE(1024 * 1024),
-                },
-              },
-            },
-          },
-        },
-      },
-      async (request, reply) =>
-        signedIn(request, reply, async (db, actor) => {
-          if (!allowImport(actor.userId)) {
-            throw new Refusal(429, 'limit');
-          }
-          // A dry run applies everything in a transaction that is then rolled back: its counts are what applying
-          // does. With problems, nothing is written either.
-          const ROLLBACK = Symbol('rollback');
-          let result: Awaited<ReturnType<typeof importCampaign>> | undefined;
-          try {
-            await outreach(
-              db,
-              actor,
-              async (trx) => {
-                result = await importCampaign(trx, request.body.files);
-                if (request.body.dryRun || result.problems.length > 0) {
-                  throw ROLLBACK;
-                }
-              },
-              ADMIN,
-            );
-          } catch (error) {
-            if (error !== ROLLBACK) {
-              throw error;
-            }
-          }
-          if (!result) {
-            throw new Error('The import came back with nothing');
-          }
-          const answer = { dryRun: request.body.dryRun, ...result };
-          return result.problems.length > 0 && !request.body.dryRun
-            ? reply.code(422).send(answer)
-            : answer;
-        }),
     );
   };

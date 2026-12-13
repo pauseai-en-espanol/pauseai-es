@@ -3,91 +3,51 @@ import type { getTranslator } from '@backoffice/i18n/messages';
 import { madridToday } from '@/onboarding/format';
 
 import type { ContactFormText } from './ContactForm';
-import type { EraseText, HoldText, NoteText, ReviewText } from './ContactPanels';
+import type { EraseText, NoteText } from './ContactPanels';
 import type { OrganisationFormText } from './OrganisationForm';
 import type { ShareText, VisibilityText } from './Visibility';
 
-import { kindNames, outreachErrors, stageNames, tierNames, treatmentNames } from './text';
+import { kindNames, outreachErrors, stageNames } from './text';
 
 type Translator = ReturnType<typeof getTranslator>;
 
 /** Every word the contact and organisation pages hand their client components, built once by the server page. */
 
+/** "Correo {number}", "Añadir otro correo", "Quitar el correo {number}": the boxes of a contact's list. */
+const repeated = (t: Translator, kind: 'email' | 'phone' | 'website') => ({
+  item: String(t.raw(`contacts.${kind}Item`)),
+  add: t(`contacts.${kind}Add`),
+  remove: String(t.raw(`contacts.${kind}Remove`)),
+});
+
 export const contactFormText = (t: Translator): ContactFormText => ({
-  orgDisplay: t('contacts.orgDisplay'),
-  orgDisplayHint: t('contacts.orgDisplayHint'),
   organisation: t('contacts.organisation'),
+  organisationHint: t('contacts.organisationHint'),
   organisationNone: t('contacts.organisationNone'),
+  organisationAnother: t('contacts.organisationAnother'),
+  newOrganisation: t('contacts.newOrganisation'),
+  newOrganisationHint: t('contacts.newOrganisationHint'),
   personName: t('contacts.personName'),
   personNameHint: t('contacts.personNameHint'),
   role: t('contacts.role'),
-  treatment: t('contacts.treatment'),
-  treatmentHint: t('contacts.treatmentHint'),
-  treatments: treatmentNames(t),
-  greetingName: t('contacts.greetingName'),
-  greetingNameHint: t('contacts.greetingNameHint'),
-  email: t('contacts.email'),
-  emailsExtra: t('contacts.emailsExtra'),
-  emailsExtraHint: t('contacts.emailsExtraHint'),
-  phone: t('contacts.phone'),
-  phoneHint: t('contacts.phoneHint'),
-  website: t('contacts.website'),
-  territory: t('contacts.territory'),
-  territoryHint: t('contacts.territoryHint'),
-  scope: t('contacts.scope'),
-  sector: t('contacts.sector'),
-  tier: t('contacts.tier'),
-  tierHint: t('contacts.tierHint'),
-  tiers: tierNames(t),
-  anchor: t('contacts.anchor'),
-  anchorHint: t('contacts.anchorHint'),
-  tags: t('contacts.tags'),
-  tagsHint: t('contacts.tagsHint'),
+  emails: t('contacts.emails'),
+  emailsHint: t('contacts.emailsHint'),
+  email: repeated(t, 'email'),
+  phones: t('contacts.phones'),
+  phonesHint: t('contacts.phonesHint'),
+  phone: repeated(t, 'phone'),
+  websites: t('contacts.websites'),
+  website: repeated(t, 'website'),
   stage: t('contacts.stage'),
   stages: stageNames(t),
   owner: t('contacts.owner'),
   noOwner: t('outreach.summary.noOwner'),
-  reason: t('contacts.reason'),
-  sources: t('contacts.sources'),
-  sourcesHint: t('contacts.sourcesHint'),
-  needsReview: t('contacts.needsReview'),
-  needsReviewHint: t('contacts.needsReviewHint'),
-  hold: t('contacts.holdField'),
-  holdHint: t('contacts.holdHint'),
-  holdReason: t('contacts.holdReason'),
-  notes: t('contacts.notes'),
-  notesWarning: t('contacts.notesWarning'),
   visibility: visibilityText(t),
   create: t('contacts.create'),
   edit: t('contacts.edit'),
   save: t('contacts.save'),
   cancel: t('contacts.cancel'),
   saved: t('contacts.saved'),
-  errors: outreachErrors(t),
-});
-
-export const reviewText = (t: Translator): ReviewText => ({
-  intro: t('contacts.reviewIntro'),
-  hint: t('contacts.reviewHint'),
-  reason: t('contacts.reason'),
-  sources: t('contacts.sources'),
-  sourcesHint: t('contacts.sourcesHint'),
-  mark: t('contacts.markReviewed'),
-  done: t('contacts.reviewed'),
-  reviewed: t('contacts.reviewedAlready'),
-  errors: outreachErrors(t),
-});
-
-export const holdText = (t: Translator): HoldText => ({
-  intro: t('contacts.holdIntro'),
-  on: String(t.raw('contacts.holdOn')),
-  onNoReason: t('contacts.holdOnNoReason'),
-  off: t('contacts.holdOff'),
-  reason: t('contacts.holdReason'),
-  hold: t('contacts.hold'),
-  held: t('contacts.holdDone'),
-  release: t('contacts.release'),
-  released: t('contacts.released'),
   errors: outreachErrors(t),
 });
 

@@ -21,8 +21,6 @@ export interface TargetActionsText {
   noOwner: string;
   priority: string;
   priorityHint: string;
-  anchor: string;
-  anchorOfContact: string;
   nextAction: string;
   nextActionDue: string;
   notes: string;
@@ -45,19 +43,16 @@ export interface TargetActionsText {
 const REMOVABLE: readonly TargetStatus[] = ['pending', 'ready', 'skip'];
 
 /**
- * A target's changes in place (outreach spec §2): its status, owner, priority, evidence paragraph, next action and
- * notes; only what changed is sent. Made ready or sent while the contact needs review or is held, the API refuses it
- * (409 needsReview), said in words. While nobody has written to them, the target can be taken out of the campaign,
- * asked first.
+ * A target's changes in place (outreach spec §2): its status, owner, priority, next action and notes; only what changed
+ * is sent. Made ready or sent once the contact was erased, the API refuses it (409 erased), said in words. While nobody
+ * has written to them, the target can be taken out of the campaign, asked first.
  */
 export const TargetActions = ({
   target,
-  anchors,
   owners,
   text,
 }: {
   target: Target;
-  anchors: readonly { key: string; label: string }[];
   owners: readonly { userId: string; displayName: string }[];
   text: TargetActionsText;
 }) => {
@@ -84,11 +79,6 @@ export const TargetActions = ({
     }
   };
 
-  // A key the campaign no longer has stays choosable, so saving doesn't drop it unasked.
-  const anchorKeys =
-    target.anchor !== null && !anchors.some((anchor) => anchor.key === target.anchor)
-      ? [...anchors, { key: target.anchor, label: target.anchor }]
-      : anchors;
   const error = badPriority ? text.errors.priority : write.error;
 
   return (
@@ -122,17 +112,6 @@ export const TargetActions = ({
             defaultValue={target.priority}
             invalid={badPriority}
             errorId={error ? `${id}-error` : undefined}
-          />
-          <Select
-            id={`${id}-parrafo`}
-            name="anchor"
-            label={text.anchor}
-            values={anchorKeys.map((anchor) => anchor.key)}
-            names={Object.fromEntries(
-              anchorKeys.map((anchor) => [anchor.key, `${anchor.label} (${anchor.key})`]),
-            )}
-            defaultValue={target.anchor ?? ''}
-            empty={text.anchorOfContact}
           />
           <Field
             id={`${id}-paso`}

@@ -13,12 +13,10 @@ import { Field } from './Field';
 import { unknownMergeFields } from './format';
 import { templateInput } from './forms';
 import * as styles from './styles';
-import { refusedFields, type Template, type Tier } from './types';
+import { refusedFields, type Template } from './types';
 import { useDisclosure } from './useDisclosure';
 
 export interface TemplateText {
-  /** "Nivel {tier}" */
-  tierTitle: string;
   none: string;
   subject: string;
   body: string;
@@ -28,9 +26,9 @@ export interface TemplateText {
   sourcesHint: string;
   notes: string;
   noSources: string;
-  /** "Editar la plantilla del nivel {tier}" */
+  /** "Editar la carta" */
   edit: string;
-  /** "Escribir la plantilla del nivel {tier}" */
+  /** "Escribir la carta" */
   write: string;
   save: string;
   saved: string;
@@ -43,20 +41,19 @@ export interface TemplateText {
 const fieldList = (fields: readonly string[]) => fields.map((field) => `{{${field}}}`).join(', ');
 
 /**
- * One tier's template (outreach spec §3): its subject and body as written, `{{fields}}` and all, its word limit, the
- * sources of the claims it makes, notes for the sender, and its version (a sent letter records the one it came from).
+ * The campaign's one letter (outreach spec §3, PLAN R101): its subject and body as written, `{{fields}}` and all, its
+ * word limit, the sources of the claims it makes, notes for the sender, and its version (a sent letter records the one
+ * it came from).
  * Edited in place and saved whole. A field that isn't a merge field would fail every letter, so it is refused here
  * first, and by the API (400 with `fields`), each named.
  */
 export const TemplateEditor = ({
   campaignId,
-  tier,
   template,
   version,
   text,
 }: {
   campaignId: string;
-  tier: Tier;
   template: Template | null;
   /** "Versión 3, del 15 de octubre de 2026", worded by the page. */
   version: string | null;
@@ -65,8 +62,8 @@ export const TemplateEditor = ({
   const write = useWrite(text.errors);
   const { open, heading, opener, show, hide } = useDisclosure();
   const [refusal, setRefusal] = useState<string>();
-  const id = `plantilla-${tier}`;
-  const edit = fill(template ? text.edit : text.write, { tier });
+  const id = 'carta';
+  const edit = template ? text.edit : text.write;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -82,7 +79,7 @@ export const TemplateEditor = ({
       return;
     }
     setRefusal(undefined);
-    const answer = await write.run(() => saveTemplate(campaignId, tier, input), {
+    const answer = await write.run(() => saveTemplate(campaignId, input), {
       done: text.saved,
     });
     if (answer?.ok) {
@@ -99,7 +96,6 @@ export const TemplateEditor = ({
   const error = refusal ?? write.error;
   return (
     <div className={ui.form}>
-      <h3 className={ui.h3}>{fill(text.tierTitle, { tier })}</h3>
       {template ? (
         <>
           {version ? <p className={ui.hint}>{version}</p> : null}

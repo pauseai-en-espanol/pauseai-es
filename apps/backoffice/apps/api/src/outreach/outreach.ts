@@ -2,15 +2,7 @@ import type { DB } from '@backoffice/db/generated/db';
 import type { RawBuilder, Transaction } from 'kysely';
 
 import { phoneSearchDigits } from '@backoffice/domain/identities';
-import {
-  bySendOrder,
-  type Letter,
-  type LetterAnchor,
-  mailtoLink,
-  renderLetter,
-  type Tier,
-  type Treatment,
-} from '@backoffice/domain/outreach';
+import { bySendOrder, type Letter, mailtoLink, renderLetter } from '@backoffice/domain/outreach';
 import { whatsappLink } from '@backoffice/domain/whatsapp';
 import { sql } from 'kysely';
 
@@ -30,15 +22,8 @@ export const ORGANISATION_KINDS = [
   'association',
   'other',
 ] as const;
-export const RELATIONSHIP_STAGES = [
-  'identified',
-  'qualified',
-  'contacted',
-  'engaged',
-  'ally',
-  'declined',
-  'dormant',
-] as const;
+/** Where things stand with a contact (PLAN R101): five stages. */
+export const CONTACT_STAGES = ['to_contact', 'contacted', 'engaged', 'ally', 'declined'] as const;
 export const TARGET_STATUSES = [
   'pending',
   'ready',
@@ -50,7 +35,6 @@ export const TARGET_STATUSES = [
   'no_response',
   'skip',
 ] as const;
-export const TREATMENTS = ['neutral', 'masculino', 'femenino'] as const;
 
 export type OrganisationKind = (typeof ORGANISATION_KINDS)[number];
 export type TargetStatus = (typeof TARGET_STATUSES)[number];
@@ -64,7 +48,9 @@ const pattern = (q: string): string => `%${q.trim().replaceAll(/[\\%_]/gu, (c) =
  */
 const phoneHas = (q: string): RawBuilder<unknown> => {
   const digits = phoneSearchDigits(q);
-  return digits === undefined ? sql`false` : sql`strpos(c.phone, ${digits}) > 0`;
+  return digits === undefined
+    ? sql`false`
+    : sql`EXISTS (SELECT 1 FROM unnest(c.phones) AS p (value) WHERE strpos(p.value, ${digits}) > 0)`;
 };
 
 /**
@@ -76,14 +62,15 @@ export const searchOutreach = async (trx: Transaction<DB>, q: string) => {
   const like = pattern(q);
   const starts = `${like.slice(1)}`;
   const contacts = await sql<{ id: string; name: string; organisation: string | null }>`
-    SELECT c.id, coalesce(c.person_name, c.org_display) AS name,
-           CASE WHEN c.person_name IS NULL THEN NULL ELSE c.org_display END AS organisation
-      FROM app.contacts c
+    SELECT c.id, coalesce(c.person_name, o.name) AS name,
+           CASE WHEN c.person_name IS NULL THEN NULL ELSE o.name END AS organisation
+      FROM app.contacts c LEFT JOIN app.organisations o ON o.id = c.organisation_id
      WHERE c.anonymised_at IS NULL
-       AND (c.person_name ILIKE ${like} OR c.org_display ILIKE ${like} OR c.email ILIKE ${like}
+       AND (c.person_name ILIKE ${like} OR o.name ILIKE ${like}
+            OR EXISTS (SELECT 1 FROM unnest(c.emails) AS e (value) WHERE e.value ILIKE ${like})
             OR ${phoneHas(q)})
-     ORDER BY (c.person_name ILIKE ${starts} OR c.org_display ILIKE ${starts}) DESC,
-              coalesce(c.person_name, c.org_display)
+     ORDER BY (c.person_name ILIKE ${starts} OR o.name ILIKE ${starts}) DESC,
+              coalesce(c.person_name, o.name)
      LIMIT 5`.execute(trx);
   const organisations = await sql<{ id: string; name: string }>`
     SELECT o.id, o.name FROM app.organisations o
@@ -103,52 +90,40 @@ const byDay = (alias: RawBuilder<unknown>) =>
 // Contacts ----------------------------------------------------------------------------------------------------------
 
 const CONTACT_COLUMNS = sql`
-  c.id, c.org_display, c.organisation_id, o.name AS org_name, o.kind::text AS org_kind, c.person_name, c.role, c.tier,
-  c.territory, c.sector, c.stage::text AS stage, c.owner_id, s.display_name AS owner_name, c.needs_review, c.hold,
-  c.tags, c.anonymised_at IS NOT NULL AS anonymised, c.private_to IS NOT NULL AS private`;
+  c.id, c.organisation_id, o.name AS org_name, o.kind::text AS org_kind, c.person_name, c.role,
+  c.stage::text AS stage, c.owner_id, s.display_name AS owner_name, c.anonymised_at IS NOT NULL AS anonymised,
+  c.private_to IS NOT NULL AS private`;
 const CONTACT_FROM = sql`
   app.contacts c
   LEFT JOIN app.organisations o ON o.id = c.organisation_id
   LEFT JOIN app.staff s ON s.user_id = c.owner_id`;
+/** Contactos' order: by organisation, then person, those at no organisation last. */
+const CONTACT_ORDER = sql`o.name NULLS LAST, c.person_name NULLS FIRST, c.id`;
 
 interface ContactRow {
   id: string;
-  org_display: string | null;
   organisation_id: string | null;
   org_name: string | null;
   org_kind: string | null;
   person_name: string | null;
   role: string | null;
-  tier: Tier;
-  territory: string | null;
-  sector: string | null;
   stage: string;
   owner_id: string | null;
   owner_name: string | null;
-  needs_review: boolean;
-  hold: boolean;
-  tags: string[];
   anonymised: boolean;
   private: boolean;
 }
 
 const toContactSummary = (row: ContactRow) => ({
   id: row.id,
-  orgDisplay: row.org_display,
   organisation:
     row.organisation_id && row.org_name
       ? { id: row.organisation_id, name: row.org_name, kind: row.org_kind }
       : null,
   personName: row.person_name,
   role: row.role,
-  tier: row.tier,
-  territory: row.territory,
-  sector: row.sector,
   stage: row.stage,
   owner: row.owner_id ? { userId: row.owner_id, displayName: row.owner_name } : null,
-  needsReview: row.needs_review,
-  hold: row.hold,
-  tags: row.tags,
   anonymised: row.anonymised,
   /** "Solo yo" (PLAN M5, step 6): only its own person sees it, and so only they ever read this true. */
   private: row.private,
@@ -170,14 +145,10 @@ const holderFor = (isPrivate: boolean | undefined) =>
 
 export interface ContactFilter {
   q?: string | undefined;
-  tier?: Tier | undefined;
-  territory?: string | undefined;
   kind?: OrganisationKind | undefined;
   stage?: string | undefined;
   /** A user id, `me`, or `none` (nobody's). */
   owner?: string | undefined;
-  review?: boolean | undefined;
-  hold?: boolean | undefined;
   visibility?: Visibility | undefined;
 }
 
@@ -191,21 +162,16 @@ export const listContacts = async (
   if (filter.q?.trim()) {
     const like = pattern(filter.q);
     where.push(
-      sql`(c.org_display ILIKE ${like} OR c.person_name ILIKE ${like} OR c.role ILIKE ${like} OR o.name ILIKE ${like}
+      sql`(c.person_name ILIKE ${like} OR c.role ILIKE ${like} OR o.name ILIKE ${like}
+           OR EXISTS (SELECT 1 FROM unnest(c.emails) AS e (value) WHERE e.value ILIKE ${like})
            OR ${phoneHas(filter.q)})`,
     );
-  }
-  if (filter.tier) {
-    where.push(sql`c.tier = ${filter.tier}`);
-  }
-  if (filter.territory?.trim()) {
-    where.push(sql`lower(c.territory) = lower(${filter.territory.trim()})`);
   }
   if (filter.kind) {
     where.push(sql`o.kind = ${filter.kind}::app.organisation_kind`);
   }
   if (filter.stage) {
-    where.push(sql`c.stage = ${filter.stage}::app.relationship_stage`);
+    where.push(sql`c.stage = ${filter.stage}::app.contact_stage`);
   }
   if (filter.owner) {
     where.push(
@@ -214,19 +180,13 @@ export const listContacts = async (
         : sql`c.owner_id = ${filter.owner === 'me' ? me : filter.owner}`,
     );
   }
-  if (filter.review !== undefined) {
-    where.push(sql`c.needs_review = ${filter.review}`);
-  }
-  if (filter.hold !== undefined) {
-    where.push(sql`c.hold = ${filter.hold}`);
-  }
   if (filter.visibility) {
     where.push(visibleAs(sql`c`, filter.visibility));
   }
   const { rows } = await sql<ContactRow>`
     SELECT ${CONTACT_COLUMNS} FROM ${CONTACT_FROM}
      WHERE ${sql.join(where, sql` AND `)}
-     ORDER BY c.org_display NULLS LAST, c.person_name NULLS FIRST, c.id
+     ORDER BY ${CONTACT_ORDER}
      LIMIT 500`.execute(trx);
   return rows.map(toContactSummary);
 };
@@ -234,29 +194,13 @@ export const listContacts = async (
 /** A contact's fields as the API names them, and their columns, with the cast each takes. */
 export const CONTACT_FIELDS = {
   organisationId: ['organisation_id', 'uuid'],
-  orgDisplay: ['org_display', 'text'],
   personName: ['person_name', 'text'],
   role: ['role', 'text'],
-  treatment: ['treatment', 'text'],
-  greetingName: ['greeting_name', 'text'],
-  email: ['email', 'text'],
-  emailsExtra: ['emails_extra', 'text[]'],
-  phone: ['phone', 'text'],
-  website: ['website', 'text'],
-  territory: ['territory', 'text'],
-  scope: ['scope', 'text'],
-  sector: ['sector', 'text'],
-  tier: ['tier', 'text'],
-  anchor: ['anchor', 'text'],
-  tags: ['tags', 'text[]'],
-  stage: ['stage', 'app.relationship_stage'],
+  emails: ['emails', 'text[]'],
+  phones: ['phones', 'text[]'],
+  websites: ['websites', 'text[]'],
+  stage: ['stage', 'app.contact_stage'],
   ownerId: ['owner_id', 'uuid'],
-  reason: ['reason', 'text'],
-  sources: ['sources', 'text[]'],
-  needsReview: ['needs_review', 'boolean'],
-  hold: ['hold', 'boolean'],
-  holdReason: ['hold_reason', 'text'],
-  notes: ['notes', 'text'],
 } as const;
 
 export type ContactInput = Partial<Record<keyof typeof CONTACT_FIELDS, unknown>>;
@@ -294,9 +238,14 @@ export const createContact = async (
   isPrivate?: boolean,
 ): Promise<string> => {
   const set = [...assignments(CONTACT_FIELDS, input), ...privacy(isPrivate)];
-  const { rows } = await sql<{ id: string }>`
-    INSERT INTO app.contacts (${sql.join(set.map((a) => a.column))})
-    VALUES (${sql.join(set.map((a) => a.value))}) RETURNING id`.execute(trx);
+  // Nothing at all is nobody: the database refuses it by name (person_or_organisation).
+  const values =
+    set.length === 0
+      ? sql`DEFAULT VALUES`
+      : sql`(${sql.join(set.map((a) => a.column))}) VALUES (${sql.join(set.map((a) => a.value))})`;
+  const { rows } = await sql<{
+    id: string;
+  }>`INSERT INTO app.contacts ${values} RETURNING id`.execute(trx);
   const id = rows[0]?.id;
   if (!id) {
     throw new Error('The new contact came back with no id');
@@ -331,24 +280,9 @@ export const updateContact = async (
 export const getContact = async (trx: Transaction<DB>, id: string) => {
   const row = (
     await sql<
-      ContactRow & {
-        treatment: Treatment;
-        greeting_name: string | null;
-        email: string | null;
-        emails_extra: string[];
-        phone: string | null;
-        website: string | null;
-        scope: string | null;
-        anchor: string | null;
-        reason: string | null;
-        sources: string[];
-        hold_reason: string | null;
-        notes: string | null;
-        created_at: string;
-      }
+      ContactRow & { emails: string[]; phones: string[]; websites: string[]; created_at: string }
     >`
-      SELECT ${CONTACT_COLUMNS}, c.treatment, c.greeting_name, c.email, c.emails_extra, c.phone, c.website, c.scope,
-             c.anchor, c.reason, c.sources, c.hold_reason, c.notes, ${instant(sql`c.created_at`)} AS created_at
+      SELECT ${CONTACT_COLUMNS}, c.emails, c.phones, c.websites, ${instant(sql`c.created_at`)} AS created_at
         FROM ${CONTACT_FROM} WHERE c.id = ${id}`.execute(trx)
   ).rows[0];
   if (!row) {
@@ -415,18 +349,9 @@ export const getContact = async (trx: Transaction<DB>, id: string) => {
     contact: {
       ...toContactSummary(row),
       organisationId: row.organisation_id,
-      treatment: row.treatment,
-      greetingName: row.greeting_name,
-      email: row.email,
-      emailsExtra: row.emails_extra,
-      phone: row.phone,
-      website: row.website,
-      scope: row.scope,
-      anchor: row.anchor,
-      reason: row.reason,
-      sources: row.sources,
-      holdReason: row.hold_reason,
-      notes: row.notes,
+      emails: row.emails,
+      phones: row.phones,
+      websites: row.websites,
       createdAt: row.created_at,
     },
     targets,
@@ -460,7 +385,7 @@ export const eraseContact = async (trx: Transaction<DB>, id: string): Promise<bo
     .rows[0]?.done === true;
 
 /**
- * Team contacts that may be the same person as this one: one shares an email or the phone (PLAN M5, step 6), for its
+ * Team contacts that may be the same person as this one: one shares an email or a phone (PLAN M5, step 6), for its
  * own person to merge theirs into when sharing it. Only team contacts, which they can see anyway.
  */
 export const teamMatches = async (trx: Transaction<DB>, id: string): Promise<ContactSummary[]> => {
@@ -468,11 +393,8 @@ export const teamMatches = async (trx: Transaction<DB>, id: string): Promise<Con
     SELECT ${CONTACT_COLUMNS} FROM ${CONTACT_FROM}
      WHERE c.private_to IS NULL AND c.anonymised_at IS NULL AND c.id <> ${id}
        AND EXISTS (SELECT 1 FROM app.contacts m
-                    WHERE m.id = ${id}
-                      AND ((m.email IS NOT NULL AND (c.email = m.email OR m.email = ANY (c.emails_extra)))
-                           OR c.email = ANY (m.emails_extra)
-                           OR (m.phone IS NOT NULL AND c.phone = m.phone)))
-     ORDER BY c.org_display NULLS LAST, c.person_name NULLS FIRST, c.id
+                    WHERE m.id = ${id} AND (m.emails && c.emails OR m.phones && c.phones))
+     ORDER BY ${CONTACT_ORDER}
      LIMIT 10`.execute(trx);
   return rows.map(toContactSummary);
 };
@@ -493,13 +415,13 @@ export const mergePrivateContact = async (
 export const rightsContacts = async (trx: Transaction<DB>, query: string) => {
   const { rows } = await sql<{
     id: string;
-    org_display: string | null;
+    organisation: string | null;
     person_name: string | null;
     is_private: boolean;
   }>`SELECT * FROM private.rights_contacts(${query})`.execute(trx);
   return rows.map((row) => ({
     id: row.id,
-    orgDisplay: row.org_display,
+    organisation: row.organisation,
     personName: row.person_name,
     private: row.is_private,
   }));
@@ -582,7 +504,7 @@ export const getOrganisation = async (trx: Transaction<DB>, id: string) => {
     await sql<ContactRow>`
       SELECT ${CONTACT_COLUMNS} FROM ${CONTACT_FROM}
        WHERE c.organisation_id = ${id}
-       ORDER BY c.org_display, c.person_name NULLS FIRST, c.id`.execute(trx)
+       ORDER BY c.person_name NULLS FIRST, c.id`.execute(trx)
   ).rows.map(toContactSummary);
   const notes = (
     await sql<{
@@ -747,7 +669,7 @@ export const updateCampaign = async (
 
 const TARGET_COLUMNS = sql`
   t.id AS target_id, t.campaign_id, t.status::text AS status, t.owner_id AS target_owner_id,
-  ts.display_name AS target_owner_name, t.priority, t.anchor AS target_anchor, t.next_action,
+  ts.display_name AS target_owner_name, t.priority, t.next_action,
   to_char(t.next_action_due, 'YYYY-MM-DD') AS next_action_due, ${instant(sql`t.sent_at`)} AS sent_at,
   ${instant(sql`t.replied_at`)} AS replied_at, ${instant(sql`t.meeting_at`)} AS meeting_at, t.notes AS target_notes,
   ${CONTACT_COLUMNS}`;
@@ -763,7 +685,6 @@ interface TargetRow extends ContactRow {
   target_owner_id: string | null;
   target_owner_name: string | null;
   priority: number | null;
-  target_anchor: string | null;
   next_action: string | null;
   next_action_due: string | null;
   sent_at: string | null;
@@ -780,7 +701,6 @@ const toTarget = (row: TargetRow) => ({
     ? { userId: row.target_owner_id, displayName: row.target_owner_name }
     : null,
   priority: row.priority,
-  anchor: row.target_anchor,
   nextAction: row.next_action,
   nextActionDue: row.next_action_due,
   sentAt: row.sent_at,
@@ -791,12 +711,12 @@ const toTarget = (row: TargetRow) => ({
 
 export type Target = ReturnType<typeof toTarget>;
 
-/** The order targets go out in (`bySendOrder`): priority, tier, then the contact. */
+/** The order targets go out in (`bySendOrder`): priority, then the contact. */
 const inSendOrder = (targets: Target[]): Target[] =>
   [...targets].sort((a, b) =>
     bySendOrder(
-      { priority: a.priority, tier: a.contact.tier, id: a.contact.id },
-      { priority: b.priority, tier: b.contact.tier, id: b.contact.id },
+      { priority: a.priority, id: a.contact.id },
+      { priority: b.priority, id: b.contact.id },
     ),
   );
 
@@ -809,7 +729,7 @@ export const getTarget = async (trx: Transaction<DB>, id: string): Promise<Targe
   return row ? toTarget(row) : undefined;
 };
 
-/** A campaign's page: its details, templates, anchors and targets in send order. */
+/** A campaign's page: its details, its letter and its targets in send order. */
 export const getCampaign = async (trx: Transaction<DB>, id: string) => {
   const campaign = (
     await sql<{
@@ -834,35 +754,29 @@ export const getCampaign = async (trx: Transaction<DB>, id: string) => {
   if (!campaign) {
     return undefined;
   }
-  const templates = (
-    await sql<{
-      tier: Tier;
-      subject: string;
-      body: string;
-      max_words: number | null;
-      sources: string[];
-      notes: string | null;
-      version: number;
-      updated_at: string;
-    }>`
-      SELECT tier, subject, body, max_words, sources, notes, version, ${instant(sql`updated_at`)} AS updated_at
-        FROM app.campaign_templates WHERE campaign_id = ${id} ORDER BY tier`.execute(trx)
-  ).rows.map((row) => ({
-    tier: row.tier,
-    subject: row.subject,
-    body: row.body,
-    maxWords: row.max_words,
-    sources: row.sources,
-    notes: row.notes,
-    version: row.version,
-    updatedAt: row.updated_at,
-  }));
-  const anchors = (
-    await sql<{ key: string; label: string; text: string; sources: string[] }>`
-      SELECT key, label, text, sources FROM app.campaign_anchors WHERE campaign_id = ${id} ORDER BY key`.execute(
-      trx,
-    )
-  ).rows;
+  // The campaign's one letter (PLAN R101), when it has one.
+  const template =
+    (
+      await sql<{
+        subject: string;
+        body: string;
+        max_words: number | null;
+        sources: string[];
+        notes: string | null;
+        version: number;
+        updated_at: string;
+      }>`
+        SELECT subject, body, max_words, sources, notes, version, ${instant(sql`updated_at`)} AS updated_at
+          FROM app.campaign_templates WHERE campaign_id = ${id}`.execute(trx)
+    ).rows.map((row) => ({
+      subject: row.subject,
+      body: row.body,
+      maxWords: row.max_words,
+      sources: row.sources,
+      notes: row.notes,
+      version: row.version,
+      updatedAt: row.updated_at,
+    }))[0] ?? null;
   const targets = (
     await sql<TargetRow>`SELECT ${TARGET_COLUMNS} FROM ${TARGET_FROM} WHERE t.campaign_id = ${id}`.execute(
       trx,
@@ -884,8 +798,7 @@ export const getCampaign = async (trx: Transaction<DB>, id: string) => {
         : null,
       createdAt: campaign.created_at,
     },
-    templates,
-    anchors,
+    template,
     targets: inSendOrder(targets),
   };
 };
@@ -893,11 +806,10 @@ export const getCampaign = async (trx: Transaction<DB>, id: string) => {
 export const campaignExists = async (trx: Transaction<DB>, id: string): Promise<boolean> =>
   (await sql`SELECT 1 FROM app.campaigns WHERE id = ${id}`.execute(trx)).rows.length === 1;
 
-/** A tier's template, made or replaced. */
+/** The campaign's letter, made or replaced. */
 export const putTemplate = async (
   trx: Transaction<DB>,
   campaign: string,
-  tier: Tier,
   template: {
     subject: string;
     body: string;
@@ -907,49 +819,12 @@ export const putTemplate = async (
   },
 ): Promise<void> => {
   await sql`
-    INSERT INTO app.campaign_templates (campaign_id, tier, subject, body, max_words, sources, notes)
-    VALUES (${campaign}, ${tier}, ${template.subject}, ${template.body}, ${template.maxWords},
+    INSERT INTO app.campaign_templates (campaign_id, subject, body, max_words, sources, notes)
+    VALUES (${campaign}, ${template.subject}, ${template.body}, ${template.maxWords},
             ${template.sources}::text[], ${template.notes})
-    ON CONFLICT (campaign_id, tier) DO UPDATE
+    ON CONFLICT (campaign_id) DO UPDATE
        SET subject = excluded.subject, body = excluded.body, max_words = excluded.max_words,
            sources = excluded.sources, notes = excluded.notes`.execute(trx);
-};
-
-export const putAnchor = async (
-  trx: Transaction<DB>,
-  campaign: string,
-  key: string,
-  anchor: { label: string; text: string; sources: string[] },
-): Promise<void> => {
-  await sql`
-    INSERT INTO app.campaign_anchors (campaign_id, key, label, text, sources)
-    VALUES (${campaign}, ${key}, ${anchor.label}, ${anchor.text}, ${anchor.sources}::text[])
-    ON CONFLICT (campaign_id, key) DO UPDATE
-       SET label = excluded.label, text = excluded.text, sources = excluded.sources`.execute(trx);
-};
-
-/**
- * Removes an anchor no one in the campaign still uses: `inUse` when a target, or a target's contact, names it;
- * `notFound` when there's no such anchor.
- */
-export const deleteAnchor = async (
-  trx: Transaction<DB>,
-  campaign: string,
-  key: string,
-): Promise<'deleted' | 'inUse' | 'notFound'> => {
-  const used = await sql`
-    SELECT 1 FROM app.campaign_targets t JOIN app.contacts c ON c.id = t.contact_id
-     WHERE t.campaign_id = ${campaign} AND coalesce(t.anchor, c.anchor) = ${key} LIMIT 1`.execute(
-    trx,
-  );
-  if (used.rows.length > 0) {
-    return 'inUse';
-  }
-  const { rows } = await sql<{ id: string }>`
-    DELETE FROM app.campaign_anchors WHERE campaign_id = ${campaign} AND key = ${key} RETURNING id`.execute(
-    trx,
-  );
-  return rows.length === 1 ? 'deleted' : 'notFound';
 };
 
 /**
@@ -974,7 +849,6 @@ export const TARGET_FIELDS = {
   status: ['status', 'app.target_status'],
   ownerId: ['owner_id', 'uuid'],
   priority: ['priority', 'integer'],
-  anchor: ['anchor', 'text'],
   nextAction: ['next_action', 'text'],
   nextActionDue: ['next_action_due', 'date'],
   notes: ['notes', 'text'],
@@ -1018,8 +892,7 @@ export const deleteTarget = async (
 
 /**
  * "Sí, enviado": the target becomes sent, dated by the database, by whoever holds it (mine, or nobody's, which makes
- * it mine). The template version is the one the letter was written from, kept only if the campaign's template for
- * the contact's tier has reached it.
+ * it mine). The letter's version is the one it was written from, kept only if the campaign's letter has reached it.
  */
 export const markSent = async (
   trx: Transaction<DB>,
@@ -1031,8 +904,7 @@ export const markSent = async (
     UPDATE app.campaign_targets t
        SET status = 'sent', owner_id = coalesce(t.owner_id, ${me}::uuid),
            template_version = (SELECT ${templateVersion}::int FROM app.campaign_templates ct
-                                 JOIN app.contacts c ON c.id = t.contact_id
-                                WHERE ct.campaign_id = t.campaign_id AND ct.tier = c.tier
+                                WHERE ct.campaign_id = t.campaign_id
                                   AND ${templateVersion}::int BETWEEN 1 AND ct.version)
      WHERE t.id = ${id} AND t.status IN ('pending', 'ready') AND (t.owner_id IS NULL OR t.owner_id = ${me})
     RETURNING t.id`.execute(trx);
@@ -1081,44 +953,23 @@ export interface Handover {
 }
 
 /**
- * "Sindicato Ejemplo — Aragón" is "Sindicato Ejemplo" for `{{org}}` when the contact isn't linked to an organisation
- * of the directory; nothing when they are at none.
- */
-const orgOf = (name: string | null, display: string | null): string | null =>
-  name ?? display?.split(' — ')[0] ?? display;
-
-/**
  * The letter a contact gets from a campaign, and how to hand it over: `undefined` when there's no such contact or
- * campaign. The target's own anchor, if it has one, wins over the contact's.
+ * campaign. It goes to their first email, with the rest in copy, and by WhatsApp to their first phone.
  */
 export const handoverFor = async (
   trx: Transaction<DB>,
   campaign: string,
   contact: string,
-  targetAnchor: string | null = null,
 ): Promise<Handover | undefined> => {
   const who = (
     await sql<{
-      org_display: string | null;
       org_name: string | null;
-      territory: string | null;
       person_name: string | null;
-      greeting_name: string | null;
-      treatment: Treatment;
-      sector: string | null;
       role: string | null;
-      tier: Tier;
-      anchor: string | null;
-      needs_review: boolean;
-      hold: boolean;
-      anonymised: boolean;
-      email: string | null;
-      emails_extra: string[];
-      phone: string | null;
+      emails: string[];
+      phones: string[];
     }>`
-      SELECT c.org_display, o.name AS org_name, c.territory, c.person_name, c.greeting_name, c.treatment, c.sector,
-             c.role, c.tier, c.anchor, c.needs_review, c.hold, c.anonymised_at IS NOT NULL AS anonymised, c.email,
-             c.emails_extra, c.phone
+      SELECT o.name AS org_name, c.person_name, c.role, c.emails, c.phones
         FROM app.contacts c LEFT JOIN app.organisations o ON o.id = c.organisation_id
        WHERE c.id = ${contact}`.execute(trx)
   ).rows[0];
@@ -1139,16 +990,8 @@ export const handoverFor = async (
       version: number;
     }>`
       SELECT subject, body, max_words, sources, version FROM app.campaign_templates
-       WHERE campaign_id = ${campaign} AND tier = ${who.tier}`.execute(trx)
+       WHERE campaign_id = ${campaign}`.execute(trx)
   ).rows[0];
-  const anchors: Record<string, LetterAnchor> = Object.fromEntries(
-    (
-      await sql<{ key: string; text: string; sources: string[] }>`
-        SELECT key, text, sources FROM app.campaign_anchors WHERE campaign_id = ${campaign}`.execute(
-        trx,
-      )
-    ).rows.map((row) => [row.key, { text: row.text, sources: row.sources }]),
-  );
   const letter = renderLetter({
     template: template
       ? {
@@ -1158,41 +1001,30 @@ export const handoverFor = async (
           sources: template.sources,
         }
       : undefined,
-    contact: {
-      org: orgOf(who.org_name, who.org_display),
-      tier: who.tier,
-      orgDisplay: who.org_display,
-      territory: who.territory,
-      personName: who.person_name,
-      greetingName: who.greeting_name,
-      treatment: who.treatment,
-      sector: who.sector,
-      role: who.role,
-      anchor: targetAnchor ?? who.anchor,
-      needsReview: who.needs_review,
-      hold: who.hold || who.anonymised,
-    },
-    anchors,
+    contact: { org: who.org_name, personName: who.person_name, role: who.role },
     signature,
   });
-  const to = who.email ? [who.email] : [];
+  // Someone erased has no emails nor phones left (erasure empties them), so no addresses and no links.
+  const to = who.emails.slice(0, 1);
+  const cc = who.emails.slice(1);
+  const phone = who.phones[0];
   return {
     letter,
     to,
-    cc: who.emails_extra,
+    cc,
     mailto:
       letter.ok && to.length > 0
-        ? mailtoLink({ to, cc: who.emails_extra, subject: letter.subject, body: letter.body })
+        ? mailtoLink({ to, cc, subject: letter.subject, body: letter.body })
         : null,
-    whatsapp: letter.ok && who.phone ? (whatsappLink(who.phone, letter.body) ?? null) : null,
+    whatsapp: letter.ok && phone ? (whatsappLink(phone, letter.body) ?? null) : null,
     templateVersion: template?.version ?? null,
   };
 };
 
 /**
  * Siguiente: my next target, pending or ready, mine or nobody's, in send order, in one campaign or every active one,
- * past those the person left for later in this visit (`skip`, "Ahora no"). Targets whose contact needs review or is
- * held are passed over and counted.
+ * past those the person left for later in this visit (`skip`, "Ahora no"). Targets whose contact was erased are
+ * passed over and counted.
  */
 export const nextTarget = async (
   trx: Transaction<DB>,
@@ -1202,7 +1034,7 @@ export const nextTarget = async (
 ) => {
   const rows = (
     await sql<TargetRow & { blocked: boolean }>`
-      SELECT ${TARGET_COLUMNS}, (c.needs_review OR c.hold OR c.anonymised_at IS NOT NULL) AS blocked
+      SELECT ${TARGET_COLUMNS}, c.anonymised_at IS NOT NULL AS blocked
         FROM ${TARGET_FROM} JOIN app.campaigns ca ON ca.id = t.campaign_id
        WHERE t.status IN ('pending', 'ready') AND t.sent_at IS NULL
          AND (t.owner_id IS NULL OR t.owner_id = ${me})
@@ -1226,7 +1058,7 @@ export const nextTarget = async (
   return {
     target: first,
     campaign: about ?? null,
-    handover: (await handoverFor(trx, campaignId, first.contact.id, first.anchor)) ?? null,
+    handover: (await handoverFor(trx, campaignId, first.contact.id)) ?? null,
     remaining: open.length,
     blocked,
   };

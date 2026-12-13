@@ -11,10 +11,8 @@ import { formatInstant, formatInstantDay } from '@/onboarding/format';
 import { NextAction } from '@/onboarding/PersonItem';
 import * as onboarding from '@/onboarding/styles';
 import { AddTargets } from '@/outreach/AddTargets';
-import { AnchorEditor } from '@/outreach/AnchorEditor';
 import {
   addTargetsText,
-  anchorText,
   campaignFormText,
   previewText,
   targetActionsText,
@@ -30,7 +28,6 @@ import {
   groupByStatus,
   priorityLabel,
   queuePositions,
-  TEMPLATE_TIERS,
 } from '@/outreach/format';
 import { OutreachForbidden, OutreachOnly, Unavailable } from '@/outreach/OutreachOnly';
 import { Preview } from '@/outreach/Preview';
@@ -57,8 +54,8 @@ export const metadata: Metadata = { title: t('campaigns.title') };
 
 /**
  * A campaign (outreach spec §5): its details; its targets by status, in send order, each changed in place; adding
- * contacts from the directory; its templates by tier, with the merge fields they may use; its evidence paragraphs; and
- * a preview of the letter any contact would get. Sending happens in Siguiente, never here.
+ * contacts from the directory; its one letter, with the merge fields it may use (PLAN R101); and a preview of the
+ * letter any contact would get. Sending happens in Siguiente, never here.
  */
 const CampaignPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const me = await requireStaff();
@@ -77,7 +74,7 @@ const CampaignPage = async ({ params }: { params: Promise<{ id: string }> }) => 
     );
   }
 
-  const { campaign, templates, anchors, targets } = page;
+  const { campaign, template, targets } = page;
   const owners = outreachOwners(isUnavailable(team) ? [] : team.staff);
   const words = summaryWords(t);
   const statuses = statusNames(t);
@@ -89,7 +86,6 @@ const CampaignPage = async ({ params }: { params: Promise<{ id: string }> }) => 
     due: raw('campaigns.due'),
     dueToday: t('campaigns.dueToday'),
   };
-  const anchorChoices = anchors.map(({ key, label }) => ({ key, label }));
 
   return (
     <AppShell me={me}>
@@ -187,11 +183,6 @@ const CampaignPage = async ({ params }: { params: Promise<{ id: string }> }) => 
                             {t('campaigns.owner')}:{' '}
                             {target.owner?.displayName || t('campaigns.noOwner')}
                           </li>
-                          {target.anchor ? (
-                            <li>
-                              {t('campaigns.anchor')}: {target.anchor}
-                            </li>
-                          ) : null}
                           {target.sentAt ? (
                             <li>{t('campaigns.sentAt', { date: formatInstant(target.sentAt) })}</li>
                           ) : null}
@@ -216,7 +207,6 @@ const CampaignPage = async ({ params }: { params: Promise<{ id: string }> }) => 
                         </p>
                         <TargetActions
                           target={target}
-                          anchors={anchorChoices}
                           owners={owners}
                           text={targetActionsText(t, name)}
                         />
@@ -257,37 +247,23 @@ const CampaignPage = async ({ params }: { params: Promise<{ id: string }> }) => 
               ))}
             </dl>
           </div>
-          {TEMPLATE_TIERS.map((tier) => {
-            const template = templates.find((item) => item.tier === tier) ?? null;
-            return (
-              <div key={tier} className={onboarding.section}>
-                <TemplateEditor
-                  campaignId={campaign.id}
-                  tier={tier}
-                  template={template}
-                  version={
-                    template === null
-                      ? null
-                      : template.updatedAt
-                        ? t('campaigns.version', {
-                            version: String(template.version),
-                            date: formatInstantDay(template.updatedAt),
-                          })
-                        : t('campaigns.versionOnly', { version: String(template.version) })
-                  }
-                  text={templateText(t)}
-                />
-              </div>
-            );
-          })}
-        </section>
-
-        <section id="parrafos" aria-labelledby="parrafos-titulo">
-          <h2 id="parrafos-titulo" className={styles.h2}>
-            {t('campaigns.anchors')}
-          </h2>
-          <p className={styles.text}>{t('campaigns.anchorsIntro')}</p>
-          <AnchorEditor campaignId={campaign.id} anchors={anchors} text={anchorText(t)} />
+          <div className={onboarding.section}>
+            <TemplateEditor
+              campaignId={campaign.id}
+              template={template}
+              version={
+                template === null
+                  ? null
+                  : template.updatedAt
+                    ? t('campaigns.version', {
+                        version: String(template.version),
+                        date: formatInstantDay(template.updatedAt),
+                      })
+                    : t('campaigns.versionOnly', { version: String(template.version) })
+              }
+              text={templateText(t)}
+            />
+          </div>
         </section>
 
         <section

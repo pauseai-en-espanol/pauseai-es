@@ -18,8 +18,8 @@
   {
     "name": "Contactos counts its search among the folded filters",
     "file": "apps/web/src/outreach/filters.ts",
-    "old": "    filters.tier,\n    filters.territory,",
-    "new": "    filters.q,\n    filters.tier,\n    filters.territory,",
+    "old": "[filters.kind, filters.stage, filters.owner, filters.visibility]",
+    "new": "[filters.q, filters.kind, filters.stage, filters.owner, filters.visibility]",
     "cmd": "pnpm exec vitest run src/outreach/filters.spec.ts",
     "cwd": "apps/web"
   },
@@ -34,8 +34,8 @@
   {
     "name": "two relationship stages share a colour and an icon",
     "file": "apps/web/src/ui/icons.ts",
-    "old": "  qualified: ClipboardCheck,",
-    "new": "  qualified: CircleDashed,",
+    "old": "  contacted: Send,\n  engaged: MessagesSquare,",
+    "new": "  contacted: CircleDashed,\n  engaged: MessagesSquare,",
     "cmd": "pnpm exec vitest run src/ui/icons.spec.ts",
     "cwd": "apps/web"
   },
@@ -152,16 +152,6 @@
     "file": "apps/web/src/outreach/ContactFiltersForm.tsx",
     "old": "        <details className={onboarding.moreFilters}>",
     "new": "        <details className={onboarding.moreFilters} open>",
-    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
-    "cmd": "pnpm exec playwright test tests/visual.spec.ts --project chromium",
-    "cwd": "e2e",
-    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
-  },
-  {
-    "name": "a contact's tier tag without its icon",
-    "file": "apps/web/src/outreach/ContactItem.tsx",
-    "old": "    <Icon icon={Layers} size={13} />\n",
-    "new": "",
     "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
     "cmd": "pnpm exec playwright test tests/visual.spec.ts --project chromium",
     "cwd": "e2e",

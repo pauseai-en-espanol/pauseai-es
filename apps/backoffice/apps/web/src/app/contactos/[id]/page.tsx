@@ -7,17 +7,10 @@ import { isUnavailable } from '@/data';
 import { isForbidden } from '@/onboarding/data';
 import { formatInstant, formatInstantDay } from '@/onboarding/format';
 import * as onboarding from '@/onboarding/styles';
-import {
-  contactFormText,
-  eraseText,
-  holdText,
-  noteText,
-  reviewText,
-  shareText,
-} from '@/outreach/contact-text';
+import { contactFormText, eraseText, noteText, shareText } from '@/outreach/contact-text';
 import { ContactEditor } from '@/outreach/ContactForm';
 import { ContactFlags, RelationshipTag } from '@/outreach/ContactItem';
-import { EraseContact, HoldPanel, NoteForm, ReviewPanel } from '@/outreach/ContactPanels';
+import { EraseContact, NoteForm } from '@/outreach/ContactPanels';
 import { getContact, getMatches, getOrganisations } from '@/outreach/data';
 import { EntryWhen } from '@/outreach/EntryWhen';
 import { contactLabel, contactName, isWebLink, placeAndRole } from '@/outreach/format';
@@ -31,7 +24,6 @@ import {
   outreachOwners,
   statusNames,
   summaryWords,
-  treatmentNames,
 } from '@/outreach/text';
 import { byHappened, describeContactEvent } from '@/outreach/timeline';
 import { SharePanel } from '@/outreach/Visibility';
@@ -46,9 +38,9 @@ const t = getTranslator();
 export const metadata: Metadata = { title: t('contacts.title') };
 
 /**
- * A contact (outreach spec §1): who they are and how to write to them (the only page that shows their email and phone),
- * why they matter and where that comes from, their review and hold, the campaigns they're in, and their timeline with
- * notes. Admins can erase their data. An erased contact is shown as such, read only.
+ * A contact (outreach spec §1): who they are and how to write to them (the only page that shows their emails and
+ * phones), the campaigns they're in, and their timeline with notes. Admins can erase their data. An erased contact is
+ * shown as such, read only.
  */
 const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const me = await requireStaff();
@@ -113,7 +105,6 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
           <li>
             <RelationshipTag stage={contact.stage} label={words.stages[contact.stage]} />
           </li>
-          <li>{t('outreach.summary.tier', { tier: contact.tier })}</li>
           {contact.organisation ? (
             <li>
               <Link
@@ -123,11 +114,6 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                 {contact.organisation.name}
               </Link>{' '}
               ({kindNames(t)[contact.organisation.kind]})
-            </li>
-          ) : null}
-          {contact.territory ? (
-            <li>
-              {words.territory}: {contact.territory}
             </li>
           ) : null}
           <li>
@@ -142,70 +128,60 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
               <h2 id="escribirle" className={styles.h3}>
                 {t('contacts.contactDetails')}
               </h2>
-              {contact.email || contact.phone || contact.emailsExtra.length > 0 ? (
+              {contact.emails.length + contact.phones.length + contact.websites.length > 0 ? (
                 <dl className={styles.facts}>
-                  {contact.email ? (
+                  {contact.emails.length > 0 ? (
                     <>
-                      <dt>{t('contacts.email')}</dt>
-                      <dd>{contact.email}</dd>
+                      <dt>{t('contacts.emails')}</dt>
+                      <dd>
+                        <ul className={outreach.bullets}>
+                          {contact.emails.map((email) => (
+                            <li key={email}>{email}</li>
+                          ))}
+                        </ul>
+                      </dd>
                     </>
                   ) : null}
-                  {contact.emailsExtra.length > 0 ? (
+                  {contact.phones.length > 0 ? (
                     <>
-                      <dt>{t('contacts.emailsExtra')}</dt>
-                      <dd>{contact.emailsExtra.join(', ')}</dd>
+                      <dt>{t('contacts.phones')}</dt>
+                      <dd>
+                        <ul className={outreach.bullets}>
+                          {contact.phones.map((phone) => (
+                            <li key={phone}>{phone}</li>
+                          ))}
+                        </ul>
+                      </dd>
                     </>
                   ) : null}
-                  {contact.phone ? (
+                  {contact.websites.length > 0 ? (
                     <>
-                      <dt>{t('contacts.phone')}</dt>
-                      <dd>{contact.phone}</dd>
+                      <dt>{t('contacts.websites')}</dt>
+                      <dd>
+                        <ul className={outreach.bullets}>
+                          {contact.websites.map((website) => (
+                            <li key={website}>
+                              {isWebLink(website) ? (
+                                <a
+                                  className={styles.link}
+                                  href={website}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {website}
+                                </a>
+                              ) : (
+                                website
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
                     </>
                   ) : null}
                 </dl>
               ) : (
                 <p className={styles.hint}>{t('contacts.noContactDetails')}</p>
-              )}
-              {contact.website ? (
-                <p>
-                  <a
-                    className={styles.link}
-                    href={contact.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {contact.website}
-                  </a>
-                </p>
-              ) : null}
-            </section>
-
-            <section className={onboarding.section} aria-labelledby="por-que">
-              <h2 id="por-que" className={styles.h3}>
-                {t('contacts.why')}
-              </h2>
-              <p className={onboarding.timelineBody}>{contact.reason ?? t('contacts.noReason')}</p>
-              {contact.sources.length === 0 ? (
-                <p className={styles.hint}>{t('contacts.noSources')}</p>
-              ) : (
-                <ul className={outreach.bullets}>
-                  {contact.sources.map((source) => (
-                    <li key={source}>
-                      {isWebLink(source) ? (
-                        <a
-                          className={styles.link}
-                          href={source}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {source}
-                        </a>
-                      ) : (
-                        source
-                      )}
-                    </li>
-                  ))}
-                </ul>
               )}
             </section>
 
@@ -226,18 +202,6 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                     />
                   </section>
                 ) : null}
-                <section className={onboarding.section} aria-labelledby="revision">
-                  <h2 id="revision" className={styles.h3}>
-                    {t('contacts.reviewTitle')}
-                  </h2>
-                  <ReviewPanel contact={contact} text={reviewText(t)} />
-                </section>
-                <section className={onboarding.section} aria-labelledby="pausa">
-                  <h2 id="pausa" className={styles.h3}>
-                    {t('contacts.holdTitle')}
-                  </h2>
-                  <HoldPanel contact={contact} text={holdText(t)} />
-                </section>
                 <section className={onboarding.section} aria-labelledby="nota">
                   <h2 id="nota" className={styles.h3}>
                     {t('contacts.noteTitle')}
@@ -257,60 +221,16 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                 {t('contacts.details')}
               </h2>
               <dl className={styles.facts}>
-                {contact.orgDisplay ? (
-                  <>
-                    <dt>{t('contacts.orgDisplay')}</dt>
-                    <dd>{contact.orgDisplay}</dd>
-                  </>
-                ) : null}
                 {contact.personName ? (
                   <>
                     <dt>{t('contacts.personName')}</dt>
                     <dd>{contact.personName}</dd>
                   </>
                 ) : null}
-                <dt>{t('contacts.treatment')}</dt>
-                <dd>{treatmentNames(t)[contact.treatment]}</dd>
-                {contact.greetingName ? (
-                  <>
-                    <dt>{t('contacts.greetingName')}</dt>
-                    <dd>{contact.greetingName}</dd>
-                  </>
-                ) : null}
                 {contact.role ? (
                   <>
                     <dt>{t('contacts.role')}</dt>
                     <dd>{contact.role}</dd>
-                  </>
-                ) : null}
-                {contact.scope ? (
-                  <>
-                    <dt>{t('contacts.scope')}</dt>
-                    <dd>{contact.scope}</dd>
-                  </>
-                ) : null}
-                {contact.sector ? (
-                  <>
-                    <dt>{t('contacts.sector')}</dt>
-                    <dd>{contact.sector}</dd>
-                  </>
-                ) : null}
-                {contact.anchor ? (
-                  <>
-                    <dt>{t('contacts.anchor')}</dt>
-                    <dd>{contact.anchor}</dd>
-                  </>
-                ) : null}
-                {contact.tags.length > 0 ? (
-                  <>
-                    <dt>{t('contacts.tags')}</dt>
-                    <dd>{contact.tags.join(', ')}</dd>
-                  </>
-                ) : null}
-                {contact.notes ? (
-                  <>
-                    <dt>{t('contacts.notes')}</dt>
-                    <dd className={onboarding.timelineBody}>{contact.notes}</dd>
                   </>
                 ) : null}
                 {contact.createdAt ? (

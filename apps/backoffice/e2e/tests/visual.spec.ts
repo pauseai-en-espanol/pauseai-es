@@ -8,7 +8,7 @@ import { expect, test } from '../test.js';
 /**
  * The visual review's steps 4 and 5 (PLAN R65 to R68): a person's page says where they are under their name, edits
  * are buttons with their icon, the Panel draws its bars to scale, the menu and the stage filters carry their icons,
- * Hoy shows two figures, Contactos folds its filters and shows its contacts' tier and relationship, the Bandeja marks
+ * Hoy shows two figures, Contactos folds its filters and shows its contacts' relationship, the Bandeja marks
  * what agrees in green, and Ajustes adds an option from a field with its button beside it.
  */
 
@@ -106,24 +106,23 @@ test('Hoy, the Panel, Personas and the menu: figures, bars to scale and icons (P
   await expect(stages.getByRole('link', { name: /^Nuevo/u }).locator('svg')).toHaveCount(1);
 });
 
-test('Contactos folds its filters, and its cards show tier and relationship (PLAN R67)', async ({
+test('Contactos folds its filters, and its cards show the relationship (PLAN R67)', async ({
   page,
 }) => {
   await signedInStaff(page, ['outreach']);
   const org = `Prueba Medio ${tag()}`;
   const added = await page.request.post('/api/outreach/contacts', {
     headers: { origin: new URL(page.url()).origin },
-    data: { orgDisplay: org, reason: 'Cubre tecnología', sources: ['https://ejemplo.test/fuente'] },
+    data: { personName: org },
   });
   expect(added.status()).toBe(201);
 
   await page.goto(`/contactos?buscar=${encodeURIComponent(org)}`);
-  await expect(page.locator('#nivel')).toBeHidden();
+  await expect(page.locator('#relacion')).toBeHidden();
   await page.getByText('Más filtros').click();
-  await expect(page.locator('#nivel')).toBeVisible();
+  await expect(page.locator('#relacion')).toBeVisible();
   const card = page.getByRole('listitem').filter({ hasText: org });
-  await expect(card.getByText('Identificado', { exact: true }).locator('svg')).toHaveCount(1);
-  await expect(card.getByText(/^Nivel [AB]$/u).locator('svg')).toHaveCount(1);
+  await expect(card.getByText('Por contactar', { exact: true }).locator('svg')).toHaveCount(1);
   await expectAccessible(page);
 });
 

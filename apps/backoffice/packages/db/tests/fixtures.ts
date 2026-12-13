@@ -88,15 +88,15 @@ export const MESSAGE_TEMPLATE_ID = '0190f8c4-0000-7000-8000-0000000004e1';
 /** The onboarder's own welcome ("Solo yo", PLAN R71), which only they see. */
 export const OWN_MESSAGE_TEMPLATE_ID = '0190f8c4-0000-7000-8000-0000000004e2';
 
-/** Outreach (M3): an organisation, its contacts, and a campaign with a template, an anchor and two targets. */
+/** Outreach (M3): an organisation, its contacts, and a campaign with its letter and two targets. */
 export const OUTREACH = {
   organisation: '0190f8c4-0000-7000-8000-0000000005a1',
   /** Berta, a person at the organisation, owned by the outreacher; pending in the campaign. */
   berta: '0190f8c4-0000-7000-8000-0000000005b1',
   /** The organisation's own inbox, with no person; already sent to. */
   inbox: '0190f8c4-0000-7000-8000-0000000005b2',
-  /** Suggested by a tool, still to be reviewed; in no campaign. */
-  unreviewed: '0190f8c4-0000-7000-8000-0000000005b3',
+  /** A person at no organisation (PLAN R99), owned by nobody; in no campaign. */
+  independent: '0190f8c4-0000-7000-8000-0000000005b3',
   campaign: '0190f8c4-0000-7000-8000-0000000005c1',
   pendingTarget: '0190f8c4-0000-7000-8000-0000000005d1',
   sentTarget: '0190f8c4-0000-7000-8000-0000000005d2',
@@ -294,17 +294,14 @@ export const loadFixtures = async (client: pg.Client): Promise<void> => {
       [OUTREACH.organisationNote, OUTREACH.organisation],
     );
     await client.query(
-      `INSERT INTO app.contacts (id, organisation_id, org_display, person_name, role, email, tier, anchor, owner_id,
-                                 reason, sources, needs_review)
-       VALUES ($1, $4, 'Asociación Ejemplo', 'Berta Ejemplo', 'Presidencia', 'berta@ejemplo.test', 'A', 'empleo', $5,
-               'Preside una asociación de ejemplo', '{https://ejemplo.test/fuente}', false),
-              ($2, $4, 'Asociación Ejemplo', NULL, NULL, 'info@ejemplo.test', 'B', NULL, NULL,
-               'El buzón de la asociación', '{https://ejemplo.test/fuente}', false),
-              ($3, NULL, 'Fundación Ejemplo', NULL, NULL, NULL, 'B', NULL, NULL, NULL, '{}', true)`,
+      `INSERT INTO app.contacts (id, organisation_id, person_name, role, emails, phones, owner_id)
+       VALUES ($1, $4, 'Berta Ejemplo', 'Presidencia', '{berta@ejemplo.test}', '{+34600000002}', $5),
+              ($2, $4, NULL, NULL, '{info@ejemplo.test}', '{}', NULL),
+              ($3, NULL, 'Diego Ejemplo', 'Periodista', '{}', '{}', NULL)`,
       [
         OUTREACH.berta,
         OUTREACH.inbox,
-        OUTREACH.unreviewed,
+        OUTREACH.independent,
         OUTREACH.organisation,
         USERS.outreacher,
       ],
@@ -315,8 +312,8 @@ export const loadFixtures = async (client: pg.Client): Promise<void> => {
       [OUTREACH.privateOrganisation, USERS.outreacher],
     );
     await client.query(
-      `INSERT INTO app.contacts (id, organisation_id, org_display, person_name, email, needs_review, private_to)
-       VALUES ($1, $2, 'Asociación Privada de Ejemplo', 'Carla Ejemplo', 'carla@ejemplo.test', true, $3)`,
+      `INSERT INTO app.contacts (id, organisation_id, person_name, emails, private_to)
+       VALUES ($1, $2, 'Carla Ejemplo', '{carla@ejemplo.test}', $3)`,
       [OUTREACH.privateContact, OUTREACH.privateOrganisation, USERS.outreacher],
     );
     await client.query(
@@ -334,13 +331,8 @@ export const loadFixtures = async (client: pg.Client): Promise<void> => {
       [OUTREACH.campaign],
     );
     await client.query(
-      `INSERT INTO app.campaign_templates (campaign_id, tier, subject, body)
-       VALUES ($1, 'A', 'Asunto de ejemplo', '{{saludo}}\n\n{{anchor}}\n\n{{firma}}')`,
-      [OUTREACH.campaign],
-    );
-    await client.query(
-      `INSERT INTO app.campaign_anchors (campaign_id, key, label, text, sources)
-       VALUES ($1, 'empleo', 'Empleo', 'Un párrafo de ejemplo.', '{https://ejemplo.test/fuente}')`,
+      `INSERT INTO app.campaign_templates (campaign_id, subject, body)
+       VALUES ($1, 'Asunto de ejemplo', '{{saludo}}\n\nUn párrafo de ejemplo.\n\n{{firma}}')`,
       [OUTREACH.campaign],
     );
     await client.query(

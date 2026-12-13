@@ -1,20 +1,12 @@
 import type { getTranslator } from '@backoffice/i18n/messages';
 
 import type { AddTargetsText } from './AddTargets';
-import type { AnchorText } from './AnchorEditor';
 import type { CampaignFormText } from './CampaignForm';
 import type { PreviewText } from './Preview';
 import type { TargetActionsText } from './TargetActions';
 import type { TemplateText } from './TemplateEditor';
 
-import {
-  campaignStatusNames,
-  kindNames,
-  outreachErrors,
-  stageNames,
-  statusNames,
-  tierNames,
-} from './text';
+import { campaignStatusNames, kindNames, outreachErrors, stageNames, statusNames } from './text';
 
 type Translator = ReturnType<typeof getTranslator>;
 
@@ -55,8 +47,6 @@ export const targetActionsText = (t: Translator, name: string): TargetActionsTex
   noOwner: t('campaigns.noOwner'),
   priority: t('campaigns.priority'),
   priorityHint: t('campaigns.priorityHint'),
-  anchor: t('campaigns.anchor'),
-  anchorOfContact: t('campaigns.anchorOfContact'),
   nextAction: t('campaigns.nextAction'),
   nextActionDue: t('campaigns.nextActionDue'),
   notes: t('campaigns.notes'),
@@ -77,8 +67,6 @@ export const addTargetsText = (t: Translator): AddTargetsText => ({
   intro: t('campaigns.addIntro'),
   search: t('campaigns.search'),
   searchHint: t('contacts.searchHint'),
-  tier: t('contacts.tier'),
-  tiers: tierNames(t),
   kind: t('contacts.kind'),
   kinds: kindNames(t),
   stage: t('contacts.stage'),
@@ -96,14 +84,11 @@ export const addTargetsText = (t: Translator): AddTargetsText => ({
   addedMany: raw(t, 'campaigns.addedMany'),
   inbox: raw(t, 'outreach.summary.inbox'),
   anonymised: t('outreach.summary.anonymised'),
-  needsReview: t('outreach.summary.needsReview'),
-  held: t('outreach.summary.held'),
   private: t('outreach.private.mark'),
   errors: outreachErrors(t),
 });
 
 export const templateText = (t: Translator): TemplateText => ({
-  tierTitle: raw(t, 'campaigns.tierTitle'),
   none: t('campaigns.templateNone'),
   subject: t('campaigns.subject'),
   body: t('campaigns.body'),
@@ -113,33 +98,12 @@ export const templateText = (t: Translator): TemplateText => ({
   sourcesHint: t('campaigns.sourcesHint'),
   notes: t('campaigns.templateNotes'),
   noSources: t('outreach.letter.noSources'),
-  edit: raw(t, 'campaigns.editTemplate'),
-  write: raw(t, 'campaigns.writeTemplate'),
+  edit: t('campaigns.editTemplate'),
+  write: t('campaigns.writeTemplate'),
   save: t('campaigns.saveTemplate'),
   saved: t('campaigns.templateSaved'),
   cancel: t('campaigns.cancel'),
   unknownFields: raw(t, 'campaigns.unknownFields'),
-  errors: outreachErrors(t),
-});
-
-export const anchorText = (t: Translator): AnchorText => ({
-  none: t('campaigns.anchorsNone'),
-  key: t('campaigns.anchorKey'),
-  keyHint: t('campaigns.anchorKeyHint'),
-  keyTaken: t('campaigns.anchorKeyTaken'),
-  label: t('campaigns.anchorLabel'),
-  text: t('campaigns.anchorText'),
-  sources: t('campaigns.anchorSources'),
-  sourcesHint: t('campaigns.anchorSourcesHint'),
-  add: t('campaigns.addAnchor'),
-  save: t('campaigns.saveAnchor'),
-  saved: t('campaigns.anchorSaved'),
-  edit: raw(t, 'campaigns.editAnchor'),
-  remove: raw(t, 'campaigns.deleteAnchor'),
-  removeQuestion: raw(t, 'campaigns.deleteAnchorQuestion'),
-  removeConfirm: t('campaigns.deleteAnchorConfirm'),
-  removed: t('campaigns.anchorDeleted'),
-  cancel: t('campaigns.cancel'),
   errors: outreachErrors(t),
 });
 

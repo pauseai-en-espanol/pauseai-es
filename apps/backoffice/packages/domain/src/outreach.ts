@@ -1,82 +1,36 @@
 /**
- * Outreach letters (outreach spec §3), ported from the `outreach` repo's CLI so its rules carry over: a merge field
- * that doesn't resolve fails the letter rather than leaving a blank, nobody's gender is guessed from their name, a
- * dash a person wouldn't type fails it too, and nothing here sends anything. The letter is text for a person to read,
+ * Outreach letters (outreach spec §3): one per campaign (PLAN R101); a merge field that doesn't resolve fails the
+ * letter rather than leaving a blank, nobody's gender is guessed from their name, a dash a person wouldn't type fails
+ * it too, and nothing here sends anything. The letter is text for a person to read,
  * adjust and send; `mailtoLink` only opens their own mail client with it.
  */
 
-export type Tier = 'A' | 'B';
-export type Treatment = 'neutral' | 'masculino' | 'femenino';
-
 /**
- * Who a letter is addressed to: a person, at an organisation or at none, or an organisation's own inbox (no person).
+ * Who a letter is addressed to (PLAN R101): a person, at an organisation of the directory or at none, or an
+ * organisation's own inbox (no person).
  */
 export interface Addressee {
-  /** How the organisation reads in a listing: "Sindicato Ejemplo — Aragón"; none for someone at no organisation. */
-  orgDisplay?: string | null;
-  territory?: string | null;
+  /** The directory's organisation's name; none for someone at no organisation. */
+  org?: string | null;
   personName?: string | null;
-  /** The name to greet them by, when the full name won't do; never derived. */
-  greetingName?: string | null;
-  /** Set only when someone has checked; neutral otherwise. */
-  treatment?: Treatment;
 }
 
-const DISPLAY_SEPARATOR = ' — ';
-
 /**
- * A listing's "ORG — qualifier" reads badly inside a sentence: a place takes "en", anything else (a workplace, a
- * section, a secretariat) a comma.
- */
-export const readableOrg = (orgDisplay: string, territory?: string | null): string => {
-  const at = orgDisplay.indexOf(DISPLAY_SEPARATOR);
-  if (at === -1) {
-    return orgDisplay;
-  }
-  const org = orgDisplay.slice(0, at);
-  const qualifier = orgDisplay.slice(at + DISPLAY_SEPARATOR.length);
-  return qualifier === territory ? `${org} en ${qualifier}` : `${org}, ${qualifier}`;
-};
-
-/**
- * The Spanish greeting. "Estimado/a" whenever we don't positively know how someone is addressed: guessing from a
- * first name would misgender real people in a cold email. An inbox gets "compañeras y compañeros", the ordinary
- * register of union correspondence. Null when there is nobody to greet: no person, and no organisation either (an
- * erased contact that had none).
+ * The Spanish greeting, always neutral: "Estimado/a", since guessing from a first name would misgender real people in a
+ * cold email. An inbox gets "compañeras y compañeros", the ordinary register of union correspondence. Null when there
+ * is nobody to greet: no person, and no organisation either (an erased contact that had none).
  */
 export const salutation = (addressee: Addressee): string | null => {
   const person = addressee.personName?.trim();
-  if (!person) {
-    const org = addressee.orgDisplay?.trim();
-    return org
-      ? `Estimadas compañeras y compañeros de ${readableOrg(org, addressee.territory)}:`
-      : null;
+  if (person) {
+    return `Estimado/a ${person}:`;
   }
-  const name = addressee.greetingName?.trim() || person;
-  switch (addressee.treatment) {
-    case 'masculino': {
-      return `Estimado ${name}:`;
-    }
-    case 'femenino': {
-      return `Estimada ${name}:`;
-    }
-    default: {
-      return `Estimado/a ${name}:`;
-    }
-  }
+  const org = addressee.org?.trim();
+  return org ? `Estimadas compañeras y compañeros de ${org}:` : null;
 };
 
 /** The fields a template may use. */
-export const MERGE_FIELDS = [
-  'saludo',
-  'anchor',
-  'org',
-  'orgDisplay',
-  'territory',
-  'sector',
-  'role',
-  'firma',
-] as const;
+export const MERGE_FIELDS = ['saludo', 'org', 'role', 'firma'] as const;
 export type MergeField = (typeof MERGE_FIELDS)[number];
 
 const FIELD = /\{\{\s*([\w.]+)\s*\}\}/gu;
@@ -148,8 +102,8 @@ const PHRASES: readonly RegExp[] = [
 
 const CONTEXT = 45;
 
-/** Checks the text that reaches the recipient: the merged letter, since a dash arrives through an anchor or an
- * organisation's name as easily as through the template. */
+/** Checks the text that reaches the recipient: the merged letter, since a dash arrives through an organisation's name
+ * as easily as through the template. */
 export const checkProse = (text: string): ProseIssue[] => {
   const issues: ProseIssue[] = [];
   const scan = (pattern: RegExp, rule: ProseIssue['rule'], fatal: boolean): void => {
@@ -179,47 +133,27 @@ export const checkProse = (text: string): ProseIssue[] => {
 /** Targets without a priority go last: most of a list is not urgent, and marking everything urgent marks nothing. */
 export const NO_PRIORITY = Number.MAX_SAFE_INTEGER;
 
-/** The order targets go out in: priority, then tier A before B, then a stable tie-break. */
+/** The order targets go out in: priority, then a stable tie-break. */
 export const bySendOrder = (
-  a: { priority?: number | null; tier: Tier; id: string },
-  b: { priority?: number | null; tier: Tier; id: string },
-): number =>
-  (a.priority ?? NO_PRIORITY) - (b.priority ?? NO_PRIORITY) ||
-  a.tier.localeCompare(b.tier) ||
-  a.id.localeCompare(b.id);
+  a: { priority?: number | null; id: string },
+  b: { priority?: number | null; id: string },
+): number => (a.priority ?? NO_PRIORITY) - (b.priority ?? NO_PRIORITY) || a.id.localeCompare(b.id);
 
 export interface LetterTemplate {
   subject: string;
   body: string;
   maxWords?: number | null;
-  /** The sources of the claims the template itself makes. */
+  /** The sources of the claims the letter makes. */
   sources: readonly string[];
 }
 
 export interface LetterContact extends Addressee {
-  /** The organisation's short name, `{{org}}`; none for someone at no organisation. */
-  org: string | null;
-  /** Which of the campaign's templates they get. */
-  tier: Tier;
-  sector?: string | null;
   role?: string | null;
-  /** The key of the evidence paragraph for them, `{{anchor}}`. */
-  anchor?: string | null;
-  needsReview: boolean;
-  hold: boolean;
-}
-
-export interface LetterAnchor {
-  text: string;
-  sources: readonly string[];
 }
 
 /** Why a letter can't be written. */
 export type LetterProblem =
-  | { kind: 'needsReview' }
-  | { kind: 'held' }
-  | { kind: 'noTemplate'; tier: Tier }
-  | { kind: 'unknownAnchor'; anchor: string }
+  | { kind: 'noTemplate' }
   | { kind: 'unresolved'; fields: string[] }
   | { kind: 'prose'; issue: ProseIssue };
 
@@ -233,7 +167,7 @@ export type Letter =
       subject: string;
       body: string;
       words: number;
-      /** The template's sources, then the anchor's when the letter uses it: for the sender to check the claims. */
+      /** The letter's sources: for the sender to check the claims. */
       sources: string[];
       warnings: LetterWarning[];
     }
@@ -243,46 +177,26 @@ export type Letter =
 export const renderLetter = ({
   template,
   contact,
-  anchors,
   signature,
 }: {
-  /** The campaign's template for the contact's tier, if it has one. */
+  /** The campaign's letter, if it has one. */
   template: LetterTemplate | undefined;
   contact: LetterContact;
-  anchors: Readonly<Record<string, LetterAnchor>>;
   signature: string;
 }): Letter => {
-  const problems: LetterProblem[] = [];
-  if (contact.needsReview) {
-    problems.push({ kind: 'needsReview' });
-  }
-  if (contact.hold) {
-    problems.push({ kind: 'held' });
-  }
-  const anchor =
-    contact.anchor && Object.hasOwn(anchors, contact.anchor) ? anchors[contact.anchor] : undefined;
-  if (contact.anchor && !anchor) {
-    problems.push({ kind: 'unknownAnchor', anchor: contact.anchor });
-  }
   if (!template) {
-    problems.push({ kind: 'noTemplate', tier: contact.tier });
-    return { ok: false, problems };
+    return { ok: false, problems: [{ kind: 'noTemplate' }] };
   }
+  const problems: LetterProblem[] = [];
   const fields: Record<MergeField, string | null | undefined> = {
     saludo: salutation(contact),
-    anchor: anchor?.text,
     org: contact.org,
-    orgDisplay: contact.orgDisplay,
-    territory: contact.territory,
-    sector: contact.sector,
     role: contact.role,
     firma: signature,
   };
   const subject = merge(template.subject, fields);
   const body = merge(template.body, fields);
-  const unresolved = [...new Set([...subject.missing, ...body.missing])].filter(
-    (field) => field !== 'anchor' || !contact.anchor || anchor,
-  );
+  const unresolved = [...new Set([...subject.missing, ...body.missing])];
   if (unresolved.length > 0) {
     problems.push({ kind: 'unresolved', fields: unresolved });
   }
@@ -301,13 +215,12 @@ export const renderLetter = ({
   if (template.maxWords && words > template.maxWords) {
     warnings.push({ kind: 'long', words, maxWords: template.maxWords });
   }
-  const usesAnchor = fieldsIn(template.body).includes('anchor');
   return {
     ok: true,
     subject: subject.output,
     body: body.output,
     words,
-    sources: [...new Set([...template.sources, ...(usesAnchor && anchor ? anchor.sources : [])])],
+    sources: [...template.sources],
     warnings,
   };
 };

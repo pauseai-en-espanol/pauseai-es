@@ -491,19 +491,11 @@ const PERSONAL_DATA: readonly string[] = [
   'campaign_targets.notes',
   'community_presence.chat',
   'contact_events.body',
-  'contacts.email',
-  'contacts.emails_extra',
-  'contacts.external_ref',
-  'contacts.greeting_name',
-  'contacts.hold_reason',
-  'contacts.notes',
+  'contacts.emails',
   'contacts.person_name',
-  'contacts.phone',
-  'contacts.reason',
+  'contacts.phones',
   'contacts.role',
-  'contacts.sources',
-  'contacts.tags',
-  'contacts.website',
+  'contacts.websites',
   // The books (ADR-0006, personal data spec §9a): who money came from or went to, an entry's concept (which may name
   // whoever was paid), and what a receipt's uploader called it.
   // Who wrote an article, named with their agreement (content spec §3).

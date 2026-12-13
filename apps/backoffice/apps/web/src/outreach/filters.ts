@@ -1,28 +1,22 @@
 import {
+  type ContactStage,
+  isContactStage,
   isOrganisationKind,
-  isRelationshipStage,
-  isTier,
   type OrganisationKind,
-  type RelationshipStage,
-  type Tier,
 } from './types';
 
 /**
  * The filters of Contactos and Organizaciones, and their two spellings: the page's address, in Spanish, so a list can
- * be bookmarked and shared (`?nivel=A&responsable=yo`), and the API's query (docs/spec/staff-api.md, M3).
+ * be bookmarked and shared (`?relacion=contacted&responsable=yo`), and the API's query (docs/spec/staff-api.md, M3).
  */
 export interface ContactFilters {
-  /** Matches the organisation, the person and the role. */
+  /** Matches the organisation, the person, the role, an email and a phone. */
   q: string;
-  tier: Tier | '';
-  territory: string;
   /** The organisation's kind. */
   kind: OrganisationKind | '';
-  stage: RelationshipStage | '';
-  /** 'me', a staff member's id, or '' for anyone. */
+  stage: ContactStage | '';
+  /** 'me', 'none', a staff member's id, or '' for anyone. */
   owner: string;
-  review: 'yes' | 'no' | '';
-  hold: 'yes' | 'no' | '';
   /** "Quién lo ve" (PLAN M5, step 6): one's own private ones, the team's, or '' for both. */
   visibility: Visibility | '';
 }
@@ -31,13 +25,9 @@ export type Visibility = 'private' | 'team';
 
 export const NO_CONTACT_FILTERS: ContactFilters = {
   q: '',
-  tier: '',
-  territory: '',
   kind: '',
   stage: '',
   owner: '',
-  review: '',
-  hold: '',
   visibility: '',
 };
 
@@ -63,27 +53,16 @@ export const isUuid = (value: string): boolean => UUID.test(value);
 const first = (value: string | string[] | undefined): string =>
   (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
 
-const yesNo = (value: string): 'yes' | 'no' | '' =>
-  value === 'si' ? 'yes' : value === 'no' ? 'no' : '';
-
-const siNo = (value: 'yes' | 'no' | ''): string =>
-  value === 'yes' ? 'si' : value === 'no' ? 'no' : '';
-
 /** The contact filters an address asks for; anything it can't mean is left out. */
 export const contactFiltersFromPage = (params: SearchParams): ContactFilters => {
-  const tier = first(params.nivel);
   const kind = first(params.tipo);
   const stage = first(params.relacion);
   const owner = first(params.responsable);
   return {
     q: first(params.buscar).slice(0, 200),
-    tier: isTier(tier) ? tier : '',
-    territory: first(params.territorio).slice(0, 100),
     kind: isOrganisationKind(kind) ? kind : '',
-    stage: isRelationshipStage(stage) ? stage : '',
+    stage: isContactStage(stage) ? stage : '',
     owner: owner === 'yo' ? 'me' : owner === 'nadie' ? 'none' : isUuid(owner) ? owner : '',
-    review: yesNo(first(params.revisar)),
-    hold: yesNo(first(params.pausa)),
     visibility: visibilityOf(first(params.quien)),
   };
 };
@@ -102,16 +81,12 @@ export const contactPageQuery = (filters: ContactFilters): string => {
     }
   };
   set('buscar', filters.q);
-  set('nivel', filters.tier);
-  set('territorio', filters.territory);
   set('tipo', filters.kind);
   set('relacion', filters.stage);
   set(
     'responsable',
     filters.owner === 'me' ? 'yo' : filters.owner === 'none' ? 'nadie' : filters.owner,
   );
-  set('revisar', siNo(filters.review));
-  set('pausa', siNo(filters.hold));
   set('quien', visibilityWord(filters.visibility));
   return query(params);
 };
@@ -125,13 +100,9 @@ export const contactApiQuery = (filters: ContactFilters): string => {
     }
   };
   set('q', filters.q);
-  set('tier', filters.tier);
-  set('territory', filters.territory);
   set('kind', filters.kind);
   set('stage', filters.stage);
   set('owner', filters.owner);
-  set('review', filters.review === 'yes' ? 'true' : filters.review === 'no' ? 'false' : '');
-  set('hold', filters.hold === 'yes' ? 'true' : filters.hold === 'no' ? 'false' : '');
   set('visibility', filters.visibility);
   return query(params);
 };
@@ -220,13 +191,5 @@ export const nextApiQuery = ({ campaign, skip }: NextFilters): string => {
 
 /** How many of Contactos' filters folded under "Más filtros" are on (PLAN R67): all but the search. */
 export const foldedContactFilters = (filters: ContactFilters): number =>
-  [
-    filters.tier,
-    filters.territory,
-    filters.kind,
-    filters.stage,
-    filters.owner,
-    filters.review,
-    filters.hold,
-    filters.visibility,
-  ].filter((value) => value !== '').length;
+  [filters.kind, filters.stage, filters.owner, filters.visibility].filter((value) => value !== '')
+    .length;

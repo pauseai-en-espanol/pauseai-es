@@ -4,7 +4,7 @@ import type { Described } from '@/onboarding/timeline';
 
 import { formatMadridDay } from '@/onboarding/format';
 
-import { type ContactEvent, isRelationshipStage, isTargetStatus } from './types';
+import { type ContactEvent, isContactStage, isTargetStatus } from './types';
 
 type Translator = ReturnType<typeof getTranslator>;
 
@@ -31,7 +31,7 @@ export const describeContactEvent = (
   const { data } = event;
   const body = text(event.body) ?? null;
   const stage = (value: unknown): string =>
-    isRelationshipStage(value) ? t(`outreach.stages.${value}`) : '—';
+    isContactStage(value) ? t(`outreach.stages.${value}`) : '—';
   const status = (value: unknown): string =>
     isTargetStatus(value) ? t(`outreach.statuses.${value}`) : '—';
   const person = (value: unknown): string => {
@@ -46,8 +46,6 @@ export const describeContactEvent = (
   switch (event.kind) {
     case 'created':
       return { title: t('outreach.events.created', { stage: stage(data.stage) }), detail: null };
-    case 'imported':
-      return { title: t('outreach.events.imported', { stage: stage(data.stage) }), detail: null };
     case 'note':
       return { title: t('outreach.events.note'), detail: body };
     case 'stage_changed':
@@ -82,8 +80,6 @@ export const describeContactEvent = (
         detail: body,
       };
     }
-    case 'reviewed':
-      return { title: t('outreach.events.reviewed'), detail: null };
     case 'shared':
       return {
         title: t(data.merged === true ? 'outreach.events.sharedMerged' : 'outreach.events.shared'),

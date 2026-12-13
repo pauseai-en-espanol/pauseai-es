@@ -4,16 +4,13 @@ import { read } from '@/onboarding/actions';
 import { send } from '@/write';
 
 import type { ContactFilters } from './filters';
-import type { ImportFiles } from './format';
 import type {
-  AnchorInput,
   CampaignInput,
   ContactInput,
   OrganisationInput,
   TargetChange,
   TemplateInput,
 } from './forms';
-import type { Tier } from './types';
 
 import { contactApiQuery } from './filters';
 
@@ -58,7 +55,7 @@ export const addNote = (
 export const mergeContact = (id: string, into: string, shareHistory: boolean) =>
   send('POST', `${at(CONTACTS, id)}/merge`, { into, shareHistory });
 
-/** Admins: the contact's details, notes and timeline words go for good; they stay held. */
+/** Admins: the contact's details, notes and timeline words go for good. */
 export const eraseContact = (id: string) => send('POST', `${at(CONTACTS, id)}/erase`);
 
 /** The directory, read as someone picks contacts to add to a campaign. */
@@ -70,14 +67,9 @@ export const createCampaign = (input: CampaignInput) => send('POST', CAMPAIGNS, 
 export const updateCampaign = (id: string, change: CampaignInput) =>
   send('PATCH', at(CAMPAIGNS, id), change);
 
-export const saveTemplate = (campaignId: string, tier: Tier, template: TemplateInput) =>
-  send('PUT', `${at(CAMPAIGNS, campaignId)}/templates/${tier}`, template);
-
-export const saveAnchor = (campaignId: string, key: string, anchor: AnchorInput) =>
-  send('PUT', `${at(CAMPAIGNS, campaignId)}/anchors/${encodeURIComponent(key)}`, anchor);
-
-export const deleteAnchor = (campaignId: string, key: string) =>
-  send('DELETE', `${at(CAMPAIGNS, campaignId)}/anchors/${encodeURIComponent(key)}`);
+/** The campaign's one letter (PLAN R101), made or replaced. */
+export const saveTemplate = (campaignId: string, template: TemplateInput) =>
+  send('PUT', `${at(CAMPAIGNS, campaignId)}/template`, template);
 
 export const addTargets = (campaignId: string, contactIds: readonly string[]) =>
   send('POST', `${at(CAMPAIGNS, campaignId)}/targets`, { contactIds });
@@ -99,7 +91,3 @@ export const claimTarget = (id: string) => send('POST', `${at(TARGETS, id)}/clai
 
 export const markSent = (id: string, templateVersion: number | null) =>
   send('POST', `${at(TARGETS, id)}/sent`, templateVersion === null ? {} : { templateVersion });
-
-/** Admins: a campaign from the outreach repo's files; a dry run first, which writes nothing. */
-export const importCampaign = (request: { dryRun: boolean; files: ImportFiles }) =>
-  send('POST', '/api/outreach/import', request);

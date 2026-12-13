@@ -185,11 +185,7 @@ const OrganisationPage = async ({ params }: { params: Promise<{ id: string }> })
           </h2>
           <p className={styles.hint}>{t('contacts.newIntro')}</p>
           <NewContactForm
-            defaults={{
-              organisationId: organisation.id,
-              orgDisplay: organisation.name,
-              territory: organisation.territory,
-            }}
+            defaults={{ organisationId: organisation.id }}
             organisations={[{ id: organisation.id, name: organisation.name }]}
             owners={owners}
             text={contactFormText(t)}

@@ -8,7 +8,6 @@ import {
   parseContactPage,
   parseContacts,
   parseHandover,
-  parseImportResult,
   parseLetter,
   parseNext,
   parseOrganisationPage,
@@ -22,7 +21,6 @@ const ana = { userId: '0190a0b0-0000-7000-8000-000000000001', displayName: 'Ana 
 
 const summary = {
   id: '0190a0b0-0000-7000-8000-0000000000c1',
-  orgDisplay: 'Sindicato Ejemplo — Aragón',
   organisation: {
     id: '0190a0b0-0000-7000-8000-0000000000a1',
     name: 'Sindicato Ejemplo',
@@ -30,14 +28,8 @@ const summary = {
   },
   personName: 'Berta Ejemplo',
   role: 'Secretaría general',
-  tier: 'A',
-  territory: 'Aragón',
-  sector: 'Educación',
-  stage: 'identified',
+  stage: 'to_contact',
   owner: ana,
-  needsReview: false,
-  hold: false,
-  tags: ['educación'],
   anonymised: false,
   private: false,
 };
@@ -48,7 +40,6 @@ const target = {
   status: 'pending',
   owner: null,
   priority: 1,
-  anchor: null,
   nextAction: null,
   nextActionDue: null,
   sentAt: null,
@@ -82,33 +73,33 @@ const handover = {
 };
 
 describe('outreach answers', () => {
-  it('reads a contact summary, and refuses one with an unknown stage or tier', () => {
+  it('reads a contact summary, and refuses one with an unknown stage', () => {
     expect(parseContacts({ contacts: [summary] })).toEqual([summary]);
     expect(parseContacts({ contacts: [{ ...summary, stage: 'friend' }] })).toBeUndefined();
-    expect(parseContacts({ contacts: [{ ...summary, tier: 'C' }] })).toBeUndefined();
+    // The stages before PLAN R101 are gone.
+    expect(parseContacts({ contacts: [{ ...summary, stage: 'identified' }] })).toBeUndefined();
     expect(parseContacts({})).toBeUndefined();
   });
 
   it('reads a summary without organisation, owner or person as nulls', () => {
     const [inbox] =
       parseContacts({
-        contacts: [
-          { ...summary, organisation: null, owner: null, personName: undefined, tags: null },
-        ],
+        contacts: [{ ...summary, organisation: null, owner: null, personName: undefined }],
       }) ?? [];
-    expect(inbox).toMatchObject({ organisation: null, owner: null, personName: null, tags: [] });
+    expect(inbox).toMatchObject({ organisation: null, owner: null, personName: null });
   });
 
-  it('reads someone at no organisation, and refuses an organisation that is not a text', () => {
-    const [alone] =
-      parseContacts({ contacts: [{ ...summary, orgDisplay: null, organisation: null }] }) ?? [];
-    expect(alone).toMatchObject({ orgDisplay: null, personName: 'Berta Ejemplo' });
-    expect(parseContacts({ contacts: [{ ...summary, orgDisplay: 7 }] })).toBeUndefined();
+  it('reads someone at no organisation, and refuses an organisation that is not one', () => {
+    const [alone] = parseContacts({ contacts: [{ ...summary, organisation: null }] }) ?? [];
+    expect(alone).toMatchObject({ organisation: null, personName: 'Berta Ejemplo' });
+    expect(parseContacts({ contacts: [{ ...summary, organisation: 'Una' }] })).toBeUndefined();
     expect(
       parseRightsContacts({
-        contacts: [{ id: summary.id, orgDisplay: null, personName: 'Berta Ejemplo' }],
+        contacts: [{ id: summary.id, organisation: null, personName: 'Berta Ejemplo' }],
       }),
-    ).toEqual([{ id: summary.id, orgDisplay: null, personName: 'Berta Ejemplo', private: false }]);
+    ).toEqual([
+      { id: summary.id, organisation: null, personName: 'Berta Ejemplo', private: false },
+    ]);
   });
 
   it("reads a contact's page with its campaigns and timeline", () => {
@@ -116,18 +107,9 @@ describe('outreach answers', () => {
       contact: {
         ...summary,
         organisationId: summary.organisation.id,
-        treatment: 'neutral',
-        greetingName: null,
-        email: 'berta@ejemplo.test',
-        emailsExtra: [],
-        phone: null,
-        website: 'https://ejemplo.test',
-        scope: 'estatal',
-        anchor: 'empleo',
-        reason: 'Dirige el sindicato de ejemplo.',
-        sources: ['https://ejemplo.test/fuente'],
-        holdReason: null,
-        notes: null,
+        emails: ['berta@ejemplo.test', 'secretaria@ejemplo.test'],
+        phones: [],
+        websites: ['https://ejemplo.test'],
         createdAt: '2026-10-15T10:00:00Z',
       },
       targets: [
@@ -159,18 +141,25 @@ describe('outreach answers', () => {
           channel: null,
           campaignId: null,
           body: null,
-          data: { stage: 'identified' },
+          data: { stage: 'to_contact' },
         },
       ],
     });
-    expect(page?.contact.email).toBe('berta@ejemplo.test');
+    expect(page?.contact.emails).toEqual(['berta@ejemplo.test', 'secretaria@ejemplo.test']);
     expect(page?.targets[0]?.campaign.name).toBe('Carta de ejemplo');
     expect(page?.timeline.map((event) => event.actor)).toEqual([ana, ana.userId]);
   });
 
-  it('refuses a contact with a treatment nobody verified as one of the three', () => {
+  it('refuses a contact whose emails are not a list of texts', () => {
     expect(
-      parseContactPage({ contact: { ...summary, treatment: 'señora' }, targets: [], timeline: [] }),
+      parseContactPage({
+        contact: { ...summary, emails: 'berta@ejemplo.test' },
+        targets: [],
+        timeline: [],
+      }),
+    ).toBeUndefined();
+    expect(
+      parseContactPage({ contact: { ...summary, phones: [600] }, targets: [], timeline: [] }),
     ).toBeUndefined();
   });
 
@@ -245,7 +234,7 @@ describe('outreach answers', () => {
     ).toBe(undefined);
   });
 
-  it("reads a campaign's page: templates, anchors and targets", () => {
+  it("reads a campaign's page: its one letter and its targets", () => {
     const page = parseCampaignPage({
       campaign: {
         id: 'c1',
@@ -260,28 +249,25 @@ describe('outreach answers', () => {
         owner: ana,
         createdAt: '2026-10-15T10:00:00Z',
       },
-      templates: [
-        {
-          tier: 'A',
-          subject: 'Asunto',
-          body: '{{saludo}}\n\nTexto.',
-          maxWords: null,
-          sources: [],
-          notes: null,
-          version: 3,
-          updatedAt: '2026-10-15T10:00:00Z',
-        },
-      ],
-      anchors: [
-        { key: 'empleo', label: 'Empleo', text: 'Un dato.', sources: ['https://ejemplo.test'] },
-      ],
+      template: {
+        subject: 'Asunto',
+        body: '{{saludo}}\n\nTexto.',
+        maxWords: null,
+        sources: [],
+        notes: null,
+        version: 3,
+        updatedAt: '2026-10-15T10:00:00Z',
+      },
       targets: [target],
     });
-    expect(page?.templates[0]?.version).toBe(3);
-    expect(page?.anchors[0]?.key).toBe('empleo');
+    expect(page?.template?.version).toBe(3);
     expect(page?.targets[0]?.priority).toBe(1);
     expect(
-      parseCampaignPage({ campaign: {}, templates: [], anchors: [], targets: [] }),
+      parseCampaignPage({ campaign: page?.campaign, template: null, targets: [] })?.template,
+    ).toBeNull();
+    expect(parseCampaignPage({ campaign: {}, template: null, targets: [] })).toBeUndefined();
+    expect(
+      parseCampaignPage({ campaign: page?.campaign, template: { subject: 1 }, targets: [] }),
     ).toBeUndefined();
   });
 });
@@ -295,20 +281,14 @@ describe('letters', () => {
     const letter = parseLetter({
       ok: false,
       problems: [
-        { kind: 'needsReview' },
-        { kind: 'held' },
-        { kind: 'noTemplate', tier: 'B' },
-        { kind: 'unknownAnchor', anchor: 'empleo' },
-        { kind: 'unresolved', fields: ['role', 'sector'] },
+        { kind: 'noTemplate' },
+        { kind: 'unresolved', fields: ['role', 'org'] },
         { kind: 'prose', issue: { rule: 'emDash', found: '—', context: 'a — b', fatal: true } },
       ],
     });
     expect(letter?.ok).toBe(false);
     expect(letter && !letter.ok ? letter.problems.map((problem) => problem.kind) : []).toEqual([
-      'needsReview',
-      'held',
       'noTemplate',
-      'unknownAnchor',
       'unresolved',
       'prose',
     ]);
@@ -322,7 +302,7 @@ describe('letters', () => {
   });
 
   it('refuses a known problem that is missing its detail, and a not-ok letter without problems', () => {
-    expect(parseLetter({ ok: false, problems: [{ kind: 'noTemplate' }] })).toBeUndefined();
+    expect(parseLetter({ ok: false, problems: [{ kind: 'prose' }] })).toBeUndefined();
     expect(
       parseLetter({ ok: false, problems: [{ kind: 'unresolved', fields: [1] }] }),
     ).toBeUndefined();
@@ -333,7 +313,8 @@ describe('letters', () => {
     expect(parseHandover(handover)).toEqual(handover);
     expect(parseHandover({ handover })).toEqual(handover);
     expect(
-      parseHandover({ ...handover, letter: { ok: false, problems: [{ kind: 'held' }] } })?.mailto,
+      parseHandover({ ...handover, letter: { ok: false, problems: [{ kind: 'noTemplate' }] } })
+        ?.mailto,
     ).toBeNull();
   });
 
@@ -370,27 +351,6 @@ describe('Siguiente', () => {
 });
 
 describe('writes', () => {
-  it("reads an import's counts, problems and warnings", () => {
-    expect(
-      parseImportResult({
-        dryRun: true,
-        counts: { organisations: 2, contacts: 5, targets: 4, templates: 2, anchors: 3, other: 9 },
-        problems: [{ file: 'campaign.yaml', message: 'Falta «slug» en campaign.yaml.' }],
-        warnings: [
-          { file: 'contacts/contacts.yaml', line: 12, message: 'El teléfono de x no se entiende.' },
-        ],
-      }),
-    ).toEqual({
-      dryRun: true,
-      counts: { organisations: 2, contacts: 5, targets: 4, templates: 2, anchors: 3 },
-      problems: [{ file: 'campaign.yaml', line: null, message: 'Falta «slug» en campaign.yaml.' }],
-      warnings: [
-        { file: 'contacts/contacts.yaml', line: 12, message: 'El teléfono de x no se entiende.' },
-      ],
-    });
-    expect(parseImportResult({ dryRun: false, counts: {}, problems: [{}] })).toBeUndefined();
-  });
-
   it('reads what a write answers', () => {
     expect(createdId({ id: 'c1' })).toBe('c1');
     expect(createdId({})).toBeUndefined();

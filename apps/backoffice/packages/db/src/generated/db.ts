@@ -20,6 +20,8 @@ export type AppContactEventKind =
   | 'stage_changed'
   | 'status_changed';
 
+export type AppContactStage = 'ally' | 'contacted' | 'declined' | 'engaged' | 'to_contact';
+
 export type AppContentKind = 'article' | 'page';
 
 export type AppCounterpartyKind = 'organisation' | 'person';
@@ -69,9 +71,6 @@ export type AppOrganisationKind =
   | 'public_body'
   | 'union'
   | 'university';
-
-export type AppRelationshipStage =
-  'ally' | 'contacted' | 'declined' | 'dormant' | 'engaged' | 'identified' | 'qualified';
 
 export type AppSourceKind = 'airtable' | 'census' | 'csv' | 'manual' | 'telegram' | 'unsubscribe';
 
@@ -206,17 +205,6 @@ export interface AppBudgetLines {
   updated_by: string | null;
 }
 
-export interface AppCampaignAnchors {
-  campaign_id: string;
-  id: Generated<string>;
-  key: string;
-  label: string;
-  sources: string[];
-  text: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
-}
-
 export interface AppCampaigns {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -235,7 +223,6 @@ export interface AppCampaigns {
 }
 
 export interface AppCampaignTargets {
-  anchor: string | null;
   campaign_id: string;
   contact_id: string;
   created_at: Generated<Timestamp>;
@@ -269,7 +256,6 @@ export interface AppCampaignTemplates {
   notes: string | null;
   sources: Generated<string[]>;
   subject: string;
-  tier: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
   version: Generated<number>;
@@ -344,38 +330,14 @@ export interface AppContactEvents {
 }
 
 export interface AppContacts {
-  anchor: string | null;
   anonymised_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   /**
    * personal data
    */
-  email: string | null;
-  /**
-   * personal data
-   */
-  emails_extra: Generated<string[]>;
-  /**
-   * personal data
-   */
-  external_ref: string | null;
-  /**
-   * personal data
-   */
-  greeting_name: string | null;
-  hold: Generated<boolean>;
-  /**
-   * personal data
-   */
-  hold_reason: string | null;
+  emails: Generated<string[]>;
   id: Generated<string>;
-  needs_review: Generated<boolean>;
-  /**
-   * personal data
-   */
-  notes: string | null;
-  org_display: string | null;
   organisation_id: string | null;
   owner_id: string | null;
   /**
@@ -385,36 +347,19 @@ export interface AppContacts {
   /**
    * personal data
    */
-  phone: string | null;
+  phones: Generated<string[]>;
   private_to: string | null;
   /**
    * personal data
    */
-  reason: string | null;
-  /**
-   * personal data
-   */
   role: string | null;
-  scope: string | null;
-  sector: string | null;
-  /**
-   * personal data
-   */
-  sources: Generated<string[]>;
-  stage: Generated<AppRelationshipStage>;
-  /**
-   * personal data
-   */
-  tags: Generated<string[]>;
-  territory: string | null;
-  tier: Generated<string>;
-  treatment: Generated<string>;
+  stage: Generated<AppContactStage>;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
   /**
    * personal data
    */
-  website: string | null;
+  websites: Generated<string[]>;
 }
 
 export interface AppContentItems {
@@ -679,7 +624,6 @@ export interface AppOrganisationNotes {
 export interface AppOrganisations {
   created_at: Generated<Timestamp>;
   created_by: string | null;
-  external_ref: string | null;
   id: Generated<string>;
   kind: Generated<AppOrganisationKind>;
   name: string;
@@ -894,7 +838,6 @@ export interface DB {
   'app.bank_statement_lines': AppBankStatementLines;
   'app.bank_statements': AppBankStatements;
   'app.budget_lines': AppBudgetLines;
-  'app.campaign_anchors': AppCampaignAnchors;
   'app.campaign_targets': AppCampaignTargets;
   'app.campaign_templates': AppCampaignTemplates;
   'app.campaigns': AppCampaigns;

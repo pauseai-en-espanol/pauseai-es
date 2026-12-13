@@ -1,0 +1,52 @@
+[
+  {
+    "name": "a new contact keeps only its first email (PLAN R101)",
+    "file": "apps/web/src/outreach/forms.ts",
+    "old": "      input[key] = list;",
+    "new": "      input[key] = list.slice(0, 1);",
+    "cmd": "pnpm exec vitest run src/outreach/forms.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "reordering a contact's emails changes nothing (PLAN R101)",
+    "file": "apps/web/src/outreach/forms.ts",
+    "old": "    if (!sameList(list, contact[key])) {",
+    "new": "    if (list.length !== contact[key].length) {",
+    "cmd": "pnpm exec vitest run src/outreach/forms.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "\"Otra…\" is sent as the organisation's id (PLAN R101)",
+    "file": "apps/web/src/outreach/forms.ts",
+    "old": "  return id === ANOTHER_ORGANISATION ? null : id;",
+    "new": "  return id;",
+    "cmd": "pnpm exec vitest run src/outreach/forms.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "\"Otra…\" never adds the organisation it names (PLAN R101)",
+    "file": "apps/web/src/outreach/forms.ts",
+    "old": "  read('organisationId') === ANOTHER_ORGANISATION ? read('newOrganisation').trim() : undefined;",
+    "new": "  undefined;",
+    "cmd": "pnpm exec vitest run src/outreach/forms.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "an organisation about to be added doesn't count as somebody (PLAN R101)",
+    "file": "apps/web/src/outreach/forms.ts",
+    "old": "  !contact.personName?.trim() && !contact.organisationId && !contact.newOrganisation?.trim();",
+    "new": "  !contact.personName?.trim() && !contact.organisationId;",
+    "cmd": "pnpm exec vitest run src/outreach/forms.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a new email box doesn't take the focus (PLAN R101)",
+    "file": "apps/web/src/outreach/RepeatedField.tsx",
+    "old": "              setFocus(key);\n",
+    "new": "",
+    "cmd": "pnpm exec playwright test tests/outreach.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  }
+]

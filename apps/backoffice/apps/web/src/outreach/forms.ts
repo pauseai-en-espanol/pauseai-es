@@ -2,11 +2,9 @@ import {
   type Campaign,
   type ContactDetail,
   isCampaignStatus,
+  isContactStage,
   isOrganisationKind,
-  isRelationshipStage,
   isTargetStatus,
-  isTier,
-  isTreatment,
   type Organisation,
   type OrganisationKind,
   type Target,
@@ -14,12 +12,13 @@ import {
 
 /**
  * What the outreach forms send: trimmed, in the API's shapes (docs/spec/staff-api.md, M3), and for a change only what
- * changed, an emptied field as null. Pure, so it is tested here; `read` gives a form field's text as typed.
+ * changed, an emptied field as null. Pure, so it is tested here; `read` gives a form field's text as typed, and a field
+ * that repeats (a contact's emails, PLAN R101) as its values one a line.
  */
 
 type Read = (name: string) => string;
 
-/** A list typed one item a line (sources, extra emails), or with commas (tags): no blanks, no repeats. */
+/** A list typed one item a line (sources, a contact's emails), or with commas: no blanks, no repeats. */
 export const listFrom = (value: string, separator: string | RegExp = /\r?\n/u): string[] => [
   ...new Set(
     value
@@ -31,9 +30,6 @@ export const listFrom = (value: string, separator: string | RegExp = /\r?\n/u): 
 
 /** A text field as the API takes it: trimmed, and null when emptied. */
 const optional = (value: string): string | null => (value.trim() === '' ? null : value.trim());
-
-/** A checkbox: ticked, or not. */
-const ticked = (value: string): boolean => value !== '';
 
 const sameList = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((item, index) => item === b[index]);
@@ -48,55 +44,38 @@ export const positiveInteger = (value: string): number | null | undefined => {
   return Number.isInteger(number) && number > 0 ? number : undefined;
 };
 
-/** What `POST /api/outreach/contacts` takes. */
+/** What `POST /api/outreach/contacts` takes (PLAN R101). */
 export interface ContactInput {
   organisationId?: string | null;
-  orgDisplay?: string | null;
   personName?: string | null;
   role?: string | null;
-  treatment?: string;
-  greetingName?: string | null;
-  email?: string | null;
-  emailsExtra?: string[];
-  phone?: string | null;
-  website?: string | null;
-  territory?: string | null;
-  scope?: string | null;
-  sector?: string | null;
-  tier?: string;
-  anchor?: string | null;
-  tags?: string[];
+  emails?: string[];
+  phones?: string[];
+  websites?: string[];
   stage?: string;
   ownerId?: string | null;
-  reason?: string | null;
-  sources?: string[];
-  needsReview?: boolean;
-  hold?: boolean;
-  holdReason?: string | null;
-  notes?: string | null;
   /** "Solo yo" (PLAN M5, step 6): only when made, and false to share it with the team. */
   private?: boolean;
   /** With `private: false`, "Compartir también mis notas" (PLAN R52): its history while private goes along. */
   shareHistory?: boolean;
 }
 
-/** The free-text fields a contact's form has, each sent trimmed or null. */
-const CONTACT_TEXTS = [
-  'orgDisplay',
-  'personName',
-  'role',
-  'greetingName',
-  'email',
-  'phone',
-  'website',
-  'territory',
-  'scope',
-  'sector',
-  'anchor',
-  'reason',
-  'holdReason',
-  'notes',
-] as const;
+const CONTACT_TEXTS = ['personName', 'role'] as const;
+/** A contact's emails, phones and webs: any number of each, one box each in the form. */
+export const CONTACT_LISTS = ['emails', 'phones', 'websites'] as const;
+
+/** The organisation choice that adds one to the directory, named in its own box ("Otra…"). */
+export const ANOTHER_ORGANISATION = 'otra';
+
+/** The directory's organisation chosen, or none: never "Otra…", which the page adds first. */
+const chosenOrganisation = (read: Read): string | null => {
+  const id = optional(read('organisationId'));
+  return id === ANOTHER_ORGANISATION ? null : id;
+};
+
+/** The organisation to add to the directory first, when "Otra…" is chosen: its name, or '' when left empty. */
+export const anotherOrganisation = (read: Read): string | undefined =>
+  read('organisationId') === ANOTHER_ORGANISATION ? read('newOrganisation').trim() : undefined;
 
 /** A new contact from its form: what was filled in, nothing for what wasn't. */
 export const newContact = (read: Read): ContactInput => {
@@ -107,7 +86,7 @@ export const newContact = (read: Read): ContactInput => {
       input[key] = value;
     }
   }
-  const organisationId = optional(read('organisationId'));
+  const organisationId = chosenOrganisation(read);
   if (organisationId !== null) {
     input.organisationId = organisationId;
   }
@@ -115,29 +94,15 @@ export const newContact = (read: Read): ContactInput => {
   if (ownerId !== null) {
     input.ownerId = ownerId;
   }
-  const treatment = read('treatment');
-  input.treatment = isTreatment(treatment) ? treatment : 'neutral';
-  const tier = read('tier');
-  if (isTier(tier)) {
-    input.tier = tier;
-  }
   const stage = read('stage');
-  if (isRelationshipStage(stage)) {
+  if (isContactStage(stage)) {
     input.stage = stage;
   }
-  for (const [key, list] of [
-    ['emailsExtra', listFrom(read('emailsExtra'))],
-    ['tags', listFrom(read('tags'), ',')],
-    ['sources', listFrom(read('sources'))],
-  ] as const) {
+  for (const key of CONTACT_LISTS) {
+    const list = listFrom(read(key));
     if (list.length > 0) {
       input[key] = list;
     }
-  }
-  input.needsReview = ticked(read('needsReview'));
-  input.hold = ticked(read('hold'));
-  if (!input.hold) {
-    delete input.holdReason;
   }
   if (read('visibility') === 'private') {
     input.private = true;
@@ -146,74 +111,43 @@ export const newContact = (read: Read): ContactInput => {
 };
 
 /**
- * Whether a contact may leave review as it stands: without a reason and at least one source it must stay "por
- * revisar" (the database's check, outreach spec §1).
+ * Whether a contact, as it would be saved, is nobody: a contact is a person, an organisation or both (outreach spec
+ * §1). An organisation about to be added counts.
  */
-export const mustStayInReview = (contact: {
-  reason?: string | null;
-  sources?: readonly string[];
-}): boolean => (contact.reason ?? '').trim() === '' || (contact.sources ?? []).length === 0;
-
-/** Whether a contact, as it would be saved, is nobody: a contact is a person, an organisation or both (spec §1). */
 export const isNobody = (contact: {
   personName?: string | null;
-  orgDisplay?: string | null;
-}): boolean => !contact.personName?.trim() && !contact.orgDisplay?.trim();
-
-/**
- * The organisation as a contact's listing shows it: as typed, or, left empty, the name of the directory's organisation
- * they are linked to; none for someone at no organisation.
- */
-export const listingName = (
-  orgDisplay: string | null | undefined,
-  organisationId: string | null | undefined,
-  organisations: readonly { id: string; name: string }[],
-): string | null =>
-  orgDisplay?.trim() || organisations.find((item) => item.id === organisationId)?.name || null;
-
-/** The fields the contact's edit form shows (review and hold have their own panels). */
-export const EDITED_TEXTS = CONTACT_TEXTS.filter((key) => key !== 'holdReason');
+  organisationId?: string | null;
+  newOrganisation?: string | undefined;
+}): boolean =>
+  !contact.personName?.trim() && !contact.organisationId && !contact.newOrganisation?.trim();
 
 /** A contact's changes from its edit form: only what changed, an emptied field as null. */
 export const contactChange = (contact: ContactDetail, read: Read): ContactInput => {
   const change: ContactInput = {};
-  for (const key of EDITED_TEXTS) {
+  for (const key of CONTACT_TEXTS) {
     const value = optional(read(key));
     if (value !== contact[key]) {
       change[key] = value;
     }
   }
-  const organisationId = optional(read('organisationId'));
-  if (organisationId !== contact.organisationId) {
+  // "Otra…" changes it too, to the one the page adds first.
+  const organisationId = chosenOrganisation(read);
+  if (organisationId !== contact.organisationId && anotherOrganisation(read) === undefined) {
     change.organisationId = organisationId;
   }
   const ownerId = optional(read('ownerId'));
   if (ownerId !== (contact.owner?.userId ?? null)) {
     change.ownerId = ownerId;
   }
-  const treatment = read('treatment');
-  if (isTreatment(treatment) && treatment !== contact.treatment) {
-    change.treatment = treatment;
-  }
-  const tier = read('tier');
-  if (isTier(tier) && tier !== contact.tier) {
-    change.tier = tier;
-  }
   const stage = read('stage');
-  if (isRelationshipStage(stage) && stage !== contact.stage) {
+  if (isContactStage(stage) && stage !== contact.stage) {
     change.stage = stage;
   }
-  const emailsExtra = listFrom(read('emailsExtra'));
-  if (!sameList(emailsExtra, contact.emailsExtra)) {
-    change.emailsExtra = emailsExtra;
-  }
-  const tags = listFrom(read('tags'), ',');
-  if (!sameList(tags, contact.tags)) {
-    change.tags = tags;
-  }
-  const sources = listFrom(read('sources'));
-  if (!sameList(sources, contact.sources)) {
-    change.sources = sources;
+  for (const key of CONTACT_LISTS) {
+    const list = listFrom(read(key));
+    if (!sameList(list, contact[key])) {
+      change[key] = list;
+    }
   }
   return change;
 };
@@ -285,7 +219,7 @@ export const campaignChange = (campaign: Campaign, read: Read): CampaignInput =>
   return change;
 };
 
-/** What `PUT /api/outreach/campaigns/:id/templates/:tier` takes: the whole template. */
+/** What `PUT /api/outreach/campaigns/:id/template` takes: the campaign's whole letter. */
 export interface TemplateInput {
   subject: string;
   body: string;
@@ -311,22 +245,6 @@ export const templateInput = (read: Read): TemplateInput | undefined => {
   };
 };
 
-/** What `PUT /api/outreach/campaigns/:id/anchors/:key` takes. */
-export interface AnchorInput {
-  label: string;
-  text: string;
-  sources: string[];
-}
-
-export const anchorInput = (read: Read): AnchorInput => ({
-  label: read('label').trim(),
-  text: read('text').replaceAll(/\r\n/gu, '\n').trim(),
-  sources: listFrom(read('sources')),
-});
-
-/** An anchor's key, as the database takes it. */
-export const ANCHOR_KEY = /^[a-z0-9_-]{1,60}$/u;
-
 /** A campaign's slug, as the database takes it. */
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/u;
 
@@ -335,7 +253,6 @@ export interface TargetChange {
   status?: string;
   ownerId?: string | null;
   priority?: number | null;
-  anchor?: string | null;
   nextAction?: string | null;
   nextActionDue?: string | null;
   notes?: string | null;
@@ -359,7 +276,7 @@ export const targetChange = (target: Target, read: Read): TargetChange | undefin
   if (priority !== target.priority) {
     change.priority = priority;
   }
-  for (const key of ['anchor', 'nextAction', 'nextActionDue', 'notes'] as const) {
+  for (const key of ['nextAction', 'nextActionDue', 'notes'] as const) {
     const value = optional(read(key));
     if (value !== target[key]) {
       change[key] = value;

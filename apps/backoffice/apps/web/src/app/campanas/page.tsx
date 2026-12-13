@@ -12,7 +12,7 @@ import { NewCampaignForm } from '@/outreach/CampaignForm';
 import { getCampaigns } from '@/outreach/data';
 import { countsByStatus } from '@/outreach/format';
 import { OutreachOnly } from '@/outreach/OutreachOnly';
-import { campaignStatusNames, canOutreach, isAdmin, statusNames } from '@/outreach/text';
+import { campaignStatusNames, canOutreach, statusNames } from '@/outreach/text';
 import { requireStaff } from '@/session';
 import { AppShell } from '@/shell/AppShell';
 import { Announcer } from '@/ui/Announcer';
@@ -43,14 +43,6 @@ const CampaignsPage = async () => {
     <AppShell me={me}>
       <h1 className={styles.h1}>{t('campaigns.title')}</h1>
       <p className={styles.text}>{t('campaigns.intro')}</p>
-      {isAdmin(me) ? (
-        <p className={styles.text}>
-          <Link className={styles.secondaryButton} href="/campanas/importar">
-            {t('campaigns.import')}
-          </Link>{' '}
-          <span className={styles.hint}>{t('campaigns.importHint')}</span>
-        </p>
-      ) : null}
       {isUnavailable(campaigns) ? (
         <p className={styles.notice}>{t('web.unavailable.body')}</p>
       ) : campaigns.length === 0 ? (

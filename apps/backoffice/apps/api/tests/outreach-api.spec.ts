@@ -98,17 +98,14 @@ beforeAll(async () => {
 afterAll(async () => {
   await superuser.query("SET session_replication_role = 'replica'");
   const campaigns = `(SELECT id FROM app.campaigns WHERE slug LIKE 'prueba-%')`;
-  const contacts = `(SELECT id FROM app.contacts WHERE org_display LIKE 'Prueba %'
-                        OR person_name LIKE 'Prueba %' OR external_ref LIKE 'outreach:prueba-%')`;
+  const contacts = `(SELECT id FROM app.contacts WHERE created_by = ANY ('{${accounts.join(',')}}'::uuid[]))`;
   await superuser.query(`DELETE FROM app.contact_events WHERE contact_id IN ${contacts}`);
   await superuser.query(`DELETE FROM app.campaign_targets WHERE campaign_id IN ${campaigns}
                             OR contact_id IN ${contacts}`);
-  await superuser.query(`DELETE FROM app.campaign_anchors WHERE campaign_id IN ${campaigns}`);
   await superuser.query(`DELETE FROM app.campaign_templates WHERE campaign_id IN ${campaigns}`);
   await superuser.query("DELETE FROM app.campaigns WHERE slug LIKE 'prueba-%'");
   await superuser.query(`DELETE FROM app.contacts WHERE id IN ${contacts}`);
-  const organisations = `(SELECT id FROM app.organisations
-                            WHERE name LIKE 'Prueba %' OR external_ref LIKE 'outreach-org:Prueba %')`;
+  const organisations = `(SELECT id FROM app.organisations WHERE name LIKE 'Prueba %')`;
   await superuser.query(
     `DELETE FROM app.organisation_notes WHERE organisation_id IN ${organisations}`,
   );
@@ -133,13 +130,9 @@ afterAll(async () => {
 
 const newContact = async (fields: Record<string, unknown> = {}) => {
   const made = await outreacher.who.send('POST', '/api/outreach/contacts', {
-    orgDisplay: `Prueba Asociación ${unique()}`,
     personName: 'Berta Ejemplo',
     role: 'Presidencia',
-    email: `Berta.${unique()}@Ejemplo.test`,
-    tier: 'A',
-    reason: 'Preside una asociación de ejemplo',
-    sources: ['https://ejemplo.test/fuente'],
+    emails: [`Berta.${unique()}@Ejemplo.test`],
     ...fields,
   });
   expect(made.statusCode).toBe(201);
@@ -156,11 +149,15 @@ describe('organisations and contacts (M3)', () => {
     });
     expect(org.statusCode).toBe(201);
     const organisationId = org.json<{ id: string }>().id;
-    const id = await newContact({ organisationId, phone: '612 345 678' });
+    const id = await newContact({
+      organisationId,
+      phones: ['612 345 678', ' ', '+34 612 345 678', '0034 976 000 000'],
+      websites: ['https://ejemplo.test/berta'],
+    });
 
     const listed = await outreacher.who.send(
       'GET',
-      `/api/outreach/contacts?q=${encodeURIComponent('Berta')}&tier=A&kind=union`,
+      `/api/outreach/contacts?q=${encodeURIComponent('Berta')}&kind=union&stage=to_contact`,
     );
     const summary = listed
       .json<{ contacts: Record<string, unknown>[] }>()
@@ -168,26 +165,31 @@ describe('organisations and contacts (M3)', () => {
     expect(summary).toMatchObject({
       personName: 'Berta Ejemplo',
       organisation: { id: organisationId, kind: 'union' },
-      stage: 'identified',
-      needsReview: false,
+      stage: 'to_contact',
     });
     // Lists never carry contact details.
-    expect(summary).not.toHaveProperty('email');
+    expect(summary).not.toHaveProperty('emails');
     expect(listed.body).not.toContain('@ejemplo.test');
 
     const page = (await outreacher.who.send('GET', `/api/outreach/contacts/${id}`)).json<{
-      contact: { email: string; phone: string; treatment: string };
+      contact: { emails: string[]; phones: string[]; websites: string[] };
       timeline: { kind: string }[];
     }>();
-    expect(page.contact.email).toMatch(/^berta\.[\da-f]{8}@ejemplo\.test$/u);
-    expect(page.contact).toMatchObject({ phone: '+34612345678', treatment: 'neutral' });
+    // Normalised as identities are, blanks dropped, each once.
+    expect(page.contact.emails).toEqual([
+      expect.stringMatching(/^berta\.[\da-f]{8}@ejemplo\.test$/u),
+    ]);
+    expect(page.contact).toMatchObject({
+      phones: ['+34612345678', '+34976000000'],
+      websites: ['https://ejemplo.test/berta'],
+    });
     expect(page.timeline.map((event) => event.kind)).toEqual(['created']);
 
     expect(
       (
         await outreacher.who.send('PATCH', `/api/outreach/contacts/${id}`, {
-          stage: 'qualified',
-          treatment: 'femenino',
+          stage: 'engaged',
+          role: 'Secretaría',
         })
       ).statusCode,
     ).toBe(204);
@@ -202,7 +204,7 @@ describe('organisations and contacts (M3)', () => {
       contact: { stage: string };
       timeline: { kind: string; body: string | null }[];
     }>();
-    expect(after.contact.stage).toBe('qualified');
+    expect(after.contact.stage).toBe('engaged');
     expect(after.timeline.map((event) => event.kind)).toEqual(
       expect.arrayContaining(['note', 'stage_changed']),
     );
@@ -239,27 +241,23 @@ describe('organisations and contacts (M3)', () => {
   it('are found by any 2 of their phone’s digits, however spaced, in Contactos and the search (PLAN R96)', async () => {
     // Letters only around the number, so no digit matches a name, an organisation or an email by chance.
     const tag = unique().replaceAll(/\d/gu, (digit) => 'ghijklmnop'.charAt(Number(digit)));
-    const territory = `Territorio ${tag}`;
     const number = Math.floor(Math.random() * 1e8)
       .toString()
       .padStart(8, '0');
-    const fields = { orgDisplay: `Prueba Asociación ${tag}`, territory };
+    // Their second phone is the one sought.
     const id = await newContact({
-      ...fields,
-      phone: `6${number}`,
-      email: `berta.${tag}@ejemplo.test`,
+      personName: `Prueba Persona ${tag}`,
+      phones: ['976 000 000', `6${number}`],
+      emails: [`berta.${tag}@ejemplo.test`],
     });
-    // Same territory, no phone: never found by digits.
-    await newContact({ ...fields, email: `otra.${tag}@ejemplo.test` });
+    const other = await newContact({ emails: [`otra.${tag}@ejemplo.test`] });
+    const contacts = new Set([id, other]);
+    // Of this test's contacts only: one with no phone is never found by digits.
     const listed = async (q: string) =>
-      (
-        await outreacher.who.send(
-          'GET',
-          `/api/outreach/contacts?${new URLSearchParams({ q, territory }).toString()}`,
-        )
-      )
+      (await outreacher.who.send('GET', `/api/outreach/contacts?q=${encodeURIComponent(q)}`))
         .json<{ contacts: { id: string }[] }>()
-        .contacts.map((contact) => contact.id);
+        .contacts.map((contact) => contact.id)
+        .filter((found) => contacts.has(found));
     const spaced = `${number.slice(0, 2)} ${number.slice(2, 5)} ${number.slice(5)}`;
     for (const q of [
       `6${number}`,
@@ -275,6 +273,8 @@ describe('organisations and contacts (M3)', () => {
     }
     // A single digit is no phone.
     expect(await listed(number.slice(-1))).toEqual([]);
+    // An email, whole or in part, finds its contact too (PLAN R101).
+    expect(await listed(`otra.${tag}`)).toEqual([other]);
 
     const found = async (q: string) =>
       (await outreacher.who.send('GET', `/api/search?q=${encodeURIComponent(q)}`))
@@ -362,11 +362,11 @@ describe('organisations and contacts (M3)', () => {
 
   it('may be someone at no organisation, but never nobody', async () => {
     const name = `Prueba Persona ${unique()}`;
-    const id = await newContact({ orgDisplay: null, personName: name });
+    const id = await newContact({ personName: name });
     const contact = await outreacher.who.send('GET', `/api/outreach/contacts/${id}`);
     expect(contact.json<{ contact: unknown }>().contact).toMatchObject({
-      orgDisplay: null,
       organisation: null,
+      organisationId: null,
       personName: name,
     });
     const listed = await outreacher.who.send(
@@ -374,18 +374,22 @@ describe('organisations and contacts (M3)', () => {
       `/api/outreach/contacts?q=${encodeURIComponent(name)}`,
     );
     expect(listed.json<{ contacts: unknown[] }>().contacts).toEqual([
-      expect.objectContaining({ id, orgDisplay: null }),
+      expect.objectContaining({ id, organisation: null }),
     ]);
-    const alone = await outreacher.who.send('POST', '/api/outreach/contacts', {
-      personName: `Prueba Persona ${unique()}`,
-      needsReview: true,
+    // An organisation alone, its general inbox, is a contact too.
+    const org = (
+      await outreacher.who.send('POST', '/api/outreach/organisations', {
+        name: `Prueba Medio ${unique()}`,
+        kind: 'media',
+      })
+    ).json<{ id: string }>().id;
+    const inbox = await outreacher.who.send('POST', '/api/outreach/contacts', {
+      organisationId: org,
+      emails: [`redaccion.${unique()}@ejemplo.test`],
     });
-    expect(alone.statusCode).toBe(201);
-    for (const fields of [{}, { orgDisplay: ' ', personName: ' ' }]) {
-      const nobody = await outreacher.who.send('POST', '/api/outreach/contacts', {
-        needsReview: true,
-        ...fields,
-      });
+    expect(inbox.statusCode).toBe(201);
+    for (const fields of [{}, { personName: ' ' }]) {
+      const nobody = await outreacher.who.send('POST', '/api/outreach/contacts', fields);
       expect(nobody.json()).toEqual({ error: 'invalid', field: 'personName' });
     }
     const nameless = await outreacher.who.send('PATCH', `/api/outreach/contacts/${id}`, {
@@ -394,38 +398,31 @@ describe('organisations and contacts (M3)', () => {
     expect(nameless.json()).toEqual({ error: 'invalid', field: 'personName' });
   });
 
-  it('say why they matter, unless they are still to review, and take valid details only', async () => {
-    const unsourced = await outreacher.who.send('POST', '/api/outreach/contacts', {
-      orgDisplay: `Prueba Medio ${unique()}`,
-      reason: 'Cubre tecnología',
-    });
-    expect(unsourced.json()).toEqual({ error: 'invalid', field: 'reason' });
-    const toReview = await outreacher.who.send('POST', '/api/outreach/contacts', {
-      orgDisplay: `Prueba Medio ${unique()}`,
-      needsReview: true,
-    });
-    expect(toReview.statusCode).toBe(201);
+  it('take valid emails, phones and webs only, ten of each at most', async () => {
     for (const [fields, field] of [
-      [{ email: 'no-es-correo' }, 'email'],
-      [{ phone: '12' }, 'phone'],
-      [{ emailsExtra: ['bien@ejemplo.test', 'mal'] }, 'emailsExtra'],
+      [{ emails: ['bien@ejemplo.test', 'no-es-correo'] }, 'emails'],
+      [{ phones: ['12'] }, 'phones'],
+      [{ websites: ['ejemplo.test'] }, 'websites'],
+      [{ emails: Array.from({ length: 11 }, (_, n) => `n${n}@ejemplo.test`) }, undefined],
+      [{ stage: 'qualified' }, undefined],
     ] as const) {
       const refused = await outreacher.who.send('POST', '/api/outreach/contacts', {
-        orgDisplay: `Prueba Medio ${unique()}`,
-        needsReview: true,
+        personName: `Prueba Persona ${unique()}`,
         ...fields,
       });
-      expect(refused.json()).toEqual({ error: 'invalid', field });
+      expect(refused.statusCode).toBe(400);
+      if (field) {
+        expect(refused.json()).toEqual({ error: 'invalid', field });
+      }
     }
-    expect(
-      (
-        await outreacher.who.send('POST', '/api/outreach/contacts', {
-          orgDisplay: `Prueba Medio ${unique()}`,
-          needsReview: true,
-          treatment: 'señora',
-        })
-      ).statusCode,
-    ).toBe(400);
+    // The old fields are gone (PLAN R101).
+    for (const fields of [{ tier: 'A' }, { orgDisplay: 'Una' }, { reason: 'Porque sí' }]) {
+      const refused = await outreacher.who.send('POST', '/api/outreach/contacts', {
+        personName: `Prueba Persona ${unique()}`,
+        ...fields,
+      });
+      expect(refused.statusCode).toBe(400);
+    }
   });
 
   it('are erased by admins only, and stay erased', async () => {
@@ -442,15 +439,15 @@ describe('organisations and contacts (M3)', () => {
     const page = (await admin.who.send('GET', `/api/outreach/contacts/${id}`)).json<{
       contact: {
         personName: string | null;
-        email: string | null;
-        hold: boolean;
+        emails: string[];
+        phones: string[];
         anonymised: boolean;
       };
     }>();
     expect(page.contact).toMatchObject({
       personName: null,
-      email: null,
-      hold: true,
+      emails: [],
+      phones: [],
       anonymised: true,
     });
     expect(
@@ -461,7 +458,7 @@ describe('organisations and contacts (M3)', () => {
 });
 
 describe('campaigns, letters and Siguiente (M3)', () => {
-  it('write each letter from its template and anchor, hand it over, and record that it went', async () => {
+  it('write each letter from the campaign’s one template, hand it over, and record that it went', async () => {
     const created = await outreacher.who.send('POST', '/api/outreach/campaigns', {
       slug: slugOf(),
       name: 'Prueba de campaña',
@@ -473,34 +470,40 @@ describe('campaigns, letters and Siguiente (M3)', () => {
 
     const unknownField = await outreacher.who.send(
       'PUT',
-      `/api/outreach/campaigns/${campaign}/templates/A`,
-      { subject: 'Hola {{org}}', body: '{{saludo}} {{cargo}}', sources: [] },
+      `/api/outreach/campaigns/${campaign}/template`,
+      { subject: 'Hola {{org}}', body: '{{saludo}} {{anchor}}', sources: [] },
     );
-    expect(unknownField.json()).toEqual({ error: 'invalid', field: 'body', fields: ['cargo'] });
-    expect(
-      (
-        await outreacher.who.send('PUT', `/api/outreach/campaigns/${campaign}/templates/A`, {
-          subject: 'Para {{org}}',
-          body: '{{saludo}}\n\n{{anchor}}\n\n{{firma}}',
-          maxWords: 200,
-          sources: ['https://ejemplo.test/carta'],
-        })
-      ).statusCode,
-    ).toBe(204);
-    expect(
-      (
-        await outreacher.who.send('PUT', `/api/outreach/campaigns/${campaign}/anchors/empleo`, {
-          label: 'Empleo',
-          text: 'Un párrafo con una cifra de ejemplo.',
-          sources: ['https://ejemplo.test/cifra'],
-        })
-      ).statusCode,
-    ).toBe(204);
+    expect(unknownField.json()).toEqual({ error: 'invalid', field: 'body', fields: ['anchor'] });
+    const template = {
+      subject: 'Para {{org}}',
+      body: '{{saludo}}\n\nComo {{role}}, le escribimos.\n\n{{firma}}',
+      maxWords: 200,
+      sources: ['https://ejemplo.test/carta'],
+    };
+    // A first draft, then the letter: two versions of the campaign's one letter.
+    for (const version of [{ ...template, body: '{{saludo}}\n\n{{firma}}' }, template]) {
+      expect(
+        (await outreacher.who.send('PUT', `/api/outreach/campaigns/${campaign}/template`, version))
+          .statusCode,
+      ).toBe(204);
+    }
 
-    const ready = await newContact({ anchor: 'empleo', phone: '+34 612 000 222' });
-    const unreviewed = await newContact({ anchor: 'empleo', needsReview: true });
+    const org = (
+      await outreacher.who.send('POST', '/api/outreach/organisations', {
+        name: `Prueba Sindicato ${unique()}`,
+        kind: 'union',
+      })
+    ).json<{ id: string }>().id;
+    const copy = `copia.${unique()}@ejemplo.test`;
+    const ready = await newContact({
+      organisationId: org,
+      emails: [`Berta.${unique()}@Ejemplo.test`, copy],
+      phones: ['+34 612 000 222', '976 000 000'],
+    });
+    // Erased once added: counted, never offered.
+    const erased = await newContact();
     const added = await outreacher.who.send('POST', `/api/outreach/campaigns/${campaign}/targets`, {
-      contactIds: [ready, unreviewed],
+      contactIds: [ready, erased],
     });
     expect(added.json()).toEqual({ added: 2 });
     expect(
@@ -510,18 +513,19 @@ describe('campaigns, letters and Siguiente (M3)', () => {
         })
       ).json(),
     ).toEqual({ added: 0 });
+    expect(
+      (await admin.who.send('POST', `/api/outreach/contacts/${erased}/erase`)).statusCode,
+    ).toBe(204);
 
     const page = (await outreacher.who.send('GET', `/api/outreach/campaigns/${campaign}`)).json<{
-      templates: { tier: string; version: number }[];
-      anchors: { key: string }[];
+      template: { subject: string; version: number };
       targets: { id: string; status: string; contact: { id: string } }[];
     }>();
-    expect(page.templates).toMatchObject([{ tier: 'A', version: 1 }]);
-    expect(page.anchors.map((anchor) => anchor.key)).toEqual(['empleo']);
+    expect(page.template).toMatchObject({ subject: 'Para {{org}}', version: 2 });
     const targetOf = (contact: string) =>
       page.targets.find((target) => target.contact.id === contact)?.id ?? '';
 
-    // Siguiente: the one that can go, with its letter; the unreviewed one is counted, not offered.
+    // Siguiente: the one that can go, with its letter; the erased one is counted, not offered.
     const next = (
       await outreacher.who.send('GET', `/api/outreach/next?campaign=${campaign}`)
     ).json<{
@@ -529,6 +533,7 @@ describe('campaigns, letters and Siguiente (M3)', () => {
       handover: {
         letter: { ok: boolean; subject: string; body: string; sources: string[] };
         to: string[];
+        cc: string[];
         mailto: string;
         whatsapp: string;
         templateVersion: number;
@@ -552,27 +557,33 @@ describe('campaigns, letters and Siguiente (M3)', () => {
     ).toBe(400);
     expect(next.handover.letter).toMatchObject({
       ok: true,
-      body: expect.stringContaining('Estimado/a Berta Ejemplo:'),
-      sources: ['https://ejemplo.test/carta', 'https://ejemplo.test/cifra'],
+      body: expect.stringContaining(
+        'Estimado/a Berta Ejemplo:\n\nComo Presidencia, le escribimos.',
+      ),
+      sources: ['https://ejemplo.test/carta'],
     });
-    expect(next.handover.mailto).toMatch(/^mailto:berta\.[\da-f]{8}@ejemplo\.test\?subject=/u);
+    expect(next.handover.letter).toMatchObject({
+      subject: expect.stringMatching(/^Para Prueba Sindicato /u),
+    });
+    // To the first email, the others in copy; by WhatsApp to the first phone.
+    expect(next.handover.to).toEqual([expect.stringMatching(/^berta\.[\da-f]{8}@ejemplo\.test$/u)]);
+    expect(next.handover.cc).toEqual([copy]);
+    expect(next.handover.mailto).toMatch(/^mailto:berta\.[\da-f]{8}@ejemplo\.test\?cc=/u);
     expect(next.handover.whatsapp).toMatch(/^https:\/\/wa\.me\/34612000222\?text=/u);
+    expect(next.handover.templateVersion).toBe(2);
 
-    // The unreviewed one's letter says why it can't go, and it can't be made ready.
+    // The erased one is written to by nobody: no address, and it can't be made ready.
     const blocked = (
-      await outreacher.who.send('GET', `/api/outreach/targets/${targetOf(unreviewed)}/letter`)
-    ).json<{ letter: { ok: boolean; problems: { kind: string }[] }; mailto: string | null }>();
-    expect(blocked).toMatchObject({
-      letter: { ok: false, problems: [{ kind: 'needsReview' }] },
-      mailto: null,
-    });
+      await outreacher.who.send('GET', `/api/outreach/targets/${targetOf(erased)}/letter`)
+    ).json<{ to: string[]; mailto: string | null; whatsapp: string | null }>();
+    expect(blocked).toMatchObject({ to: [], mailto: null, whatsapp: null });
     expect(
       (
-        await outreacher.who.send('PATCH', `/api/outreach/targets/${targetOf(unreviewed)}`, {
+        await outreacher.who.send('PATCH', `/api/outreach/targets/${targetOf(erased)}`, {
           status: 'ready',
         })
       ).json(),
-    ).toEqual({ error: 'needsReview' });
+    ).toEqual({ error: 'erased' });
 
     // "Sí, enviado", once.
     const sent = await outreacher.who.send('POST', `/api/outreach/targets/${next.target.id}/sent`, {
@@ -593,18 +604,12 @@ describe('campaigns, letters and Siguiente (M3)', () => {
       (await outreacher.who.send('GET', `/api/outreach/next?campaign=${campaign}`)).json(),
     ).toMatchObject({ target: null, remaining: 0, blocked: 1 });
 
-    // Someone written to stays; the anchor they use stays too.
+    // Someone written to stays.
     expect(
       (await outreacher.who.send('DELETE', `/api/outreach/targets/${next.target.id}`)).json(),
     ).toEqual({ error: 'sent' });
     expect(
-      (
-        await outreacher.who.send('DELETE', `/api/outreach/campaigns/${campaign}/anchors/empleo`)
-      ).json(),
-    ).toEqual({ error: 'inUse' });
-    expect(
-      (await outreacher.who.send('DELETE', `/api/outreach/targets/${targetOf(unreviewed)}`))
-        .statusCode,
+      (await outreacher.who.send('DELETE', `/api/outreach/targets/${targetOf(erased)}`)).statusCode,
     ).toBe(204);
 
     // Plantillas: the preview for anyone, a target or not.
@@ -613,6 +618,26 @@ describe('campaigns, letters and Siguiente (M3)', () => {
       `/api/outreach/campaigns/${campaign}/preview?contact=${ready}`,
     );
     expect(preview.json<{ letter: { ok: boolean } }>().letter.ok).toBe(true);
+    // A campaign with no letter yet: nothing to open in a mail client, though the address is there.
+    const unwritten = (
+      await outreacher.who.send('POST', '/api/outreach/campaigns', {
+        slug: slugOf(),
+        name: 'Prueba sin carta',
+      })
+    ).json<{ id: string }>().id;
+    expect(
+      (
+        await outreacher.who.send(
+          'GET',
+          `/api/outreach/campaigns/${unwritten}/preview?contact=${ready}`,
+        )
+      ).json(),
+    ).toMatchObject({
+      letter: { ok: false, problems: [{ kind: 'noTemplate' }] },
+      to: [expect.stringMatching(/@ejemplo\.test$/u)],
+      mailto: null,
+      whatsapp: null,
+    });
 
     const listed = (await outreacher.who.send('GET', '/api/outreach/campaigns')).json<{
       campaigns: { id: string; counts: Record<string, number> }[];
@@ -635,7 +660,7 @@ describe('campaigns, letters and Siguiente (M3)', () => {
       (await outreacher.who.send('PATCH', `/api/outreach/campaigns/${campaign}`, { signature: '' }))
         .statusCode,
     ).toBe(204);
-    await outreacher.who.send('PUT', `/api/outreach/campaigns/${campaign}/templates/A`, {
+    await outreacher.who.send('PUT', `/api/outreach/campaigns/${campaign}/template`, {
       subject: 'Asunto',
       body: '{{saludo}}',
       sources: [],
@@ -702,7 +727,7 @@ describe('campaigns, letters and Siguiente (M3)', () => {
 
 describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
   type Page = {
-    contact: { private: boolean; email: string | null; emailsExtra: string[] };
+    contact: { private: boolean; emails: string[] };
     timeline: { kind: string; body: string | null; private: boolean }[];
   };
   const page = async (who: typeof outreacher, id: string) =>
@@ -714,7 +739,7 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
 
   it('are their own person’s alone: nobody else on the team sees them, an admin neither', async () => {
     const email = `privada.${unique()}@ejemplo.test`;
-    const id = await newContact({ email, private: true, needsReview: true });
+    const id = await newContact({ emails: [email], private: true });
     expect((await page(outreacher, id)).contact.private).toBe(true);
     expect(await listed(outreacher, '?visibility=private')).toContain(id);
     expect(await listed(outreacher, '?visibility=team')).not.toContain(id);
@@ -722,7 +747,7 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
       expect(await listed(other)).not.toContain(id);
       expect((await other.who.send('GET', `/api/outreach/contacts/${id}`)).statusCode).toBe(404);
       expect(
-        (await other.who.send('PATCH', `/api/outreach/contacts/${id}`, { stage: 'qualified' }))
+        (await other.who.send('PATCH', `/api/outreach/contacts/${id}`, { stage: 'contacted' }))
           .statusCode,
       ).toBe(404);
       expect(
@@ -732,10 +757,8 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
     }
     // Nor do they block anyone: a colleague's team contact with the same address just goes in.
     const theirs = await colleague.who.send('POST', '/api/outreach/contacts', {
-      orgDisplay: `Prueba Medio ${unique()}`,
-      email,
-      reason: 'Cubre tecnología',
-      sources: ['https://ejemplo.test/fuente'],
+      personName: 'Prueba Periodista',
+      emails: [email],
     });
     expect(theirs.statusCode).toBe(201);
   });
@@ -767,9 +790,11 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
   it('are shared when their person says, into a team contact that is the same person if there is one', async () => {
     const email = `doble.${unique()}@ejemplo.test`;
     const other = `otra.${unique()}@ejemplo.test`;
-    const mine = await newContact({ email: other, private: true });
-    const team = await newContact({ email });
-    await outreacher.who.send('PATCH', `/api/outreach/contacts/${mine}`, { emailsExtra: [email] });
+    const mine = await newContact({ emails: [other], private: true });
+    const team = await newContact({ emails: [email] });
+    await outreacher.who.send('PATCH', `/api/outreach/contacts/${mine}`, {
+      emails: [other, email],
+    });
     await outreacher.who.send('POST', `/api/outreach/contacts/${mine}/notes`, {
       body: 'Lo que hablamos',
     });
@@ -791,8 +816,8 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
       404,
     );
     const merged = await page(outreacher, team);
-    // The team's address stays; the private one's own joins as an extra.
-    expect(merged.contact).toMatchObject({ email, emailsExtra: [other] });
+    // The team's address stays first; the private one's own joins it.
+    expect(merged.contact).toMatchObject({ emails: [email, other] });
     expect(merged.timeline.map((event) => [event.kind, event.private])).toEqual(
       expect.arrayContaining([
         ['shared', false],
@@ -831,9 +856,11 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
     expect(await notesSeenBy(colleague, alone)).toEqual(['Lo que hablamos a solas']);
 
     const email = `historial.${unique()}@ejemplo.test`;
-    const mine = await newContact({ email: `mia.${unique()}@ejemplo.test`, private: true });
-    const team = await newContact({ email });
-    await outreacher.who.send('PATCH', `/api/outreach/contacts/${mine}`, { emailsExtra: [email] });
+    const mine = await newContact({
+      emails: [`mia.${unique()}@ejemplo.test`, email],
+      private: true,
+    });
+    const team = await newContact({ emails: [email] });
     await outreacher.who.send('POST', `/api/outreach/contacts/${mine}/notes`, {
       body: 'Antes de fusionar',
     });
@@ -882,13 +909,7 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
     expect(await orgs(outreacher)).toContain(org);
     expect(await orgs(colleague)).not.toContain(org);
     expect(
-      (
-        await outreacher.who.send('POST', '/api/outreach/contacts', {
-          orgDisplay: 'Prueba de equipo',
-          organisationId: org,
-          needsReview: true,
-        })
-      ).json(),
+      (await outreacher.who.send('POST', '/api/outreach/contacts', { organisationId: org })).json(),
     ).toEqual({ error: 'organisationPrivate' });
 
     const campaign = (
@@ -908,9 +929,8 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
     const email = `derechos.${unique()}@ejemplo.test`;
     const id = (
       await colleague.who.send('POST', '/api/outreach/contacts', {
-        orgDisplay: `Prueba Derechos ${unique()}`,
-        email,
-        needsReview: true,
+        personName: 'Prueba Derechos',
+        emails: [email],
         private: true,
       })
     ).json<{ id: string }>().id;
@@ -963,210 +983,5 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
     expect(
       (await admin.who.send('PATCH', `/api/staff/${colleague.id}`, { active: true })).statusCode,
     ).toBe(204);
-  });
-});
-
-describe('importing from the outreach repo (M3)', () => {
-  const files = (slug: string, contacts?: string) => ({
-    campaign: `slug: ${slug}\nname: Prueba importada\nlanguage: es\nfromName: Equipo\nfromEmail: Equipo@Ejemplo.test\nsignature: |\n  Equipo de ejemplo\n`,
-    contacts:
-      contacts ??
-      [
-        'version: 1',
-        'contacts:',
-        '  - id: uno',
-        '    org: Prueba Sindicato Importado',
-        '    orgDisplay: Prueba Sindicato Importado — Aragón',
-        '    territory: Aragón',
-        '    scope: regional',
-        '    sector: Educación',
-        '    email: uno@ejemplo.test',
-        '    tier: A',
-        '    anchor: empleo',
-        '    priority: 1',
-        '    source: https://ejemplo.test/uno',
-        '    phone: no-es-un-telefono',
-        '  - id: dos',
-        '    org: Prueba Sindicato Importado',
-        '    orgDisplay: Prueba Sindicato Importado — Teruel',
-        '    email: dos@ejemplo.test',
-        '    tier: B',
-        '    anchor: empleo',
-        '    person:',
-        '      name: Dos Ejemplo',
-        '      role: Secretaría',
-        '  - id: tres',
-        '    org: Prueba Otra Organización',
-        '    email: tres@ejemplo.test',
-        '    tier: B',
-        '    anchor: empleo',
-        '    source: https://ejemplo.test/tres',
-        '    hold: true',
-        '    holdReason: Lo lleva otro equipo',
-        '',
-      ].join('\n'),
-    anchors:
-      'version: 1\nanchors:\n  empleo:\n    label: Empleo\n    text: Un párrafo de ejemplo.\n    sources:\n      - https://ejemplo.test/cifra\n',
-    templates: {
-      A: '---\nsubject: Para {{org}}\nmaxWords: 300\nsources:\n  - https://ejemplo.test/carta\n---\n{{saludo}}\n\n{{anchor}}\n\n{{firma}}\n',
-      B: '---\nsubject: Hola {{org}}\n---\n{{saludo}}\n\n{{firma}}\n',
-    },
-    tracking:
-      'id,org,person,email,tier,status,sent_at,replied_at,meeting_at,owner,notes\n' +
-      'uno,X,,uno@ejemplo.test,A,replied,2026-09-01,2026-09-03,,Persona Ejemplo,Respondió\n' +
-      'tres,X,,tres@ejemplo.test,B,sent,2026-09-02,,,,\n' +
-      'fantasma,X,,x@ejemplo.test,B,sent,2026-09-01,,,,\n',
-  });
-
-  it('dry runs, then writes a campaign with its contacts, targets, templates and anchors, once', async () => {
-    const slug = slugOf();
-    const dry = await admin.who.send('POST', '/api/outreach/import', {
-      dryRun: true,
-      files: files(slug),
-    });
-    expect(dry.statusCode).toBe(200);
-    const preview = dry.json<{
-      counts: Record<string, number>;
-      problems: unknown[];
-      warnings: { file: string; line?: number; message: string }[];
-    }>();
-    expect(preview.counts).toEqual({
-      organisations: 2,
-      contacts: 3,
-      targets: 3,
-      templates: 2,
-      anchors: 1,
-    });
-    expect(preview.problems).toEqual([]);
-    expect(preview.warnings.map((w) => [w.file, w.line])).toEqual(
-      expect.arrayContaining([
-        ['contacts/contacts.yaml', 3],
-        ['tracking.csv', 4],
-      ]),
-    );
-    // A dry run writes nothing.
-    const none = await superuser.query('SELECT 1 FROM app.campaigns WHERE slug = $1', [slug]);
-    expect(none.rows).toEqual([]);
-
-    // Admins only, in the API: with history or without (history alone the database also keeps to admins).
-    const { tracking: _history, ...noHistory } = files(slug);
-    for (const sent of [files(slug), noHistory]) {
-      expect(
-        (await outreacher.who.send('POST', '/api/outreach/import', { dryRun: true, files: sent }))
-          .statusCode,
-      ).toBe(403);
-    }
-
-    const done = await admin.who.send('POST', '/api/outreach/import', {
-      dryRun: false,
-      files: files(slug),
-    });
-    expect(done.json()).toMatchObject({ dryRun: false, counts: { contacts: 3, targets: 3 } });
-    const rows = await superuser.query<{
-      id: string;
-      stage: string;
-      needs_review: boolean;
-      status: string | null;
-      notes: string | null;
-    }>(
-      `SELECT split_part(c.external_ref, ':', 3) AS id, c.stage::text AS stage, c.needs_review, t.status::text AS status,
-              t.notes
-         FROM app.contacts c LEFT JOIN app.campaign_targets t ON t.contact_id = c.id
-        WHERE c.external_ref LIKE $1 ORDER BY 1`,
-      [`outreach:${slug}:%`],
-    );
-    expect(rows.rows).toEqual([
-      { id: 'dos', stage: 'identified', needs_review: true, status: 'pending', notes: null },
-      // Held, but already written to: the history is kept, and the hold keeps them out of every queue.
-      { id: 'tres', stage: 'contacted', needs_review: false, status: 'sent', notes: null },
-      {
-        id: 'uno',
-        stage: 'engaged',
-        needs_review: false,
-        status: 'replied',
-        notes: 'Respondió\nResponsable en el repositorio: Persona Ejemplo',
-      },
-    ]);
-
-    const again = await admin.who.send('POST', '/api/outreach/import', {
-      dryRun: false,
-      files: files(slug),
-    });
-    expect(again.statusCode).toBe(422);
-    expect(again.json<{ problems: { file: string }[] }>().problems).toEqual([
-      expect.objectContaining({ file: 'campaign.yaml' }),
-    ]);
-  });
-
-  it('takes a campaign far larger than the API’s usual 64 KB body', async () => {
-    const contacts = [
-      'contacts:',
-      ...Array.from({ length: 500 }, (_, n) =>
-        [
-          `  - id: contacto-${n}`,
-          '    org: Prueba Organización Grande',
-          `    orgDisplay: Prueba Organización Grande — Sección ${n}`,
-          `    email: buzon.${n}@ejemplo.test`,
-          '    tier: B',
-          '    anchor: empleo',
-          `    source: https://ejemplo.test/fuente/${n}`,
-          '    notes: Una nota de ejemplo para que el archivo pese lo que pesa uno de verdad.',
-        ].join('\n'),
-      ),
-      '',
-    ].join('\n');
-    expect(contacts.length).toBeGreaterThan(128 * 1024);
-    const dry = await admin.who.send('POST', '/api/outreach/import', {
-      dryRun: true,
-      files: files(slugOf(), contacts),
-    });
-    expect(dry.statusCode).toBe(200);
-    expect(dry.json<{ counts: { contacts: number } }>().counts.contacts).toBe(500);
-  });
-
-  it('refuses a body from someone not signed in before reading it', async () => {
-    const anonymous = await app.inject({
-      method: 'POST',
-      url: '/api/outreach/import',
-      headers: {
-        host: new URL(STAFF_ORIGIN).host,
-        origin: STAFF_ORIGIN,
-        'content-type': 'application/json',
-      },
-      payload: JSON.stringify({
-        dryRun: true,
-        files: { campaign: 'x'.repeat(1024 * 1024), contacts: '' },
-      }),
-    });
-    expect(anonymous.statusCode).toBe(401);
-    const elsewhere = await admin.who.send(
-      'POST',
-      '/api/outreach/import',
-      { dryRun: true, files: files(slugOf()) },
-      { origin: 'https://otro.example.test' },
-    );
-    expect(elsewhere.statusCode).toBe(403);
-  });
-
-  it('lists every problem with its file and line, and writes nothing', async () => {
-    const slug = slugOf();
-    const broken = await admin.who.send('POST', '/api/outreach/import', {
-      dryRun: false,
-      files: files(
-        slug,
-        'contacts:\n  - id: uno\n    org: Prueba Mala\n    email: no-es-correo\n  - id: uno\n    org: Prueba Mala\n',
-      ),
-    });
-    expect(broken.statusCode).toBe(422);
-    expect(
-      broken
-        .json<{ problems: { file: string; line?: number }[] }>()
-        .problems.map((p) => [p.file, p.line]),
-    ).toEqual([
-      ['contacts/contacts.yaml', 2],
-      ['contacts/contacts.yaml', 5],
-    ]);
-    const none = await superuser.query('SELECT 1 FROM app.campaigns WHERE slug = $1', [slug]);
-    expect(none.rows).toEqual([]);
   });
 });

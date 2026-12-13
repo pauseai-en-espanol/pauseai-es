@@ -43,7 +43,7 @@
   someone join or leave the community tells a Telegram bot in a few seconds. Either way the arrival becomes one
   person (no duplicates across sources) and the team is told.
 - **G3. The 106 existing members are recovered** through a short census form.
-- **G4. An outreach pipeline** for organisations and relevant people: add them with a sourced reason, assign
+- **G4. An outreach pipeline** for organisations and relevant people: add them and how to reach them, assign
   them, contact them, record what happened.
 - **G5. Safe with personal data.** Least privilege enforced in Postgres, mandatory second factor, audit log,
   retention and erasure, EU hosting.
@@ -151,7 +151,7 @@ that fixes the immediate problem. What each milestone ships is in [PLAN.md](PLAN
 | **M0 Foundations**       | Repo scaffold, CI, Helm chart, gitops entries, database roles, sign-in with TOTP, invitations, audit log                                                                                   |
 | **M1 Onboarding MVP**    | People, identities, stages, owners, next actions, timeline, Hoy / Sin asignar / Onboarding Pipeline views, quick-add, matching and merge, Airtable import, the Telegram bot, notifications |
 | **M2 Census**            | Public forms app, census form (generic link and personal links), WhatsApp handover links, skills, interests and teams, consent                                                             |
-| **M3 Outreach**          | Organisations, contacts, campaigns, templates, the outreach queue and handover; import from the `outreach` repo                                                                            |
+| **M3 Outreach**          | Organisations, contacts, campaigns and their letter, the outreach queue and handover                                                                                                       |
 | **M4 Tools and insight** | Funnel metrics, no MCP server for now (D10) and no retention automation (D9)                                                                                                               |
 | **M6 Cuentas**           | The books: the chart, Ingreso / Gasto / Traspaso, receipts, posting and corrections, reports, closing a year; then bank statements                                                         |
 | **M8 Correos**           | Emails to members: criteria, a preview of who gets it and who doesn't, a test, an admin's send behind the second factor, a daily budget, one-click unsubscribe                             |

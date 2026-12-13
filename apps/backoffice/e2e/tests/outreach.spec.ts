@@ -21,25 +21,20 @@ test('Siguiente: take the next target, open the letter in my own mail, and recor
     signature: 'Equipo de ejemplo',
     status: 'active',
   });
-  await post('PUT', `/api/outreach/campaigns/${campaign}/templates/A`, {
+  await post('PUT', `/api/outreach/campaigns/${campaign}/template`, {
     subject: 'Para {{org}}',
-    body: '{{saludo}}\n\n{{anchor}}\n\n{{firma}}',
+    body: '{{saludo}}\n\nUn párrafo de ejemplo con una cifra inventada.\n\n{{firma}}',
     sources: ['https://ejemplo.test/carta'],
   });
-  await post('PUT', `/api/outreach/campaigns/${campaign}/anchors/empleo`, {
-    label: 'Empleo',
-    text: 'Un párrafo de ejemplo con una cifra inventada.',
-    sources: ['https://ejemplo.test/cifra'],
+  const { id: organisationId } = await post('POST', '/api/outreach/organisations', {
+    name: `Asociación de prueba ${tag()}`,
+    kind: 'association',
   });
   const person = `Berta Prueba ${tag()}`;
   const { id: contact } = await post('POST', '/api/outreach/contacts', {
-    orgDisplay: `Asociación de prueba ${tag()}`,
+    organisationId,
     personName: person,
-    email: `berta.${tag()}@ejemplo.test`,
-    tier: 'A',
-    anchor: 'empleo',
-    reason: 'Preside una asociación de ejemplo',
-    sources: ['https://ejemplo.test/fuente'],
+    emails: [`berta.${tag()}@ejemplo.test`],
   });
   await post('POST', `/api/outreach/campaigns/${campaign}/targets`, { contactIds: [contact] });
 
@@ -82,6 +77,36 @@ test('a contact at no organisation: added by name alone, never as nobody', async
   await expect(page).toHaveURL(/\/contactos\/[0-9a-f-]{36}$/u);
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await expect(page.getByText('Periodista por su cuenta', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Organización, como sale en el listado')).toHaveCount(0);
   await expectAccessible(page);
+});
+
+/** PLAN R101: the organisation comes from the directory, or joins it there; any number of emails, phones and webs. */
+test('a contact at an organisation the directory lacks, with two emails', async ({ page }) => {
+  await signedInStaff(page, ['outreach']);
+  await page.goto('/contactos#nuevo');
+  const form = page.locator('#nuevo');
+  const org = `Prueba Medio ${tag()}`;
+  const organisation = form.getByRole('combobox', { name: 'Organización', exact: true });
+  await organisation.selectOption({ label: 'Otra…' });
+  const create = form.getByRole('button', { name: 'Crear el contacto' });
+  // "Otra…" with no name is nobody's organisation.
+  await create.click();
+  await expect(form.getByText('Escribe el nombre de la organización nueva.')).toBeVisible();
+  await form.getByRole('textbox', { name: 'Nombre de la organización' }).fill(org);
+  await form.getByRole('textbox', { name: 'Persona', exact: true }).fill('Prueba Periodista');
+  const first = `redaccion.${tag()}@ejemplo.test`;
+  const second = `prueba.${tag()}@ejemplo.test`;
+  await form.getByRole('textbox', { name: 'Correo 1' }).fill(first);
+  await form.getByRole('button', { name: 'Añadir otro correo' }).click();
+  await expect(form.getByRole('textbox', { name: 'Correo 2' })).toBeFocused();
+  await page.keyboard.type(second);
+  await expectAccessible(page);
+  await create.click();
+
+  await expect(page).toHaveURL(/\/contactos\/[0-9a-f-]{36}$/u);
+  await expect(page.getByRole('heading', { level: 1, name: 'Prueba Periodista' })).toBeVisible();
+  const details = page.getByRole('region', { name: 'Cómo escribirle' });
+  await expect(details.getByRole('listitem')).toHaveText([first, second]);
+  await page.getByRole('link', { name: org }).click();
+  await expect(page.getByRole('heading', { level: 1, name: org })).toBeVisible();
 });

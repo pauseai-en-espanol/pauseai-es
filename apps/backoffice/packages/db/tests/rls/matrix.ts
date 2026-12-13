@@ -705,14 +705,14 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         id: 'a contact',
         where: `id = ${quote(OUTREACH.berta)}`,
         select: OUTREACH_STAFF,
-        update: { set: "stage = 'qualified'", rule: OUTREACH_STAFF },
+        update: { set: "stage = 'contacted'", rule: OUTREACH_STAFF },
         delete: NOBODY,
       },
       {
         id: 'a private contact',
         where: `id = ${quote(OUTREACH.privateContact)}`,
         select: OUTREACHER_ALONE,
-        update: { set: "stage = 'qualified'", rule: OUTREACHER_ALONE },
+        update: { set: "stage = 'contacted'", rule: OUTREACHER_ALONE },
         delete: NOBODY,
       },
       {
@@ -724,14 +724,13 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
     ],
     inserts: [
       {
-        id: 'a contact to review',
-        sql: "INSERT INTO app.contacts (org_display, needs_review) VALUES ('Universidad Ejemplo', true)",
+        id: 'a contact',
+        sql: "INSERT INTO app.contacts (person_name, emails) VALUES ('Persona de ejemplo', '{persona@ejemplo.test}')",
         rule: OUTREACH_STAFF,
       },
       {
         id: 'a contact private to the outreacher',
-        sql: `INSERT INTO app.contacts (org_display, needs_review, private_to)
-              VALUES ('Universidad Ejemplo', true, ${user('outreacher')})`,
+        sql: `INSERT INTO app.contacts (person_name, private_to) VALUES ('Persona de ejemplo', ${user('outreacher')})`,
         rule: OUTREACHER_ALONE,
       },
     ],
@@ -757,8 +756,8 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
   'app.campaign_templates': {
     rows: [
       {
-        id: 'a template',
-        where: `campaign_id = ${quote(OUTREACH.campaign)} AND tier = 'A'`,
+        id: "a campaign's letter",
+        where: `campaign_id = ${quote(OUTREACH.campaign)}`,
         select: OUTREACH_STAFF,
         update: { set: "subject = 'Otro asunto'", rule: OUTREACH_STAFF },
         delete: NOBODY,
@@ -766,28 +765,10 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
     ],
     inserts: [
       {
-        id: "tier B's template",
-        sql: `INSERT INTO app.campaign_templates (campaign_id, tier, subject, body)
-              VALUES (${quote(OUTREACH.campaign)}, 'B', 'Asunto', '{{saludo}}')`,
-        rule: OUTREACH_STAFF,
-      },
-    ],
-  },
-  'app.campaign_anchors': {
-    rows: [
-      {
-        id: 'an anchor',
-        where: `campaign_id = ${quote(OUTREACH.campaign)} AND key = 'empleo'`,
-        select: OUTREACH_STAFF,
-        update: { set: "label = 'Trabajo'", rule: OUTREACH_STAFF },
-        delete: OUTREACH_STAFF,
-      },
-    ],
-    inserts: [
-      {
-        id: 'an anchor',
-        sql: `INSERT INTO app.campaign_anchors (campaign_id, key, label, text, sources)
-              VALUES (${quote(OUTREACH.campaign)}, 'salud', 'Salud', 'Texto.', '{https://ejemplo.test/otra}')`,
+        // One letter a campaign (PLAN R101): a new campaign's.
+        id: "a new campaign's letter",
+        sql: `WITH c AS (INSERT INTO app.campaigns (slug, name) VALUES ('campana-con-carta', 'Campaña con carta') RETURNING id)
+              INSERT INTO app.campaign_templates (campaign_id, subject, body) SELECT c.id, 'Asunto', '{{saludo}}' FROM c`,
         rule: OUTREACH_STAFF,
       },
     ],
@@ -813,7 +794,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: 'a target',
         sql: `INSERT INTO app.campaign_targets (campaign_id, contact_id)
-              VALUES (${quote(OUTREACH.campaign)}, ${quote(OUTREACH.unreviewed)})`,
+              VALUES (${quote(OUTREACH.campaign)}, ${quote(OUTREACH.independent)})`,
         rule: OUTREACH_STAFF,
       },
     ],

@@ -19,14 +19,12 @@ import { contactLabel } from './format';
 import * as styles from './styles';
 import {
   addedCount,
+  CONTACT_STAGES,
+  type ContactStage,
   type ContactSummary,
   ORGANISATION_KINDS,
   type OrganisationKind,
   parseContacts,
-  RELATIONSHIP_STAGES,
-  type RelationshipStage,
-  type Tier,
-  TIERS,
 } from './types';
 
 export interface AddTargetsText {
@@ -34,12 +32,10 @@ export interface AddTargetsText {
   intro: string;
   search: string;
   searchHint: string;
-  tier: string;
-  tiers: Readonly<Record<Tier, string>>;
   kind: string;
   kinds: Readonly<Record<OrganisationKind, string>>;
   stage: string;
-  stages: Readonly<Record<RelationshipStage, string>>;
+  stages: Readonly<Record<ContactStage, string>>;
   any: string;
   find: string;
   resultsNone: string;
@@ -56,8 +52,6 @@ export interface AddTargetsText {
   /** For each contact's line. */
   inbox: string;
   anonymised: string;
-  needsReview: string;
-  held: string;
   private: string;
   errors: Readonly<Record<string, string>>;
 }
@@ -66,9 +60,8 @@ const counted = (count: number, none: string, one: string, many: string): string
   count === 0 ? none : count === 1 ? one : fill(many, { count: String(count) });
 
 /**
- * Añadir contactos (outreach spec §5): a search of the directory (the contacts on hold left out, as they never go in a
- * send set), and the ones to add, ticked. They join as pending; those already in the campaign are shown as such and
- * can't be ticked. Contacts still to review may be added: they wait in the campaign until someone reviews them.
+ * Añadir contactos (outreach spec §5): a search of the team's directory, and the ones to add, ticked. They join as
+ * pending; those already in the campaign are shown as such and can't be ticked.
  */
 export const AddTargets = ({
   campaignId,
@@ -103,7 +96,6 @@ export const AddTargets = ({
     const form = event.currentTarget;
     const filters = contactFiltersFromPage({
       buscar: formText(form, 'buscar'),
-      nivel: formText(form, 'nivel'),
       tipo: formText(form, 'tipo'),
       relacion: formText(form, 'relacion'),
     });
@@ -113,7 +105,6 @@ export const AddTargets = ({
     const answer = await searchContacts({
       ...NO_CONTACT_FILTERS,
       ...filters,
-      hold: 'no',
       visibility: 'team',
     });
     setPending(false);
@@ -170,14 +161,6 @@ export const AddTargets = ({
           </span>
         </div>
         <Select
-          id="anadir-nivel"
-          name="nivel"
-          label={text.tier}
-          values={TIERS}
-          names={text.tiers}
-          empty={text.any}
-        />
-        <Select
           id="anadir-tipo"
           name="tipo"
           label={text.kind}
@@ -189,7 +172,7 @@ export const AddTargets = ({
           id="anadir-relacion"
           name="relacion"
           label={text.stage}
-          values={RELATIONSHIP_STAGES}
+          values={CONTACT_STAGES}
           names={text.stages}
           empty={text.any}
         />

@@ -629,11 +629,8 @@ describe('onboarding through the staff API (M1)', () => {
     // People are onboarding's; contacts and organisations, outreach's.
     expect((await search(outreacher, `marta busca ${tag}`)).people).toEqual([]);
     const contact = await outreacher.who.send('POST', '/api/outreach/contacts', {
-      orgDisplay: `Asociación Busca ${tag}`,
       personName: `Persona Busca ${tag}`,
-      email: `busca.${tag}@ejemplo.test`,
-      reason: 'Prueba de búsqueda',
-      sources: ['https://ejemplo.test/fuente'],
+      emails: [`busca.${tag}@ejemplo.test`],
     });
     expect(contact.statusCode).toBe(201);
     const { id: contactId } = contact.json<{ id: string }>();

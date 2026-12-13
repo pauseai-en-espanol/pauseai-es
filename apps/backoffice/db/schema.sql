@@ -158,6 +158,21 @@ CREATE TYPE app.contact_outcome AS ENUM (
 ALTER TYPE app.contact_outcome OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: contact_stage; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TYPE app.contact_stage AS ENUM (
+    'to_contact',
+    'contacted',
+    'engaged',
+    'ally',
+    'declined'
+);
+
+
+ALTER TYPE app.contact_stage OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: content_kind; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -336,23 +351,6 @@ CREATE TYPE app.organisation_kind AS ENUM (
 
 
 ALTER TYPE app.organisation_kind OWNER TO pauseai_backoffice_owner;
-
---
--- Name: relationship_stage; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE TYPE app.relationship_stage AS ENUM (
-    'identified',
-    'qualified',
-    'contacted',
-    'engaged',
-    'ally',
-    'declined',
-    'dormant'
-);
-
-
-ALTER TYPE app.relationship_stage OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: source_kind; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
@@ -563,9 +561,7 @@ CREATE FUNCTION private.anonymise_contact(contact uuid) RETURNS boolean
     UPDATE app.campaign_targets t SET notes = NULL, next_action = NULL, next_action_due = NULL
      WHERE t.contact_id = contact;
     UPDATE app.contacts c
-       SET person_name = NULL, greeting_name = NULL, treatment = 'neutral', email = NULL, emails_extra = '{}',
-           phone = NULL, notes = NULL, role = NULL, website = NULL, reason = NULL, sources = '{}', tags = '{}',
-           external_ref = NULL, needs_review = true, hold = true, hold_reason = NULL, owner_id = NULL,
+       SET person_name = NULL, role = NULL, emails = '{}', phones = '{}', websites = '{}', owner_id = NULL,
            anonymised_at = now()
      WHERE c.id = contact;
     -- Last, so the events the update above just wrote are redacted too.
@@ -1374,6 +1370,55 @@ CREATE FUNCTION private.contact_attempt_rules() RETURNS trigger
 ALTER FUNCTION private.contact_attempt_rules() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: contact_details_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.contact_details_rules() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $_$
+  DECLARE
+    value text;
+  BEGIN
+    -- In the order they were given, the first of each once: the first email is the one a letter goes to.
+    NEW.emails := ARRAY(SELECT d.v FROM (SELECT DISTINCT ON (lower(btrim(u.v))) lower(btrim(u.v)) AS v, u.n
+                                           FROM unnest(NEW.emails) WITH ORDINALITY AS u (v, n)
+                                          WHERE btrim(coalesce(u.v, '')) <> ''
+                                          ORDER BY lower(btrim(u.v)), u.n) d ORDER BY d.n);
+    NEW.phones := ARRAY(SELECT d.v FROM (SELECT DISTINCT ON (btrim(u.v)) btrim(u.v) AS v, u.n
+                                           FROM unnest(NEW.phones) WITH ORDINALITY AS u (v, n)
+                                          WHERE btrim(coalesce(u.v, '')) <> ''
+                                          ORDER BY btrim(u.v), u.n) d ORDER BY d.n);
+    NEW.websites := ARRAY(SELECT d.v FROM (SELECT DISTINCT ON (btrim(u.v)) btrim(u.v) AS v, u.n
+                                             FROM unnest(NEW.websites) WITH ORDINALITY AS u (v, n)
+                                            WHERE btrim(coalesce(u.v, '')) <> ''
+                                            ORDER BY btrim(u.v), u.n) d ORDER BY d.n);
+    IF cardinality(NEW.emails) > 10 OR cardinality(NEW.phones) > 10 OR cardinality(NEW.websites) > 10 THEN
+      RAISE EXCEPTION 'at most 10 of each' USING ERRCODE = 'check_violation', HINT = 'tooMany';
+    END IF;
+    FOREACH value IN ARRAY NEW.emails LOOP
+      IF value !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' OR length(value) > 254 THEN
+        RAISE EXCEPTION 'not an email' USING ERRCODE = 'check_violation', HINT = 'emails';
+      END IF;
+    END LOOP;
+    FOREACH value IN ARRAY NEW.phones LOOP
+      IF value !~ '^\+[1-9][0-9]{6,14}$' THEN
+        RAISE EXCEPTION 'not a phone' USING ERRCODE = 'check_violation', HINT = 'phones';
+      END IF;
+    END LOOP;
+    FOREACH value IN ARRAY NEW.websites LOOP
+      IF value !~* '^https?://[^[:space:]]+$' OR length(value) > 300 THEN
+        RAISE EXCEPTION 'not a web address' USING ERRCODE = 'check_violation', HINT = 'websites';
+      END IF;
+    END LOOP;
+    RETURN NEW;
+  END
+  $_$;
+
+
+ALTER FUNCTION private.contact_details_rules() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: contact_timeline(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -1384,8 +1429,7 @@ CREATE FUNCTION private.contact_timeline() RETURNS trigger
   BEGIN
     IF TG_OP = 'INSERT' THEN
       INSERT INTO app.contact_events (contact_id, kind, data)
-      VALUES (NEW.id, CASE WHEN NEW.external_ref IS NULL THEN 'created'::app.contact_event_kind ELSE 'imported' END,
-              jsonb_build_object('stage', NEW.stage));
+      VALUES (NEW.id, 'created', jsonb_build_object('stage', NEW.stage));
       RETURN NULL;
     END IF;
     IF OLD.private_to IS NOT NULL AND NEW.private_to IS NULL THEN
@@ -1398,9 +1442,6 @@ CREATE FUNCTION private.contact_timeline() RETURNS trigger
     IF NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
       INSERT INTO app.contact_events (contact_id, kind, data)
       VALUES (NEW.id, 'owner_changed', jsonb_build_object('from', OLD.owner_id, 'to', NEW.owner_id));
-    END IF;
-    IF OLD.needs_review AND NOT NEW.needs_review THEN
-      INSERT INTO app.contact_events (contact_id, kind) VALUES (NEW.id, 'reviewed');
     END IF;
     RETURN NULL;
   END
@@ -2841,22 +2882,16 @@ CREATE FUNCTION private.merge_private_contact(private_contact uuid, team_contact
     IF NOT FOUND THEN
       RETURN false;
     END IF;
+    -- The team contact keeps its details and takes the ones it lacks; the lists are joined, the team's first. It takes
+    -- the private one's organisation only if that is the team's: a team contact is never at a private one.
     UPDATE app.contacts c
        SET person_name = coalesce(c.person_name, mine.person_name),
-           greeting_name = coalesce(c.greeting_name, mine.greeting_name),
            role = coalesce(c.role, mine.role),
-           email = coalesce(c.email, mine.email),
-           emails_extra = (SELECT coalesce(array_agg(x.address ORDER BY x.address), '{}')
-                             FROM (SELECT DISTINCT a.address
-                                     FROM unnest(c.emails_extra || mine.emails_extra || ARRAY[mine.email]) AS a(address)
-                                    WHERE a.address IS NOT NULL
-                                      AND a.address IS DISTINCT FROM coalesce(c.email, mine.email)
-                                    LIMIT 10) x),
-           phone = coalesce(c.phone, mine.phone),
-           website = coalesce(c.website, mine.website),
-           territory = coalesce(c.territory, mine.territory),
-           scope = coalesce(c.scope, mine.scope),
-           sector = coalesce(c.sector, mine.sector)
+           organisation_id = coalesce(c.organisation_id, (SELECT o.id FROM app.organisations o
+                                                           WHERE o.id = mine.organisation_id AND o.private_to IS NULL)),
+           emails = (c.emails || mine.emails)[1:10],
+           phones = (c.phones || mine.phones)[1:10],
+           websites = (c.websites || mine.websites)[1:10]
      WHERE c.id = team_contact;
     PERFORM set_config('app.redact', 'on', true);
     UPDATE app.contact_events e
@@ -3370,7 +3405,7 @@ ALTER FUNCTION private.resolve_intake(intake_id uuid, decision text, target uuid
 -- Name: rights_contacts(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.rights_contacts(query text) RETURNS TABLE(id uuid, org_display text, person_name text, is_private boolean)
+CREATE FUNCTION private.rights_contacts(query text) RETURNS TABLE(id uuid, organisation text, person_name text, is_private boolean)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -3381,12 +3416,11 @@ CREATE FUNCTION private.rights_contacts(query text) RETURNS TABLE(id uuid, org_d
       RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
     END IF;
     RETURN QUERY
-      SELECT c.id, c.org_display, c.person_name, c.private_to IS NOT NULL
-        FROM app.contacts c
+      SELECT c.id, o.name, c.person_name, c.private_to IS NOT NULL
+        FROM app.contacts c LEFT JOIN app.organisations o ON o.id = c.organisation_id
        WHERE c.anonymised_at IS NULL AND wanted <> ''
-         AND (c.email = wanted OR wanted = ANY (c.emails_extra) OR c.phone = btrim(query)
-              OR lower(c.person_name) = wanted)
-       ORDER BY c.org_display, c.person_name, c.id
+         AND (wanted = ANY (c.emails) OR btrim(query) = ANY (c.phones) OR lower(c.person_name) = wanted)
+       ORDER BY o.name, c.person_name, c.id
        LIMIT 50;
   END
   $$;
@@ -3810,9 +3844,8 @@ CREATE FUNCTION private.target_rules() RETURNS trigger
   BEGIN
     IF NEW.status IN ('ready', 'sent') AND (TG_OP = 'UPDATE' OR NEW.status = 'ready')
        AND (TG_OP = 'INSERT' OR NEW.status IS DISTINCT FROM OLD.status)
-       AND EXISTS (SELECT 1 FROM app.contacts c
-                    WHERE c.id = NEW.contact_id AND (c.needs_review OR c.hold OR c.anonymised_at IS NOT NULL)) THEN
-      RAISE EXCEPTION 'contact not ready' USING ERRCODE = 'check_violation', HINT = 'needsReview';
+       AND EXISTS (SELECT 1 FROM app.contacts c WHERE c.id = NEW.contact_id AND c.anonymised_at IS NOT NULL) THEN
+      RAISE EXCEPTION 'contact erased' USING ERRCODE = 'check_violation', HINT = 'erased';
     END IF;
     -- Someone wrote to them: that stays.
     IF TG_OP = 'UPDATE' AND OLD.sent_at IS NOT NULL AND NEW.status IN ('pending', 'ready', 'skip') THEN
@@ -3867,11 +3900,10 @@ CREATE FUNCTION private.target_timeline() RETURNS trigger
               CASE WHEN NEW.status = 'sent' THEN 'sent'::app.contact_event_kind ELSE 'status_changed' END,
               jsonb_strip_nulls(jsonb_build_object('from', OLD.status, 'to', NEW.status,
                                                    'templateVersion', NEW.template_version)));
-      -- A first reply or meeting moves the relationship along, never back.
       IF NEW.status IN ('replied', 'meeting') THEN
-        UPDATE app.contacts c SET stage = 'engaged' WHERE c.id = NEW.contact_id AND c.stage IN ('identified', 'qualified', 'contacted');
+        UPDATE app.contacts c SET stage = 'engaged' WHERE c.id = NEW.contact_id AND c.stage IN ('to_contact', 'contacted');
       ELSIF NEW.status = 'sent' THEN
-        UPDATE app.contacts c SET stage = 'contacted' WHERE c.id = NEW.contact_id AND c.stage IN ('identified', 'qualified');
+        UPDATE app.contacts c SET stage = 'contacted' WHERE c.id = NEW.contact_id AND c.stage = 'to_contact';
       END IF;
     END IF;
     RETURN NULL;
@@ -4200,28 +4232,6 @@ CREATE TABLE app.budget_lines (
 ALTER TABLE app.budget_lines OWNER TO pauseai_backoffice_owner;
 
 --
--- Name: campaign_anchors; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE TABLE app.campaign_anchors (
-    id uuid DEFAULT uuidv7() NOT NULL,
-    campaign_id uuid NOT NULL,
-    key text NOT NULL,
-    label text NOT NULL,
-    text text NOT NULL,
-    sources text[] NOT NULL,
-    updated_by uuid,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT campaign_anchors_key_check CHECK ((key ~ '^[a-z0-9_-]{1,60}$'::text)),
-    CONSTRAINT campaign_anchors_label_check CHECK (((btrim(label) <> ''::text) AND (length(label) <= 200))),
-    CONSTRAINT campaign_anchors_sources_check CHECK (((cardinality(sources) >= 1) AND (cardinality(sources) <= 30))),
-    CONSTRAINT campaign_anchors_text_check CHECK (((btrim(text) <> ''::text) AND (length(text) <= 4000)))
-);
-
-
-ALTER TABLE app.campaign_anchors OWNER TO pauseai_backoffice_owner;
-
---
 -- Name: campaign_targets; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -4232,7 +4242,6 @@ CREATE TABLE app.campaign_targets (
     status app.target_status DEFAULT 'pending'::app.target_status NOT NULL,
     owner_id uuid,
     priority integer,
-    anchor text,
     next_action text,
     next_action_due date,
     sent_at timestamp with time zone,
@@ -4244,7 +4253,6 @@ CREATE TABLE app.campaign_targets (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT campaign_targets_anchor_check CHECK ((anchor ~ '^[a-z0-9_-]{1,60}$'::text)),
     CONSTRAINT campaign_targets_next_action_check CHECK ((length(next_action) <= 300)),
     CONSTRAINT campaign_targets_notes_check CHECK ((length(notes) <= 4000)),
     CONSTRAINT campaign_targets_priority_check CHECK ((priority > 0))
@@ -4274,7 +4282,6 @@ COMMENT ON COLUMN app.campaign_targets.notes IS 'personal data';
 CREATE TABLE app.campaign_templates (
     id uuid DEFAULT uuidv7() NOT NULL,
     campaign_id uuid NOT NULL,
-    tier text NOT NULL,
     subject text NOT NULL,
     body text NOT NULL,
     max_words integer,
@@ -4287,8 +4294,7 @@ CREATE TABLE app.campaign_templates (
     CONSTRAINT campaign_templates_max_words_check CHECK ((max_words > 0)),
     CONSTRAINT campaign_templates_notes_check CHECK ((length(notes) <= 4000)),
     CONSTRAINT campaign_templates_sources_check CHECK ((cardinality(sources) <= 50)),
-    CONSTRAINT campaign_templates_subject_check CHECK (((btrim(subject) <> ''::text) AND (length(subject) <= 300))),
-    CONSTRAINT campaign_templates_tier_check CHECK ((tier = ANY (ARRAY['A'::text, 'B'::text])))
+    CONSTRAINT campaign_templates_subject_check CHECK (((btrim(subject) <> ''::text) AND (length(subject) <= 300)))
 );
 
 
@@ -4458,58 +4464,22 @@ COMMENT ON COLUMN app.contact_events.body IS 'personal data';
 CREATE TABLE app.contacts (
     id uuid DEFAULT uuidv7() NOT NULL,
     organisation_id uuid,
-    org_display text,
     person_name text,
     role text,
-    treatment text DEFAULT 'neutral'::text NOT NULL,
-    greeting_name text,
-    email text,
-    emails_extra text[] DEFAULT '{}'::text[] NOT NULL,
-    phone text,
-    website text,
-    territory text,
-    scope text,
-    sector text,
-    tier text DEFAULT 'B'::text NOT NULL,
-    anchor text,
-    tags text[] DEFAULT '{}'::text[] NOT NULL,
-    stage app.relationship_stage DEFAULT 'identified'::app.relationship_stage NOT NULL,
+    stage app.contact_stage DEFAULT 'to_contact'::app.contact_stage NOT NULL,
     owner_id uuid,
-    reason text,
-    sources text[] DEFAULT '{}'::text[] NOT NULL,
-    needs_review boolean DEFAULT false NOT NULL,
-    hold boolean DEFAULT false NOT NULL,
-    hold_reason text,
-    notes text,
-    external_ref text,
     anonymised_at timestamp with time zone,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     private_to uuid,
-    CONSTRAINT contacts_anchor_check CHECK ((anchor ~ '^[a-z0-9_-]{1,60}$'::text)),
-    CONSTRAINT contacts_email_check CHECK (((email = lower(email)) AND (email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'::text))),
-    CONSTRAINT contacts_emails_extra_check CHECK ((cardinality(emails_extra) <= 10)),
-    CONSTRAINT contacts_external_ref_check CHECK ((length(external_ref) <= 200)),
-    CONSTRAINT contacts_greeting_name_check CHECK ((length(greeting_name) <= 200)),
-    CONSTRAINT contacts_hold_reason_check CHECK ((length(hold_reason) <= 500)),
-    CONSTRAINT contacts_notes_check CHECK ((length(notes) <= 4000)),
-    CONSTRAINT contacts_org_display_check CHECK (((btrim(org_display) <> ''::text) AND (length(org_display) <= 300))),
+    emails text[] DEFAULT '{}'::text[] NOT NULL,
+    phones text[] DEFAULT '{}'::text[] NOT NULL,
+    websites text[] DEFAULT '{}'::text[] NOT NULL,
     CONSTRAINT contacts_person_name_check CHECK ((length(person_name) <= 200)),
-    CONSTRAINT contacts_person_or_organisation_check CHECK (((anonymised_at IS NOT NULL) OR (org_display IS NOT NULL) OR (btrim(COALESCE(person_name, ''::text)) <> ''::text))),
-    CONSTRAINT contacts_phone_check CHECK ((phone ~ '^\+[1-9][0-9]{6,14}$'::text)),
-    CONSTRAINT contacts_reason_check CHECK ((length(reason) <= 2000)),
-    CONSTRAINT contacts_reason_sources_check CHECK ((needs_review OR ((btrim(COALESCE(reason, ''::text)) <> ''::text) AND (cardinality(sources) > 0)))),
-    CONSTRAINT contacts_role_check CHECK ((length(role) <= 200)),
-    CONSTRAINT contacts_scope_check CHECK ((length(scope) <= 50)),
-    CONSTRAINT contacts_sector_check CHECK ((length(sector) <= 100)),
-    CONSTRAINT contacts_sources_check CHECK ((cardinality(sources) <= 30)),
-    CONSTRAINT contacts_tags_check CHECK ((cardinality(tags) <= 30)),
-    CONSTRAINT contacts_territory_check CHECK ((length(territory) <= 100)),
-    CONSTRAINT contacts_tier_check CHECK ((tier = ANY (ARRAY['A'::text, 'B'::text]))),
-    CONSTRAINT contacts_treatment_check CHECK ((treatment = ANY (ARRAY['neutral'::text, 'masculino'::text, 'femenino'::text]))),
-    CONSTRAINT contacts_website_check CHECK (((website ~ '^https?://'::text) AND (length(website) <= 500)))
+    CONSTRAINT contacts_person_or_organisation_check CHECK (((anonymised_at IS NOT NULL) OR (organisation_id IS NOT NULL) OR (btrim(COALESCE(person_name, ''::text)) <> ''::text))),
+    CONSTRAINT contacts_role_check CHECK ((length(role) <= 200))
 );
 
 
@@ -4530,80 +4500,24 @@ COMMENT ON COLUMN app.contacts.role IS 'personal data';
 
 
 --
--- Name: COLUMN contacts.greeting_name; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+-- Name: COLUMN contacts.emails; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-COMMENT ON COLUMN app.contacts.greeting_name IS 'personal data';
-
-
---
--- Name: COLUMN contacts.email; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-COMMENT ON COLUMN app.contacts.email IS 'personal data';
+COMMENT ON COLUMN app.contacts.emails IS 'personal data';
 
 
 --
--- Name: COLUMN contacts.emails_extra; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+-- Name: COLUMN contacts.phones; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-COMMENT ON COLUMN app.contacts.emails_extra IS 'personal data';
-
-
---
--- Name: COLUMN contacts.phone; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-COMMENT ON COLUMN app.contacts.phone IS 'personal data';
+COMMENT ON COLUMN app.contacts.phones IS 'personal data';
 
 
 --
--- Name: COLUMN contacts.website; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+-- Name: COLUMN contacts.websites; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-COMMENT ON COLUMN app.contacts.website IS 'personal data';
-
-
---
--- Name: COLUMN contacts.tags; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-COMMENT ON COLUMN app.contacts.tags IS 'personal data';
-
-
---
--- Name: COLUMN contacts.reason; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-COMMENT ON COLUMN app.contacts.reason IS 'personal data';
-
-
---
--- Name: COLUMN contacts.sources; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-COMMENT ON COLUMN app.contacts.sources IS 'personal data';
-
-
---
--- Name: COLUMN contacts.hold_reason; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-COMMENT ON COLUMN app.contacts.hold_reason IS 'personal data';
-
-
---
--- Name: COLUMN contacts.notes; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-COMMENT ON COLUMN app.contacts.notes IS 'personal data';
-
-
---
--- Name: COLUMN contacts.external_ref; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-COMMENT ON COLUMN app.contacts.external_ref IS 'personal data';
+COMMENT ON COLUMN app.contacts.websites IS 'personal data';
 
 
 --
@@ -5096,13 +5010,11 @@ CREATE TABLE app.organisations (
     kind app.organisation_kind DEFAULT 'other'::app.organisation_kind NOT NULL,
     territory text,
     website text,
-    external_ref text,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     private_to uuid,
-    CONSTRAINT organisations_external_ref_check CHECK ((length(external_ref) <= 200)),
     CONSTRAINT organisations_name_check CHECK (((btrim(name) <> ''::text) AND (length(name) <= 200))),
     CONSTRAINT organisations_territory_check CHECK ((length(territory) <= 100)),
     CONSTRAINT organisations_website_check CHECK (((website ~ '^https?://'::text) AND (length(website) <= 500)))
@@ -5951,22 +5863,6 @@ ALTER TABLE ONLY app.budget_lines
 
 
 --
--- Name: campaign_anchors campaign_anchors_campaign_id_key_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-ALTER TABLE ONLY app.campaign_anchors
-    ADD CONSTRAINT campaign_anchors_campaign_id_key_key UNIQUE (campaign_id, key);
-
-
---
--- Name: campaign_anchors campaign_anchors_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-ALTER TABLE ONLY app.campaign_anchors
-    ADD CONSTRAINT campaign_anchors_pkey PRIMARY KEY (id);
-
-
---
 -- Name: campaign_targets campaign_targets_campaign_id_contact_id_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -5983,11 +5879,11 @@ ALTER TABLE ONLY app.campaign_targets
 
 
 --
--- Name: campaign_templates campaign_templates_campaign_id_tier_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+-- Name: campaign_templates campaign_templates_campaign_id_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
 ALTER TABLE ONLY app.campaign_templates
-    ADD CONSTRAINT campaign_templates_campaign_id_tier_key UNIQUE (campaign_id, tier);
+    ADD CONSTRAINT campaign_templates_campaign_id_key UNIQUE (campaign_id);
 
 
 --
@@ -6068,14 +5964,6 @@ ALTER TABLE ONLY app.consents
 
 ALTER TABLE ONLY app.contact_events
     ADD CONSTRAINT contact_events_pkey PRIMARY KEY (id);
-
-
---
--- Name: contacts contacts_external_ref_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-ALTER TABLE ONLY app.contacts
-    ADD CONSTRAINT contacts_external_ref_key UNIQUE (external_ref);
 
 
 --
@@ -6316,14 +6204,6 @@ ALTER TABLE ONLY app.message_templates
 
 ALTER TABLE ONLY app.organisation_notes
     ADD CONSTRAINT organisation_notes_pkey PRIMARY KEY (id);
-
-
---
--- Name: organisations organisations_external_ref_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-ALTER TABLE ONLY app.organisations
-    ADD CONSTRAINT organisations_external_ref_key UNIQUE (external_ref);
 
 
 --
@@ -6975,13 +6855,6 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.budget_lines FOR EA
 
 
 --
--- Name: campaign_anchors audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.campaign_anchors FOR EACH ROW EXECUTE FUNCTION private.audit();
-
-
---
 -- Name: campaign_targets audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7252,6 +7125,13 @@ CREATE TRIGGER closed_year BEFORE INSERT OR UPDATE ON app.journal_entries FOR EA
 --
 
 CREATE TRIGGER contact_attempt AFTER INSERT ON app.person_events FOR EACH ROW WHEN ((new.kind = 'contact_attempt'::app.event_kind)) EXECUTE FUNCTION private.contact_attempt_rules();
+
+
+--
+-- Name: contacts details; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER details BEFORE INSERT OR UPDATE OF emails, phones, websites ON app.contacts FOR EACH ROW EXECUTE FUNCTION private.contact_details_rules();
 
 
 --
@@ -7644,13 +7524,6 @@ CREATE TRIGGER stamp BEFORE INSERT ON app.bank_statements FOR EACH ROW EXECUTE F
 --
 
 CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.budget_lines FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
-
-
---
--- Name: campaign_anchors stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.campaign_anchors FOR EACH ROW EXECUTE FUNCTION private.stamp('updated_by', 'updated_at');
 
 
 --
@@ -8083,14 +7956,6 @@ ALTER TABLE ONLY app.budget_lines
 
 ALTER TABLE ONLY app.budget_lines
     ADD CONSTRAINT budget_lines_fiscal_year_fkey FOREIGN KEY (fiscal_year) REFERENCES app.fiscal_years(year);
-
-
---
--- Name: campaign_anchors campaign_anchors_campaign_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-ALTER TABLE ONLY app.campaign_anchors
-    ADD CONSTRAINT campaign_anchors_campaign_id_fkey FOREIGN KEY (campaign_id) REFERENCES app.campaigns(id);
 
 
 --
@@ -8875,12 +8740,6 @@ CREATE POLICY books_read ON app.receipts FOR SELECT TO pauseai_backoffice_app US
 ALTER TABLE app.budget_lines ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: campaign_anchors; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
---
-
-ALTER TABLE app.campaign_anchors ENABLE ROW LEVEL SECURITY;
-
---
 -- Name: campaign_targets; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9260,13 +9119,6 @@ ALTER TABLE app.organisation_notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.organisations ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: campaign_anchors outreach_delete; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE POLICY outreach_delete ON app.campaign_anchors FOR DELETE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can));
-
-
---
 -- Name: campaign_targets outreach_delete; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9274,17 +9126,10 @@ CREATE POLICY outreach_delete ON app.campaign_targets FOR DELETE TO pauseai_back
 
 
 --
--- Name: campaign_anchors outreach_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE POLICY outreach_insert ON app.campaign_anchors FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can));
-
-
---
 -- Name: campaign_targets outreach_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY outreach_insert ON app.campaign_targets FOR INSERT TO pauseai_backoffice_app WITH CHECK ((( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can) AND (((status = ANY (ARRAY['pending'::app.target_status, 'ready'::app.target_status, 'skip'::app.target_status])) AND (sent_at IS NULL) AND (replied_at IS NULL) AND (meeting_at IS NULL)) OR ( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can))));
+CREATE POLICY outreach_insert ON app.campaign_targets FOR INSERT TO pauseai_backoffice_app WITH CHECK ((( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can) AND (status = ANY (ARRAY['pending'::app.target_status, 'ready'::app.target_status, 'skip'::app.target_status])) AND (sent_at IS NULL) AND (replied_at IS NULL) AND (meeting_at IS NULL)));
 
 
 --
@@ -9331,13 +9176,6 @@ CREATE POLICY outreach_insert ON app.organisation_notes FOR INSERT TO pauseai_ba
 --
 
 CREATE POLICY outreach_insert ON app.organisations FOR INSERT TO pauseai_backoffice_app WITH CHECK ((( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can) AND ((private_to IS NULL) OR (private_to = ( SELECT private.current_user_id() AS current_user_id)))));
-
-
---
--- Name: campaign_anchors outreach_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE POLICY outreach_read ON app.campaign_anchors FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can));
 
 
 --
@@ -9391,13 +9229,6 @@ CREATE POLICY outreach_read ON app.organisation_notes FOR SELECT TO pauseai_back
 --
 
 CREATE POLICY outreach_read ON app.organisations FOR SELECT TO pauseai_backoffice_app USING ((( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can) AND ((private_to IS NULL) OR (private_to = ( SELECT private.current_user_id() AS current_user_id)))));
-
-
---
--- Name: campaign_anchors outreach_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE POLICY outreach_update ON app.campaign_anchors FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can));
 
 
 --
@@ -9996,6 +9827,13 @@ REVOKE ALL ON FUNCTION private.closed_years_refuse() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.contact_attempt_rules() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION contact_details_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.contact_details_rules() FROM PUBLIC;
 
 
 --
@@ -10862,48 +10700,6 @@ GRANT INSERT(amount_cents),UPDATE(amount_cents) ON TABLE app.budget_lines TO pau
 
 
 --
--- Name: TABLE campaign_anchors; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT SELECT,DELETE ON TABLE app.campaign_anchors TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN campaign_anchors.campaign_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(campaign_id) ON TABLE app.campaign_anchors TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN campaign_anchors.key; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(key) ON TABLE app.campaign_anchors TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN campaign_anchors.label; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(label),UPDATE(label) ON TABLE app.campaign_anchors TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN campaign_anchors.text; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(text),UPDATE(text) ON TABLE app.campaign_anchors TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN campaign_anchors.sources; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(sources),UPDATE(sources) ON TABLE app.campaign_anchors TO pauseai_backoffice_app;
-
-
---
 -- Name: TABLE campaign_targets; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -10943,13 +10739,6 @@ GRANT INSERT(owner_id),UPDATE(owner_id) ON TABLE app.campaign_targets TO pauseai
 --
 
 GRANT INSERT(priority),UPDATE(priority) ON TABLE app.campaign_targets TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN campaign_targets.anchor; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(anchor),UPDATE(anchor) ON TABLE app.campaign_targets TO pauseai_backoffice_app;
 
 
 --
@@ -11013,13 +10802,6 @@ GRANT SELECT ON TABLE app.campaign_templates TO pauseai_backoffice_app;
 --
 
 GRANT INSERT(campaign_id) ON TABLE app.campaign_templates TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN campaign_templates.tier; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(tier) ON TABLE app.campaign_templates TO pauseai_backoffice_app;
 
 
 --
@@ -11401,13 +11183,6 @@ GRANT INSERT(organisation_id),UPDATE(organisation_id) ON TABLE app.contacts TO p
 
 
 --
--- Name: COLUMN contacts.org_display; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(org_display),UPDATE(org_display) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
 -- Name: COLUMN contacts.person_name; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -11419,90 +11194,6 @@ GRANT INSERT(person_name),UPDATE(person_name) ON TABLE app.contacts TO pauseai_b
 --
 
 GRANT INSERT(role),UPDATE(role) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.treatment; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(treatment),UPDATE(treatment) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.greeting_name; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(greeting_name),UPDATE(greeting_name) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.email; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(email),UPDATE(email) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.emails_extra; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(emails_extra),UPDATE(emails_extra) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.phone; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(phone),UPDATE(phone) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.website; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(website),UPDATE(website) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.territory; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(territory),UPDATE(territory) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.scope; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(scope),UPDATE(scope) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.sector; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(sector),UPDATE(sector) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.tier; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(tier),UPDATE(tier) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.anchor; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(anchor),UPDATE(anchor) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.tags; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(tags),UPDATE(tags) ON TABLE app.contacts TO pauseai_backoffice_app;
 
 
 --
@@ -11520,59 +11211,31 @@ GRANT INSERT(owner_id),UPDATE(owner_id) ON TABLE app.contacts TO pauseai_backoff
 
 
 --
--- Name: COLUMN contacts.reason; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(reason),UPDATE(reason) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.sources; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(sources),UPDATE(sources) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.needs_review; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(needs_review),UPDATE(needs_review) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.hold; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(hold),UPDATE(hold) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.hold_reason; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(hold_reason),UPDATE(hold_reason) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.notes; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(notes),UPDATE(notes) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN contacts.external_ref; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(external_ref) ON TABLE app.contacts TO pauseai_backoffice_app;
-
-
---
 -- Name: COLUMN contacts.private_to; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
 --
 
 GRANT INSERT(private_to),UPDATE(private_to) ON TABLE app.contacts TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN contacts.emails; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(emails),UPDATE(emails) ON TABLE app.contacts TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN contacts.phones; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(phones),UPDATE(phones) ON TABLE app.contacts TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN contacts.websites; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(websites),UPDATE(websites) ON TABLE app.contacts TO pauseai_backoffice_app;
 
 
 --
@@ -12196,13 +11859,6 @@ GRANT INSERT(territory),UPDATE(territory) ON TABLE app.organisations TO pauseai_
 --
 
 GRANT INSERT(website),UPDATE(website) ON TABLE app.organisations TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN organisations.external_ref; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(external_ref) ON TABLE app.organisations TO pauseai_backoffice_app;
 
 
 --

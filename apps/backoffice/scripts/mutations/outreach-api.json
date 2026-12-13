@@ -1,30 +1,5 @@
 [
   {
-    "name": "outreach staff import a campaign",
-    "file": "apps/api/src/outreach/routes.ts",
-    "old": "                if (request.body.dryRun || result.problems.length > 0) {\n                  throw ROLLBACK;\n                }\n              },\n              ADMIN,",
-    "new": "                if (request.body.dryRun || result.problems.length > 0) {\n                  throw ROLLBACK;\n                }\n              },\n              OUTREACH,",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts tests/census-api.spec.ts",
-    "cwd": "apps/api"
-  },
-  {
-    "name": "a dry run writes the campaign",
-    "file": "apps/api/src/outreach/routes.ts",
-    "old": "if (request.body.dryRun || result.problems.length > 0) {",
-    "new": "if (result.problems.length > 0) {",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts tests/census-api.spec.ts",
-    "cwd": "apps/api"
-  },
-  {
-    "name": "an import with problems writes what it can",
-    "file": "apps/api/src/outreach/routes.ts",
-    "old": "if (request.body.dryRun || result.problems.length > 0) {",
-    "new": "if (request.body.dryRun) {",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts tests/census-api.spec.ts",
-    "cwd": "apps/api",
-    "equivalent": "importCampaign finds every problem before it writes anything and returns without writing; the route's check is defence in depth"
-  },
-  {
     "name": "outreach staff erase contacts in the API",
     "file": "apps/api/src/outreach/routes.ts",
     "old": "            (trx) => eraseContact(trx, request.params.id),\n            ADMIN,",
@@ -34,12 +9,13 @@
     "equivalent": "private.anonymise_contact checks staff_can('admin') itself and refuses with 42501, answered 403 the same; the API's check only refuses it first"
   },
   {
-    "name": "a contact's email isn't checked",
+    "name": "a contact's emails, phones and webs aren't checked",
     "file": "apps/api/src/outreach/routes.ts",
-    "old": "    if (out.email === undefined) {\n      throw new Refusal(400, 'invalid', { field: 'email' });\n    }",
-    "new": "    if (out.email === undefined) {\n      out.email = input.email;\n    }",
+    "old": "    if (values.some((value) => value === undefined)) {\n      throw new Refusal(400, 'invalid', { field });\n    }",
+    "new": "    if (values.some((value) => value === undefined)) {\n      return;\n    }",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts tests/census-api.spec.ts",
-    "cwd": "apps/api"
+    "cwd": "apps/api",
+    "equivalent": "the database's trigger refuses the same email, phone or web, and the API names the same field from its hint (PLAN R101)"
   },
   {
     "name": "a letter with problems gets a mailto link",
@@ -117,8 +93,8 @@
   {
     "name": "a contact's phone matches whatever isn't one",
     "file": "apps/api/src/outreach/outreach.ts",
-    "old": "return digits === undefined ? sql`false` : sql`strpos(c.phone, ${digits}) > 0`;",
-    "new": "return digits === undefined ? sql`true` : sql`strpos(c.phone, ${digits}) > 0`;",
+    "old": "  return digits === undefined\n    ? sql`false`",
+    "new": "  return digits === undefined\n    ? sql`true`",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
     "cwd": "apps/api"
   },
@@ -128,6 +104,54 @@
     "old": "constraint === 'contacts_person_or_organisation_check'",
     "new": "constraint === 'contacts_person_or_organisation'",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts tests/census-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a letter goes to every email, none in copy (PLAN R101)",
+    "file": "apps/api/src/outreach/outreach.ts",
+    "old": "const to = who.emails.slice(0, 1);",
+    "new": "const to = who.emails;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "WhatsApp opens the last phone (PLAN R101)",
+    "file": "apps/api/src/outreach/outreach.ts",
+    "old": "const phone = who.phones[0];",
+    "new": "const phone = who.phones.at(-1);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Contactos doesn't find a contact by an email (PLAN R101)",
+    "file": "apps/api/src/outreach/outreach.ts",
+    "old": "           OR EXISTS (SELECT 1 FROM unnest(c.emails) AS e (value) WHERE e.value ILIKE ${like})\n           OR ${phoneHas(filter.q)})`,",
+    "new": "           OR ${phoneHas(filter.q)})`,",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a matching team contact needs the same phone and email (PLAN R101)",
+    "file": "apps/api/src/outreach/outreach.ts",
+    "old": "(m.emails && c.emails OR m.phones && c.phones)",
+    "new": "(m.emails && c.emails AND m.phones && c.phones)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the API keeps a contact's blank email boxes (PLAN R101)",
+    "file": "apps/api/src/outreach/routes.ts",
+    "old": ".filter((value) => value.trim() !== '')\n      .map((value) => normalise(value));",
+    "new": ".map((value) => normalise(value));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a contact with nothing at all is a server error (PLAN R101)",
+    "file": "apps/api/src/outreach/outreach.ts",
+    "old": "    set.length === 0\n      ? sql`DEFAULT VALUES`",
+    "new": "    set.length === -1\n      ? sql`DEFAULT VALUES`",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
     "cwd": "apps/api"
   }
 ]

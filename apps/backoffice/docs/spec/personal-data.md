@@ -79,8 +79,8 @@ once saved, never repeats contact details, and posts none in the team group
 ## 8a. Outreach contacts (M3)
 
 Outreach holds people who aren't members: politicians, journalists, academics, people at organisations. What is
-kept is professional (role, organisation, a work address or the organisation's inbox) and mostly public, with the
-source it came from; their basis would be the association's legitimate interest (art. 6(1)(f)), not art. 9.
+kept is professional (role, organisation, work addresses, phones and webs, or the organisation's inbox) and mostly
+public; their basis would be the association's legitimate interest (art. 6(1)(f)), not art. 9.
 **That basis, and whether to tell them where their details came from (art. 14) in the first letter, are Dani's
 calls**: the assessment and the notice's paragraph are drafted in
 [outreach-legitimate-interest.md](../legal/outreach-legitimate-interest.md) (draft, Dani's to approve). Notes on
@@ -92,10 +92,10 @@ contacts and organisations, past conversations included, are the same processing
   nobody else in the app sees it, admins neither, yet a rights request still reaches it, through an admin's search
   by an exact email, phone or name, which finds private contacts too, and their download (recorded as an export) or
   erasure; a departed member's go to whoever an admin chooses in outreach;
-- greets them neutrally unless someone has checked how they are addressed, never inferring it from a name;
-- lets an admin erase one (`private.anonymise_contact`): name, addresses, phone, notes and timeline words go, the
-  organisation and the campaign rows stay for the counts, and they are held for good, so no queue offers them again
-  (an objection under art. 21 ends there too);
+- greets them neutrally ("Estimado/a" and their name), never inferring how they are addressed from a name;
+- lets an admin erase one (`private.anonymise_contact`): name, role, emails, phones, webs, notes and timeline words
+  go, the organisation and the campaign rows stay for the counts, and no queue offers them again (an objection under
+  art. 21 ends there too);
 - sends nothing itself: every letter goes from a person's own mail client.
 
 ## 8b. Emails to members (M8)

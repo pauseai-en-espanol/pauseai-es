@@ -1,7 +1,7 @@
 import { STAGE_TONES } from '@backoffice/ui/brand';
 import { describe, expect, it } from 'vitest';
 
-import { RELATIONSHIP_STAGES } from '@/outreach/types';
+import { CONTACT_STAGES } from '@/outreach/types';
 
 import {
   icons,
@@ -14,15 +14,15 @@ import {
 
 describe("outreach's relationships are pills like the onboarding's stages (PLAN R67)", () => {
   it('gives every relationship stage an icon and one of the stage colours', () => {
-    for (const stage of RELATIONSHIP_STAGES) {
+    for (const stage of CONTACT_STAGES) {
       expect(RELATIONSHIP_ICONS[stage], stage).toBeDefined();
       expect(STAGE_TONES as readonly string[], stage).toContain(RELATIONSHIP_TONE[stage]);
     }
   });
 
   it('tells apart by their icon the ones that share a colour', () => {
-    expect(new Set(RELATIONSHIP_STAGES.map((stage) => RELATIONSHIP_ICONS[stage])).size).toBe(
-      RELATIONSHIP_STAGES.length,
+    expect(new Set(CONTACT_STAGES.map((stage) => RELATIONSHIP_ICONS[stage])).size).toBe(
+      CONTACT_STAGES.length,
     );
     expect(RELATIONSHIP_TONE.declined).not.toBe(RELATIONSHIP_TONE.ally);
   });

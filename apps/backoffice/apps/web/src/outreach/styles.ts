@@ -92,3 +92,12 @@ export const pickList = css({
   borderColor: 'border.subtle',
   borderRadius: 'md',
 });
+
+/** One of a contact's emails, phones or webs: its box, and "Quitar" beside it when there are more. */
+export const repeatedRow = css({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '2',
+  alignItems: 'center',
+  '& > input': { flex: '1 1 16rem', minWidth: '0' },
+});

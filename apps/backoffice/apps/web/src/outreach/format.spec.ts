@@ -8,23 +8,18 @@ import {
   countsByStatus,
   fieldNames,
   groupByStatus,
-  importFiles,
   isWebLink,
   type LetterWords,
   placeAndRole,
   priorityLabel,
   problemText,
   queuePositions,
-  recogniseFile,
   unknownMergeFields,
   warningText,
 } from './format';
 
 const words: LetterWords = {
-  needsReview: 'Por revisar.',
-  held: 'En pausa.',
-  noTemplate: 'Sin plantilla para el nivel {tier}.',
-  unknownAnchor: 'No existe «{anchor}».',
+  noTemplate: 'La campaña aún no tiene carta.',
   unresolved: 'Faltan: {fields}.',
   emDash: 'Raya en «{context}».',
   enDash: 'Guion en «{context}».',
@@ -32,7 +27,7 @@ const words: LetterWords = {
   long: '{words} de {maxWords}.',
   unknownProblem: 'Otro problema.',
   unknownWarning: 'Otro aviso.',
-  fields: { role: 'el cargo', firma: 'la firma', anchor: 'el párrafo' },
+  fields: { role: 'el cargo', firma: 'la firma', org: 'la organización' },
 };
 
 /** A fictional target: only what the helpers look at differs between them. */
@@ -41,43 +36,29 @@ const target = (
   {
     status = 'pending',
     priority = null,
-    tier = 'B',
     contact = id,
     owner = null,
-    needsReview = false,
-    hold = false,
   }: Partial<{
     status: Target['status'];
     priority: number | null;
-    tier: 'A' | 'B';
     contact: string;
     owner: string | null;
-    needsReview: boolean;
-    hold: boolean;
   }> = {},
 ): Target => ({
   id,
   contact: {
     id: contact,
-    orgDisplay: 'Organización de ejemplo',
-    organisation: null,
+    organisation: { id: 'o1', name: 'Organización de ejemplo', kind: 'other' },
     personName: null,
     role: null,
-    tier,
-    territory: null,
-    sector: null,
-    stage: 'identified',
+    stage: 'to_contact',
     owner: null,
-    needsReview,
-    hold,
-    tags: [],
     anonymised: false,
     private: false,
   },
   status,
   owner: owner === null ? null : { userId: owner, displayName: 'Persona de ejemplo' },
   priority,
-  anchor: null,
   nextAction: null,
   nextActionDue: null,
   sentAt: null,
@@ -136,7 +117,10 @@ describe("a campaign's board", () => {
 
   it("names a contact by the person, the organisation's inbox, or as erased", () => {
     const labels = { inbox: 'Buzón de {org}', anonymised: 'Datos borrados' };
-    const contact = { orgDisplay: 'Sindicato Ejemplo', anonymised: false };
+    const contact = {
+      organisation: { id: 'o1', name: 'Sindicato Ejemplo', kind: 'union' as const },
+      anonymised: false,
+    };
     expect(contactName({ ...contact, personName: 'Berta Ejemplo' }, labels)).toBe('Berta Ejemplo');
     expect(contactName({ ...contact, personName: null }, labels)).toBe(
       'Buzón de Sindicato Ejemplo',
@@ -149,43 +133,39 @@ describe("a campaign's board", () => {
   it('names someone at no organisation by name alone, and says where and what only when known', () => {
     const labels = { inbox: 'Buzón de {org}', anonymised: 'Datos borrados' };
     const berta = { personName: 'Berta Ejemplo', anonymised: false };
-    expect(contactLabel({ ...berta, orgDisplay: 'Sindicato Ejemplo' }, labels)).toBe(
+    const sindicato = { id: 'o1', name: 'Sindicato Ejemplo', kind: 'union' as const };
+    expect(contactLabel({ ...berta, organisation: sindicato }, labels)).toBe(
       'Berta Ejemplo · Sindicato Ejemplo',
     );
-    expect(contactLabel({ ...berta, orgDisplay: null }, labels)).toBe('Berta Ejemplo');
+    expect(contactLabel({ ...berta, organisation: null }, labels)).toBe('Berta Ejemplo');
+    // The organisation's inbox reads once, not "Buzón de X · X".
+    expect(contactLabel({ ...berta, personName: null, organisation: sindicato }, labels)).toBe(
+      'Buzón de Sindicato Ejemplo',
+    );
     expect(
-      contactName({ ...berta, personName: null, orgDisplay: null, anonymised: true }, labels),
+      contactName({ ...berta, personName: null, organisation: null, anonymised: true }, labels),
     ).toBe('Datos borrados');
-    expect(placeAndRole({ orgDisplay: 'Sindicato Ejemplo', role: 'Presidencia' })).toBe(
+    expect(placeAndRole({ organisation: sindicato, role: 'Presidencia' })).toBe(
       'Sindicato Ejemplo · Presidencia',
     );
-    expect(placeAndRole({ orgDisplay: null, role: 'Periodista' })).toBe('Periodista');
-    expect(placeAndRole({ orgDisplay: 'Sindicato Ejemplo', role: null })).toBe('Sindicato Ejemplo');
-    expect(placeAndRole({ orgDisplay: null, role: null })).toBe('');
+    expect(placeAndRole({ organisation: null, role: 'Periodista' })).toBe('Periodista');
+    expect(placeAndRole({ organisation: sindicato, role: null })).toBe('Sindicato Ejemplo');
+    expect(placeAndRole({ organisation: null, role: null })).toBe('');
   });
 });
 
 describe("a letter's problems and warnings in words", () => {
   it('says each problem and where to fix it', () => {
-    expect(problemText({ kind: 'needsReview' }, words)).toEqual({
-      text: 'Por revisar.',
-      fixes: ['contact'],
-    });
-    expect(problemText({ kind: 'held' }, words).fixes).toEqual(['contact']);
-    expect(problemText({ kind: 'noTemplate', tier: 'B' }, words)).toEqual({
-      text: 'Sin plantilla para el nivel B.',
-      fixes: ['templates'],
-    });
-    expect(problemText({ kind: 'unknownAnchor', anchor: 'empleo' }, words)).toEqual({
-      text: 'No existe «empleo».',
-      fixes: ['anchors', 'contact'],
+    expect(problemText({ kind: 'noTemplate' }, words)).toEqual({
+      text: 'La campaña aún no tiene carta.',
+      fixes: ['template'],
     });
     expect(
       problemText(
         { kind: 'prose', issue: { rule: 'emDash', found: '—', context: 'a — b', fatal: true } },
         words,
       ),
-    ).toEqual({ text: 'Raya en «a — b».', fixes: ['templates'] });
+    ).toEqual({ text: 'Raya en «a — b».', fixes: ['template'] });
     expect(problemText({ kind: 'unknown' }, words)).toEqual({ text: 'Otro problema.', fixes: [] });
   });
 
@@ -193,10 +173,10 @@ describe("a letter's problems and warnings in words", () => {
     expect(problemText({ kind: 'unresolved', fields: ['role', 'firma', 'nombre'] }, words)).toEqual(
       {
         text: 'Faltan: el cargo ({{role}}), la firma ({{firma}}), {{nombre}}.',
-        fixes: ['contact', 'campaign', 'templates'],
+        fixes: ['contact', 'campaign', 'template'],
       },
     );
-    expect(fieldNames(['anchor'], words.fields)).toBe('el párrafo ({{anchor}})');
+    expect(fieldNames(['org'], words.fields)).toBe('la organización ({{org}})');
   });
 
   it('says each warning', () => {
@@ -224,29 +204,9 @@ describe('templates', () => {
     expect(
       unknownMergeFields('{{saludo}} y {{nombre}}', '{{ nombre }}, {{firma}} {{cargo}}'),
     ).toEqual(['nombre', 'cargo']);
-    expect(unknownMergeFields('{{saludo}}\n\n{{anchor}}\n\n{{firma}}')).toEqual([]);
-  });
-});
-
-describe("the outreach repo's files", () => {
-  it('recognises each by its name, in any folder and any case', () => {
-    expect(recogniseFile('campaign.yaml')).toBe('campaign');
-    expect(recogniseFile('campaign.yml')).toBe('campaign');
-    expect(recogniseFile('campaigns/ejemplo/contacts/contacts.yaml')).toBe('contacts');
-    expect(recogniseFile('templates/anchors.yaml')).toBe('anchors');
-    expect(recogniseFile('Tier-A.md')).toBe('A');
-    expect(recogniseFile('tier-b.md')).toBe('B');
-    expect(recogniseFile('tracking.csv')).toBe('tracking');
-    expect(recogniseFile('notes.md')).toBeUndefined();
-    expect(recogniseFile('tier-c.md')).toBeUndefined();
-  });
-
-  it('builds the request from the files read, or says which required ones are missing', () => {
-    expect(importFiles({ campaign: 'c', contacts: 'k', A: 'a', tracking: 't' })).toEqual({
-      files: { campaign: 'c', contacts: 'k', templates: { A: 'a' }, tracking: 't' },
-    });
-    expect(importFiles({ A: 'a' })).toEqual({ missing: ['campaign', 'contacts'] });
-    expect(importFiles({ campaign: 'c' })).toEqual({ missing: ['contacts'] });
+    expect(unknownMergeFields('{{saludo}}\n\n{{org}}, {{role}}\n\n{{firma}}')).toEqual([]);
+    // The anchors are gone (PLAN R101).
+    expect(unknownMergeFields('{{anchor}}')).toEqual(['anchor']);
   });
 });
 

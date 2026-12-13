@@ -125,10 +125,10 @@ that fixes the immediate problem. Backups are Dani's, in gitops, separately from
 
 **Ships:**
 
-- Organisations, contacts, campaigns, templates and anchors, targets ([outreach spec](spec/outreach.md)).
+- Organisations, contacts, campaigns and their letter, targets ([outreach spec](spec/outreach.md)).
 - The Siguiente queue and the handover (`mailto:`, copy buttons, `wa.me`).
-- The views: Campañas, Contactos, Organizaciones, Plantillas.
-- The one-off import from the `outreach` repo.
+- The views: Campañas, Contactos, Organizaciones, the campaign's letter.
+- ~~The one-off import from the `outreach` repo~~: shipped, then dropped with what it brought (R101).
 
 ### M4: Tools and insight
 
@@ -1028,9 +1028,25 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   Personas with a bar that saves them back. The search, "Necesita atención", "Llegó el" and "Correo" aren't kept (they
   change by the hour, or the email's rules already decide), and the page says so; Personas picks one stage at a time,
   so an email does too unless its address names more.
+- **R101. Contacts and campaigns, simpler** (Dani, 2026-12-13, on the new contact's form: "why organizacion del
+  directorio and organizacion, como sale en el listado????", "we have 0 data right now... simplify the form and
+  database"). The contact's form had grown from the outreach repo's format: two organisations (the directory's and
+  the listing's own name), treatment and greeting name, one email plus "otros correos", one phone, one web, territory,
+  scope, sector, level A/B, an evidence paragraph ("ancla"), tags, a reason and its sources, "por revisar", "en
+  pausa" and a notes field; campaigns had a letter per level and evidence paragraphs. Options: hide the extras in the
+  form; drop them from the form and the database. **Chose to drop them** (asked: keep the stage, with fewer stages;
+  drop the sources): a contact is an organisation from the directory (or one added to it there, "Otra…"), a person,
+  a role, any number of emails, phones and webs (ten each, in order: a letter goes to the first email, the rest in
+  copy; WhatsApp to the first phone), an owner, a stage and who sees it. Stages are five: Por contactar, Contactado,
+  En conversación, Aliado, Ha dicho que no (Identificado and Cualificado fold into Por contactar, En reposo into
+  Contactado). A campaign has one letter; no levels, no anchors. The importer goes too, and with it the only reason
+  an admin could add a target already written to: nobody can now. The migration carries what there was over (the
+  listing's name becomes a directory organisation, the addresses lists) and drops the rest; there was no outreach
+  data in production. Mutation lists `outreach`, `outreach-api`, `contacts-web` (new) and `visual-pages`.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
-  Bandeja), and the app role inserting a target already dated (only an admin, the importer, adds history).
+  Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an
+  admin, the importer).
 
 ## Tracking
 

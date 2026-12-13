@@ -17,7 +17,6 @@ import {
   CircleArrowRight,
   CircleCheck,
   CircleDashed,
-  ClipboardCheck,
   ClipboardList,
   Clock,
   Contact,
@@ -61,7 +60,7 @@ import {
   X,
 } from 'lucide-react';
 
-import type { RelationshipStage } from '@/outreach/types';
+import type { ContactStage } from '@/outreach/types';
 import type { NavItem } from '@/shell/nav';
 
 /**
@@ -130,24 +129,20 @@ export const MISSING_ICONS = {
  * qualified share the blue, and declined the closed grey; their icons tell them apart.
  */
 export const RELATIONSHIP_ICONS = {
-  identified: CircleDashed,
-  qualified: ClipboardCheck,
+  to_contact: CircleDashed,
   contacted: Send,
   engaged: MessagesSquare,
   ally: Handshake,
   declined: Ban,
-  dormant: Moon,
-} as const satisfies Record<RelationshipStage, LucideIcon>;
+} as const satisfies Record<ContactStage, LucideIcon>;
 
 export const RELATIONSHIP_TONE = {
-  identified: 'stageNew',
-  qualified: 'stageNew',
+  to_contact: 'stageNew',
   contacted: 'stageContacting',
   engaged: 'stageWelcomed',
   ally: 'stageActive',
   declined: 'stageClosed',
-  dormant: 'stageDormant',
-} as const satisfies Record<RelationshipStage, StageTone>;
+} as const satisfies Record<ContactStage, StageTone>;
 
 /** Each section of the menu (PLAN R66), beside its word; "Salir" too. None shares a card's icon. */
 export const NAV_ICONS = {

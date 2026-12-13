@@ -17,10 +17,8 @@ const fixHref = (fix: Fix, links: { contact: string | null; campaign: string }):
       return links.contact;
     case 'campaign':
       return `${links.campaign}#datos`;
-    case 'templates':
-      return `${links.campaign}#plantillas`;
     default:
-      return `${links.campaign}#parrafos`;
+      return `${links.campaign}#plantillas`;
   }
 };
 

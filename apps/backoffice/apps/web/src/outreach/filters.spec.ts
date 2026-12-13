@@ -23,40 +23,34 @@ describe('the contact filters', () => {
     expect(
       contactFiltersFromPage({
         buscar: ' sindicato ',
-        nivel: 'A',
-        territorio: 'Aragón',
         tipo: 'union',
-        relacion: 'qualified',
+        relacion: 'engaged',
         responsable: 'yo',
-        revisar: 'si',
-        pausa: 'no',
         quien: 'yo',
       }),
     ).toEqual({
       q: 'sindicato',
-      tier: 'A',
-      territory: 'Aragón',
       kind: 'union',
-      stage: 'qualified',
+      stage: 'engaged',
       owner: 'me',
-      review: 'yes',
-      hold: 'no',
       visibility: 'private',
     });
-    expect(
-      contactFiltersFromPage({ nivel: 'C', tipo: 'club', relacion: 'friend', responsable: 'x' }),
-    ).toEqual(NO_CONTACT_FILTERS);
+    // Stages that are gone (PLAN R101) mean nothing in the address.
+    expect(contactFiltersFromPage({ tipo: 'club', relacion: 'friend', responsable: 'x' })).toEqual(
+      NO_CONTACT_FILTERS,
+    );
+    expect(contactFiltersFromPage({ relacion: 'identified' })).toEqual(NO_CONTACT_FILTERS);
   });
 
   it("writes the page's address and the API's query", () => {
-    const filters = contactFiltersFromPage({ nivel: 'B', responsable: ID, revisar: 'no' });
-    expect(contactPageQuery(filters)).toBe(`?nivel=B&responsable=${ID}&revisar=no`);
-    expect(contactApiQuery(filters)).toBe(`?tier=B&owner=${ID}&review=false`);
+    const filters = contactFiltersFromPage({ relacion: 'to_contact', responsable: ID });
+    expect(contactPageQuery(filters)).toBe(`?relacion=to_contact&responsable=${ID}`);
+    expect(contactApiQuery(filters)).toBe(`?stage=to_contact&owner=${ID}`);
     // "Quién lo ve" (PLAN M5, step 6): `quien=equipo` in the address, `visibility=team` for the API.
     expect(contactPageQuery({ ...NO_CONTACT_FILTERS, visibility: 'team' })).toBe('?quien=equipo');
     expect(contactApiQuery({ ...NO_CONTACT_FILTERS, visibility: 'team' })).toBe('?visibility=team');
-    expect(contactApiQuery({ ...NO_CONTACT_FILTERS, owner: 'me', hold: 'yes' })).toBe(
-      '?owner=me&hold=true',
+    expect(contactApiQuery({ ...NO_CONTACT_FILTERS, owner: 'none', kind: 'media' })).toBe(
+      '?kind=media&owner=none',
     );
     expect(hasContactFilters(filters)).toBe(true);
     expect(hasContactFilters(NO_CONTACT_FILTERS)).toBe(false);
@@ -104,7 +98,12 @@ describe('Contactos folds its filters under "Más filtros" (PLAN R67)', () => {
     expect(foldedContactFilters(NO_CONTACT_FILTERS)).toBe(0);
     expect(foldedContactFilters({ ...NO_CONTACT_FILTERS, q: 'Ana' })).toBe(0);
     expect(
-      foldedContactFilters({ ...NO_CONTACT_FILTERS, tier: 'A', hold: 'no', visibility: 'team' }),
+      foldedContactFilters({
+        ...NO_CONTACT_FILTERS,
+        stage: 'ally',
+        owner: 'me',
+        visibility: 'team',
+      }),
     ).toBe(3);
   });
 });

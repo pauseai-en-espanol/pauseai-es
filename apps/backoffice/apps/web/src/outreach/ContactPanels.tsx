@@ -3,184 +3,18 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { formText } from '@/auth/client';
-import { fill } from '@/fill';
 import { happenedOnOf } from '@/onboarding/forms';
 import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
 import { useWrite } from '@/ui/useWrite';
 
-import { addNote, eraseContact, updateContact } from './actions';
+import { addNote, eraseContact } from './actions';
 import { Field } from './Field';
-import { type ContactInput, listFrom, mustStayInReview } from './forms';
 
 /**
- * A contact's own actions besides editing their details (outreach spec §1): confirming why they matter so they can be
- * written to, holding them out of every send, a note on their timeline, and, for admins, erasing their data.
+ * A contact's own actions besides editing their details (outreach spec §1): a note on their timeline, and, for admins,
+ * erasing their data.
  */
-
-export interface ReviewText {
-  intro: string;
-  hint: string;
-  reason: string;
-  sources: string;
-  sourcesHint: string;
-  mark: string;
-  done: string;
-  reviewed: string;
-  errors: Readonly<Record<string, string>>;
-}
-
-/**
- * Reviewing a contact: their reason and sources, corrected here if need be, and marked reviewed in one go. The
- * database refuses a reviewed contact without both (400 `reason`), and so does this form first.
- */
-export const ReviewPanel = ({
-  contact,
-  text,
-}: {
-  contact: { id: string; needsReview: boolean; reason: string | null; sources: readonly string[] };
-  text: ReviewText;
-}) => {
-  const write = useWrite(text.errors);
-  const [missing, setMissing] = useState(false);
-
-  if (!contact.needsReview) {
-    return (
-      <p>
-        <span aria-hidden="true">✓ </span>
-        {text.reviewed}
-      </p>
-    );
-  }
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const reason = formText(form, 'reason').trim();
-    const sources = listFrom(formText(form, 'sources'));
-    const stays = mustStayInReview({ reason, sources });
-    setMissing(stays);
-    if (stays) {
-      return;
-    }
-    const change: ContactInput = { needsReview: false };
-    if (reason !== (contact.reason ?? '')) {
-      change.reason = reason;
-    }
-    if (sources.join('\n') !== contact.sources.join('\n')) {
-      change.sources = sources;
-    }
-    await write.run(() => updateContact(contact.id, change), { done: text.done });
-  };
-
-  const error = missing ? text.errors.reason : write.error;
-  return (
-    <form method="post" className={ui.form} onSubmit={submit} noValidate>
-      <p className={ui.hint}>{text.intro}</p>
-      <p className={ui.hint}>{text.hint}</p>
-      <Field
-        id="revision-motivo"
-        name="reason"
-        label={text.reason}
-        defaultValue={contact.reason}
-        multiline
-        maxLength={2000}
-        invalid={missing}
-        errorId={error ? 'revision-error' : undefined}
-      />
-      <Field
-        id="revision-fuentes"
-        name="sources"
-        label={text.sources}
-        hint={text.sourcesHint}
-        defaultValue={contact.sources.join('\n')}
-        multiline
-        invalid={missing}
-        errorId={error ? 'revision-error' : undefined}
-      />
-      <FormError id="revision-error" message={error} />
-      <div>
-        <button type="submit" className={ui.button} aria-disabled={write.pending}>
-          {text.mark}
-        </button>
-      </div>
-    </form>
-  );
-};
-
-export interface HoldText {
-  intro: string;
-  /** "En pausa: {reason}" */
-  on: string;
-  onNoReason: string;
-  off: string;
-  reason: string;
-  hold: string;
-  held: string;
-  release: string;
-  released: string;
-  errors: Readonly<Record<string, string>>;
-}
-
-/** Holding a contact out of every send, with why; or letting them back in. */
-export const HoldPanel = ({
-  contact,
-  text,
-}: {
-  contact: { id: string; hold: boolean; holdReason: string | null };
-  text: HoldText;
-}) => {
-  const write = useWrite(text.errors);
-
-  if (contact.hold) {
-    return (
-      <div className={ui.form}>
-        <p>
-          <span aria-hidden="true">! </span>
-          {contact.holdReason ? fill(text.on, { reason: contact.holdReason }) : text.onNoReason}
-        </p>
-        <FormError message={write.error} />
-        <div>
-          <button
-            type="button"
-            className={ui.secondaryButton}
-            aria-disabled={write.pending}
-            onClick={() =>
-              void write.run(() => updateContact(contact.id, { hold: false, holdReason: null }), {
-                done: text.released,
-              })
-            }
-          >
-            {text.release}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const reason = formText(event.currentTarget, 'holdReason').trim();
-    await write.run(
-      () => updateContact(contact.id, { hold: true, holdReason: reason === '' ? null : reason }),
-      { done: text.held },
-    );
-  };
-
-  return (
-    <form method="post" className={ui.form} onSubmit={submit}>
-      <p className={ui.hint}>{text.intro}</p>
-      <p>{text.off}</p>
-      <Field id="pausa-motivo" name="holdReason" label={text.reason} maxLength={500} />
-      <FormError message={write.error} />
-      <div>
-        <button type="submit" className={ui.secondaryButton} aria-disabled={write.pending}>
-          {text.hold}
-        </button>
-      </div>
-    </form>
-  );
-};
 
 export interface NoteText {
   note: string;

@@ -73,12 +73,11 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 | `skills`, `interests`      | Lists edited in settings, and the people linked to them                                    | Onboarding |
 | `organisations`            | Outreach organisations (their old `notes` column became their first note, then went)       | Outreach   |
 | `organisation_notes`       | An organisation's timeline of notes. Append-only. `happened_on`: its day (M5, step 6)      | Outreach   |
-| `contacts`                 | Outreach contacts, tier, relationship stage, sources, `needs_review`                       | Outreach   |
+| `contacts`                 | Outreach contacts: organisation, person, role, emails, phones, webs, owner, stage (R101)   | Outreach   |
 |                            | `private_to` on these four outreach tables: the one staff member who alone sees a row, or  | Outreach   |
 |                            | null for the team's ("Solo yo", M5, step 6)                                                |            |
 | `campaigns`                | Goal, language, sender, status, owner                                                      | Outreach   |
-| `campaign_templates`       | Per tier: subject, body with merge fields, word limit, version                             | Outreach   |
-| `campaign_anchors`         | Evidence paragraphs and their sources                                                      | Outreach   |
+| `campaign_templates`       | A campaign's one letter: subject, body with merge fields, sources, word limit, version     | Outreach   |
 | `campaign_targets`         | Contact × campaign: status, owner, priority, dates, next action                            | Outreach   |
 | `contact_events`           | The outreach timeline. A note's `happened_on`: its day, never to come (M5, step 6)         | Outreach   |
 | `ledger_accounts`          | The chart: code, name, kind, parent's code, treasury flag and IBAN, the year's result      | Cuentas    |

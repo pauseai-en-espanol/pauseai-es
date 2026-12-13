@@ -8,48 +8,26 @@ import {
   type LetterContact,
   mailtoLink,
   merge,
-  readableOrg,
   renderLetter,
   salutation,
 } from './outreach.js';
 
 describe('salutation', () => {
-  it('greets a person neutrally unless someone has checked how they are addressed', () => {
-    expect(salutation({ orgDisplay: 'Org', personName: 'Berta Ejemplo' })).toBe(
+  it('greets a person neutrally, never guessing from their name', () => {
+    expect(salutation({ org: 'Org', personName: 'Berta Ejemplo' })).toBe(
       'Estimado/a Berta Ejemplo:',
     );
-    expect(
-      salutation({ orgDisplay: 'Org', personName: 'Berta Ejemplo', treatment: 'femenino' }),
-    ).toBe('Estimada Berta Ejemplo:');
-    expect(
-      salutation({
-        orgDisplay: 'Org',
-        personName: 'Carlos Ejemplo Ejemplo',
-        greetingName: 'Carlos Ejemplo',
-        treatment: 'masculino',
-      }),
-    ).toBe('Estimado Carlos Ejemplo:');
-  });
-
-  it('greets an inbox as the organisation, reading its listing name as a sentence', () => {
-    expect(salutation({ orgDisplay: 'Sindicato Ejemplo — Aragón', territory: 'Aragón' })).toBe(
-      'Estimadas compañeras y compañeros de Sindicato Ejemplo en Aragón:',
-    );
-    expect(
-      salutation({ orgDisplay: 'Sindicato Ejemplo — Sección de Fábrica', personName: ' ' }),
-    ).toBe('Estimadas compañeras y compañeros de Sindicato Ejemplo, Sección de Fábrica:');
-    expect(readableOrg('Asociación Ejemplo')).toBe('Asociación Ejemplo');
-  });
-
-  it('greets someone at no organisation by name, and nobody when there is neither', () => {
-    expect(salutation({ orgDisplay: null, personName: 'Berta Ejemplo' })).toBe(
+    expect(salutation({ org: null, personName: ' Berta Ejemplo ' })).toBe(
       'Estimado/a Berta Ejemplo:',
     );
-    expect(salutation({ personName: 'Berta Ejemplo', treatment: 'femenino' })).toBe(
-      'Estimada Berta Ejemplo:',
+  });
+
+  it('greets an inbox as its organisation, and nobody when there is neither', () => {
+    expect(salutation({ org: 'Sindicato Ejemplo', personName: ' ' })).toBe(
+      'Estimadas compañeras y compañeros de Sindicato Ejemplo:',
     );
-    expect(salutation({ orgDisplay: null, personName: null })).toBeNull();
-    expect(salutation({ orgDisplay: ' ', personName: ' ' })).toBeNull();
+    expect(salutation({ org: null, personName: null })).toBeNull();
+    expect(salutation({ org: ' ', personName: ' ' })).toBeNull();
   });
 });
 
@@ -82,82 +60,58 @@ describe('checkProse', () => {
 });
 
 describe('bySendOrder', () => {
-  it('puts priority first, unprioritised last, then tier A, then id', () => {
+  it('puts priority first, unprioritised last, then id', () => {
     const targets = [
-      { id: 'd', tier: 'A' as const },
-      { id: 'c', tier: 'B' as const, priority: 2 },
-      { id: 'b', tier: 'B' as const },
-      { id: 'a', tier: 'B' as const, priority: 1 },
-      { id: 'e', tier: 'A' as const, priority: null },
+      { id: 'd' },
+      { id: 'c', priority: 2 },
+      { id: 'b' },
+      { id: 'a', priority: 1 },
+      { id: 'e', priority: null },
     ];
-    expect([...targets].sort(bySendOrder).map((t) => t.id)).toEqual(['a', 'c', 'd', 'e', 'b']);
+    expect([...targets].sort(bySendOrder).map((t) => t.id)).toEqual(['a', 'c', 'b', 'd', 'e']);
   });
 });
 
 const berta: LetterContact = {
   org: 'Asociación Ejemplo',
-  tier: 'A',
-  orgDisplay: 'Asociación Ejemplo — Aragón',
-  territory: 'Aragón',
   personName: 'Berta Ejemplo',
   role: 'Presidencia',
-  anchor: 'empleo',
-  needsReview: false,
-  hold: false,
 };
 const template = {
   subject: 'Para {{org}}',
-  body: '{{saludo}}\n\n{{anchor}}\n\n{{firma}}',
+  body: '{{saludo}}\n\nUn párrafo con una cifra de ejemplo.\n\n{{firma}}',
   maxWords: 12,
   sources: ['https://ejemplo.test/carta'],
 };
-const anchors = {
-  empleo: { text: 'Un párrafo con una cifra de ejemplo.', sources: ['https://ejemplo.test/cifra'] },
-};
 
 describe('renderLetter', () => {
-  it('writes the letter, with its sources and what to look at', () => {
-    const letter = renderLetter({ template, contact: berta, anchors, signature: 'Firma' });
+  it('writes the campaign’s one letter, with its sources and what to look at', () => {
+    const letter = renderLetter({ template, contact: berta, signature: 'Firma' });
     expect(letter).toEqual({
       ok: true,
       subject: 'Para Asociación Ejemplo',
       body: 'Estimado/a Berta Ejemplo:\n\nUn párrafo con una cifra de ejemplo.\n\nFirma',
       words: 11,
-      sources: ['https://ejemplo.test/carta', 'https://ejemplo.test/cifra'],
+      sources: ['https://ejemplo.test/carta'],
       warnings: [],
     });
     const long = renderLetter({
       template: { ...template, maxWords: 5 },
       contact: berta,
-      anchors,
       signature: 'Firma',
     });
     expect(long.ok && long.warnings).toEqual([{ kind: 'long', words: 11, maxWords: 5 }]);
   });
 
-  it("leaves out the anchor's sources when the letter doesn't use it", () => {
+  it('refuses, with every reason: a field it can’t fill, a dash', () => {
     const letter = renderLetter({
-      template: { ...template, body: '{{saludo}} {{firma}}' },
+      template: { ...template, body: '{{saludo}} {{sector}} {{firma}}' },
       contact: berta,
-      anchors,
-      signature: 'Firma',
-    });
-    expect(letter.ok && letter.sources).toEqual(['https://ejemplo.test/carta']);
-  });
-
-  it('refuses, with every reason: review, hold, an unknown anchor, a missing field, a dash', () => {
-    const letter = renderLetter({
-      template: { ...template, body: '{{saludo}} {{sector}} {{anchor}} {{firma}}' },
-      contact: { ...berta, needsReview: true, hold: true, anchor: 'vivienda' },
-      anchors,
       signature: 'Firma — Equipo',
     });
     expect(letter).toEqual({
       ok: false,
       problems: [
-        { kind: 'needsReview' },
-        { kind: 'held' },
-        { kind: 'unknownAnchor', anchor: 'vivienda' },
         { kind: 'unresolved', fields: ['sector'] },
         { kind: 'prose', issue: expect.objectContaining({ rule: 'emDash' }) },
       ],
@@ -165,17 +119,16 @@ describe('renderLetter', () => {
   });
 
   it('writes to someone at no organisation, unless the letter names one', () => {
-    const alone = { ...berta, org: null, orgDisplay: null };
+    const alone = { ...berta, org: null };
     const letter = renderLetter({
       template: { ...template, subject: 'Una carta de ejemplo' },
       contact: alone,
-      anchors,
       signature: 'Firma',
     });
     expect(letter.ok && letter.body).toBe(
       'Estimado/a Berta Ejemplo:\n\nUn párrafo con una cifra de ejemplo.\n\nFirma',
     );
-    expect(renderLetter({ template, contact: alone, anchors, signature: 'Firma' })).toEqual({
+    expect(renderLetter({ template, contact: alone, signature: 'Firma' })).toEqual({
       ok: false,
       problems: [{ kind: 'unresolved', fields: ['org'] }],
     });
@@ -183,31 +136,16 @@ describe('renderLetter', () => {
       renderLetter({
         template: { ...template, subject: 'Hola', body: '{{saludo}} {{firma}}' },
         contact: { ...alone, personName: null },
-        anchors,
         signature: 'Firma',
       }),
     ).toEqual({ ok: false, problems: [{ kind: 'unresolved', fields: ['saludo'] }] });
   });
 
-  it("says when the campaign has no template for the contact's tier", () => {
-    expect(
-      renderLetter({
-        template: undefined,
-        contact: { ...berta, tier: 'B', hold: true },
-        anchors,
-        signature: 'Firma',
-      }),
-    ).toEqual({ ok: false, problems: [{ kind: 'held' }, { kind: 'noTemplate', tier: 'B' }] });
-  });
-
-  it('asks for an anchor when the letter uses one and the contact has none', () => {
-    const letter = renderLetter({
-      template,
-      contact: { ...berta, anchor: null },
-      anchors,
-      signature: 'Firma',
+  it('says when the campaign has no letter yet', () => {
+    expect(renderLetter({ template: undefined, contact: berta, signature: 'Firma' })).toEqual({
+      ok: false,
+      problems: [{ kind: 'noTemplate' }],
     });
-    expect(letter).toEqual({ ok: false, problems: [{ kind: 'unresolved', fields: ['anchor'] }] });
   });
 });
 

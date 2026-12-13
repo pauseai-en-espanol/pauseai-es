@@ -9,13 +9,12 @@ import {
   type ProseIssue,
   TARGET_STATUSES,
   type TargetStatus,
-  type Tier,
 } from './types';
 
 /**
  * The outreach pages' words and orders, pure, for the server pages and their client components alike (no message
- * formatter): a campaign's board by status, where each target stands in the queue, a letter's problems and warnings in
- * words, and which of the outreach repo's files is which.
+ * formatter): a campaign's board by status, where each target stands in the queue, and a letter's problems and warnings
+ * in words.
  */
 
 /** A campaign's targets by status, in the board's order of statuses, each group still in send order. */
@@ -61,43 +60,37 @@ export const countsByStatus = (
   return { rows, total: rows.reduce((sum, [, count]) => sum + count, 0) };
 };
 
+type Named = Pick<ContactSummary, 'personName' | 'organisation' | 'anonymised'>;
+
 /**
  * Who a contact is, in a line: the person, or the organisation's own inbox. The database keeps a contact from being
  * neither until it is erased.
  */
-export const contactName = (
-  contact: Pick<ContactSummary, 'personName' | 'orgDisplay' | 'anonymised'>,
-  words: { inbox: string; anonymised: string },
-): string =>
+export const contactName = (contact: Named, words: { inbox: string; anonymised: string }): string =>
   contact.personName?.trim() ||
-  (contact.anonymised || !contact.orgDisplay
+  (contact.anonymised || !contact.organisation
     ? words.anonymised
-    : fill(words.inbox, { org: contact.orgDisplay }));
+    : fill(words.inbox, { org: contact.organisation.name }));
 
 /** Who a contact is and where: "Berta Ejemplo · Asociación Ejemplo", the name alone for someone at no organisation. */
 export const contactLabel = (
-  contact: Pick<ContactSummary, 'personName' | 'orgDisplay' | 'anonymised'>,
+  contact: Named,
   words: { inbox: string; anonymised: string },
 ): string =>
-  contact.orgDisplay
-    ? `${contactName(contact, words)} · ${contact.orgDisplay}`
+  contact.organisation && contact.personName?.trim()
+    ? `${contactName(contact, words)} · ${contact.organisation.name}`
     : contactName(contact, words);
 
 /** Where a contact is and what they do: "Asociación Ejemplo · Presidencia", either alone, or nothing. */
-export const placeAndRole = (contact: Pick<ContactSummary, 'orgDisplay' | 'role'>): string =>
-  [contact.orgDisplay, contact.role].filter(Boolean).join(' · ');
+export const placeAndRole = (contact: Pick<ContactSummary, 'organisation' | 'role'>): string =>
+  [contact.organisation?.name, contact.role].filter(Boolean).join(' · ');
 
 /** Where a problem is put right: the contact's page, or a part of the campaign's. */
-export type Fix = 'contact' | 'campaign' | 'templates' | 'anchors';
+export type Fix = 'contact' | 'campaign' | 'template';
 
 /** The words a letter's problems and warnings take: templates keep their `{name}` placeholders. */
 export interface LetterWords {
-  needsReview: string;
-  held: string;
-  /** "… el nivel {tier}." */
   noTemplate: string;
-  /** "… «{anchor}» …" */
-  unknownAnchor: string;
   /** "Faltan datos para: {fields}." */
   unresolved: string;
   /** "… «{context}» …" */
@@ -114,14 +107,7 @@ export interface LetterWords {
 }
 
 /** Merge fields filled from the contact's own data: a gap in one is fixed on their page. */
-const CONTACT_FIELDS: ReadonlySet<string> = new Set([
-  'saludo',
-  'org',
-  'orgDisplay',
-  'territory',
-  'sector',
-  'role',
-]);
+const CONTACT_FIELDS: ReadonlySet<string> = new Set(['saludo', 'org', 'role']);
 
 /** Merge fields in words, "el cargo ({{role}})"; one that isn't a merge field, as the template wrote it. */
 export const fieldNames = (fields: readonly string[], names: Readonly<Record<string, string>>) =>
@@ -140,28 +126,13 @@ export const problemText = (
   words: LetterWords,
 ): { text: string; fixes: Fix[] } => {
   switch (problem.kind) {
-    case 'needsReview':
-      return { text: words.needsReview, fixes: ['contact'] };
-    case 'held':
-      return { text: words.held, fixes: ['contact'] };
     case 'noTemplate':
-      return { text: fill(words.noTemplate, { tier: problem.tier }), fixes: ['templates'] };
-    case 'unknownAnchor':
-      return {
-        text: fill(words.unknownAnchor, { anchor: problem.anchor }),
-        fixes: ['anchors', 'contact'],
-      };
+      return { text: words.noTemplate, fixes: ['template'] };
     case 'unresolved': {
       const fixes = new Set<Fix>();
       for (const field of problem.fields) {
         fixes.add(
-          CONTACT_FIELDS.has(field)
-            ? 'contact'
-            : field === 'firma'
-              ? 'campaign'
-              : field === 'anchor'
-                ? 'anchors'
-                : 'templates',
+          CONTACT_FIELDS.has(field) ? 'contact' : field === 'firma' ? 'campaign' : 'template',
         );
       }
       return {
@@ -170,7 +141,7 @@ export const problemText = (
       };
     }
     case 'prose':
-      return { text: proseText(problem.issue, words), fixes: ['templates'] };
+      return { text: proseText(problem.issue, words), fixes: ['template'] };
     default:
       return { text: words.unknownProblem, fixes: [] };
   }
@@ -203,60 +174,3 @@ export const unknownMergeFields = (...texts: readonly string[]): string[] => [
  * `javascript:` someone typed) is shown as text.
  */
 export const isWebLink = (value: string): boolean => /^https?:\/\/[^\s"<>]+$/iu.test(value.trim());
-
-/** The outreach repo's files a campaign is imported from (outreach spec §4), by what each holds. */
-export const IMPORT_FILE_KINDS = ['campaign', 'contacts', 'anchors', 'A', 'B', 'tracking'] as const;
-export type ImportFileKind = (typeof IMPORT_FILE_KINDS)[number];
-
-/** The files without which there is no campaign to import. */
-export const REQUIRED_FILES: readonly ImportFileKind[] = ['campaign', 'contacts'];
-
-/** The files' text, all together, the API takes at most (staff-api M3). */
-export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
-
-const FILE_NAMES: Readonly<Record<string, ImportFileKind>> = {
-  'campaign.yaml': 'campaign',
-  'campaign.yml': 'campaign',
-  'contacts.yaml': 'contacts',
-  'contacts.yml': 'contacts',
-  'anchors.yaml': 'anchors',
-  'anchors.yml': 'anchors',
-  'tier-a.md': 'A',
-  'tier-b.md': 'B',
-  'tracking.csv': 'tracking',
-};
-
-/** Which file this is, by its name alone (any folder, any case); undefined for one the importer doesn't take. */
-export const recogniseFile = (name: string): ImportFileKind | undefined =>
-  FILE_NAMES[(name.split(/[\\/]/u).pop() ?? '').trim().toLowerCase()];
-
-/** What `POST /api/outreach/import` takes as `files`. */
-export interface ImportFiles {
-  campaign: string;
-  contacts: string;
-  anchors?: string;
-  templates: { A?: string; B?: string };
-  tracking?: string;
-}
-
-/** The request's files from the texts read, or the required ones missing. */
-export const importFiles = (
-  texts: Readonly<Partial<Record<ImportFileKind, string>>>,
-): { files: ImportFiles } | { missing: ImportFileKind[] } => {
-  const { campaign, contacts, anchors, A, B, tracking } = texts;
-  if (campaign === undefined || contacts === undefined) {
-    return { missing: REQUIRED_FILES.filter((kind) => texts[kind] === undefined) };
-  }
-  return {
-    files: {
-      campaign,
-      contacts,
-      ...(anchors === undefined ? {} : { anchors }),
-      templates: { ...(A === undefined ? {} : { A }), ...(B === undefined ? {} : { B }) },
-      ...(tracking === undefined ? {} : { tracking }),
-    },
-  };
-};
-
-/** The tier a template is for, in the order the page shows them. */
-export const TEMPLATE_TIERS: readonly Tier[] = ['A', 'B'];

@@ -297,9 +297,6 @@ importers:
       nodemailer:
         specifier: 10.6.5
         version: 10.6.5
-      yaml:
-        specifier: 2.9.1
-        version: 2.9.1
       zod:
         specifier: 4.6.7
         version: 4.6.7

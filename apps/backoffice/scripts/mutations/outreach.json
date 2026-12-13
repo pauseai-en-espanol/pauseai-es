@@ -1,23 +1,15 @@
 [
   {
-    "name": "a contact needs no source",
-    "file": "db/migrations/20261016030000_outreach.sql",
-    "old": "    CHECK (needs_review OR (btrim(coalesce(reason, '')) <> '' AND cardinality(sources) > 0))",
-    "new": "    CHECK (needs_review OR btrim(coalesce(reason, '')) <> '')",
+    "name": "an erased contact can be made ready",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "AND EXISTS (SELECT 1 FROM app.contacts c WHERE c.id = NEW.contact_id AND c.anonymised_at IS NOT NULL) THEN",
+    "new": "AND false THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
-    "name": "a held contact can be sent to",
-    "file": "db/migrations/20261016040100_outreach_fixes.sql",
-    "old": "AND (c.needs_review OR c.hold OR c.anonymised_at IS NOT NULL)) THEN",
-    "new": "AND (c.needs_review OR c.anonymised_at IS NOT NULL)) THEN",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
-    "cwd": "packages/db"
-  },
-  {
-    "name": "an unreviewed contact can be inserted as ready",
-    "file": "db/migrations/20261016040100_outreach_fixes.sql",
+    "name": "an erased contact's target can be inserted as ready",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "AND (TG_OP = 'UPDATE' OR NEW.status = 'ready')",
     "new": "AND TG_OP = 'UPDATE'",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -25,15 +17,15 @@
   },
   {
     "name": "a reply moves an ally back",
-    "file": "db/migrations/20261016030000_outreach.sql",
-    "old": "c.stage IN ('identified', 'qualified', 'contacted');",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "c.stage IN ('to_contact', 'contacted');",
     "new": "c.stage <> 'engaged';",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "a bounce re-dates a send",
-    "file": "db/migrations/20261016040100_outreach_fixes.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "WHEN 'sent' THEN NEW.sent_at := coalesce(NEW.sent_at, now());",
     "new": "WHEN 'sent' THEN NEW.sent_at := now();",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -57,15 +49,15 @@
   },
   {
     "name": "staff write any event by hand",
-    "file": "db/migrations/20261016030000_outreach.sql",
-    "old": "AND (kind = 'note' OR pg_catalog.pg_trigger_depth() > 0));",
-    "new": "AND true);",
+    "file": "db/migrations/20261017120100_private_records.sql",
+    "old": "              AND (kind = 'note' OR pg_catalog.pg_trigger_depth() > 0)\n              AND (private_to IS NULL OR private_to = (SELECT private.current_user_id()))\n              AND EXISTS (SELECT 1 FROM app.contacts c WHERE c.id = contact_id));",
+    "new": "              AND (private_to IS NULL OR private_to = (SELECT private.current_user_id()))\n              AND EXISTS (SELECT 1 FROM app.contacts c WHERE c.id = contact_id));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "outreach staff erase contacts",
-    "file": "db/migrations/20261016040100_outreach_fixes.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "    IF NOT private.staff_can('admin') THEN\n      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';\n    END IF;\n    SELECT c.* INTO subject",
     "new": "    SELECT c.* INTO subject",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -73,15 +65,15 @@
   },
   {
     "name": "an anonymised contact can be edited",
-    "file": "db/migrations/20261016030000_outreach.sql",
-    "old": "USING ((SELECT private.staff_can('admin', 'outreach')) AND anonymised_at IS NULL)",
-    "new": "USING ((SELECT private.staff_can('admin', 'outreach')))",
+    "file": "db/migrations/20261017120100_private_records.sql",
+    "old": "CREATE POLICY outreach_update ON app.contacts FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'outreach')) AND anonymised_at IS NULL",
+    "new": "CREATE POLICY outreach_update ON app.contacts FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'outreach'))",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "erasure keeps the timeline's words",
-    "file": "db/migrations/20261016040100_outreach_fixes.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "    UPDATE app.contact_events e SET body = NULL WHERE e.contact_id = contact;\n",
     "new": "",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -89,15 +81,15 @@
   },
   {
     "name": "onboarding staff read contacts",
-    "file": "db/migrations/20261016030000_outreach.sql",
-    "old": "CREATE POLICY outreach_read ON app.contacts FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'outreach')));",
-    "new": "CREATE POLICY outreach_read ON app.contacts FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'outreach', 'onboarding')));",
+    "file": "db/migrations/20261017120100_private_records.sql",
+    "old": "CREATE POLICY outreach_read ON app.contacts FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'outreach'))",
+    "new": "CREATE POLICY outreach_read ON app.contacts FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'outreach', 'onboarding'))",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "a sent target goes back to the queue",
-    "file": "db/migrations/20261016040100_outreach_fixes.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "    IF TG_OP = 'UPDATE' AND OLD.sent_at IS NOT NULL AND NEW.status IN ('pending', 'ready', 'skip') THEN",
     "new": "    IF false THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -112,48 +104,48 @@
     "cwd": "packages/db"
   },
   {
-    "name": "contact erasure keeps their role and sources",
-    "file": "db/migrations/20261016040100_outreach_fixes.sql",
-    "old": "phone = NULL, notes = NULL, role = NULL, website = NULL, reason = NULL, sources = '{}', tags = '{}',",
-    "new": "phone = NULL, notes = NULL,",
+    "name": "contact erasure keeps their role",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "SET person_name = NULL, role = NULL, emails = '{}',",
+    "new": "SET person_name = NULL, emails = '{}',",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "a volunteer adds a target already sent to",
-    "file": "db/migrations/20261016061929_outreach_targets_start_in_the_queue.sql",
-    "old": "AND ((status IN ('pending', 'ready', 'skip')\n",
-    "new": "AND ((status IS NOT NULL\n",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "              AND status IN ('pending', 'ready', 'skip')\n",
+    "new": "              AND status IS NOT NULL\n",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "a volunteer adds a target with a reply dated",
-    "file": "db/migrations/20261016061929_outreach_targets_start_in_the_queue.sql",
-    "old": "AND sent_at IS NULL AND replied_at IS NULL AND meeting_at IS NULL)",
-    "new": "AND sent_at IS NULL AND meeting_at IS NULL)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "AND sent_at IS NULL AND replied_at IS NULL AND meeting_at IS NULL);",
+    "new": "AND sent_at IS NULL AND meeting_at IS NULL);",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
-    "name": "the importer can't add history",
-    "file": "db/migrations/20261016061929_outreach_targets_start_in_the_queue.sql",
-    "old": "OR (SELECT private.staff_can('admin'))));",
-    "new": "OR false));",
+    "name": "an admin adds a target already written to (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "AND sent_at IS NULL AND replied_at IS NULL AND meeting_at IS NULL);",
+    "new": "AND sent_at IS NULL AND replied_at IS NULL AND meeting_at IS NULL OR (SELECT private.staff_can('admin')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "a contact may be nobody",
-    "file": "db/migrations/20261208120000_contacts_without_organisation.sql",
-    "old": "CHECK (anonymised_at IS NOT NULL OR org_display IS NOT NULL OR btrim(coalesce(person_name, '')) <> '');",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "CHECK (anonymised_at IS NOT NULL OR organisation_id IS NOT NULL OR btrim(coalesce(person_name, '')) <> '');",
     "new": "CHECK (true);",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "a blank name makes a contact somebody",
-    "file": "db/migrations/20261208120000_contacts_without_organisation.sql",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
     "old": "btrim(coalesce(person_name, '')) <> '');",
     "new": "person_name IS NOT NULL);",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -161,9 +153,113 @@
   },
   {
     "name": "erasing a contact with no organisation is refused",
-    "file": "db/migrations/20261208120000_contacts_without_organisation.sql",
-    "old": "CHECK (anonymised_at IS NOT NULL OR org_display",
-    "new": "CHECK (org_display",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "CHECK (anonymised_at IS NOT NULL OR organisation_id",
+    "new": "CHECK (organisation_id",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a contact's emails keep their case (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "SELECT DISTINCT ON (lower(btrim(u.v))) lower(btrim(u.v)) AS v, u.n",
+    "new": "SELECT DISTINCT ON (lower(btrim(u.v))) btrim(u.v) AS v, u.n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a contact keeps an email twice (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "NEW.emails := ARRAY(SELECT d.v FROM (SELECT DISTINCT ON (lower(btrim(u.v)))",
+    "new": "NEW.emails := ARRAY(SELECT d.v FROM (SELECT DISTINCT ON (u.n)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a contact's emails come back sorted, the first one lost (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "ORDER BY lower(btrim(u.v)), u.n) d ORDER BY d.n);",
+    "new": "ORDER BY lower(btrim(u.v)), u.n) d ORDER BY d.v);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a contact keeps a blank phone (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "FROM unnest(NEW.phones) WITH ORDINALITY AS u (v, n)\n                                          WHERE btrim(coalesce(u.v, '')) <> ''",
+    "new": "FROM unnest(NEW.phones) WITH ORDINALITY AS u (v, n)\n                                          WHERE true",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a contact takes eleven emails (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "IF cardinality(NEW.emails) > 10 OR",
+    "new": "IF cardinality(NEW.emails) > 11 OR",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "anything passes for an email (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "IF value !~ '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$' OR length(value) > 254 THEN",
+    "new": "IF length(value) > 254 THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "anything passes for a phone (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "IF value !~ '^\\+[1-9][0-9]{6,14}$' THEN",
+    "new": "IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a web needs no http (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "IF value !~* '^https?://[^[:space:]]+$' OR length(value) > 300 THEN",
+    "new": "IF length(value) > 300 THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "erasure keeps the emails (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "SET person_name = NULL, role = NULL, emails = '{}', phones = '{}',",
+    "new": "SET person_name = NULL, role = NULL, phones = '{}',",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a merge drops the private contact's emails (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "emails = (c.emails || mine.emails)[1:10],",
+    "new": "emails = c.emails,",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a merge puts the private contact's emails first (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "emails = (c.emails || mine.emails)[1:10],",
+    "new": "emails = (mine.emails || c.emails)[1:10],",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a rights request finds a contact by its first email only (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "AND (wanted = ANY (c.emails) OR",
+    "new": "AND (wanted = c.emails[1] OR",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a sent letter leaves the contact where it was (PLAN R101)",
+    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "old": "UPDATE app.contacts c SET stage = 'contacted' WHERE c.id = NEW.contact_id AND c.stage = 'to_contact';",
+    "new": "NULL;",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   }
