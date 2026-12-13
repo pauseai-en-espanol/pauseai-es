@@ -1,9 +1,10 @@
 # ADR-0007: Emails to members
 
-- **Status:** Proposed. In scope by D26 (Dani, 2026-12-12: "we want to be able to send emails to members based on
-  criteria"); who may send is open (PLAN D27). Building waits on Dani's review of this record and of the spec it
-  leads to.
-- **Date:** 2026-12-12
+- **Status:** Accepted (Dani, 2026-12-13: "yes", to this record with admins alone sending, D27). In scope by D26
+  (Dani, 2026-12-12: "we want to be able to send emails to members based on criteria"). Specified in
+  [member emails](../spec/member-emails.md); decision 5's job acts through two definer functions rather than a system
+  actor's policies, as the spec found.
+- **Date:** 2026-12-12; accepted 2026-12-13
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) G8, §2 (non-goals), §4, §5; [ADR-0001](0001-hosting-and-delivery.md) §2
   (jobs) and §6 (mail); [ADR-0002](0002-authorization-and-data-protection.md) (RLS, the second factor of the last 12
@@ -76,7 +77,7 @@ takes to build and run.
    stands), and it is not a newsletter.
 2. **A person sends, every time** (2b). Nothing sends on a rule or a schedule. An email goes out only after an admin
    has seen who gets it and pressed "Enviar a N personas", and that press wants the second factor of the last 12
-   hours (D23). Admins alone write and send in v1; whether onboarding may too is open (PLAN D27).
+   hours (D23). Admins alone write and send (D27).
 3. **Who gets it: criteria, then a list frozen at the press.**
    - The criteria are the filters Personas and the Onboarding Pipeline already have, with several stages at once and
      "Fecha de alta" as a range. A new one is added when a real email needs it. With a range set, someone whose
@@ -98,8 +99,9 @@ takes to build and run.
    someone reads, from Ajustes, changeable for each email. "Enviarme una prueba" sends it to the admin's own
    address first, marked as a test.
 5. **How it goes out: a queue, within a budget** (3b).
-   - The press starts delivery from the API at once. An hourly CronJob, from the API's image, as `app` with a system
-     actor whose policies reach only the queue and what it writes, carries on what the budget left and retries.
+   - The press starts delivery from the API at once. An hourly CronJob, from the API's image, as `app` without an
+     actor, through two definer functions that reach only the queue (one claims what the budget allows, one closes
+     what was sent), carries on what the budget left and retries.
    - The budget is configuration: at most `MAILING_DAILY_LIMIT` member emails in any 24 hours, `MAILING_PER_RUN` at a
      time, with a pause between them. Gitops sets them under what the mail server and its relays allow; the chart's
      defaults are low.
@@ -149,5 +151,6 @@ takes to build and run.
   answered the census get them (recommended: yes, they gave their address to join); the wording of the end; and that
   whoever carries the emails beyond the association's own servers is a processor the privacy notice names (GDPR art.
   13.1.e and 28), which already applies to invitations and password links.
-- **Revisit:** onboarding sending (D27); emails routinely over the day's budget (a larger allowance, in gitops);
-  bounces handled by the app; a press for later ("send at 9:00", still pressed by a person); HTML.
+- **Revisit:** onboarding sending (D27, if the team asks); emails routinely over the day's budget (a larger
+  allowance, in gitops); bounces handled by the app; a press for later ("send at 9:00", still pressed by a person);
+  HTML.
