@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { loadConfig, readMail, readMailing, readReceipts, readSite } from './config.js';
+import { loadConfig, readCensus, readMail, readMailing, readReceipts, readSite } from './config.js';
 
 describe('readReceipts (ADR-0006 decision 7)', () => {
   const key = randomBytes(32).toString('base64');
@@ -25,6 +25,36 @@ describe('readReceipts (ADR-0006 decision 7)', () => {
       readReceipts({ RECEIPTS_ROOT: '/data/receipts', RECEIPTS_KEY: short });
     } catch (error) {
       expect((error as Error).message).not.toContain(short);
+    }
+  });
+});
+
+describe('readCensus (M2, member emails spec §7)', () => {
+  const origin = 'https://unete.ejemplo.test';
+
+  it('is open unless told otherwise, with the forms app’s origin', () => {
+    expect(readCensus({})).toBeUndefined();
+    expect(readCensus({ CENSUS_URL: origin })).toEqual({
+      formsOrigin: origin,
+      wordingVersion: 'v1',
+      open: true,
+    });
+    expect(readCensus({ CENSUS_URL: origin, CENSUS_OPEN: 'true' })?.open).toBe(true);
+  });
+
+  it('closes while the forms app still serves what emails link to (CENSUS_OPEN=false)', () => {
+    expect(readCensus({ CENSUS_URL: origin, CENSUS_OPEN: 'false' })).toEqual({
+      formsOrigin: origin,
+      wordingVersion: 'v1',
+      open: false,
+    });
+  });
+
+  it('refuses anything but true or false', () => {
+    for (const value of ['no', '0', 'False']) {
+      expect(() => readCensus({ CENSUS_URL: origin, CENSUS_OPEN: value })).toThrow(
+        'CENSUS_OPEN must be true or false',
+      );
     }
   });
 });

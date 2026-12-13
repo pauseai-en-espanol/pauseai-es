@@ -159,3 +159,14 @@ describe('POST /formulario', () => {
     expect((await form(post('/formulario', {}))).status).toBe(503);
   });
 });
+
+describe('a closed census (CENSUS_OPEN=false)', () => {
+  it('takes no answer and gives no form, without asking the API', async () => {
+    vi.stubEnv('CENSUS_OPEN', 'false');
+    const sent = await send(post('/enviar', { startedAt: 0, website: '', answer: ANSWER }));
+    expect(sent.status).toBe(404);
+    const given = await form(post('/formulario', { token: TOKEN }));
+    expect(given.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

@@ -77,6 +77,11 @@ export interface CensusConfig {
   formsOrigin: string;
   /** The privacy notice's wording version that consents are recorded against (CENSUS_WORDING_VERSION, `v1`). */
   wordingVersion: string;
+  /**
+   * Whether the census takes answers (CENSUS_OPEN, open unless `false`). Closed, the forms app still serves what emails
+   * to members link to (`/baja`, `/privacidad`), but no personal link is made and the census's routes answer 503.
+   */
+  open: boolean;
 }
 
 export interface FormsConfig {
@@ -301,11 +306,15 @@ export const readAirtable = (env: NodeJS.ProcessEnv): AirtableConfig | undefined
   };
 };
 
-/** The census's settings: the forms app's origin, if set, and the wording version. */
+/** The census's settings: the forms app's origin, if set, the wording version, and whether it is open. */
 export const readCensus = (env: NodeJS.ProcessEnv): CensusConfig | undefined => {
   const origin = env.CENSUS_URL || undefined;
   if (!origin) {
     return undefined;
+  }
+  const open = env.CENSUS_OPEN?.trim() || 'true';
+  if (open !== 'true' && open !== 'false') {
+    throw new Error('CENSUS_OPEN must be true or false');
   }
   const wordingVersion = env.CENSUS_WORDING_VERSION || 'v1';
   if (!/^[a-z0-9][a-z0-9.-]{0,39}$/u.test(wordingVersion)) {
@@ -313,7 +322,7 @@ export const readCensus = (env: NodeJS.ProcessEnv): CensusConfig | undefined => 
       'CENSUS_WORDING_VERSION must be lowercase letters, digits, dots and dashes, such as v1',
     );
   }
-  return { formsOrigin: readOrigin(origin, 'CENSUS_URL'), wordingVersion };
+  return { formsOrigin: readOrigin(origin, 'CENSUS_URL'), wordingVersion, open: open === 'true' };
 };
 
 /** The forms app's routes need the public role's connection and the shared secret, or neither. Never echoed. */

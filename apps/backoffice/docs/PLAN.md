@@ -1043,6 +1043,14 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   an admin could add a target already written to: nobody can now. The migration carries what there was over (the
   listing's name becomes a directory organisation, the addresses lists) and drops the rest; there was no outreach
   data in production. Mutation lists `outreach`, `outreach-api`, `contacts-web` (new) and `visual-pages`.
+- **R102. Correos with the census closed** (Dani, 2026-12-13, turning Correos on: "solo baja y privacidad"). Every
+  email links to the forms app (`/baja`, `/privacidad`), which has been off since 2026-10-16, with the census form,
+  until PauseAI Global and the association agree the chapter may run a form of its own; the chart refuses Correos
+  without its origin. Options: turn the forms app on whole (the census public, personal links made); serve only what
+  emails link to while the census stays closed; wait. **Chose only what emails link to:** `CENSUS_OPEN=false` (the
+  forms chart's `censusOpen`, the API chart's `census.open`) makes the census's pages not found and its routes answer
+  404 in the forms app, and in the API no personal link is made and the census's routes answer 503; unsubscribing
+  and the privacy notice work as ever. Open by default, so nothing changes where the census is on.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

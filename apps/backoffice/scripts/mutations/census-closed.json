@@ -1,0 +1,50 @@
+[
+  {
+    "name": "the forms app's census is never closed",
+    "file": "apps/forms/src/config.ts",
+    "old": "export const censusOpen = (): boolean => process.env.CENSUS_OPEN?.trim() !== 'false';",
+    "new": "export const censusOpen = (): boolean => true;",
+    "cmd": "pnpm exec vitest run",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "a closed census still shows its form",
+    "file": "apps/forms/src/census/CensusPage.tsx",
+    "old": "  if (!censusOpen()) {\n    notFound();\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "a closed census still gives its form's lists",
+    "file": "apps/forms/src/app/formulario/route.ts",
+    "old": "  if (!censusOpen()) {\n    return json(404, { error: 'notFound' });\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "a closed census still takes answers",
+    "file": "apps/forms/src/app/enviar/route.ts",
+    "old": "  if (!censusOpen()) {\n    return json(404, { error: 'notFound' });\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "the API reads its census as always open",
+    "file": "apps/api/src/config.ts",
+    "old": "wordingVersion, open: open === 'true' };",
+    "new": "wordingVersion, open: true };",
+    "cmd": "pnpm exec vitest run src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the API takes any word for CENSUS_OPEN",
+    "file": "apps/api/src/config.ts",
+    "old": "  if (open !== 'true' && open !== 'false') {\n    throw new Error('CENSUS_OPEN must be true or false');\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/config.spec.ts",
+    "cwd": "apps/api"
+  }
+]

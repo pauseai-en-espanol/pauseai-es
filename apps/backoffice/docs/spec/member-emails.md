@@ -252,14 +252,15 @@ States are said in words, never by colour alone; every string in `packages/i18n`
 
 ## 11. Configuration
 
-| Setting               | What                                                                                   | Default          |
-| --------------------- | -------------------------------------------------------------------------------------- | ---------------- |
-| `MAILING_SMTP_URL`    | The member emails' own sender, as `SMTP_URL`; with `MAILING_FROM`, or neither          | `SMTP_URL`       |
-| `MAILING_FROM`        | Its address                                                                            | `MAIL_FROM`      |
-| `MAILING_DAILY_LIMIT` | Member emails in any 24 hours (1 to 10,000)                                            | 100              |
-| `MAILING_PER_RUN`     | At most this many per delivery run (1 to 500)                                          | 50               |
-| `MAILING_PAUSE_MS`    | The wait between two emails (0 to 60,000)                                              | 2,000            |
-| `CENSUS_URL`          | The forms app's origin (already set for the census): the unsubscribe and privacy links | none: no sending |
+| Setting               | What                                                                                    | Default          |
+| --------------------- | --------------------------------------------------------------------------------------- | ---------------- |
+| `MAILING_SMTP_URL`    | The member emails' own sender, as `SMTP_URL`; with `MAILING_FROM`, or neither           | `SMTP_URL`       |
+| `MAILING_FROM`        | Its address                                                                             | `MAIL_FROM`      |
+| `MAILING_DAILY_LIMIT` | Member emails in any 24 hours (1 to 10,000)                                             | 100              |
+| `MAILING_PER_RUN`     | At most this many per delivery run (1 to 500)                                           | 50               |
+| `MAILING_PAUSE_MS`    | The wait between two emails (0 to 60,000)                                               | 2,000            |
+| `CENSUS_URL`          | The forms app's origin (already set for the census): the unsubscribe and privacy links  | none: no sending |
+| `CENSUS_OPEN`         | `false`: the census closed, the forms app serving only `/baja` and `/privacidad` (R102) | `true`           |
 
 Without mail or `CENSUS_URL`, Correos says so and nothing can be sent; drafts and previews still work. The values
 for the deployment (a mailbox of its own, the budget under what the mail server and its relays allow) are set in

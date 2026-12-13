@@ -209,7 +209,8 @@ const server = buildApp({
     onArrival: team ? (personId) => team.arrival(personId) : undefined,
     onClaim: team ? (personId) => team.claimed(personId) : undefined,
     onErase: team ? (personIds) => team.erased(personIds) : undefined,
-    census: config.census,
+    // A closed census makes no personal link, as one with no forms app (CENSUS_OPEN).
+    census: config.census?.open === false ? undefined : config.census,
     telegram: bot?.linking,
     receipts,
     // What the site shows changed: the site drops those pages from its cache (content spec §6).
@@ -257,8 +258,9 @@ const server = buildApp({
 // The forms app's routes, on a port of their own that only the forms app's pods reach (ADR-0002 §7).
 const formsServer = buildFormsApp({
   logger: { level: config.logLevel },
+  // A closed census takes no answer: its routes answer 503, as without the form's secret (CENSUS_OPEN).
   forms:
-    config.forms && publicDb
+    config.forms && publicDb && config.census?.open !== false
       ? {
           db: publicDb,
           token: config.forms.token,

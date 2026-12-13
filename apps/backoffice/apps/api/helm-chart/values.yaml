@@ -211,6 +211,10 @@ census:
   # The consent wording's version recorded with each answer (CENSUS_WORDING_VERSION). Empty: v1. The forms chart's
   # wordingVersion, which its draft notice shows, should be the same.
   wordingVersion: ''
+  # Whether the census takes answers (CENSUS_OPEN). false: no personal link is made and the census's routes answer 503,
+  # while formsOrigin still serves emails to members their links (/baja, /privacidad); the forms chart's censusOpen
+  # should be the same.
+  open: true
 
 # The site (M7, content spec §6): its routes at /site, which only the site's pods reach, inside the cluster, as the
 # public role (publicDatabaseUrlSecret, above, which the census's routes need too). Off without the secret: /site

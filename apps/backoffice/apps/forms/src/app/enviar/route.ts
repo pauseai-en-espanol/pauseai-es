@@ -1,6 +1,7 @@
 import { postToApi } from '@/api';
 import { json, passBack, readJsonBody } from '@/census/request';
 import { isToken } from '@/census/token';
+import { censusOpen } from '@/config';
 import { visitorAddress } from '@/visitor';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,10 @@ export const dynamic = 'force-dynamic';
  * which the API checks. Its answer comes back as its status, outcome, error and field only.
  */
 export const POST = async (request: Request): Promise<Response> => {
+  // A closed census has no form (CENSUS_OPEN).
+  if (!censusOpen()) {
+    return json(404, { error: 'notFound' });
+  }
   const read = await readJsonBody(request);
   if (!read.ok) {
     return json(read.status, { error: read.error });

@@ -153,6 +153,12 @@ its chart:
 
 Correos needs mail (M0, step 6) and the census form's origin (M2), which each email's links point to.
 
+0. **The forms app, with the census closed** (PLAN R102): while the census form stays off, turn the forms app on for
+   emails' links alone: under `backoffice-forms`, `replicaCount: 1`, `route.enabled: true` and `censusOpen: false`;
+   under `backoffice-api`, `census.formsOrigin` (the form's origin) and `census.open: false`. Its pages and routes for
+   the census are then not found, no personal link is made, and `backoffice-web.censusUrl` stays empty. Opening the
+   census later is `true` in both (and the generic link in `censusUrl`).
+
 1. **A sender of their own** (recommended, member emails spec §11): create a mailbox for these emails alone on the
    mail server, then `SECRET_NAME=backoffice-mailing SECRET_KEY=MAILING_SMTP_URL scripts/seal-mail-secret.sh "$GITOPS"`
    and set `mailings.smtpUrlSecret.name` and `mailings.from` under `backoffice-api` as it says. Without one, these

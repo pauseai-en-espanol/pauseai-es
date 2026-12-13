@@ -14,6 +14,12 @@ export const privacyNoticeUrl = (): string => {
   return configured && /^https:\/\/\S+$/u.test(configured) ? configured : '/privacidad';
 };
 
+/**
+ * Whether the census takes answers (CENSUS_OPEN, open unless `false`). Closed, this app serves only what emails to
+ * members link to, `/baja` and `/privacidad`: the census's pages are not found and its routes answer 404.
+ */
+export const censusOpen = (): boolean => process.env.CENSUS_OPEN?.trim() !== 'false';
+
 /** The association's address for privacy questions (CONTACT_EMAIL); blank when unset. */
 export const contactEmail = (): string => process.env.CONTACT_EMAIL?.trim() ?? '';
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { contactEmail, privacyNoticeUrl, productName, wordingVersion } from './config';
+import { censusOpen, contactEmail, privacyNoticeUrl, productName, wordingVersion } from './config';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -21,6 +21,15 @@ describe('config', () => {
     expect(wordingVersion()).toBe('v2.1');
     vi.stubEnv('WORDING_VERSION', 'V2 final');
     expect(wordingVersion()).toBe('v1');
+  });
+
+  it('keeps the census open unless CENSUS_OPEN is false', () => {
+    vi.stubEnv('CENSUS_OPEN', '');
+    expect(censusOpen()).toBe(true);
+    vi.stubEnv('CENSUS_OPEN', 'true');
+    expect(censusOpen()).toBe(true);
+    vi.stubEnv('CENSUS_OPEN', ' false ');
+    expect(censusOpen()).toBe(false);
   });
 
   it('leaves the name and the contact blank when unset', () => {

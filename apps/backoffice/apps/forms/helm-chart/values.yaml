@@ -41,6 +41,9 @@ contactEmail: ''
 # The consent wording's version (WORDING_VERSION) the draft notice shows; the form shows the API's
 # (CENSUS_WORDING_VERSION), which is the one recorded. Keep the two the same. Empty: v1.
 wordingVersion: ''
+# Whether the census takes answers (CENSUS_OPEN). false: its pages are not found and its routes answer 404, and the app
+# serves only what emails to members link to (/baja, /privacidad). Keep it the same as the API's census.open.
+censusOpen: true
 
 # The secret the form's server sends the API with every call (FORMS_TOKEN, ADR-0002 §7): the same secret and key the
 # API chart's formsTokenSecret names (scripts/seal-forms-token.sh makes it). Required: without it the form answers

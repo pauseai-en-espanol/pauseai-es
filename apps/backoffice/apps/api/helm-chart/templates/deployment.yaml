@@ -158,6 +158,11 @@ spec:
             - name: CENSUS_WORDING_VERSION
               value: {{ . | quote }}
             {{- end }}
+            {{- if and (hasKey .Values.census "open") (not .Values.census.open) }}
+            # A closed census: no personal links, no answers; the forms app serves emails' links alone.
+            - name: CENSUS_OPEN
+              value: "false"
+            {{- end }}
             {{- if .Values.receipts.enabled }}
             # Receipts' files (ADR-0006): the volume's folder, and the key that encrypts each one.
             - name: RECEIPTS_ROOT

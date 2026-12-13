@@ -66,6 +66,11 @@ spec:
             - name: WORDING_VERSION
               value: {{ . | quote }}
             {{- end }}
+            {{- if not .Values.censusOpen }}
+            # A closed census: only /baja and /privacidad, for emails to members.
+            - name: CENSUS_OPEN
+              value: "false"
+            {{- end }}
             {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

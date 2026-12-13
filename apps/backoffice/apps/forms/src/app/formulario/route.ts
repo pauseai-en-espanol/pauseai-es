@@ -2,7 +2,7 @@ import { postToApi } from '@/api';
 import { parseFormInfo } from '@/census/answer';
 import { json, readJsonBody } from '@/census/request';
 import { isToken } from '@/census/token';
-import { wordingVersion } from '@/config';
+import { censusOpen, wordingVersion } from '@/config';
 import { visitorAddress } from '@/visitor';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +13,10 @@ export const dynamic = 'force-dynamic';
  * so the token is never in an address any log keeps.
  */
 export const POST = async (request: Request): Promise<Response> => {
+  // A closed census has no form (CENSUS_OPEN).
+  if (!censusOpen()) {
+    return json(404, { error: 'notFound' });
+  }
   const read = await readJsonBody(request);
   if (!read.ok) {
     return json(read.status, { error: read.error });

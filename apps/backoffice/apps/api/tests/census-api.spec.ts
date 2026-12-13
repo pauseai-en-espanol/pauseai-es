@@ -58,7 +58,7 @@ const app = buildApp({
       staffOrigin: STAFF_ORIGIN,
     },
     app: appDb,
-    census: { formsOrigin: 'https://unete.ejemplo.test', wordingVersion: 'v1' },
+    census: { formsOrigin: 'https://unete.ejemplo.test', wordingVersion: 'v1', open: true },
   },
 });
 /** The forms app's routes, on their own server (FORMS_PORT). */
