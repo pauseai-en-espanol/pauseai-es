@@ -1,5 +1,11 @@
 # @backoffice/e2e
 
+## 0.1.1
+
+### Patch Changes
+
+- da670e2: Dependencies bump
+
 ## 0.1.0
 
 ### Minor Changes

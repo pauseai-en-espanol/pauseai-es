@@ -1,5 +1,39 @@
 # @backoffice/api
 
+## 0.18.0
+
+### Minor Changes
+
+- 41a0ab1: Emails to members go out (member emails spec, step E3): right after an admin presses send, and then from an hourly
+  CronJob, within the day's budget (`mailings.dailyLimit`, `perRun`, `pauseMs`), each to its person with a link that
+  says no for them alone, from a sender of their own when one is set (`mailings.smtpUrlSecret`, `mailings.from`) and
+  signed with Ajustes' name and Reply-To. A refusal for good is kept with its code; one for now is tried again, three
+  times at most; nothing is sent twice. Each person's history says so.
+- 784ac99: Emails to members, the staff side (member emails spec, step E2): Correos, for admins, reached from Personas and
+  Mensajes. An admin picks people with Personas' filters ("Escribir un correo a estas personas"), writes the email (what
+  the database would refuse said as it's typed, and how two people will read it), sees who it would reach and who not
+  and why, sends a test to their own address, and presses "Enviar a N personas" with a recent second factor; "Detener"
+  stops it. Personas filters by "Fecha de alta" from and to and by "Correo"; a person's page says whether they get the
+  association's emails and records a change at their request; Ajustes sets the sender's name and Reply-To; the team
+  group hears that an email went out. Delivery comes next: an email sent now stays queued.
+- b8f50af: Saying no to the emails to members (member emails spec, step E4): the link at the end of each opens the forms app's
+  `/baja`, which asks, and its button records a "no" to email for the person it went to; a mail provider's one-click post
+  (RFC 8058) to `/baja/confirmar` does the same. The answer is the same whatever the token, and neither page says who
+  the person is; if the API can't be reached, the page says so. The API serves it on the forms port, as the public
+  role. The privacy notice the emails link to sends visitors to the association's own once PRIVACY_NOTICE_URL is set.
+
+### Patch Changes
+
+- da670e2: Dependencies bump
+- Updated dependencies [2bdfce2]
+- Updated dependencies [784ac99]
+- Updated dependencies [b8f50af]
+- Updated dependencies [da670e2]
+  - @backoffice/db@0.8.2
+  - @backoffice/domain@0.10.0
+  - @backoffice/i18n@0.23.0
+  - @backoffice/observability@0.1.6
+
 ## 0.17.0
 
 ### Minor Changes

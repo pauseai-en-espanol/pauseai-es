@@ -1,6 +1,6 @@
 {
   "name": "backoffice",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "PauseAI España backoffice: the scripts of the app as a whole (local database, schema dump, mutation testing, the WhatsApp export). Run from this folder; the repository root runs the rest (CLAUDE.md).",
   "type": "module",

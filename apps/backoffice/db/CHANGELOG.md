@@ -1,5 +1,24 @@
 # @backoffice/migrations
 
+## 0.15.0
+
+### Minor Changes
+
+- 2bdfce2: Emails to members, the database (ADR-0007, member emails spec, step E1): drafts and their recipients for admins
+  alone; who may get one in one rule (erased, Baja, Descartado, a "no" to email, no email are left out); the press,
+  which queues only whom that rule admits; delivery's claim within a daily budget and its close, at most once; the
+  unsubscribe link's function for the public role; staff record a person's answer to email at their request; the
+  sender's name and Reply-To in Ajustes; erasure forgets which emails went to someone.
+
+### Patch Changes
+
+- 41a0ab1: Emails to members go out (member emails spec, step E3): right after an admin presses send, and then from an hourly
+  CronJob, within the day's budget (`mailings.dailyLimit`, `perRun`, `pauseMs`), each to its person with a link that
+  says no for them alone, from a sender of their own when one is set (`mailings.smtpUrlSecret`, `mailings.from`) and
+  signed with Ajustes' name and Reply-To. A refusal for good is kept with its code; one for now is tried again, three
+  times at most; nothing is sent twice. Each person's history says so.
+- da670e2: Dependencies bump
+
 ## 0.14.0
 
 ### Minor Changes

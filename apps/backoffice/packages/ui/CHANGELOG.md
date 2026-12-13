@@ -1,5 +1,11 @@
 # @backoffice/ui
 
+## 0.2.6
+
+### Patch Changes
+
+- da670e2: Dependencies bump
+
 ## 0.2.5
 
 ### Patch Changes
