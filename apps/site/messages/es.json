@@ -1,0 +1,68 @@
+{
+  "site": {
+    "name": "PauseAI España",
+    "description": "Nos arriesgamos a la extinción de la humanidad. Tenemos que pausar el desarrollo de IA, ahora mismo."
+  },
+  "header": {
+    "home": "PauseAI en Español, inicio",
+    "logo": "Logo de PauseAI en Español",
+    "menu": "Menú principal",
+    "skip": "Saltar al contenido"
+  },
+  "nav": {
+    "about": "Nosotros",
+    "debate": "El debate",
+    "pause": "La pausa",
+    "debateEs": "IA con ñ",
+    "risks": "Riesgos",
+    "news": "Noticias",
+    "more": "Más info",
+    "talks": "Presentaciones",
+    "podcast": "Podcast",
+    "act": "Actúa",
+    "join": "Únete",
+    "events": "Eventos",
+    "merch": "¡Haz tu camiseta!",
+    "donate": "Dona"
+  },
+  "footer": {
+    "join": "Únete a PauseAI",
+    "social": "Redes sociales",
+    "info": "Información",
+    "privacy": "Política de privacidad",
+    "legal": "Información legal",
+    "terms": "Términos de servicio",
+    "act": "Actúa"
+  },
+  "home": {
+    "title": "Súmate al movimiento para pausar la IA",
+    "join": "Únete",
+    "risksTitle": "Nos arriesgamos a perder el control",
+    "risks": "La IA puede tener enormes beneficios, pero también podría erosionar nuestra democracia, desestabilizar nuestra economía y servir para crear potentes ciberarmas.",
+    "risksLink": "Conoce los riesgos",
+    "pauseTitle": "Necesitamos una pausa",
+    "pause": "Detener el desarrollo de los sistemas de IA general más potentes hasta que sepamos cómo hacerlos seguros. Esto tiene que ocurrir a nivel internacional, y tiene que ocurrir pronto.",
+    "pauseLink": "Lee la propuesta",
+    "helpTitle": "Tú puedes ayudar",
+    "help": "Demasiada poca gente está bien informada sobre los posibles riesgos de la IA. Informa a otras personas y ayuda a detener esta carrera al abismo.",
+    "helpLink": "Pasa a la acción"
+  },
+  "risks": {
+    "title": "Riesgos",
+    "intro": "Lo que nos jugamos con la carrera por la IA más potente.",
+    "empty": "Todavía no hay artículos sobre riesgos."
+  },
+  "content": {
+    "byline": "Por {byline}",
+    "joinTitle": "Únete a PauseAI",
+    "joinFallback": "¿No se carga el formulario?",
+    "joinFallbackLink": "Ábrelo en pauseai.info",
+    "video": "Ver el vídeo en YouTube",
+    "quoteSource": "— {source}"
+  },
+  "notFound": {
+    "title": "Esta página no existe",
+    "text": "Puede que la dirección esté mal escrita, o que la página ya no esté.",
+    "home": "Ir al inicio"
+  }
+}

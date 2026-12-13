@@ -779,6 +779,82 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
+  apps/site:
+    dependencies:
+      '@backoffice/domain':
+        specifier: workspace:*
+        version: link:../backoffice/packages/domain
+      '@fontsource/roboto-slab':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/saira-condensed':
+        specifier: 5.3.1
+        version: 5.3.1
+      next:
+        specifier: 16.5.1
+        version: 16.5.1(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      use-intl:
+        specifier: 4.16.1
+        version: 4.16.1(@types/react@19.3.3)(react@19.3.1)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pandacss/dev':
+        specifier: 2.6.0
+        version: 2.6.0(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(postcss@8.5.34)
+      '@pandacss/preset-base':
+        specifier: 2.6.0
+        version: 2.6.0
+      '@pandacss/preset-panda':
+        specifier: 2.6.0
+        version: 2.6.0
+      '@slango.configs/lint-staged':
+        specifier: 2.0.11
+        version: 2.0.11(lint-staged@17.7.0)
+      '@slango.configs/oxlint':
+        specifier: 0.1.16
+        version: 0.1.16(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))(supports-color@7.2.0)(typescript@7.0.2)
+      '@slango.configs/typescript':
+        specifier: 3.0.1
+        version: 3.0.1(typescript@7.0.2)
+      '@slango.configs/vitest':
+        specifier: 2.1.7
+        version: 2.1.7(@noble/hashes@2.5.0)(@swc/helpers@0.5.24)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      concurrently:
+        specifier: 10.1.0
+        version: 10.1.0
+      oxlint:
+        specifier: 1.97.0
+        version: 1.97.0(oxlint-tsgolint@7.0.2009)
+      oxlint-tsgolint:
+        specifier: 7.0.2009
+        version: 7.0.2009
+      postcss:
+        specifier: 8.5.34
+        version: 8.5.34
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
 packages:
 
   '@adobe/css-tools@4.5.0':
@@ -1112,6 +1188,12 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/roboto-slab@5.3.1':
+    resolution: {integrity: sha512-yEQaUR4OHZTvOcwYPKzTJpG2ddGg4sYnZ2WvoEAjj0cc5wkdbD+7RuhCRXB881hrT+Kj6zEy8aD6rz+rs1biag==}
+
+  '@fontsource/saira-condensed@5.3.1':
+    resolution: {integrity: sha512-wLoIr2uA0RN34A68F3iMm2eH+ut5KmrgI289wHuljowuCCztBa67Vceg91AiyLucbO4ya6+3ih1IAhxUKOJ2eQ==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -5866,6 +5948,10 @@ snapshots:
       '@floating-ui/utils': 0.2.12
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/roboto-slab@5.3.1': {}
+
+  '@fontsource/saira-condensed@5.3.1': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 

@@ -10,6 +10,10 @@ const config: KnipConfig = {
   // Called by CI's backoffice jobs: Helm is installed on the runner, dbmate is the backoffice package's own.
   ignoreBinaries: ['dbmate', 'helm'],
   workspaces: {
+    'apps/site': {
+      // next/font/local reads their files by path (src/app/fonts.ts), never by import.
+      ignoreDependencies: ['@fontsource/roboto-slab', '@fontsource/saira-condensed'],
+    },
     '.': {
       // Run by the workflows, the git hooks and `pnpm verify`, not imported.
       entry: ['scripts/*.mjs'],

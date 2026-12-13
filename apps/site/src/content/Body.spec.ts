@@ -1,0 +1,67 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { Body } from './Body';
+
+const html = (body: string): string => renderToStaticMarkup(createElement(Body, { body }));
+
+describe('a page’s body (content spec §4)', () => {
+  it('renders Markdown, its headings one level below the page’s title', () => {
+    const out = html(
+      '# Sección\n\n## Apartado\n\nTexto con **negrita** y _cursiva_.\n\n1. uno\n2. dos',
+    );
+    expect(out).toContain('<h2>Sección</h2>');
+    expect(out).toContain('<h3>Apartado</h3>');
+    expect(out).toContain('<strong>negrita</strong>');
+    expect(out).toContain('<em>cursiva</em>');
+    expect(out).toContain('<ol><li>');
+    expect(html('3. tres\n4. cuatro')).toContain('<ol start="3">');
+  });
+
+  it('passes no HTML through, and makes links only of the site’s pages, the web, mail and phones', () => {
+    const out = html(
+      '<script>alert(1)</script>\n\n[ruta](/riesgos) [web](https://pauseai.info/) [correo](mailto:hola@ejemplo.test) [malo](javascript:alert(1)) [otro](//ejemplo.test/x)',
+    );
+    expect(out).not.toContain('<script');
+    expect(out).not.toContain('alert(1)</script>');
+    expect(out).toContain('href="/riesgos"');
+    expect(out).toContain('<a href="https://pauseai.info/">web</a>');
+    expect(out).toContain('href="mailto:hola@ejemplo.test"');
+    expect(out).not.toContain('javascript:');
+    expect(out).not.toContain('//ejemplo.test');
+    expect(out).toContain('<span>malo</span>');
+  });
+
+  it('renders the info box and the quote, the join form as Global’s embed, and a video as a link', () => {
+    const out = html(
+      [
+        ':::recuadro{titulo="¿Qué es?"}',
+        'Dentro.',
+        ':::',
+        '',
+        ':::cita{fuente="Una fuente"}',
+        'Una frase.',
+        ':::',
+        '',
+        '::formulario-inscripcion',
+        '',
+        '::video{youtube="dQw4w9WgXcQ"}',
+      ].join('\n'),
+    );
+    expect(out).toMatch(/<aside[^>]*><p[^>]*>¿Qué es\?<\/p><p>Dentro\.<\/p><\/aside>/u);
+    expect(out).toContain('<figcaption>— Una fuente</figcaption>');
+    expect(out).toContain('src="https://pauseai.info/embed/onboarding-form?bg=fff&amp;locale=es"');
+    expect(out).toContain('href="https://pauseai.info/join"');
+    expect(out).toContain(
+      '<a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">Ver el vídeo en YouTube</a>',
+    );
+    expect(out).not.toContain('youtube.com/embed');
+  });
+
+  it('shows no image until uploads exist, nothing for a video id that isn’t one, and inline names as written', () => {
+    expect(html('![Una foto](imagen:0193b3c2-0000-7000-8000-000000000001)')).not.toContain('<img');
+    expect(html('::video{youtube="x"}')).not.toContain('youtube');
+    expect(html('A las 10:30, Lugar:Madrid.')).toContain('A las 10:30, Lugar:Madrid.');
+  });
+});

@@ -120,7 +120,9 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
 4. **In the backoffice:** migrations, API routes, the editor screen, image upload, scheduled publishing, in the
    spec's steps C1 to C6 (its PLAN, M7). **C1 and C2 released 2026-12-08** (the editor
    screen and publishing); C3, what the site reads, built (not released).
-5. **`apps/site`** in Next.js:
+5. **`apps/site`** in Next.js (**started 2026-12-13**, in the current site's look meanwhile, Dani: the content pages,
+   the risks' index, redirects, the refresh call, a no-index preview; next its chart and image, then a preview next to
+   the current site, which stays as it is until the switch):
    - templates for pages and posts;
    - join (Global's form embedded, Q2), contact (email only, no Airtable), and the menu's donation link to Global's
      page (Q6);
@@ -128,10 +130,16 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    - its chart and image, and an ADR for how it is hosted.
 6. **Import once.** A script moves the pages kept into the backoffice; the Svelte in them (info boxes, the join
    embed) becomes named blocks.
+   The seven pages translated from Global's (`/proposal`, `/xrisk`, `/urgency`, `/learn`, `/feasibility`,
+   `/counterarguments`, `/polls-and-surveys`) say where they come from, as Global's CC BY 4.0 requires: the site no
+   longer says it's based on Global's (Dani, 2026-12-13), so its footer doesn't.
 7. **Staging** on a host of its own, compared page by page against the inventory's kept pages.
 8. **Switch.** The website's Application takes the site's chart from here; dropped pages answer 404 (D10);
    `/presentaciones` keeps its route. The old website's repository is archived, and its last image stays available
    for a rollback.
+
+**Follow-ups:** `@backoffice/domain`, whose content parsing the site renders from, moves to the root `packages/`
+(ADR-0001) when the backoffice is quiet; until then the site depends on it where it is.
 
 **Done when:** pauseai.es is served from here, and every kept page answers at its address.
 
