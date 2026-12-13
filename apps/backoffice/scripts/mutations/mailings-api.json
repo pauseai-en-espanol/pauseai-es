@@ -1,0 +1,162 @@
+[
+  {
+    "name": "the press goes without a recent second factor",
+    "file": "apps/api/src/mailings/routes.ts",
+    "old": "        config: RECENT_SECOND_FACTOR,\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the press sends whatever number the admin saw",
+    "file": "apps/api/src/mailings/mailings.ts",
+    "old": "  if (audience.ids.length !== expected) {",
+    "new": "  if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the press answers a fault for nobody",
+    "file": "apps/api/src/mailings/mailings.ts",
+    "old": "  if (audience.ids.length === 0) {\n    throw new MailingRefusal(409, 'nobody');",
+    "new": "  if (false) {\n    throw new MailingRefusal(409, 'nobody');",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a sent email changes",
+    "file": "apps/api/src/mailings/mailings.ts",
+    "old": "  if (mailing.status !== 'draft') {\n    throw new MailingRefusal(409, 'notDraft');\n  }\n  return mailing;",
+    "new": "  return mailing;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Correos opens to any staff",
+    "file": "apps/api/src/mailings/routes.ts",
+    "old": "  if ((await MAILINGS.execute(trx)).rows[0]?.ok !== true) {",
+    "new": "  if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a test goes elsewhere than the admin",
+    "file": "apps/api/src/mailings/routes.ts",
+    "old": "                to: account.email,",
+    "new": "                to: 'otra@ejemplo.test',",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "tests have no limit",
+    "file": "apps/api/src/mailings/routes.ts",
+    "old": "    const allowTest = createRateLimiter({ limit: 10, windowMs: 60 * 60_000 });",
+    "new": "    const allowTest = createRateLimiter({ limit: 1000, windowMs: 60 * 60_000 });",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Ajustes' sender is ignored",
+    "file": "apps/api/src/mailings/routes.ts",
+    "old": "                fromName: settings.fromName ?? sending.productName,",
+    "new": "                fromName: sending.productName,",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the team is not told",
+    "file": "apps/api/src/mailings/routes.ts",
+    "old": "            void onSent(sent).catch(",
+    "new": "            void Promise.resolve().catch(",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "delivery does not start",
+    "file": "apps/api/src/mailings/routes.ts",
+    "old": "          deliver?.();\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "\"Fecha de alta\" from is ignored",
+    "file": "apps/api/src/people/people.ts",
+    "old": "${filter.arrivedFrom ? sql`p.arrived_on >= ${filter.arrivedFrom}::date` : sql`true`}",
+    "new": "${sql`true`}",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "those without a \"Fecha de alta\" always come",
+    "file": "apps/api/src/people/people.ts",
+    "old": "    where.push(filter.includeUnknownArrival ? sql`(${within} OR p.arrived_on IS NULL)` : within);",
+    "new": "    where.push(sql`(${within} OR p.arrived_on IS NULL)`);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "\"no quiere correos\" finds anyone",
+    "file": "apps/api/src/people/people.ts",
+    "old": "    where.push(sql`(SELECT m.refused FROM private.mailing_audience(ARRAY[p.id]) m)`);",
+    "new": "    where.push(sql`true`);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a reply address keeps its capitals",
+    "file": "apps/api/src/people/settings.ts",
+    "old": "                    ? trimmed.toLowerCase()\n",
+    "new": "                    ? trimmed\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the preview takes any placeholder",
+    "file": "packages/domain/src/member-emails.ts",
+    "old": "      if (!(MAILING_PLACEHOLDERS as readonly string[]).includes(token.slice(1, -1))) {",
+    "new": "      if (false) {",
+    "cmd": "pnpm exec vitest run src/member-emails.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a subject takes braces",
+    "file": "packages/domain/src/member-emails.ts",
+    "old": "  if (/[{}\\p{Cc}]/u.test(subject)) {",
+    "new": "  if (false) {",
+    "cmd": "pnpm exec vitest run src/member-emails.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "someone without a name is greeted by nothing",
+    "file": "packages/domain/src/member-emails.ts",
+    "old": "  const text = named ? email.body : (email.bodyNameless ?? namelessDraft(email.body));",
+    "new": "  const text = named ? email.body : (email.bodyNameless ?? email.body);",
+    "cmd": "pnpm exec vitest run src/member-emails.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the end goes without its separator",
+    "file": "packages/domain/src/member-emails.ts",
+    "old": "  `${body.trimEnd()}\\n\\n-- \\n${end.trim()}\\n`;",
+    "new": "  `${body.trimEnd()}\\n\\n${end.trim()}\\n`;",
+    "cmd": "pnpm exec vitest run src/member-emails.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the search isn't said to be left out of an email",
+    "file": "apps/web/src/onboarding/filters.ts",
+    "old": "  filters.q !== '' ||",
+    "new": "  false ||",
+    "cmd": "pnpm exec vitest run src/onboarding/filters.spec.ts src/shell/nav.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "\"me\" goes to the email as \"me\"",
+    "file": "apps/web/src/onboarding/filters.ts",
+    "old": "  ...(filters.owner ? { owner: filters.owner === 'me' ? me : filters.owner } : {}),",
+    "new": "  ...(filters.owner ? { owner: filters.owner } : {}),",
+    "cmd": "pnpm exec vitest run src/onboarding/filters.spec.ts src/shell/nav.spec.ts",
+    "cwd": "apps/web"
+  }
+]

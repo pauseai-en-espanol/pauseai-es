@@ -155,6 +155,8 @@ describe('the settings form', () => {
     matchThreshold: 0.55,
     teamPostDays: 7,
     communityChats: ['Madrid'],
+    mailingFromName: null,
+    mailingReplyTo: null,
   };
 
   it('sends changed numbers (a decimal comma too) and the chats, one a line', () => {

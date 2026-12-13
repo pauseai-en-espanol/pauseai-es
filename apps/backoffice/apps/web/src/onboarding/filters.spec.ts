@@ -4,8 +4,11 @@ import {
   apiQuery,
   exportHref,
   filtersFromPage,
+  filtersOfCriteria,
   hasFilters,
+  mailingCriteria,
   NO_FILTERS,
+  outsideCriteria,
   pageQuery,
 } from './filters';
 
@@ -33,9 +36,78 @@ describe('the people filters', () => {
       team: '',
       arrival: '',
       arrivedOn: '',
+      arrivedFrom: '',
+      arrivedTo: '',
+      includeUnknownArrival: false,
+      email: '',
       reason: '',
       province: 'Provincia de ejemplo',
       country: '',
+    });
+  });
+
+  it('read and write "Fecha de alta" between two days, and whether they have email (member emails spec)', () => {
+    const filters = filtersFromPage({
+      desde: '2026-11-01',
+      hasta: '2026-11-30',
+      'sin-fecha': '1',
+      correo: 'no-quiere',
+    });
+    expect(filters).toMatchObject({
+      arrivedFrom: '2026-11-01',
+      arrivedTo: '2026-11-30',
+      includeUnknownArrival: true,
+      email: 'refused',
+    });
+    expect(pageQuery(filters)).toBe(
+      '?desde=2026-11-01&hasta=2026-11-30&sin-fecha=1&correo=no-quiere',
+    );
+    expect(apiQuery(filters)).toBe(
+      '?arrivedFrom=2026-11-01&arrivedTo=2026-11-30&includeUnknownArrival=true&email=refused',
+    );
+    // A day that isn't one, and "sin fecha" without a range, say nothing.
+    expect(filtersFromPage({ desde: '2026-13-45', 'sin-fecha': '1' })).toMatchObject({
+      arrivedFrom: '',
+      includeUnknownArrival: true,
+    });
+    expect(pageQuery(filtersFromPage({ 'sin-fecha': '1' }))).toBe('');
+    expect(filtersFromPage({ correo: 'sin-correo' }).email).toBe('none');
+  });
+
+  it('make an email’s criteria of the list’s filters, all but the search and what changes by the hour', () => {
+    const filters = {
+      ...NO_FILTERS,
+      q: 'Ana',
+      attention: true,
+      stages: ['new' as const],
+      owner: 'me',
+      inCommunity: 'yes' as const,
+      arrivedFrom: '2026-11-01',
+      province: 'Teruel',
+      country: 'ES',
+    };
+    expect(mailingCriteria(filters, OWNER)).toEqual({
+      stages: ['new'],
+      owner: OWNER,
+      inCommunity: true,
+      arrivedFrom: '2026-11-01',
+      province: 'Teruel',
+      country: 'ES',
+    });
+    expect(outsideCriteria(filters)).toBe(true);
+    expect(outsideCriteria({ ...filters, q: '', attention: false })).toBe(false);
+    // Any of them alone is said not to count: the search, say.
+    expect(outsideCriteria({ ...NO_FILTERS, q: 'Ana' })).toBe(true);
+    expect(outsideCriteria({ ...NO_FILTERS, email: 'none' })).toBe(true);
+    // And back, for Personas to change them.
+    expect(filtersOfCriteria(mailingCriteria(filters, OWNER))).toEqual({
+      ...NO_FILTERS,
+      stages: ['new'],
+      owner: OWNER,
+      inCommunity: 'yes',
+      arrivedFrom: '2026-11-01',
+      province: 'Teruel',
+      country: 'ES',
     });
   });
 

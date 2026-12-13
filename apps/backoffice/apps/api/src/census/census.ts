@@ -344,6 +344,10 @@ export const exportPerson = async (
                                   WHERE person_id = ANY (${chain}::uuid[]) ORDER BY created_at`),
     censusLinks: await one(sql`SELECT created_at, expires_at, sent_at, used_at FROM app.census_links
                                 WHERE person_id = ANY (${chain}::uuid[]) ORDER BY created_at`),
+    // The emails to members meant for them, and how each went (member emails spec §3).
+    emails: await one(sql`SELECT m.subject, q.status, q.reason, q.sent_at
+                            FROM app.mailing_recipients q JOIN app.mailings m ON m.id = q.mailing_id
+                           WHERE q.person_id = ANY (${chain}::uuid[]) ORDER BY q.created_at`),
   };
   await sql`INSERT INTO app.exports (kind, filter, row_count)
             VALUES ('person_json', ${JSON.stringify({ person: survivor })}::jsonb, 1)`.execute(trx);

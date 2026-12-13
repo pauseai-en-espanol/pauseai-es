@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { MESSAGE_PURPOSES, type MessagePurpose } from '@backoffice/domain/message-templates';
 import { getTranslator } from '@backoffice/i18n/messages';
+import Link from 'next/link';
 
 import { isUnavailable } from '@/data';
 import { fill } from '@/fill';
@@ -77,6 +78,13 @@ const MessagesPage = async () => {
     <AppShell me={me}>
       <h1 className={styles.h1}>{t('messageTemplates.title')}</h1>
       <p className={styles.text}>{t('messageTemplates.intro')}</p>
+      {admin ? (
+        <p className={styles.hint}>
+          <Link href="/correos" className={styles.link}>
+            {t('messageTemplates.mailingsLink')}
+          </Link>
+        </p>
+      ) : null}
       {isUnavailable(templates) ? (
         <p className={styles.notice}>{t('web.unavailable.body')}</p>
       ) : (

@@ -22,6 +22,10 @@
       "subject": "Se ha cambiado tu contraseña de {product}",
       "body": "Hola:\n\nSe acaba de cambiar la contraseña de la cuenta con esta dirección en {product}, con un enlace enviado a esta dirección. Se han cerrado todas las sesiones de la cuenta, y al entrar se seguirá pidiendo el código de tu aplicación de autenticación.\n\nSi no has sido tú, puede que alguien esté leyendo tu correo. Protege primero tu cuenta de correo, elige después una contraseña nueva aquí y avisa a quien administra {product}:\n{forgot}\n\n{product}",
       "bodyNoFactor": "Hola:\n\nSe acaba de cambiar la contraseña de la cuenta con esta dirección en {product}, y se han cerrado todas sus sesiones. La cuenta aún no tiene aplicación de autenticación: quien entre ahora con la contraseña nueva la configura.\n\nSi no has sido tú, avisa cuanto antes a quien administra {product}.\n\n{product}"
+    },
+    "mailing": {
+      "end": "Te escribimos porque formas parte de la comunidad de {sender}.\nSi no quieres recibir más correos como este: {unsubscribe}\nCómo tratamos tus datos: {privacy}",
+      "testSubject": "[Prueba] {subject}"
     }
   },
   "errors": {
@@ -554,7 +558,8 @@
       "claimedBy": "Se encarga: {owner}",
       "claim": "Me lo quedo",
       "open": "Abrir",
-      "erased": "Persona anonimizada: sus datos se han borrado."
+      "erased": "Persona anonimizada: sus datos se han borrado.",
+      "mailingSent": "{sender} ha enviado «{subject}» a {count, plural, one {# persona} other {# personas}}."
     },
     "digest": {
       "subject": "Tu resumen de onboarding",
@@ -815,7 +820,21 @@
       "no": "Todavía no",
       "logged": "Mensaje registrado en la historia.",
       "subject": "Bienvenida a PauseAI España"
-    }
+    },
+    "emailAnswerTitle": "Correos de la asociación",
+    "emailRefused": "No quiere correos de la asociación desde el {date} ({source}).",
+    "emailGranted": "Recibe los correos de la asociación.",
+    "emailSources": {
+      "census": "lo dijo en el censo",
+      "unsubscribe": "desde el enlace de un correo",
+      "manual": "lo anotó el equipo"
+    },
+    "emailRefuse": "Ha pedido no recibir correos",
+    "emailRefuseQuestion": "¿Anotar que {name} no quiere recibir correos de la asociación? Hazlo solo si lo ha pedido.",
+    "emailGrant": "Ha pedido volver a recibirlos",
+    "emailGrantQuestion": "¿Anotar que {name} vuelve a querer recibir correos de la asociación? Hazlo solo si lo ha pedido.",
+    "emailAnswerConfirm": "Anotarlo",
+    "emailAnswerDone": "Anotado."
   },
   "timeline": {
     "created": "Ficha creada en «{stage}»",
@@ -843,7 +862,8 @@
     "profile_updated": "Perfil actualizado",
     "form_submitted": "Respondió al censo",
     "unknown": "Cambio",
-    "someone": "alguien"
+    "someone": "alguien",
+    "emailed": "Correo a la comunidad: «{subject}»"
   },
   "people": {
     "noName": "Sin nombre",
@@ -891,7 +911,27 @@
     "listLabel": "Resultados",
     "country": "País",
     "countryAny": "Cualquiera",
-    "countryNone": "Sin indicar"
+    "countryNone": "Sin indicar",
+    "arrivedFrom": "Fecha de alta, desde",
+    "arrivedTo": "Fecha de alta, hasta",
+    "arrivedRange": "Fecha de alta: {range}",
+    "arrivedRangeFrom": "desde el {from}",
+    "arrivedRangeTo": "hasta el {to}",
+    "arrivedRangeBoth": "del {from} al {to}",
+    "includeUnknownArrival": "Incluir a quienes no tienen fecha de alta",
+    "includeUnknownArrivalChip": "Con quienes no tienen fecha de alta",
+    "email": "Correo",
+    "emailAny": "Cualquiera",
+    "emailRefused": "No quiere correos",
+    "emailNone": "No tiene correo",
+    "writeEmail": "Escribir un correo a estas personas",
+    "writeEmailHint": "Un correo de la asociación a quienes cumplan estos filtros. Lo envía administración.",
+    "choosingFor": "Eligiendo quién recibe «{subject}»: ajusta los filtros y pulsa «Usar estos filtros».",
+    "useForEmail": "Usar estos filtros en el correo",
+    "usedForEmail": "Filtros guardados en el correo.",
+    "backToEmail": "Volver al correo",
+    "outsideEmail": "La búsqueda, «Necesita atención», «Llegó el» y «Correo» no cuentan para un correo: va a quien cumpla el resto.",
+    "mailingsLink": "Ver los correos a la comunidad"
   },
   "board": {
     "title": "Onboarding Pipeline",
@@ -1199,7 +1239,18 @@
     "saveOption": "Guardar el nombre",
     "arrivals": "Canales de alta",
     "arrivalsIntro": "Lo que se puede elegir en «Canal de alta» al añadir a alguien o en su ficha, y lo que cuenta el Panel. El bot apunta «WhatsApp» y el formulario de Global, el suyo, aunque los renombres. Una opción que ya se ha usado no se borra: se desactiva.",
-    "arrivalsUnavailable": "No se ha podido leer la lista de canales de alta."
+    "arrivalsUnavailable": "No se ha podido leer la lista de canales de alta.",
+    "mailing": {
+      "title": "Correos a la comunidad",
+      "intro": "Quién firma los correos que administración envía desde Correos, y adónde van las respuestas.",
+      "fromName": "Nombre del remitente",
+      "fromNameHint": "Cómo aparece quien escribe. Si se deja vacío, «{product}».",
+      "replyTo": "Responder a",
+      "replyToHint": "Una dirección que alguien lea: ahí llegan las respuestas. Si se deja vacío, a la del remitente.",
+      "save": "Guardar",
+      "saved": "Guardado.",
+      "none": "Sin indicar"
+    }
   },
   "telegramLink": {
     "title": "Bot de Telegram",
@@ -1302,7 +1353,8 @@
       "namelessNames": "La versión para quien no tiene nombre no puede usar {nombre}.",
       "namelessUnneeded": "Sin {nombre} en el mensaje, no hace falta otra versión."
     },
-    "titleTaken": "Ya hay un mensaje con ese título para lo mismo."
+    "titleTaken": "Ya hay un mensaje con ese título para lo mismo.",
+    "mailingsLink": "Los correos de la asociación a varias personas a la vez se escriben en Correos."
   },
   "censo": {
     "title": "Censo",
@@ -2729,6 +2781,118 @@
       "removed": "Redirección quitada. Esa dirección vuelve a no existir.",
       "onlyPublishers": "Solo Publicación y administración añaden y quitan redirecciones.",
       "taken": "Esa dirección ya redirige a una página."
+    }
+  },
+  "mailings": {
+    "title": "Correos",
+    "intro": "Correos de la asociación a las personas de la comunidad que cumplan unos filtros. Los escribe y los envía administración; quien los recibe puede darse de baja con un clic.",
+    "adminOnly": "Los correos a la comunidad los escribe y los envía administración.",
+    "new": "Nuevo correo",
+    "empty": "Aún no hay correos.",
+    "notConfigured": "El envío no está configurado: se pueden escribir borradores y ver a quién llegarían, pero no enviarlos ni probarlos.",
+    "columns": {
+      "subject": "Asunto",
+      "state": "Estado",
+      "who": "Escrito por",
+      "progress": "Envío"
+    },
+    "state": {
+      "draft": "Borrador",
+      "sending": "Enviándose",
+      "stopped": "Detenido",
+      "sent": "Enviado"
+    },
+    "progress": "{sent} de {total} enviados",
+    "progressMore": "{sent} de {total} enviados · {skipped} omitidos · {failed} fallidos",
+    "subject": "Asunto",
+    "body": "Mensaje",
+    "bodyHint": "Texto sin formato: se envía tal cual, con los enlaces como están. {nombre} es el nombre de cada persona.",
+    "bodyNameless": "Cómo se lee para quien no tiene nombre",
+    "bodyNamelessHint": "Si lo dejas vacío, se envía el mensaje sin {nombre}.",
+    "replyTo": "Responder a",
+    "replyToDefault": "Si lo dejas vacío, a la de Ajustes: {address}.",
+    "replyToNone": "Si lo dejas vacío, las respuestas van al remitente.",
+    "subjectMissing": "Falta el asunto.",
+    "bodyMissing": "Falta el mensaje.",
+    "problems": "Hay algo que corregir:",
+    "problem": {
+      "unknown": "{placeholder} no es un marcador: solo vale {nombre}.",
+      "brace": "Hay una llave que no abre ni cierra {nombre}.",
+      "namelessNames": "La versión para quien no tiene nombre no puede usar {nombre}.",
+      "namelessUnneeded": "El mensaje no usa {nombre}: no hace falta otra versión.",
+      "subject": "El asunto no puede llevar llaves ni saltos de línea."
+    },
+    "save": "Guardar el borrador",
+    "saved": "Borrador guardado.",
+    "created": "Borrador creado.",
+    "who": "Quién lo recibe",
+    "whoNone": "Sin filtros: todas las personas que pueden recibirlo.",
+    "whoChange": "Cambiar en Personas",
+    "whoChoose": "Elegir en Personas",
+    "whoHint": "Nunca lo reciben las personas borradas, las de baja, las descartadas, quienes no quieren correos ni quienes no tienen correo.",
+    "stages": "Etapa: {stages}",
+    "count": "Lo recibirán {count, plural, one {# persona} other {# personas}}.",
+    "nobody": "Ahora no lo recibiría nadie.",
+    "tooMany": "Los filtros encuentran más de 5.000 personas: acótalos en Personas.",
+    "leftOutTitle": "No lo recibirán:",
+    "leftOut": {
+      "erased": "Borradas: {count}",
+      "left": "De baja: {count}",
+      "discarded": "Descartadas: {count}",
+      "refused": "No quieren correos: {count}",
+      "noEmail": "Sin correo: {count}"
+    },
+    "noEmailLink": "Ver quiénes no tienen correo",
+    "unknownArrival": "Sin fecha de alta, que no se incluyen: {count}",
+    "days": "Al ritmo de hoy, {limit} al día, el último saldrá en {days} días.",
+    "peopleLabel": "Quién lo recibirá",
+    "more": "Ver más",
+    "preview": "Cómo lo leerá {name}",
+    "previewNameless": "Cómo lo leerá quien no tiene nombre",
+    "previewLink": "(enlace para darse de baja)",
+    "previewPrivacy": "(enlace al aviso de privacidad)",
+    "test": "Enviarme una prueba",
+    "testHint": "Llega a tu dirección, con tu nombre, y su enlace para darse de baja no da de baja a nadie.",
+    "testDone": "Prueba enviada a tu dirección.",
+    "send": "Enviar a {count, plural, one {# persona} other {# personas}}",
+    "sendQuestion": "¿Enviar «{subject}» a {count, plural, one {# persona} other {# personas}}? Empieza a salir ahora; «Detener» frena lo que aún no haya salido.",
+    "sendDone": "Enviándose.",
+    "delete": "Borrar el borrador",
+    "deleteQuestion": "¿Borrar este borrador? No se puede deshacer.",
+    "deleteDone": "Borrador borrado.",
+    "sentBy": "Lo envió {name} el {date}.",
+    "stoppedBy": "Lo detuvo {name} el {date}.",
+    "stoppedByRules": "Se detuvo el {date}: quien lo envió ya no es de administración.",
+    "stop": "Detener",
+    "stopQuestion": "¿Detener el envío? Lo que aún no ha salido ya no saldrá.",
+    "stopDone": "Envío detenido.",
+    "what": "Lo que se envió",
+    "criteria": "Los filtros",
+    "recipients": "A quién",
+    "recipient": {
+      "queued": "En cola",
+      "sending": "Enviándose",
+      "sent": "Enviado el {date}",
+      "failed": "No se pudo enviar",
+      "skipped": "Omitido: {reason}",
+      "unconfirmed": "Sin confirmar si salió",
+      "stopped": "No enviado: se detuvo"
+    },
+    "reason": {
+      "erased": "sus datos se borraron",
+      "left": "está de baja",
+      "discarded": "está descartada",
+      "refused": "no quiere correos",
+      "no_email": "su correo ya no está"
+    },
+    "errors": {
+      "notDraft": "Este correo ya se envió: no se puede cambiar.",
+      "changed": "Quién lo recibe ha cambiado desde que lo viste. Revisa el número y vuelve a enviarlo.",
+      "nobody": "Ahora no lo recibiría nadie.",
+      "tooMany": "Los filtros encuentran más de 5.000 personas: acótalos en Personas.",
+      "notSending": "Este correo ya no se está enviando.",
+      "mail": "No se ha podido enviar: el correo no está disponible ahora mismo.",
+      "invalidBody": "El correo tiene algo que corregir."
     }
   }
 }

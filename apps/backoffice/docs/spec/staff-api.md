@@ -415,3 +415,12 @@ waits for the answer: a refusal or an unreachable site is reported to error trac
 puts it right later. The tags, from `@backoffice/domain/site`: `content:<path>` for the page at an address,
 `index:<kind>` for a kind's index, `redirects`. Publishing and withdrawing send the item's `content:` and `index:`
 tags; moving a page and changing redirects (C3c) send theirs.
+
+## M8: emails to members
+
+Correos' routes, admins alone (D27), and a person's answer to email, are in the
+[member emails spec §8](member-emails.md#8-staff-api): `/api/mailings` (drafts, who an email would reach, a test, the
+press with the second factor of the last 12 hours, "Detener", recipients by name); `POST /api/people/:id/email-answer`
+for admins and onboarding; `GET /api/people` gains `arrivedFrom`, `arrivedTo`, `includeUnknownArrival` and
+`email=refused|none`; `GET /api/people/:id` gains `person.emailAnswer`; `PATCH /api/settings` takes `mailingFromName`
+and `mailingReplyTo`. A person's export lists the emails meant for them (`emails`).

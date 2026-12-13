@@ -12,6 +12,7 @@ import type { PasswordLinks } from './password-links.js';
 import { accountingRoutes } from '../accounting/routes.js';
 import { censusRoutes } from '../census/routes.js';
 import { contentRoutes } from '../content/routes.js';
+import { mailingsRoutes, type MailingsRoutesOptions } from '../mailings/routes.js';
 import { outreachRoutes } from '../outreach/routes.js';
 import { peopleRoutes } from '../people/routes.js';
 import { type RefreshSite } from '../site/refresh.js';
@@ -160,6 +161,8 @@ export interface StaffApiOptions {
   receipts?: ReceiptStore | undefined;
   /** Tells the site what it shows has changed (content spec §6); without it, its cache runs out on its own. */
   refreshSite?: RefreshSite | undefined;
+  /** Emails to members (member emails spec): sending, the team group's notice, delivery; without them, drafts only. */
+  mailings?: Pick<MailingsRoutesOptions, 'sending' | 'onSent' | 'deliver'> | undefined;
 }
 
 /**
@@ -183,6 +186,7 @@ export const staffApiRoutes =
     telegram,
     receipts,
     refreshSite,
+    mailings,
   }: StaffApiOptions) =>
   async (scope: FastifyInstance): Promise<void> => {
     if (!signIn) {
@@ -487,6 +491,20 @@ export const staffApiRoutes =
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),
         refreshSite,
+      }),
+    );
+
+    // Emails to members (mailings/routes.ts): admins alone, as the database decides (D27).
+    await scope.register(
+      mailingsRoutes({
+        app,
+        staffOrigin,
+        actorFor: async (request) => actorOf(await findSession(request)),
+        accountOf: async (request) => {
+          const found = await signedIn(request);
+          return found ? { email: found.user.email, name: found.user.name } : undefined;
+        },
+        ...mailings,
       }),
     );
 

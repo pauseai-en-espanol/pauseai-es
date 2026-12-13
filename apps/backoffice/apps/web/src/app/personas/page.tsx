@@ -1,12 +1,23 @@
 import type { Metadata } from 'next';
 
 import { getTranslator } from '@backoffice/i18n/messages';
+import Link from 'next/link';
 
 import { riskyDownload } from '@/auth/confirm';
 import { isUnavailable } from '@/data';
 import { getArrivalChannels, getPeople } from '@/onboarding/data';
-import { apiQuery, exportHref, filtersFromPage, pageQuery } from '@/onboarding/filters';
+import {
+  apiQuery,
+  exportHref,
+  filtersFromPage,
+  mailingCriteria,
+  outsideCriteria,
+  pageQuery,
+} from '@/onboarding/filters';
 import { FiltersForm } from '@/onboarding/FiltersForm';
+import { findMailing } from '@/onboarding/mailings/data';
+import { mailingText } from '@/onboarding/mailings/text';
+import { UseFiltersForEmail } from '@/onboarding/mailings/UseFilters';
 import { MorePeople } from '@/onboarding/MorePeople';
 import { OnboardingOnly } from '@/onboarding/OnboardingOnly';
 import { PersonRow, PersonRowsHead } from '@/onboarding/PersonItem';
@@ -40,18 +51,51 @@ const PeoplePage = async ({
       </AppShell>
     );
   }
-  const filters = filtersFromPage(await searchParams);
-  const [page, team, channels] = await Promise.all([
+  const params = await searchParams;
+  const filters = filtersFromPage(params);
+  // Choosing who gets an email (member emails spec §9): admins, for a draft.
+  const forEmail =
+    isAdmin(me) &&
+    typeof params['para-correo'] === 'string' &&
+    /^[0-9a-f-]{36}$/u.test(params['para-correo'])
+      ? params['para-correo']
+      : undefined;
+  const [page, team, channels, draft] = await Promise.all([
     getPeople(filters),
     getTeam(),
     getArrivalChannels(),
+    forEmail ? findMailing(forEmail) : undefined,
   ]);
+  const choosing = draft && !isUnavailable(draft) && draft.status === 'draft' ? draft : undefined;
   const labels = personLabels(t);
   return (
     <AppShell me={me}>
       <h1 className={styles.h1}>{t('people.title')}</h1>
       <p className={styles.text}>{t('people.intro')}</p>
+      {choosing ? (
+        <div className={styles.notice} role="region" aria-label={t('mailings.who')}>
+          <p>{t('people.choosingFor', { subject: choosing.subject })}</p>
+          {outsideCriteria(filters) ? (
+            <p className={styles.hint}>{t('people.outsideEmail')}</p>
+          ) : null}
+          <UseFiltersForEmail
+            mailingId={choosing.id}
+            criteria={mailingCriteria(filters, me.user.id)}
+            text={{
+              use: t('people.useForEmail'),
+              done: t('people.usedForEmail'),
+              errors: mailingText(t).errors,
+            }}
+          />
+          <p>
+            <Link href={`/correos/${choosing.id}`} className={styles.link}>
+              {t('people.backToEmail')}
+            </Link>
+          </p>
+        </div>
+      ) : null}
       <FiltersForm
+        keep={choosing ? { 'para-correo': choosing.id } : {}}
         action="/personas"
         filters={filters}
         team={isUnavailable(team) ? [] : team.staff}
@@ -63,6 +107,23 @@ const PeoplePage = async ({
         {isUnavailable(page) || !page.counts ? null : (
           <p className={onboarding.listCount}>{t('people.count', { count: page.counts.total })}</p>
         )}
+        {isAdmin(me) && !choosing ? (
+          <p>
+            <Link
+              className={styles.secondaryButton}
+              href={`/correos/nuevo${pageQuery(filters)}`}
+              aria-describedby="correo-pista"
+            >
+              {t('people.writeEmail')}
+            </Link>{' '}
+            <span id="correo-pista" className={styles.hint}>
+              {outsideCriteria(filters) ? t('people.outsideEmail') : t('people.writeEmailHint')}
+            </span>{' '}
+            <Link href="/correos" className={styles.link}>
+              {t('people.mailingsLink')}
+            </Link>
+          </p>
+        ) : null}
         {isAdmin(me) ? (
           <p>
             <a

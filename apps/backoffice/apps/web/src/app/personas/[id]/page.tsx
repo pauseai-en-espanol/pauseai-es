@@ -23,6 +23,8 @@ import {
   isForbidden,
 } from '@/onboarding/data';
 import { formatDay, formatInstant, formatMadridDay } from '@/onboarding/format';
+import { EmailAnswerButton } from '@/onboarding/mailings/EmailAnswer';
+import { mailingText } from '@/onboarding/mailings/text';
 import { personName } from '@/onboarding/names';
 import { Forbidden, OnboardingOnly } from '@/onboarding/OnboardingOnly';
 import { ArrivalForm } from '@/onboarding/person/Arrival';
@@ -481,6 +483,43 @@ const PersonPage = async ({ params }: { params: Promise<{ id: string }> }) => {
               ) : (
                 <Identities personId={person.id} identities={person.identities} text={text} />
               )}
+              {/* Emails from the association (member emails spec §7): their latest answer, changed at their request. */}
+              <div>
+                <p className={styles.label}>{t('person.emailAnswerTitle')}</p>
+                <p className={styles.text}>
+                  {person.emailAnswer?.granted === false
+                    ? t('person.emailRefused', {
+                        date: formatInstant(person.emailAnswer.at),
+                        source:
+                          person.emailAnswer.source === 'other'
+                            ? t('person.emailSources.manual')
+                            : t(`person.emailSources.${person.emailAnswer.source}`),
+                      })
+                    : t('person.emailGranted')}
+                </p>
+                {readOnly ? null : (
+                  <EmailAnswerButton
+                    personId={person.id}
+                    refused={person.emailAnswer?.granted === false}
+                    label={
+                      person.emailAnswer?.granted === false
+                        ? t('person.emailGrant')
+                        : t('person.emailRefuse')
+                    }
+                    question={
+                      person.emailAnswer?.granted === false
+                        ? t('person.emailGrantQuestion', { name: shown.name })
+                        : t('person.emailRefuseQuestion', { name: shown.name })
+                    }
+                    text={{
+                      confirm: t('person.emailAnswerConfirm'),
+                      cancel: t('person.cancel'),
+                      done: t('person.emailAnswerDone'),
+                      errors: mailingText(t).errors,
+                    }}
+                  />
+                )}
+              </div>
             </section>
 
             <section className={onboarding.section} aria-labelledby="perfil">

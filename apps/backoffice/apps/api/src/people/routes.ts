@@ -46,6 +46,7 @@ import {
   parseCsv,
   suggestMapping,
 } from '../imports/csv.js';
+import { emailAnswerOf, recordEmailAnswer } from '../mailings/mailings.js';
 import { searchOutreach } from '../outreach/outreach.js';
 import { createRateLimiter } from '../rate-limit.js';
 import { schemaRefusal } from '../schema-refusal.js';
@@ -148,6 +149,8 @@ const filterOf = (query: Record<string, unknown>): PeopleFilter => {
       : value === '0' || value === 'false' || value === 'no'
         ? false
         : undefined;
+  const day = (value: unknown): string | undefined =>
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : undefined;
   const stages = list(query.stage).filter((stage): stage is Stage =>
     (STAGES as readonly string[]).includes(stage),
   );
@@ -173,6 +176,10 @@ const filterOf = (query: Record<string, unknown>): PeopleFilter => {
         : undefined,
     arrivedOn:
       query.arrivedOn === 'known' || query.arrivedOn === 'unknown' ? query.arrivedOn : undefined,
+    arrivedFrom: day(query.arrivedFrom),
+    arrivedTo: day(query.arrivedTo),
+    includeUnknownArrival: flag(query.includeUnknownArrival) === true ? true : undefined,
+    email: query.email === 'refused' || query.email === 'none' ? query.email : undefined,
     reason:
       typeof query.reason === 'string' &&
       (ATTENTION_REASONS as readonly string[]).includes(query.reason)
@@ -203,6 +210,12 @@ const FILTER_QUERY = {
     source: { type: 'string', enum: [...SOURCES] },
     arrival: TEXT(36),
     arrivedOn: { type: 'string', enum: ['known', 'unknown'] },
+    // "Fecha de alta" between two days, and whether those nobody knows it of come too (member emails spec §4).
+    arrivedFrom: { type: 'string', format: 'date' },
+    arrivedTo: { type: 'string', format: 'date' },
+    includeUnknownArrival: TEXT(5),
+    // Their email: a "no" to it, or none at all (member emails spec §7).
+    email: { type: 'string', enum: ['refused', 'none'] },
     reason: { type: 'string', enum: [...ATTENTION_REASONS] },
     province: TEXT(100),
     // Where they live (PLAN R74): a country's code, or `none`.
@@ -355,23 +368,55 @@ export const peopleRoutes =
           const found = await onboarding(db, actor, async (trx) => {
             const page = await getPerson(trx, request.params.id);
             return page
-              ? { ...page, census: await censusOfPerson(trx, page.person.id) }
+              ? {
+                  ...page,
+                  census: await censusOfPerson(trx, page.person.id),
+                  emailAnswer: await emailAnswerOf(trx, page.person.id),
+                }
               : undefined;
           });
           if (!found) {
             throw new Refusal(404, 'notFound');
           }
-          const { census, ...rest } = found;
+          const { census, emailAnswer, ...rest } = found;
           const { phone, ...person } = rest.person;
           return {
             ...rest,
             person: {
               ...person,
               ...census,
+              emailAnswer,
               whatsapp: phone ? (whatsappLink(phone) ?? null) : null,
             },
           };
         }),
+    );
+
+    // A person's answer to email, recorded at their request (member emails spec §7): "No quiere correos", or back.
+    scope.post<{ Params: { id: string }; Body: { granted: boolean } }>(
+      '/people/:id/email-answer',
+      {
+        schema: {
+          params: ID_PARAMS,
+          body: {
+            type: 'object',
+            properties: { granted: { type: 'boolean' } },
+            required: ['granted'],
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => ({
+          emailAnswer: await onboarding(db, actor, async (trx) => {
+            const page = await getPerson(trx, request.params.id);
+            if (!page) {
+              throw new Refusal(404, 'notFound');
+            }
+            await recordEmailAnswer(trx, page.person.id, request.body.granted);
+            return emailAnswerOf(trx, page.person.id);
+          }),
+        })),
     );
 
     scope.patch<{ Params: { id: string }; Body: PersonChange }>(
@@ -1250,6 +1295,23 @@ export const peopleRoutes =
                 type: 'array',
                 maxItems: 100,
                 items: { type: 'string', minLength: 1, maxLength: 100 },
+              },
+              // Who emails to members come from and where replies go (member emails spec §5); blank is none.
+              mailingFromName: {
+                type: ['string', 'null'],
+                maxLength: 80,
+                pattern: '^[^\\u0000-\\u001f]*$',
+              },
+              mailingReplyTo: {
+                anyOf: [
+                  { type: 'null' },
+                  { type: 'string', maxLength: 0 },
+                  {
+                    type: 'string',
+                    maxLength: 254,
+                    pattern: '^\\s*[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\s*$',
+                  },
+                ],
               },
             },
           },

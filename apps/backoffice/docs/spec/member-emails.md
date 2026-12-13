@@ -1,7 +1,8 @@
 # Correos: emails to the people who match some criteria
 
 - **Status:** Drafted 2026-12-13 from [ADR-0007](../adr/0007-emails-to-members.md), accepted with D27 (admins send)
-  the same day. Steps E1 to E4 in §10.
+  the same day. Steps E1 to E4 in §10: E1 and E2 built (§9 as built: who it's for is chosen in Personas, and Correos
+  is outside the menu, PLAN R100).
 - **Relates to:** [BRIEF](../BRIEF.md) G8; [ADR-0001](../adr/0001-hosting-and-delivery.md) §2 (jobs) and §6 (mail);
   [ADR-0002](../adr/0002-authorization-and-data-protection.md) (RLS, definer functions, public surfaces);
   [onboarding](onboarding.md) (people, identities, the census's answers); [personal data](personal-data.md) §8b;
@@ -182,42 +183,50 @@ List-Unsubscribe=One-Click` (RFC 8058), which the mailer already writes.
 
 Admins only, unless said. Bodies and answers as the rest of the staff API ([staff API](staff-api.md)).
 
-| Route                                                                             | Answer                                                                                                                          |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/mailings`                                                               | `{ mailings: [{ id, subject, status, createdBy, createdAt, sentBy, sentAt, stoppedAt, counts }] }`, newest first                |
-| `POST /api/mailings` `{ subject, body, bodyNameless?, replyTo?, criteria }`       | `201 { id }`; `400 invalid { field, problem? }`                                                                                 |
-| `GET /api/mailings/:id`                                                           | `{ mailing, counts }`; `counts`: `{ queued, sending, sent, failed, skipped, unconfirmed }`                                      |
-| `PATCH /api/mailings/:id` (any of the above)                                      | `200 { mailing }`; `409 notDraft`                                                                                               |
-| `DELETE /api/mailings/:id`                                                        | `204`; `409 notDraft`                                                                                                           |
-| `GET /api/mailings/:id/audience?cursor`                                           | `{ count, people: [summary], next, leftOut: { erased, left, discarded, refused, noEmail }, unknownArrival, days }`; drafts only |
-| `POST /api/mailings/:id/test`                                                     | `204`; `429 tooMany`; `503 mail`                                                                                                |
-| `POST /api/mailings/:id/send` `{ expected }` (second factor of the last 12 hours) | `202 { count }`; `409 changed { count }`, `409 notDraft`, `409 nobody`; `503 mail` when mail or the forms app isn't configured  |
-| `POST /api/mailings/:id/stop`                                                     | `200 { mailing }`; `409 notSending`                                                                                             |
-| `GET /api/mailings/:id/recipients?cursor`                                         | `{ recipients: [{ person: summary, status, reason, sentAt }], next }`: names, never addresses                                   |
-| `POST /api/people/:id/email-answer` `{ granted }` (admins and onboarding)         | `200 { emailAnswer }`                                                                                                           |
-| `GET /api/people/:id` (addition)                                                  | `person.emailAnswer: { granted, at, source } \| null`                                                                           |
-| `GET /api/people` (additions)                                                     | `arrivedFrom`, `arrivedTo`, `includeUnknownArrival`, `email=refused\|none`                                                      |
-| `POST /public/unsubscribe` `{ token }` (forms port)                               | `200 { done: true }` whatever the token                                                                                         |
+| Route                                                                             | Answer                                                                                                                                               |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/mailings`                                                               | `{ mailings: [{ id, subject, status, createdBy, createdAt, sentBy, sentAt, stoppedAt, counts }] }`, newest first                                     |
+| `POST /api/mailings` `{ subject, body, bodyNameless?, replyTo?, criteria }`       | `201 { id }`; `400 invalid { field, problem? }`                                                                                                      |
+| `GET /api/mailings/:id`                                                           | `{ mailing, counts }`; `counts`: `{ queued, sending, sent, failed, skipped, unconfirmed }`                                                           |
+| `PATCH /api/mailings/:id` (any of the above)                                      | `200 { mailing }`; `409 notDraft`                                                                                                                    |
+| `DELETE /api/mailings/:id`                                                        | `204`; `409 notDraft`                                                                                                                                |
+| `GET /api/mailings/:id/audience?cursor`                                           | `{ count, people: [summary], next, leftOut: { erased, left, discarded, refused, noEmail }, unknownArrival, tooMany, days, dailyLimit }`; drafts only |
+| `POST /api/mailings/:id/test`                                                     | `204`; `429 tooMany`; `503 mail`                                                                                                                     |
+| `POST /api/mailings/:id/send` `{ expected }` (second factor of the last 12 hours) | `202 { count }`; `409 changed { count }`, `409 notDraft`, `409 nobody`; `503 mail` when mail or the forms app isn't configured                       |
+| `POST /api/mailings/:id/stop`                                                     | `200 { mailing }`; `409 notSending`                                                                                                                  |
+| `GET /api/mailings/:id/recipients?cursor`                                         | `{ recipients: [{ person: summary, status, reason, sentAt }], next }`: names, never addresses                                                        |
+| `POST /api/people/:id/email-answer` `{ granted }` (admins and onboarding)         | `200 { emailAnswer }`                                                                                                                                |
+| `GET /api/people/:id` (addition)                                                  | `person.emailAnswer: { granted, at, source } \| null`                                                                                                |
+| `GET /api/people` (additions)                                                     | `arrivedFrom`, `arrivedTo`, `includeUnknownArrival`, `email=refused\|none`                                                                           |
+| `POST /public/unsubscribe` `{ token }` (forms port)                               | `200 { done: true }` whatever the token                                                                                                              |
 
 `days` is how many days the last email will take at today's budget: `ceil(count / MAILING_DAILY_LIMIT)`.
 
 ## 9. Screens
 
-- **Correos** (`/correos`), in the Onboarding group, for admins: the emails, newest first, each with its subject, its
-  state in words and its counts ("Enviado a 34 de 37 · 3 omitidos"), and "Nuevo correo".
+- **Correos** (`/correos`), for admins, outside the menu so an admin's still fits a laptop (PLAN R100, as R95): reached
+  from Personas ("Ver los correos a la comunidad") and Mensajes. The emails, newest first, each with its subject, its
+  state in words and how far it went ("34 de 37 enviados · 3 omitidos · 0 fallidos"), and "Nuevo correo".
+- **Who it's for is chosen in Personas**, with the filters the team already uses: "Escribir un correo a estas personas"
+  (admins) opens a new email for the list's filters, minus the search, "Necesita atención", "Llegó el" and "Correo",
+  which it says don't count. An email's "Cambiar en Personas" opens Personas with its filters and a bar ("Eligiendo
+  quién recibe «asunto»") whose "Usar estos filtros en el correo" saves them and goes back; the address keeps that
+  bar while the filters change (`para-correo`).
 - **An email** (`/correos/[id]`):
-  - a draft: "Asunto", "Mensaje" (problems said as typed, as in Mensajes), "Versión sin nombre" when `{nombre}` is
-    used, "Responder a"; "Quién lo recibe": stages, "Fecha de alta" from and to with "Incluir a quienes no tienen
-    fecha de alta", "Canal de alta", province, country, in the community, owner, "Del equipo"; then "Lo recibirán 37
-    personas" with the names a page at a time, "No lo recibirán:" and each reason's count ("Sin correo: 9", with
-    "Ver en Personas"), and how many days it will take when more than one; the letter as one of them will read it,
-    the end included; "Enviarme una prueba", "Borrar el borrador", and "Enviar a 37 personas", which asks to confirm
-    the number in a dialog, then the second factor if it's needed;
-  - sent: what was sent (read-only), the criteria in words, the counts, the recipients with their state ("Enviado el
-    12/12", "Omitido: no quiere correos", "No enviado: detenido"), and "Detener" while it's sending.
-- **A person:** the history's "Correo: «asunto»" (a link to the email for admins); "No quiere correos" and its button
-  (§7).
-- **Personas:** "Fecha de alta" from and to, and "Correo: no quiere / no tiene" in the filters.
+  - a draft: "Asunto", "Mensaje" (problems said as typed, as in Mensajes), how it reads for someone without a name
+    when `{nombre}` is used, "Responder a" (Ajustes' said as the default); the letter as two people will read it, the
+    end included; "Quién lo recibe" in words, and "Cambiar en Personas"; "Lo recibirán 37 personas" with their names a
+    page at a time, "No lo recibirán:" and each reason's count ("Sin correo: 9", with a link to them in Personas), and
+    how many days it will take when more than one; "Enviarme una prueba"; "Enviar a 37 personas", asked about in place
+    with the number, then the second factor if it's over 12 hours old; and "Borrar el borrador";
+  - sent: when and by whom, how far it went, "Detener" while it's sending, what was sent (read-only), the filters in
+    words, and the recipients by name with their state ("Enviado el …", "Omitido: no quiere correos", "No enviado: se
+    detuvo").
+- **A person:** the history's "Correo a la comunidad: «asunto»"; under their contact details, whether they get the
+  association's emails ("No quiere correos de la asociación desde el … (desde el enlace de un correo)"), and the button
+  to record a change at their request (§7).
+- **Personas** and the Onboarding Pipeline: "Fecha de alta, desde" and "hasta", "Incluir a quienes no tienen fecha de
+  alta", and "Correo: no quiere correos / no tiene correo" in the filters.
 - **Ajustes** (admins): "Correos a la comunidad": "Nombre del remitente", "Responder a".
 
 States are said in words, never by colour alone; every string in `packages/i18n`.

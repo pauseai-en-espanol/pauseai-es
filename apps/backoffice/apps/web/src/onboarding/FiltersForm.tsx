@@ -12,6 +12,7 @@ import * as ui from '@/ui/styles';
 import type { ArrivalChannel, PeopleCounts } from './types';
 
 import { hasFilters, pageQuery, pageReason, type PeopleFilters } from './filters';
+import { arrivalRange } from './mailings/criteria';
 import * as styles from './styles';
 import { reasonNames } from './text';
 
@@ -34,6 +35,7 @@ export const FiltersForm = ({
   channels,
   search,
   counts,
+  keep = {},
 }: {
   action: string;
   filters: PeopleFilters;
@@ -43,10 +45,17 @@ export const FiltersForm = ({
   search: boolean;
   /** Personas' counters (PLAN R59); without them the stage is one more filter (the Pipeline). */
   counts?: PeopleCounts | undefined;
+  /** What the address keeps whatever the filters: choosing for an email (`para-correo`, member emails spec §9). */
+  keep?: Readonly<Record<string, string>>;
 }) => {
   const owner = filters.owner === 'me' ? 'yo' : filters.owner === 'none' ? 'nadie' : filters.owner;
+  const kept = Object.entries(keep);
+  const withKept = (query: string): string =>
+    kept.length === 0
+      ? query
+      : `${query}${query ? '&' : '?'}${new URLSearchParams(kept).toString()}`;
   const href = (changed: Partial<PeopleFilters>) =>
-    `${action}${pageQuery({ ...filters, ...changed })}`;
+    `${action}${withKept(pageQuery({ ...filters, ...changed }))}`;
   const stage = filters.stages[0];
 
   // What is on, besides the search and (with counters) the stage, in words, each with the address without it.
@@ -112,6 +121,32 @@ export const FiltersForm = ({
           },
         ]
       : []),
+    ...(filters.arrivedFrom || filters.arrivedTo
+      ? [
+          {
+            label: arrivalRange(t, filters.arrivedFrom, filters.arrivedTo),
+            without: { arrivedFrom: '', arrivedTo: '', includeUnknownArrival: false },
+          },
+          ...(filters.includeUnknownArrival
+            ? [
+                {
+                  label: t('people.includeUnknownArrivalChip'),
+                  without: { includeUnknownArrival: false },
+                },
+              ]
+            : []),
+        ]
+      : []),
+    ...(filters.email
+      ? [
+          {
+            label: `${t('people.email')}: ${
+              filters.email === 'refused' ? t('people.emailRefused') : t('people.emailNone')
+            }`,
+            without: { email: '' as const },
+          },
+        ]
+      : []),
     ...(filters.province
       ? [{ label: `${t('people.province')}: ${filters.province}`, without: { province: '' } }]
       : []),
@@ -166,6 +201,9 @@ export const FiltersForm = ({
           </div>
         ) : null}
         {counts && stage ? <input type="hidden" name="etapa" value={stage} /> : null}
+        {kept.map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
         {filters.reason ? (
           <input type="hidden" name="motivo" value={pageReason(filters.reason)} />
         ) : null}
@@ -290,6 +328,61 @@ export const FiltersForm = ({
               </select>
             </div>
             <div className={ui.field}>
+              <label className={ui.label} htmlFor="desde">
+                {t('people.arrivedFrom')}
+              </label>
+              <input
+                id="desde"
+                className={ui.input}
+                type="date"
+                name="desde"
+                defaultValue={filters.arrivedFrom}
+              />
+            </div>
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="hasta">
+                {t('people.arrivedTo')}
+              </label>
+              <input
+                id="hasta"
+                className={ui.input}
+                type="date"
+                name="hasta"
+                defaultValue={filters.arrivedTo}
+              />
+            </div>
+            <div className={ui.checkbox} data-wide="">
+              <input
+                id="sin-fecha"
+                type="checkbox"
+                name="sin-fecha"
+                value="1"
+                defaultChecked={filters.includeUnknownArrival}
+              />
+              <label htmlFor="sin-fecha">{t('people.includeUnknownArrival')}</label>
+            </div>
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="correo">
+                {t('people.email')}
+              </label>
+              <select
+                id="correo"
+                name="correo"
+                className={styles.select}
+                defaultValue={
+                  filters.email === 'refused'
+                    ? 'no-quiere'
+                    : filters.email === 'none'
+                      ? 'sin-correo'
+                      : ''
+                }
+              >
+                <option value="">{t('people.emailAny')}</option>
+                <option value="no-quiere">{t('people.emailRefused')}</option>
+                <option value="sin-correo">{t('people.emailNone')}</option>
+              </select>
+            </div>
+            <div className={ui.field}>
               <label className={ui.label} htmlFor="pais">
                 {t('people.country')}
               </label>
@@ -402,7 +495,7 @@ export const FiltersForm = ({
             ))}
           </ul>
           {hasFilters(filters) ? (
-            <Link className={ui.link} href={action}>
+            <Link className={ui.link} href={`${action}${withKept('')}`}>
               {t('people.clear')}
             </Link>
           ) : null}

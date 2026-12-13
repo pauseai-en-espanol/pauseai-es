@@ -107,6 +107,16 @@ export interface Consent {
 }
 
 export const CONSENT_KINDS = ['email', 'whatsapp', 'privacy'] as const;
+
+export const EMAIL_ANSWER_SOURCES = ['census', 'unsubscribe', 'manual'] as const;
+export interface EmailAnswer {
+  granted: boolean;
+  /** When it was given. */
+  at: string;
+  /** The census, the link at the end of an email, or the team at their request. */
+  source: (typeof EMAIL_ANSWER_SOURCES)[number] | 'other';
+}
+
 export type ConsentKind = (typeof CONSENT_KINDS)[number];
 
 export interface PersonDetail extends Omit<PersonSummary, 'sources'> {
@@ -131,6 +141,8 @@ export interface PersonDetail extends Omit<PersonSummary, 'sources'> {
   skillsOther: string | null;
   interestsOther: string | null;
   consents: Record<ConsentKind, Consent | null>;
+  /** Their latest answer to email (member emails spec §7), in them or a record merged into them; null: never asked. */
+  emailAnswer: EmailAnswer | null;
   /** When the person's data was erased, if the API says; the record then stays only for the counts. */
   anonymisedAt: string | null;
 }
@@ -286,6 +298,9 @@ export interface Settings {
   matchThreshold: number;
   teamPostDays: number;
   communityChats: string[];
+  /** Who emails to members come from, by name, and where replies go (member emails spec §5); null: none set. */
+  mailingFromName: string | null;
+  mailingReplyTo: string | null;
 }
 
 export interface TelegramLinkState {
@@ -454,6 +469,17 @@ const parsePersonOption = (value: unknown): PersonOption | undefined =>
     ? { id: value.id, kind: value.kind, label: value.label }
     : undefined;
 
+const parseEmailAnswer = (value: unknown): EmailAnswer | null =>
+  isRecord(value) && typeof value.granted === 'boolean' && typeof value.at === 'string'
+    ? {
+        granted: value.granted,
+        at: value.at,
+        source: (EMAIL_ANSWER_SOURCES as readonly unknown[]).includes(value.source)
+          ? (value.source as EmailAnswer['source'])
+          : 'other',
+      }
+    : null;
+
 const parseConsent = (value: unknown): Consent | null | undefined => {
   if (value === undefined || value === null) {
     return null;
@@ -553,6 +579,8 @@ export const parseDetail = (value: unknown): PersonDetail | undefined => {
     skillsOther,
     interestsOther,
     consents,
+    // An older API leaves it out, which reads as never asked.
+    emailAnswer: parseEmailAnswer(value.emailAnswer),
     anonymisedAt,
   };
 };
@@ -950,6 +978,8 @@ export const parseSettings = (body: unknown): Settings | undefined => {
         matchThreshold: numbers.matchThreshold ?? 0,
         teamPostDays: numbers.teamPostDays ?? 0,
         communityChats: chats,
+        mailingFromName: str(value.mailingFromName) ? value.mailingFromName : null,
+        mailingReplyTo: str(value.mailingReplyTo) ? value.mailingReplyTo : null,
       }
     : undefined;
 };

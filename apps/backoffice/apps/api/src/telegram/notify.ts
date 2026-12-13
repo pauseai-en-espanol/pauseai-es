@@ -29,6 +29,8 @@ export interface TeamNotifier extends Notifier {
    * imports, which have no bot behind them, included. The API runs it every few minutes. How many it posted.
    */
   sweep(): Promise<number>;
+  /** Says something to the team group, as it is: an email to members that went out (member emails spec §6). */
+  say(text: string): Promise<void>;
 }
 
 export const createTeamNotifier = ({
@@ -90,6 +92,9 @@ export const createTeamNotifier = ({
         }
       }
       await store.forgetPosts(personIds);
+    },
+    say: async (text) => {
+      await client.sendMessage(chatId, text);
     },
     sweep: async () => {
       let posted = 0;

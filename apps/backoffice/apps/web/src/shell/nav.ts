@@ -41,7 +41,8 @@ export interface NavGroup {
  * externas to outreach staff and admins, Cuentas to tesorería and admins (Nuevo movimiento to tesorería only, which
  * alone records; ADR-0006), Web to redacción and publicación (the content spec), Equipo to everyone (Registro in it to admins only). Censo is listed only while
  * the census form is configured (CENSUS_URL): with it off there is nothing to send or to read there. Mensajes, the
- * WhatsApp messages the team writes, closes Onboarding. Ajustes and Salir follow the groups, for everyone.
+ * WhatsApp messages the team writes, closes Onboarding. Correos, the emails to members, is reached from Personas and
+ * Mensajes (PLAN R100), so an admin's menu still fits a laptop's screen (R95). Ajustes and Salir follow the groups, for everyone.
  */
 export const navGroups = (
   roles: readonly StaffRole[],

@@ -31,6 +31,8 @@ export interface ApiConfig {
   appDatabaseUrl: string | undefined;
   /** The backoffice's mail sender. Undefined: nothing sends mail, so no invitation or password link goes out. */
   mail: MailConfig | undefined;
+  /** Emails to members (member emails spec §11): their sender and budget. Undefined: no mail at all. */
+  mailing: MailingConfig | undefined;
   /**
    * The Airtable sync (ADR-0005): the key that seals the link admins set in Ajustes, and the ingest role's connection
    * that runs it on demand from Importar or the bot. Undefined: no link can be set, and nothing syncs here.
@@ -107,6 +109,17 @@ export interface MailConfig {
   smtpUrl: string;
   /** The sending address, for the envelope and the From header; the From name is the product's. */
   from: string;
+}
+
+export interface MailingConfig {
+  /** The member emails' own sender (MAILING_SMTP_URL, MAILING_FROM), else the backoffice's one. */
+  mail: MailConfig;
+  /** MAILING_DAILY_LIMIT: member emails in any 24 hours (1 to 10,000; 100 by default). */
+  dailyLimit: number;
+  /** MAILING_PER_RUN: at most this many per delivery run (1 to 500; 50 by default). */
+  perRun: number;
+  /** MAILING_PAUSE_MS: the wait between two emails (0 to 60,000; 2,000 by default). */
+  pauseMs: number;
 }
 
 export interface AuthConfig {
@@ -194,29 +207,71 @@ const readAuth = (env: NodeJS.ProcessEnv): AuthConfig | undefined => {
 /** A plain address, as the sender: no display name, no spaces, one `@`. */
 const ADDRESS = /^[^\s@<>"]+@[^\s@<>".]+(?:\.[^\s@<>".]+)+$/u;
 
-/** Mail needs both settings or neither. Errors never echo the URL, which holds a password. */
-export const readMail = (env: NodeJS.ProcessEnv): MailConfig | undefined => {
-  const smtpUrl = env.SMTP_URL || undefined;
-  const from = env.MAIL_FROM || undefined;
+/** A sender needs both settings or neither. Errors never echo the URL, which holds a password. */
+const readSender = (
+  env: NodeJS.ProcessEnv,
+  urlName: string,
+  fromName: string,
+): MailConfig | undefined => {
+  const smtpUrl = env[urlName] || undefined;
+  const from = env[fromName] || undefined;
   if (!smtpUrl && !from) {
     return undefined;
   }
   if (!smtpUrl || !from) {
-    throw new Error(`Mail is half configured: ${smtpUrl ? 'MAIL_FROM' : 'SMTP_URL'} not set`);
+    throw new Error(`Mail is half configured: ${smtpUrl ? fromName : urlName} not set`);
   }
   let protocol: string;
   try {
     ({ protocol } = new URL(smtpUrl));
   } catch {
-    throw new Error('SMTP_URL must be a URL such as smtps://user:password@mail.example.org:465');
+    throw new Error(`${urlName} must be a URL such as smtps://user:password@mail.example.org:465`);
   }
   if (protocol !== 'smtp:' && protocol !== 'smtps:') {
-    throw new Error('SMTP_URL must start with smtp:// or smtps://');
+    throw new Error(`${urlName} must start with smtp:// or smtps://`);
   }
   if (!ADDRESS.test(from)) {
-    throw new Error('MAIL_FROM must be a plain address, such as avisos@example.org');
+    throw new Error(`${fromName} must be a plain address, such as avisos@example.org`);
   }
   return { smtpUrl, from };
+};
+
+/** The backoffice's one sender: SMTP_URL and MAIL_FROM, or neither. */
+export const readMail = (env: NodeJS.ProcessEnv): MailConfig | undefined =>
+  readSender(env, 'SMTP_URL', 'MAIL_FROM');
+
+/** A whole number from the environment, within bounds, or its default when unset. */
+const readCount = (
+  env: NodeJS.ProcessEnv,
+  name: string,
+  fallback: number,
+  min: number,
+  max: number,
+): number => {
+  const text = env[name];
+  if (text === undefined || text === '') {
+    return fallback;
+  }
+  const value = Number(text);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`${name} must be a whole number from ${min} to ${max}, got "${text}"`);
+  }
+  return value;
+};
+
+/**
+ * Emails to members (member emails spec §11): a sender of their own (MAILING_SMTP_URL and MAILING_FROM, or neither),
+ * else the backoffice's; and the budget. Undefined when there is no sender at all.
+ */
+export const readMailing = (
+  env: NodeJS.ProcessEnv,
+  mail: MailConfig | undefined,
+): MailingConfig | undefined => {
+  const sender = readSender(env, 'MAILING_SMTP_URL', 'MAILING_FROM') ?? mail;
+  const dailyLimit = readCount(env, 'MAILING_DAILY_LIMIT', 100, 1, 10_000);
+  const perRun = readCount(env, 'MAILING_PER_RUN', 50, 1, 500);
+  const pauseMs = readCount(env, 'MAILING_PAUSE_MS', 2000, 0, 60_000);
+  return sender ? { mail: sender, dailyLimit, perRun, pauseMs } : undefined;
 };
 
 /**
@@ -374,6 +429,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
     auth: readAuth(env),
     appDatabaseUrl: env.APP_DATABASE_URL || undefined,
     mail: readMail(env),
+    mailing: readMailing(env, readMail(env)),
     airtable: readAirtable(env),
     telegram: readTelegram(env),
     census: readCensus(env),

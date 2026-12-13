@@ -1,5 +1,6 @@
 import { createAuthPool } from '@backoffice/db/auth-pool';
 import { createDatabase, type Database } from '@backoffice/db/client';
+import { getTranslator } from '@backoffice/i18n/messages';
 import { captureException, flush } from '@sentry/node';
 import { sql } from 'kysely';
 
@@ -20,6 +21,7 @@ import { siteRefresher } from './site/refresh.js';
 import { createInvitationSender } from './staff/invitations.js';
 import { registerCommands } from './telegram/commands.js';
 import { botFailure } from './telegram/failure.js';
+import { unlinked } from './telegram/replies.js';
 import { createBot, webhookUrl } from './telegram/setup.js';
 
 const config = loadConfig(process.env);
@@ -137,6 +139,18 @@ const receipts = config.receipts
   ? createReceiptStore(config.receipts.root, config.receipts.key)
   : undefined;
 
+// Emails to members (member emails spec): their own sender if configured, and the forms app for their links; without
+// either, drafts and previews still work and nothing is sent.
+const mailingSending =
+  config.mailing && config.census && config.auth
+    ? {
+        mailer: createMailer(config.mailing.mail),
+        productName: config.auth.totpIssuer,
+        formsOrigin: config.census.formsOrigin,
+        dailyLimit: config.mailing.dailyLimit,
+      }
+    : undefined;
+
 const server = buildApp({
   logger: { level: config.logLevel },
   api: {
@@ -191,6 +205,20 @@ const server = buildApp({
           },
         })
       : undefined,
+    mailings: {
+      sending: mailingSending,
+      // The team group hears that an email went out, to how many and by whom: no names of recipients.
+      onSent: team
+        ? async ({ sender, subject, count }) =>
+            team.say(
+              getTranslator()('bot.team.mailingSent', {
+                sender: unlinked(sender),
+                subject: unlinked(subject),
+                count,
+              }),
+            )
+        : undefined,
+    },
   },
   telegram: bot?.webhook,
 });

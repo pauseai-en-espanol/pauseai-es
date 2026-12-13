@@ -146,6 +146,14 @@ export interface PeopleFilter {
   arrival?: string | undefined;
   /** Whether "Llegó el" is known. */
   arrivedOn?: 'known' | 'unknown' | undefined;
+  /** "Fecha de alta" from this day, included (member emails spec §4). */
+  arrivedFrom?: string | undefined;
+  /** "Fecha de alta" up to this day, included. */
+  arrivedTo?: string | undefined;
+  /** With a range, also those whose "Fecha de alta" nobody knows. */
+  includeUnknownArrival?: boolean | undefined;
+  /** Their email: `refused`, their latest answer to email is no; `none`, they have none (member emails spec §7). */
+  email?: 'refused' | 'none' | undefined;
   /** One attention reason: Hoy's "Ver los N sin asignar" is `unassigned`. */
   reason?: AttentionReason | undefined;
   province?: string | undefined;
@@ -214,6 +222,19 @@ const conditions = (filter: PeopleFilter, me: string): RawBuilder<unknown>[] => 
       filter.arrivedOn === 'known' ? sql`p.arrived_on IS NOT NULL` : sql`p.arrived_on IS NULL`,
     );
   }
+  if (filter.arrivedFrom || filter.arrivedTo) {
+    const within = sql`(${filter.arrivedFrom ? sql`p.arrived_on >= ${filter.arrivedFrom}::date` : sql`true`}
+                        AND ${filter.arrivedTo ? sql`p.arrived_on <= ${filter.arrivedTo}::date` : sql`true`})`;
+    where.push(filter.includeUnknownArrival ? sql`(${within} OR p.arrived_on IS NULL)` : within);
+  }
+  if (filter.email === 'none') {
+    where.push(
+      sql`NOT EXISTS (SELECT 1 FROM app.identities e WHERE e.person_id = p.id AND e.kind = 'email')`,
+    );
+  } else if (filter.email === 'refused') {
+    // The one rule of who said no, merged records included (migration mailings).
+    where.push(sql`(SELECT m.refused FROM private.mailing_audience(ARRAY[p.id]) m)`);
+  }
   if (filter.reason) {
     where.push(sql`${filter.reason} = ANY (a.reasons)`);
   }
@@ -277,6 +298,24 @@ export const listPeople = async (
     people: page.map(toSummary),
     next: rows.length > limit && last ? writeCursor(last) : null,
   };
+};
+
+/**
+ * Every id a filter finds, newest first, up to `limit`: whom an email to members is meant for (member emails spec §4),
+ * before the audience's rules.
+ */
+export const peopleIds = async (
+  trx: Transaction<DB>,
+  me: string,
+  filter: PeopleFilter,
+  limit: number,
+): Promise<string[]> => {
+  const { rows } = await sql<{ id: string }>`
+    SELECT p.id FROM ${SUMMARY_FROM}
+     WHERE ${sql.join(conditions(filter, me), sql` AND `)}
+     ORDER BY p.created_at DESC, p.id DESC
+     LIMIT ${limit}`.execute(trx);
+  return rows.map((row) => row.id);
 };
 
 /**

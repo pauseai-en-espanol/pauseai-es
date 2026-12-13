@@ -150,6 +150,8 @@ export const describeEvent = (
       return { title: t('timeline.profile_updated'), detail: null };
     case 'form_submitted':
       return { title: t('timeline.form_submitted'), detail: null };
+    case 'emailed':
+      return { title: t('timeline.emailed', { subject: text(data.subject) ?? '—' }), detail: null };
     default:
       return { title: t('timeline.unknown'), detail: body };
   }

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { loadConfig, readReceipts, readSite } from './config.js';
+import { loadConfig, readMail, readMailing, readReceipts, readSite } from './config.js';
 
 describe('readReceipts (ADR-0006 decision 7)', () => {
   const key = randomBytes(32).toString('base64');
@@ -81,5 +81,51 @@ describe('the ports (ADR-0002 §7)', () => {
     expect(() => loadConfig({ SITE_PORT: '3001' })).toThrow(/^SITE_PORT must/u);
     expect(() => loadConfig({ SITE_PORT: '3003' })).toThrow(/^SITE_PORT must/u);
     expect(() => loadConfig({ SITE_PORT: '0' })).toThrow(/^SITE_PORT must/u);
+  });
+});
+
+describe('emails to members (member emails spec §11)', () => {
+  const MAIL = {
+    SMTP_URL: 'smtps://avisos:secreto@mail.example.org:465',
+    MAIL_FROM: 'avisos@example.org',
+  };
+
+  it('go from the backoffice’s sender, with a low budget, unless told otherwise', () => {
+    expect(readMailing(MAIL, readMail(MAIL))).toEqual({
+      mail: { smtpUrl: MAIL.SMTP_URL, from: MAIL.MAIL_FROM },
+      dailyLimit: 100,
+      perRun: 50,
+      pauseMs: 2000,
+    });
+  });
+
+  it('go from a sender of their own, with the budget gitops sets', () => {
+    const env = {
+      ...MAIL,
+      MAILING_SMTP_URL: 'smtps://comunidad:otro@mail.example.org:465',
+      MAILING_FROM: 'comunidad@example.org',
+      MAILING_DAILY_LIMIT: '150',
+      MAILING_PER_RUN: '25',
+      MAILING_PAUSE_MS: '0',
+    };
+    expect(readMailing(env, readMail(env))).toEqual({
+      mail: { smtpUrl: env.MAILING_SMTP_URL, from: 'comunidad@example.org' },
+      dailyLimit: 150,
+      perRun: 25,
+      pauseMs: 0,
+    });
+  });
+
+  it('need a whole sender, a budget within bounds, and some sender at all', () => {
+    expect(() => readMailing({ MAILING_FROM: 'comunidad@example.org' }, undefined)).toThrow(
+      'MAILING_SMTP_URL not set',
+    );
+    expect(() => readMailing({ ...MAIL, MAILING_DAILY_LIMIT: '0' }, readMail(MAIL))).toThrow(
+      'MAILING_DAILY_LIMIT must be a whole number from 1 to 10000',
+    );
+    expect(() => readMailing({ ...MAIL, MAILING_PER_RUN: '2.5' }, readMail(MAIL))).toThrow(
+      'MAILING_PER_RUN',
+    );
+    expect(readMailing({}, undefined)).toBeUndefined();
   });
 });
