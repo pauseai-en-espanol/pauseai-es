@@ -1,5 +1,26 @@
 # @backoffice/api
 
+## 0.19.0
+
+### Minor Changes
+
+- d7fb826: Contacts and campaigns, simpler (PLAN R101): a contact is an organisation from the directory (or one added to it
+  from the form, "Otra…"), a person, a role, any number of emails, phones and webs, an owner, a stage and who sees it.
+  The listing's own organisation name, treatment and greeting name, territory, scope, sector, level A/B, evidence
+  paragraph, tags, reason and sources, "por revisar", "en pausa" and the notes field are gone, from the form and the
+  database. Stages are five: Por contactar, Contactado, En conversación, Aliado, Ha dicho que no. A campaign has one
+  letter, with no levels and no evidence paragraphs. The importer from the outreach repo is gone, and with it an
+  admin's way to add a target already written to. What there was is carried over where it fits.
+
+### Patch Changes
+
+- 74c27fd: The local and CI demo seed writes contacts and the campaign's letter in their simpler shape (PLAN R101).
+- Updated dependencies [74c27fd]
+- Updated dependencies [d7fb826]
+  - @backoffice/db@0.9.0
+  - @backoffice/domain@0.11.0
+  - @backoffice/i18n@0.24.0
+
 ## 0.18.0
 
 ### Minor Changes
