@@ -122,8 +122,8 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    spec's steps C1 to C6 (its PLAN, M7). **C1 and C2 released 2026-12-08** (the editor
    screen and publishing); C3, what the site reads, built (not released).
 5. **`apps/site`** in Next.js (**started 2026-12-13**, in the current site's look meanwhile, Dani: the content pages,
-   the risks' index, redirects, the refresh call, a no-index preview; next its chart and image, then a preview next to
-   the current site, which stays as it is until the switch):
+   the risks' index, redirects, the refresh call, a no-index preview; its image and chart built 2026-12-13, released
+   with it; next, a preview next to the current site, which stays as it is until the switch):
    - templates for pages and posts;
    - join (Global's form embedded, Q2), contact (email only, no Airtable), and the menu's donation link to Global's
      page (Q6);

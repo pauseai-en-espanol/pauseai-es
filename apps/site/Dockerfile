@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+# Build context: the repository root. See package.json "docker:build".
+ARG NODE_IMAGE=node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+ARG PNPM_VERSION=12.14.0
+ARG TURBO_VERSION=2.11.9
+
+# ------ pnpm: shared by the stages below (npm/npx refuse the repo's pnpm-only devEngines) ------
+FROM ${NODE_IMAGE} AS pnpm
+ARG PNPM_VERSION
+ENV CI=true HUSKY=0 TURBO_TELEMETRY_DISABLED=1
+RUN npm install -g pnpm@${PNPM_VERSION}
+
+# ------ prune: only the site and the workspace packages it depends on ------
+FROM pnpm AS prune
+ARG TURBO_VERSION
+WORKDIR /repo
+COPY . .
+RUN pnpm dlx turbo@${TURBO_VERSION} prune site --docker
+
+# ------ build: install from manifests first (cached until they change), then build ------
+FROM pnpm AS build
+WORKDIR /repo
+COPY --from=prune /repo/out/json/ ./
+# Sources aren't here yet, so skip prepare hooks (e.g. panda codegen); the build runs them.
+RUN PACKAGED=true pnpm install --frozen-lockfile
+COPY --from=prune /repo/out/full/ ./
+RUN pnpm exec turbo run build --filter=site
+
+# ------ runtime: Next.js standalone output only ------
+FROM ${NODE_IMAGE} AS runtime
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+COPY --from=build --chown=node:node /repo/apps/site/.next/standalone ./
+COPY --from=build --chown=node:node /repo/apps/site/.next/static ./apps/site/.next/static
+USER node
+EXPOSE 3000
+CMD ["node", "apps/site/server.js"]

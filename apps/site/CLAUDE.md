@@ -18,6 +18,18 @@ It runs next to the current site, on a preview, until the switch; the current si
 - `@backoffice/domain` is the backoffice's: it moves to the root `packages/` once the backoffice is quiet
   (ADR-0001: a library moves when a second app needs it).
 
+## Deploying
+
+The image (`Dockerfile`, a Next.js standalone server) and the chart (`helm-chart/`) are released like the backoffice's
+(ADR-0002): the release builds the image when the site's version moves, and writes its tag in the chart's values. The
+root filesystem is read-only, so rendered pages are kept in memory only (`next.config.js`). The chart needs:
+
+- `backofficeUrl` and `siteTokenSecret`: the backoffice API's site port and the shared secret, sealed for the site's
+  namespace (the backoffice's runbook, M7, has the API's side);
+- `route`: the hosts; `noindex: true` on a preview;
+- `networkPolicy`: the gateways, and the backoffice API's namespace, pod labels and site port. The API's own policy
+  names this site's namespace and labels in turn (`networkPolicy.site`), for both directions.
+
 ## Commands
 
 `pnpm dev` (port 3005) · `pnpm build` · `pnpm start` · `pnpm test` · `pnpm lint` · `pnpm build:check`, from here.

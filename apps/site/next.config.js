@@ -45,6 +45,11 @@ const nextConfig = {
   poweredByHeader: false,
   // No images yet (the backoffice's step C4 brings them, resized there): no optimizer.
   images: { unoptimized: true },
+  experimental: {
+    // Pages rendered on first visit are kept in memory, never written next to the build: the container's root
+    // filesystem is read-only. A restart renders them again from the backoffice.
+    isrFlushToDisk: false,
+  },
   reactStrictMode: true,
   headers: async () => [
     { source: '/:path*', headers: securityHeaders(process.env.NODE_ENV === 'development') },

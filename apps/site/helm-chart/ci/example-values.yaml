@@ -1,0 +1,18 @@
+# Fictional values for CI's helm lint and the site's chart check: every template renders.
+image: { tag: '0.1.0.ci' }
+backofficeUrl: http://backoffice-api.example-backoffice.svc:3004
+siteTokenSecret: { name: site-token }
+noindex: true
+route:
+  enabled: true
+  parentRefs: [{ name: public-gateway, namespace: example-gateways }]
+  hostnames: [preview.example.org]
+networkPolicy:
+  enabled: true
+  gateways:
+    - namespace: example-gateways
+      podLabels: { gateway.envoyproxy.io/owning-gateway-name: public-gateway }
+  backoffice:
+    namespace: example-backoffice
+    podLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: backoffice }
+    port: 3004

@@ -1,0 +1,67 @@
+# One replica: pages are kept in its memory (next.config.js), and a restart renders them again from the backoffice.
+replicaCount: 1
+image:
+  repository: pauseai-es/site
+  tag: ''
+  pullPolicy: IfNotPresent
+service:
+  port: 3000
+resources:
+  requests:
+    cpu: 50m
+    memory: 192Mi
+  limits:
+    cpu: '1'
+    memory: 512Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+# Extra environment (plain values, or secretKeyRef for credentials sealed in gitops).
+env: []
+envFrom: []
+
+# The backoffice API's site port (BACKOFFICE_URL), inside the cluster, e.g. http://backoffice-api.example.svc:3004.
+# Required: without it every content page answers with an error.
+backofficeUrl: ''
+# The secret the site and the backoffice share (SITE_TOKEN): sent with every read, checked on every refresh. The same
+# secret as the API chart's siteTokenSecret, sealed for this namespace. Required.
+siteTokenSecret:
+  name: ''
+  key: token
+# A preview, next to the live site until the switch: search engines are told to stay out (SITE_NOINDEX).
+noindex: false
+
+# Gateway API HTTPRoute for the site's hosts. Hostnames and gateway come from gitops values.
+route:
+  enabled: false
+  # e.g. - name: public-gateway
+  #        namespace: example-gateways
+  parentRefs: []
+  hostnames: []
+  annotations: {}
+
+# Who may connect to the site's pods (ADR-0001, network policies): off by default. On, only the gateways' Envoy pods,
+# and the backoffice API's for its refresh call; out, only the API's site port and DNS. Gitops turns it on with its
+# environment's gateways and the backoffice's namespace.
+networkPolicy:
+  enabled: false
+  # Each gateway whose Envoy pods bring visitors: their namespace and their pods' labels, e.g.
+  #   - namespace: example-gateways
+  #     podLabels:
+  #       gateway.envoyproxy.io/owning-gateway-name: public-gateway
+  gateways: []
+  # The backoffice API's pods: their namespace, labels and site port (its chart's service.sitePort), e.g.
+  #   namespace: example-backoffice
+  #   podLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: backoffice }
+  #   port: 3004
+  backoffice: {}

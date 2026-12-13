@@ -1,0 +1,75 @@
+{{- $policy := .Values.networkPolicy | default dict }}
+{{- if $policy.enabled }}
+{{- /* An empty list or map is falsy: on with no gateway, or a peer with no labels, would shut every visitor out
+     (Cilium drops, the pods stay Ready), or let every pod of a namespace in. Refuse to render either. */}}
+{{- if not $policy.gateways }}
+{{- fail "networkPolicy.gateways must list the gateways that bring visitors: on without one, nobody reaches the site" }}
+{{- end }}
+{{- range $policy.gateways }}
+{{- if or (not .namespace) (not .podLabels) }}
+{{- fail "networkPolicy.gateways[] needs a namespace and podLabels: without labels it would admit every pod there" }}
+{{- end }}
+{{- end }}
+{{- $backoffice := $policy.backoffice | default dict }}
+{{- if or (not $backoffice.namespace) (not $backoffice.podLabels) (not $backoffice.port) }}
+{{- fail "networkPolicy.backoffice needs the API's namespace, podLabels and site port: without them the site reads nothing" }}
+{{- end }}
+# Who may open a connection to the site's pods (ADR-0001, network policies): the gateways' Envoy pods, which bring
+# every visitor, and the backoffice API's, for its refresh call; nothing else in the cluster. And where they may
+# connect: the API's site port and DNS, nothing else, so a server taken over, or tricked into fetching an address,
+# reaches nothing more. The kubelet's probes come from the node, which Cilium always admits.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "site.fullname" . }}
+  labels:
+    {{- include "site.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "site.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- range $gateway := $policy.gateways }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $gateway.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $gateway.podLabels | nindent 14 }}
+        {{- end }}
+        # The backoffice API's pods: the refresh call.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $backoffice.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $backoffice.podLabels | nindent 14 }}
+      ports:
+        - port: {{ .Values.service.port }}
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $backoffice.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $backoffice.podLabels | nindent 14 }}
+      ports:
+        - port: {{ $backoffice.port }}
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+{{- end }}

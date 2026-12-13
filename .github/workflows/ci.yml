@@ -114,7 +114,7 @@ jobs:
       - name: Setup Helm
         if: >-
           contains(env.APPS, ' backoffice ') || contains(env.APPS, ' merchandise ') ||
-          contains(env.APPS, ' presentaciones ')
+          contains(env.APPS, ' presentaciones ') || contains(env.APPS, ' site ')
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v4.3.3
@@ -141,6 +141,18 @@ jobs:
       - name: 'Presentations: lint the Helm chart'
         if: contains(env.APPS, ' presentaciones ')
         run: helm lint --strict apps/presentaciones/charts/static
+
+      # ── The site's own checks ──────────────────────────────────────────────────────────────────────────────────
+      - name: 'Site: lint the Helm chart'
+        if: contains(env.APPS, ' site ')
+        working-directory: apps/site
+        run: |
+          helm lint --strict helm-chart --values helm-chart/ci/example-values.yaml
+          # Without the settings it needs, it refuses to render rather than deploy a site that reads nothing.
+          if helm template site helm-chart --set image.tag=x > /dev/null 2>&1; then
+            echo '::error::The site chart rendered without backofficeUrl and siteTokenSecret'
+            exit 1
+          fi
 
       # Never a red run for the cache's sake: if it fails, nothing is saved.
       - name: Keep only this run's Turborepo cache

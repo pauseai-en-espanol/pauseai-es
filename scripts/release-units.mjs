@@ -62,4 +62,6 @@ export const releaseUnits = [
       ':(exclude)apps/presentaciones/packages/video',
     ],
   },
+  // The new site (PLAN, phase 4): one image, its chart beside it.
+  { kind: 'single', chart: 'apps/site/helm-chart', key: 'site', package: 'apps/site' },
 ];

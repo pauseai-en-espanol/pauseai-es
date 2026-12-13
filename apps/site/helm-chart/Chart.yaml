@@ -1,0 +1,6 @@
+apiVersion: v2
+name: site
+description: The new pauseai.es (Next.js), its route and network policy; it reads the backoffice inside the cluster
+type: application
+version: 0.1.0
+appVersion: '0.0.0'
