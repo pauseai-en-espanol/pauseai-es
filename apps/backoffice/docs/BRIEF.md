@@ -2,7 +2,8 @@
 
 - **Status:** Source of truth for scope and constraints. Split from the reviewed specification draft (v3) of
   2026-10-15. Decisions are in [adr/](adr/), milestones and open decisions in [PLAN.md](PLAN.md), and the details
-  in [spec/](spec/). **Amended 2026-10-30:** the association's accounts come into scope (D20, G7).
+  in [spec/](spec/). **Amended 2026-10-30:** the association's accounts come into scope (D20, G7). **Amended
+  2026-12-12:** emails to members come into scope (D26, G8).
 - **Date:** 2026-10-15
 - **Owner:** Dani, who leads onboarding for Spain. Drafted by Claude.
 - **Operator and data controller:** PauseAI España (Asociación Pausemos La IA).
@@ -29,6 +30,9 @@
    relationship stands.
 4. **The association's money has no books** (2026-10-30). It has a bank account and expects funding from PauseAI
    Global, then donations; the law and its statutes require accounts the assembly approves every year.
+5. **Nothing reaches the members all at once** (2026-12-12). To invite the newcomers to an onboarding meeting,
+   someone writes to each one, or puts every address in one email, where a slip into To or Cc shows each recipient
+   who else is a member.
 
 ## 2. Goals and non-goals
 
@@ -47,6 +51,9 @@
   known patterns.
 - **G7. The association's books** (D20): every movement recorded with its proof from the first one, and the
   reports the assembly approves at the end of each year ([ADR-0006](adr/0006-accounting.md)).
+- **G8. Emails to members** (D26): an admin writes one email for the people who match some criteria (the newcomers
+  up to a date, a province, a stage), sees who will get it and who won't, and sends it; whoever gets one can stop
+  them with a click ([ADR-0007](adr/0007-emails-to-members.md)).
 
 ### Non-goals (v1)
 
@@ -54,8 +61,9 @@
   ([ADR-0004](adr/0004-telegram-bot.md) explains why).
 - **No bulk messaging.** The app never sends WhatsApp messages, and never sends outreach email by itself
   ([outreach spec §3](spec/outreach.md#3-sending-a-person-always-sends)). It prepares messages, and a person sends
-  them.
-- **No newsletter or mass mailing.** Those stay where they are.
+  them. An email to members (G8) leaves only when an admin presses send: no rule sends one on its own.
+- **No newsletter or marketing.** The newsletter stays where it is. Emails to members (G8) are the association's
+  notices to its own people, in plain text, with nothing tracked.
 - **Not a task manager.** Vikunja (`vikunja-pauseai`) keeps general tasks. The backoffice only tracks the next
   action on a person.
 - **No writing back to Global's Airtable.** We read from it.
@@ -75,12 +83,12 @@
 
 ## 3. Users and roles
 
-| Role (UI)    | Who                                                       | Can                                                                                 |
-| ------------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `admin`      | Dani, plus one more person so access never depends on one | Everything, plus staff accounts, settings, imports, exports, erasure, the audit log |
-| `tesoreria`  | The treasurer, once there is one                          | Read and write the books: movements, receipts, the chart, closing a year            |
-| `onboarding` | The onboarding volunteers and the community's admins      | Read and write people, the pipeline, intake, imports and the census; use the bot    |
-| `outreach`   | The outreach team                                         | Read and write organisations, contacts and campaigns                                |
+| Role (UI)    | Who                                                       | Can                                                                                                    |
+| ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `admin`      | Dani, plus one more person so access never depends on one | Everything, plus staff accounts, settings, imports, exports, erasure, the audit log, emails to members |
+| `tesoreria`  | The treasurer, once there is one                          | Read and write the books: movements, receipts, the chart, closing a year                               |
+| `onboarding` | The onboarding volunteers and the community's admins      | Read and write people, the pipeline, intake, imports and the census; use the bot                       |
+| `outreach`   | The outreach team                                         | Read and write organisations, contacts and campaigns                                                   |
 
 - Roles combine: one staff account can hold several.
 - Admins read the books but don't record in them: whoever records isn't the only one who sees
@@ -103,7 +111,7 @@
 - **The app never reads WhatsApp.** Arrivals and leaves seen in the community are reported to a Telegram bot
   (D1).
 - **A person always sends.** Nothing in the app sends WhatsApp messages or outreach email by itself; it prepares
-  them and a person sends them (D8).
+  them and a person sends them (D8). An email to members goes only when an admin presses send (G8).
 - **The app never moves money.** It records what the bank did; payments are made at the bank, by the people the
   statutes empower.
 - **We only read from Global.** Global's Airtable is read through the shared view link, which is configuration
@@ -122,7 +130,8 @@
 In priority order:
 
 1. **Members' personal data.** It reveals who supports an AI-pause organisation, which can be sensitive.
-2. **Staff accounts**, since each one opens that data.
+2. **Staff accounts**, since each one opens that data, and an admin's can write to every member from the
+   association's address (G8).
 3. **Linked Telegram accounts, the bot token and the webhook secret**, since through them someone can act as a
    staff member within the bot's limits.
 4. **The Airtable shared view link**, which reads every Spain signup.
@@ -145,6 +154,7 @@ that fixes the immediate problem. What each milestone ships is in [PLAN.md](PLAN
 | **M3 Outreach**          | Organisations, contacts, campaigns, templates, the outreach queue and handover; import from the `outreach` repo                                                                            |
 | **M4 Tools and insight** | Funnel metrics, no MCP server for now (D10) and no retention automation (D9)                                                                                                               |
 | **M6 Cuentas**           | The books: the chart, Ingreso / Gasto / Traspaso, receipts, posting and corrections, reports, closing a year; then bank statements                                                         |
+| **M8 Correos**           | Emails to members: criteria, a preview of who gets it and who doesn't, a test, an admin's send behind the second factor, a daily budget, one-click unsubscribe                             |
 
 Backups are Dani's, in gitops, separately from this plan ([personal data spec](spec/personal-data.md#11-backups)).
 
@@ -156,6 +166,8 @@ Backups are Dani's, in gitops, separately from this plan ([personal data spec](s
   [ADR-0005](adr/0005-airtable-intake.md#options-considered).
 - **A spreadsheet shared by the team:** fastest to start, but it can't capture sources automatically, has no
   per-row access control or history, and phone numbers end up in one more place.
+- **A mailing service or a list manager for emails to members:** a second copy of the member list, with its own
+  sign-in and erasure; see [ADR-0007](adr/0007-emails-to-members.md#options-considered).
 - **A self-hosted open-source CRM** (Twenty, CiviCRM): pipelines out of the box, but no bot or census flow, a
   different stack and security model to operate, and extending it means learning its plugin system rather than
   using the patterns the team already has.

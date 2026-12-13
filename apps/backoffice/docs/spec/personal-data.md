@@ -98,6 +98,15 @@ contacts and organisations, past conversations included, are the same processing
   (an objection under art. 21 ends there too);
 - sends nothing itself: every letter goes from a person's own mail client.
 
+## 8b. Emails to members (M8)
+
+Proposed in [ADR-0007](../adr/0007-emails-to-members.md). The basis is §3's: the association writing to its own
+people about its own activity. What it keeps: which emails each person was sent and when, and their latest answer to
+email (the census's, or an unsubscribe), all personal data, in their export and removed by erasure. No address is
+copied: each recipient's row names the identity it went to. Nothing is tracked: no opens, no clicks. Whoever carries
+the emails beyond the association's own servers is a processor the privacy notice names (§10); that, and whether
+those who never answered the census get them, are Dani's to settle before the first email.
+
 ## 9. Retention (D9)
 
 Decided (Dani, 2026-10-16): **no automatic erasure.** A person's data stays until an admin erases it

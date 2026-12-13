@@ -9,7 +9,7 @@ PauseAI España's backoffice: the onboarding and outreach pipelines, for a singl
 
 - Scope and constraints: `docs/BRIEF.md` (source of truth)
 - Decisions: `docs/adr/` (0001 hosting, 0002 authorization and data protection, 0003 stack, 0004 Telegram bot,
-  0005 Airtable intake, 0006 accounting)
+  0005 Airtable intake, 0006 accounting, 0007 emails to members)
 - Milestones, decisions taken and open: `docs/PLAN.md` · Specs (onboarding, outreach, accounting, data model,
   personal data): `docs/spec/`
 - Operations: `docs/runbooks/` (first admin, lost authenticator, deploying)
@@ -37,8 +37,8 @@ PauseAI España's backoffice: the onboarding and outreach pipelines, for a singl
   update and the catalog test's lists.
 - **The bot is closed by default** (ADR-0004): it may do only what a policy opens to `bot_can`, and it never shows
   or keeps contact details.
-- **Nothing sends on its own:** no WhatsApp message and no outreach email leaves without a person pressing send
-  (BRIEF, non-goals).
+- **Nothing sends on its own:** no WhatsApp message and no outreach email leaves without a person pressing send, and
+  an email to members only when an admin presses send (BRIEF, non-goals; ADR-0007).
 - **Accessibility:** WCAG 2.2 AA; stages and states are never shown by colour alone.
 - **Git:** commits are allowed; keep history flat (rebase, never merge commits). Never push, to this repository or
   gitops, without being asked: pushing `main` releases to the registry, and pushing gitops deploys.
