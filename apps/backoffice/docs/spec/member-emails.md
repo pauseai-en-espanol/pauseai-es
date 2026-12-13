@@ -1,7 +1,7 @@
 # Correos: emails to the people who match some criteria
 
 - **Status:** Drafted 2026-12-13 from [ADR-0007](../adr/0007-emails-to-members.md), accepted with D27 (admins send)
-  the same day. Steps E1 to E4 in §10: E1 to E3 built (§9 as built: who it's for is chosen in Personas, and Correos
+  the same day. Steps E1 to E4 in §10, all built (§9 as built: who it's for is chosen in Personas, and Correos
   is outside the menu, PLAN R100).
 - **Relates to:** [BRIEF](../BRIEF.md) G8; [ADR-0001](../adr/0001-hosting-and-delivery.md) §2 (jobs) and §6 (mail);
   [ADR-0002](../adr/0002-authorization-and-data-protection.md) (RLS, definer functions, public surfaces);

@@ -423,4 +423,5 @@ Correos' routes, admins alone (D27), and a person's answer to email, are in the
 press with the second factor of the last 12 hours, "Detener", recipients by name); `POST /api/people/:id/email-answer`
 for admins and onboarding; `GET /api/people` gains `arrivedFrom`, `arrivedTo`, `includeUnknownArrival` and
 `email=refused|none`; `GET /api/people/:id` gains `person.emailAnswer`; `PATCH /api/settings` takes `mailingFromName`
-and `mailingReplyTo`. A person's export lists the emails meant for them (`emails`).
+and `mailingReplyTo`. A person's export lists the emails meant for them (`emails`). The forms app's port gains
+`POST /public/unsubscribe { token }`, the link at the end of each email, as the public role (member emails spec §7).

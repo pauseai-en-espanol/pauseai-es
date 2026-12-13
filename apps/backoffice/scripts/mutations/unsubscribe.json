@@ -1,0 +1,74 @@
+[
+  {
+    "name": "a one-click post is answered as a browser",
+    "file": "apps/forms/src/app/baja/confirmar/route.ts",
+    "old": "status: recorded ? 200 : 503",
+    "new": "status: 303",
+    "cmd": "pnpm exec vitest run src/app/baja src/app/privacidad",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "the address's token is ignored",
+    "file": "apps/forms/src/app/baja/confirmar/route.ts",
+    "old": "new URL(request.url).searchParams.get('t') ?? ",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/app/baja src/app/privacidad",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "any token is asked about",
+    "file": "apps/forms/src/app/baja/confirmar/route.ts",
+    "old": "    !wellFormed ||\n",
+    "new": "    false ||\n",
+    "cmd": "pnpm exec vitest run src/app/baja src/app/privacidad",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "an unreachable API is said to be done",
+    "file": "apps/forms/src/app/baja/confirmar/route.ts",
+    "old": ").status === 200",
+    "new": ").status !== 0",
+    "cmd": "pnpm exec vitest run src/app/baja src/app/privacidad",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "a token of any shape passes",
+    "file": "apps/forms/src/unsubscribe.ts",
+    "old": "/^[\\w-]{43}$/u.test(value)",
+    "new": "/^[\\w-]{1,100}$/u.test(value)",
+    "cmd": "pnpm exec vitest run src/app/baja src/app/privacidad",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "the privacy notice stays the draft",
+    "file": "apps/forms/src/app/privacidad/page.tsx",
+    "old": "    redirect(privacyNoticeUrl());\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/app/baja src/app/privacidad",
+    "cwd": "apps/forms"
+  },
+  {
+    "name": "the route answers without the secret",
+    "file": "apps/api/src/mailings/public-routes.ts",
+    "old": "      if (!sameSecret(request.headers[FORMS_TOKEN_HEADER], secret)) {",
+    "new": "      if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/unsubscribe-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a visitor tries any number",
+    "file": "apps/api/src/mailings/public-routes.ts",
+    "old": "        if (!allow(visitor)) {",
+    "new": "        if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/unsubscribe-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the token is asked about as written",
+    "file": "apps/api/src/mailings/public-routes.ts",
+    "old": "        const hash = createHash('sha256').update(request.body.token).digest('hex');",
+    "new": "        const hash = request.body.token;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/unsubscribe-api.spec.ts",
+    "cwd": "apps/api"
+  }
+]

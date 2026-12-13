@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 
 import { getTranslator } from '@backoffice/i18n/messages';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 
-import { contactEmail, wordingVersion } from '@/config';
+import { contactEmail, privacyNoticeUrl, wordingVersion } from '@/config';
 import * as styles from '@/ui/styles';
 
 const t = getTranslator();
@@ -28,6 +29,10 @@ const SECTIONS = [
  */
 const PrivacyNotice = async () => {
   await connection();
+  // The association's own notice, once PRIVACY_NOTICE_URL points there: the emails to members link here.
+  if (privacyNoticeUrl() !== '/privacidad') {
+    redirect(privacyNoticeUrl());
+  }
   const email = contactEmail();
   return (
     <main className={styles.narrow}>

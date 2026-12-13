@@ -6,10 +6,11 @@ import { signedInStaff } from '../staff.js';
 import { expect, test } from '../test.js';
 
 /**
- * Correos (member emails spec, steps E2 and E3): an admin picks people in Personas, writes an email for them, sees who
+ * Correos (member emails spec, steps E2 to E4): an admin picks people in Personas, writes an email for them, sees who
  * will get it and who won't and why, sends themselves a test and presses send; it goes out, each to its person, and
- * their history says so; then, on a person's page, the admin records that they don't want these emails. "Detener" is
- * the API's tests' (here the email has gone before it could be pressed). Fictional people, in a province of their own.
+ * their history says so; one says no from the link at its end, the other by a mail provider's one-click post; then, at
+ * the first's request, the admin records on their page that they want them again. "Detener" is the API's tests' (here
+ * the email has gone before it could be pressed). Fictional people, in a province of their own.
  */
 test('an admin writes an email for some people, tests it and sends it, and it goes out', async ({
   page,
@@ -28,7 +29,9 @@ test('an admin writes an email for some people, tests it and sends it, and it go
   const first = uniqueName();
   const firstEmail = `${crypto.randomUUID()}@ejemplo.test`;
   const firstId = await add(first, firstEmail);
-  await add(uniqueName(), `${crypto.randomUUID()}@ejemplo.test`);
+  const second = uniqueName();
+  const secondEmail = `${crypto.randomUUID()}@ejemplo.test`;
+  const secondId = await add(second, secondEmail);
   await add(uniqueName());
 
   await page.goto(`/personas?provincia=${encodeURIComponent(province)}`);
@@ -87,18 +90,45 @@ test('an admin writes an email for some people, tests it and sends it, and it go
   await page.goto('/correos');
   await expect(page.getByRole('link', { name: 'Reunión de bienvenida' }).first()).toBeVisible();
 
-  // Their history says so; and, at their request, a person says no to these emails.
+  // Their history says so.
   await page.goto(`/personas/${firstId}`);
   await expect(page.getByText('Correo a la comunidad: «Reunión de bienvenida»')).toBeVisible();
-  await expect(page.getByText('Recibe los correos de la asociación.')).toBeVisible();
-  await page.getByRole('button', { name: 'Ha pedido no recibir correos' }).click();
+
+  // The link at its end (step E4): the page asks, and only its button says no.
+  const link =
+    new RegExp(`${FORMS_URL}/baja\\?t=[A-Za-z0-9_-]{43}`, 'u').exec(email?.text ?? '')?.[0] ?? '';
+  await page.goto(link);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Correos de la asociación' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Dejar de recibirlos' }).click();
+  await expect(page.getByText('Hecho: no te escribiremos más correos como ese.')).toBeVisible();
+  // A mail provider's one-click post (RFC 8058), for the other.
+  const [other] = await mailFor(secondEmail);
+  const oneClick = (other?.headers['list-unsubscribe'] ?? '').slice(1, -1);
+  expect(oneClick).toMatch(new RegExp(`^${FORMS_URL}/baja/confirmar\\?t=`, 'u'));
+  expect(
+    (await page.request.post(oneClick, { form: { 'List-Unsubscribe': 'One-Click' } })).status(),
+  ).toBe(200);
+  await page.goto(`/personas/${secondId}`);
+  await expect(
+    page.getByText(
+      /^No quiere correos de la asociación desde el .+ \(desde el enlace de un correo\)\.$/u,
+    ),
+  ).toBeVisible();
+  await page.goto(`/personas/${firstId}`);
+  await expect(
+    page.getByText(
+      /^No quiere correos de la asociación desde el .+ \(desde el enlace de un correo\)\.$/u,
+    ),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Ha pedido volver a recibirlos' }).click();
   await page
-    .getByRole('group', { name: 'Ha pedido no recibir correos' })
+    .getByRole('group', { name: 'Ha pedido volver a recibirlos' })
     .getByRole('button', { name: 'Anotarlo' })
     .click();
-  await expect(
-    page.getByText(/^No quiere correos de la asociación desde el .+ \(lo anotó el equipo\)\.$/u),
-  ).toBeVisible();
+  await expect(page.getByText('Recibe los correos de la asociación.')).toBeVisible();
 });
 
 test('Correos is for admins: onboarding learns who writes them', async ({ page }) => {

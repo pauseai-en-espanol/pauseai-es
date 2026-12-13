@@ -2894,5 +2894,15 @@
       "mail": "No se ha podido enviar: el correo no está disponible ahora mismo.",
       "invalidBody": "El correo tiene algo que corregir."
     }
+  },
+  "unsubscribe": {
+    "title": "Correos de la asociación",
+    "question": "¿Dejar de recibir los correos que la asociación envía a su comunidad? Sigues en la comunidad: solo dejaremos de escribirte por correo.",
+    "confirm": "Dejar de recibirlos",
+    "incomplete": "Este enlace no está completo. Ábrelo tal como llegó en el correo.",
+    "failed": "No se ha podido anotar ahora mismo. Vuelve a intentarlo en un rato.",
+    "done": "Hecho: no te escribiremos más correos como ese.",
+    "after": "Si cambias de idea, díselo a quien te acompaña en la comunidad, o responde a uno de nuestros correos.",
+    "privacy": "Cómo tratamos tus datos"
   }
 }

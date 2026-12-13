@@ -265,6 +265,8 @@ const formsServer = buildFormsApp({
           wordingVersion: config.census?.wordingVersion ?? 'v1',
         }
       : undefined,
+  // The link at the end of an email to members (member emails spec §7): the same pool, role and secret.
+  unsubscribe: config.forms && publicDb ? { db: publicDb, token: config.forms.token } : undefined,
 });
 
 // The site's routes, on a port of their own that only the site's pods reach (ADR-0002 §7, content spec §6).

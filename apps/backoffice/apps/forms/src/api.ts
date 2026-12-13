@@ -16,7 +16,7 @@ const TIMEOUT_MS = 10_000;
  * Server-only: the secret is read from the server's environment, which no browser bundle has.
  */
 export const postToApi = async (
-  path: '/public/census/form' | '/public/census/submit',
+  path: '/public/census/form' | '/public/census/submit' | '/public/unsubscribe',
   body: object,
   visitor: string | undefined,
 ): Promise<ApiAnswer> => {

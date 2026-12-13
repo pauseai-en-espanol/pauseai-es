@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 
 import { type StaffApiOptions, staffApiRoutes } from './auth/routes.js';
 import { type CensusPublicOptions, censusPublicRoutes } from './census/public-routes.js';
+import { type UnsubscribeOptions, unsubscribeRoutes } from './mailings/public-routes.js';
 import { siteRoutes, type SiteRoutesOptions } from './site/routes.js';
 import { telegramWebhookRoutes, type WebhookOptions } from './telegram/webhook.js';
 
@@ -18,6 +19,8 @@ export interface FormsAppOptions {
   logger?: FastifyServerOptions['logger'];
   /** The forms app's routes (ADR-0002 §7); without them, /public/census answers 503. */
   forms?: CensusPublicOptions | undefined;
+  /** The unsubscribe link's route (member emails spec §7); without it, /public/unsubscribe answers 503. */
+  unsubscribe?: UnsubscribeOptions | undefined;
 }
 
 export interface SiteAppOptions {
@@ -126,9 +129,14 @@ export const buildApp = ({
  * (ADR-0002 §7), and nothing else: the forms app's pods, public-facing, are admitted to this port only, so one taken
  * over reaches neither sign-in nor the staff routes.
  */
-export const buildFormsApp = ({ logger = false, forms }: FormsAppOptions = {}): FastifyInstance => {
+export const buildFormsApp = ({
+  logger = false,
+  forms,
+  unsubscribe,
+}: FormsAppOptions = {}): FastifyInstance => {
   const app = baseApp(logger);
   void app.register(censusPublicRoutes(forms), { prefix: '/public/census' });
+  void app.register(unsubscribeRoutes(unsubscribe), { prefix: '/public/unsubscribe' });
   return app;
 };
 
