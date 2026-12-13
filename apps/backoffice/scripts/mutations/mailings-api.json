@@ -56,14 +56,6 @@
     "cwd": "apps/api"
   },
   {
-    "name": "Ajustes' sender is ignored",
-    "file": "apps/api/src/mailings/routes.ts",
-    "old": "                fromName: settings.fromName ?? sending.productName,",
-    "new": "                fromName: sending.productName,",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
-    "cwd": "apps/api"
-  },
-  {
     "name": "the team is not told",
     "file": "apps/api/src/mailings/routes.ts",
     "old": "            void onSent(sent).catch(",
@@ -106,8 +98,8 @@
   {
     "name": "a reply address keeps its capitals",
     "file": "apps/api/src/people/settings.ts",
-    "old": "                    ? trimmed.toLowerCase()\n",
-    "new": "                    ? trimmed\n",
+    "old": "return trimmed === '' ? null : trimmed.toLowerCase();",
+    "new": "return trimmed === '' ? null : trimmed;",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
     "cwd": "apps/api"
   },

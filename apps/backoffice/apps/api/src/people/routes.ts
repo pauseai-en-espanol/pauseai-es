@@ -1296,12 +1296,8 @@ export const peopleRoutes =
                 maxItems: 100,
                 items: { type: 'string', minLength: 1, maxLength: 100 },
               },
-              // Who emails to members come from and where replies go (member emails spec §5); blank is none.
-              mailingFromName: {
-                type: ['string', 'null'],
-                maxLength: 80,
-                pattern: '^[^\\u0000-\\u001f]*$',
-              },
+              // Where replies to emails to members go (member emails spec §5); blank is none. Who they come from is
+              // who pressed send (PLAN R103), not a setting.
               mailingReplyTo: {
                 anyOf: [
                   { type: 'null' },

@@ -261,6 +261,21 @@ describe('the staff API (M0)', () => {
     expect((await fresh.send('GET', '/api/session')).json()).toMatchObject({
       staff: { roles: ['onboarding', 'outreach'] },
     });
+    // Their display name is theirs: the admin doesn't change it (PLAN R103), but renames themselves.
+    expect(
+      (await admin.who.send('PATCH', `/api/staff/${id}`, { displayName: 'Otra persona' })).json(),
+    ).toEqual({ error: 'ownName' });
+    const mine = (await admin.who.send('GET', '/api/staff'))
+      .json<{ staff: { userId: string; displayName: string }[] }>()
+      .staff.find((m) => m.userId === admin.id)?.displayName;
+    expect(
+      (await admin.who.send('PATCH', `/api/staff/${admin.id}`, { displayName: 'Mi nombre' }))
+        .statusCode,
+    ).toBe(204);
+    expect(
+      (await admin.who.send('PATCH', `/api/staff/${admin.id}`, { displayName: mine ?? 'Admin' }))
+        .statusCode,
+    ).toBe(204);
     expect((await admin.who.send('PATCH', `/api/staff/${id}`, { active: false })).statusCode).toBe(
       204,
     );

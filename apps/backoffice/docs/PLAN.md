@@ -1051,6 +1051,15 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   forms chart's `censusOpen`, the API chart's `census.open`) makes the census's pages not found and its routes answer
   404 in the forms app, and in the API no personal link is made and the census's routes answer 503; unsubscribing
   and the privacy notice work as ever. Open by default, so nothing changes where the census is on.
+- **R103. Emails to members come from whoever presses send, through the association** (Dani, 2026-12-13: "no quiero
+  que me impersonen"; and on the end, "comunidad de Dani Lupión": "eso no me gusta nada"). The sender's name was a
+  setting in Ajustes any admin could change, and the end named the community by it. Options: keep the setting, and ask
+  that it name the association; lock the name to the association; name whoever presses send, through the association.
+  **Chose the last:** each email comes from "{their display name} vía {the association}" (`MAILING_FROM_NAME`, the
+  chart's `mailings.fromName`), and its end names the association alone; Ajustes keeps "Responder a" only, and Correos
+  says "Lo reciben de: …". And nobody changes someone else's display name, an admin neither: each person their own
+  (the API refuses, `403 ownName`, and a trigger too). `settings.mailing_from_name` is no longer read; a later
+  migration drops it.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

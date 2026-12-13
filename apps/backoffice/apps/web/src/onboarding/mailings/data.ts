@@ -4,11 +4,20 @@ import { getFromApi } from '@/api';
 import { readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
 import { forwardedRequest, PAGE_OF } from '@/session';
 
-import { parseAudience, parseMailing, parseMailingList, parseRecipients } from './types';
+import {
+  parseAudience,
+  parseMailing,
+  parseMailingFrom,
+  parseMailingList,
+  parseRecipients,
+} from './types';
 
 /** What Correos' pages read (member emails spec §8), each checked before a page renders it. */
 
 export const getMailings = () => readFromApi('/api/mailings', parseMailingList);
+
+/** Who the signed-in admin's emails come from (PLAN R103); unavailable where nothing can be sent. */
+export const getMailingFrom = () => readFromApi('/api/mailings/from', parseMailingFrom);
 
 /** One read of an email's: 404 (or an id that isn't one, 400) is the not-found page, a lost session sign-in again. */
 const readOne = async <T>(

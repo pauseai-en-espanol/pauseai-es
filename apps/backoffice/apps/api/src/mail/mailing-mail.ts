@@ -7,13 +7,19 @@ import type { Mailer, MailMessage } from './mailer.js';
 export interface MailingSending {
   /** The member emails' sender: MAILING_SMTP_URL and MAILING_FROM, else the backoffice's one. */
   mailer: Mailer;
-  /** The display name when Ajustes sets none: the product's. */
+  /** The association's name, as emails say it (MAILING_FROM_NAME, else the product's; PLAN R103). */
   productName: string;
   /** The forms app's origin (CENSUS_URL): where the unsubscribe page and the privacy notice are. */
   formsOrigin: string;
   /** MAILING_DAILY_LIMIT: member emails in any 24 hours. */
   dailyLimit: number;
 }
+
+/** "Ana Ejemplo vía PauseAI España": who pressed send, through the association; the association alone without them. */
+export const mailingFrom = (sender: string | null, community: string): string =>
+  sender?.trim()
+    ? getTranslator()('email.mailing.from', { sender: sender.trim(), community })
+    : community;
 
 export interface MailingLetter {
   to: string;
@@ -25,7 +31,10 @@ export interface MailingLetter {
   replyTo: string | null;
   /** The row's unsubscribe token, whose hash the row keeps. */
   token: string;
-  fromName: string;
+  /** The association's name: the end says "la comunidad de {community}". */
+  community: string;
+  /** Who pressed send, by their display name: "{sender} vía {community}" (PLAN R103); none: the association alone. */
+  sender: string | null;
   formsOrigin: string;
   /** The admin's test: its subject says so. */
   test?: boolean;
@@ -39,7 +48,7 @@ export const mailingMessage = (letter: MailingLetter): MailMessage => {
   const t = getTranslator();
   const urls = unsubscribeUrls(letter.formsOrigin, letter.token);
   const end = t('email.mailing.end', {
-    sender: letter.fromName,
+    sender: letter.community,
     unsubscribe: urls.page,
     privacy: `${letter.formsOrigin}/privacidad`,
   });
@@ -49,7 +58,7 @@ export const mailingMessage = (letter: MailingLetter): MailMessage => {
       ? t('email.mailing.testSubject', { subject: letter.subject })
       : letter.subject,
     text: composeMailing(fillMailing(letter, letter.name), end),
-    fromName: letter.fromName,
+    fromName: mailingFrom(letter.sender, letter.community),
     replyTo: letter.replyTo ?? undefined,
     unsubscribeUrl: urls.oneClick,
   };

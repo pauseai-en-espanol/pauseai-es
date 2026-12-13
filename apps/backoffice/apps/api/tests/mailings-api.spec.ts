@@ -284,7 +284,13 @@ describe('Correos through the staff API (member emails spec §8)', () => {
     const test = sent.at(-1)!;
     expect(test.to).toBe(admin.email);
     expect(test.subject).toBe('[Prueba] Reunión de bienvenida');
-    expect(test.fromName).toBe('Producto de prueba');
+    // As the email will go: from the admin, through the association (PLAN R103).
+    expect(test.fromName).toBe('Persona de ejemplo vía Producto de prueba');
+    expect(test.text).toContain('formas parte de la comunidad de Producto de prueba.');
+    expect((await admin.who.send('GET', '/api/mailings/from')).json()).toEqual({
+      from: 'Persona de ejemplo vía Producto de prueba',
+      community: 'Producto de prueba',
+    });
     expect(test.text).toContain('Hola, Persona de ejemplo: el jueves');
     expect(test.text).toContain(`\n-- \n`);
     expect(test.text).toContain(`${FORMS}/baja?t=prueba`);
@@ -292,20 +298,25 @@ describe('Correos through the staff API (member emails spec §8)', () => {
     expect(test.unsubscribeUrl).toBe(`${FORMS}/baja/confirmar?t=prueba`);
   });
 
-  it('signs the test with Ajustes’ sender and Reply-To, and lets an admin send ten an hour', async () => {
+  it('takes Ajustes’ Reply-To but no sender’s name, and lets an admin send ten an hour', async () => {
+    // Who emails come from isn't a setting any more (PLAN R103).
+    expect(
+      (await admin.who.send('PATCH', '/api/settings', { mailingFromName: 'Otra persona' }))
+        .statusCode,
+    ).toBe(400);
     const saved = await admin.who.send('PATCH', '/api/settings', {
-      mailingFromName: 'Asociación de ejemplo',
       mailingReplyTo: ' Hola@Ejemplo.test ',
     });
     expect(saved.statusCode).toBe(204);
     try {
-      expect((await admin.who.send('GET', '/api/settings')).json()).toMatchObject({
-        mailingFromName: 'Asociación de ejemplo',
-        mailingReplyTo: 'hola@ejemplo.test',
-      });
+      const settings = (await admin.who.send('GET', '/api/settings')).json<
+        Record<string, unknown>
+      >();
+      expect(settings).toMatchObject({ mailingReplyTo: 'hola@ejemplo.test' });
+      expect(settings).not.toHaveProperty('mailingFromName');
       expect((await admin.who.send('POST', `/api/mailings/${id}/test`)).statusCode).toBe(204);
       expect(sent.at(-1)).toMatchObject({
-        fromName: 'Asociación de ejemplo',
+        fromName: 'Persona de ejemplo vía Producto de prueba',
         replyTo: 'hola@ejemplo.test',
       });
       // Two tests so far this hour; eight more go, the eleventh doesn't.
@@ -316,10 +327,7 @@ describe('Correos through the staff API (member emails spec §8)', () => {
         error: 'tooMany',
       });
     } finally {
-      await admin.who.send('PATCH', '/api/settings', {
-        mailingFromName: null,
-        mailingReplyTo: null,
-      });
+      await admin.who.send('PATCH', '/api/settings', { mailingReplyTo: null });
     }
   });
 

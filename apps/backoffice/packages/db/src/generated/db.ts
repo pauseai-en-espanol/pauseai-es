@@ -790,6 +790,9 @@ export interface AppSettings {
   community_chats: Generated<string[]>;
   follow_up_days: Generated<number>;
   id: Generated<boolean>;
+  /**
+   * unused since PLAN R103: emails come from who pressed send
+   */
   mailing_from_name: string | null;
   /**
    * personal data

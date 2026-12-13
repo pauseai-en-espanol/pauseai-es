@@ -24,10 +24,10 @@
     "cwd": "apps/api"
   },
   {
-    "name": "Ajustes' sender is ignored",
+    "name": "delivery names nobody as the sender (PLAN R103)",
     "file": "apps/api/src/mail/mailings.ts",
-    "old": "          fromName: row.from_name ?? productName,",
-    "new": "          fromName: productName,",
+    "old": "          sender: row.from_name,",
+    "new": "          sender: null,",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-delivery.spec.ts",
     "cwd": "apps/api"
   },

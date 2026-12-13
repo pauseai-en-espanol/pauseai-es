@@ -166,7 +166,8 @@ Correos needs mail (M0, step 6) and the census form's origin (M2), which each em
 2. **The budget:** set `mailings.dailyLimit` under what the mail server allows the sender a day and what its relays
    allow, with room for the rest of the server's mail; `perRun` and `pauseMs` may stay.
 3. Set `mailings.enabled: true` (the API delivers right after a press, and the hourly CronJob carries on), commit and
-   push. In **Ajustes**, set "Nombre del remitente" and "Responder a" (an address someone reads).
+   push. Set `mailings.fromName` to the association's name as emails say it ("{admin} vía {name}", PLAN R103). In
+   **Ajustes**, set "Responder a" (an address someone reads).
 4. **Check:** write an email for yourself alone in Correos (Personas, filtered to your own record), send yourself a
    test, then send it; it arrives, its end links to the forms app's `/baja` and `/privacidad`, and your history says
    "Correo a la comunidad". Before the first real one, the ADR-0007 calls are Dani's.

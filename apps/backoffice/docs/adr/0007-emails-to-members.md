@@ -95,9 +95,9 @@ takes to build and run.
 4. **What it says: plain text** (4b). A subject and a body written in the page, with `{nombre}` and its version for
    someone without a name, as in Mensajes; anything else in braces is refused. The app adds the end, which can't be
    edited: why they get it, the unsubscribe link, the privacy notice. Links are left as written: no tracking, no
-   rewriting, no images. From: the sender's address, with a display name set in Ajustes; Reply-To: an address
-   someone reads, from Ajustes, changeable for each email. "Enviarme una prueba" sends it to the admin's own
-   address first, marked as a test.
+   rewriting, no images. From: the sender's address, as "{whoever pressed send} vía {the association}" (PLAN R103:
+   nobody sends in someone else's name); Reply-To: an address someone reads, from Ajustes, changeable for each email.
+   "Enviarme una prueba" sends it to the admin's own address first, marked as a test.
 5. **How it goes out: a queue, within a budget** (3b).
    - The press starts delivery from the API at once. An hourly CronJob, from the API's image, as `app` without an
      actor, through two definer functions that reach only the queue (one claims what the budget allows, one closes

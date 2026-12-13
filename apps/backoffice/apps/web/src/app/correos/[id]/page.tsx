@@ -10,7 +10,7 @@ import { getArrivalChannels, getSettings } from '@/onboarding/data';
 import { filtersOfCriteria, pageQuery } from '@/onboarding/filters';
 import { formatInstant } from '@/onboarding/format';
 import { criteriaWords, progressOf } from '@/onboarding/mailings/criteria';
-import { getAudience, getMailing, getRecipients } from '@/onboarding/mailings/data';
+import { getAudience, getMailing, getMailingFrom, getRecipients } from '@/onboarding/mailings/data';
 import { DraftActions, StopSending } from '@/onboarding/mailings/MailingActions';
 import { MailingEditor } from '@/onboarding/mailings/MailingEditor';
 import { mailingText } from '@/onboarding/mailings/text';
@@ -77,11 +77,12 @@ const MailingPage = async ({
   const { id } = await params;
   const query = await searchParams;
   const cursor = typeof query.mas === 'string' ? query.mas : undefined;
-  const [mailing, team, channels, settings] = await Promise.all([
+  const [mailing, team, channels, settings, from] = await Promise.all([
     getMailing(id),
     getTeam(),
     getArrivalChannels(),
     getSettings(),
+    getMailingFrom(),
   ]);
   if (isUnavailable(mailing)) {
     return (
@@ -134,7 +135,8 @@ const MailingPage = async ({
 
   if (mailing.status === 'draft') {
     const audience = await getAudience(mailing.id, cursor);
-    const fromName = (isUnavailable(settings) ? null : settings.mailingFromName) ?? productName();
+    // The end names the association; the page says who the email comes from (PLAN R103).
+    const community = isUnavailable(from) ? productName() : from.community;
     const list = isUnavailable(audience) ? undefined : audience;
     const leftOut = list
       ? (
@@ -157,12 +159,17 @@ const MailingPage = async ({
           {back}
           <h1 className={styles.h1}>{mailing.subject}</h1>
           <p className={styles.text}>{t('mailings.state.draft')}</p>
+          {isUnavailable(from) ? null : (
+            <p className={styles.hint}>
+              {t('mailings.from', { from: from.from })} {t('mailings.fromHint')}
+            </p>
+          )}
           <MailingEditor
             mailing={mailing}
             criteria={mailing.criteria}
             defaultReplyTo={isUnavailable(settings) ? null : settings.mailingReplyTo}
             end={t('email.mailing.end', {
-              sender: fromName,
+              sender: community,
               unsubscribe: t('mailings.previewLink'),
               privacy: t('mailings.previewPrivacy'),
             })}

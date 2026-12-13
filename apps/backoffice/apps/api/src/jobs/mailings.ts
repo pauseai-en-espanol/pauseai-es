@@ -38,7 +38,7 @@ const main = async (): Promise<void> => {
     const counts = await deliverAll({
       app,
       mailer: createMailer(mailing.mail),
-      productName,
+      productName: mailing.fromName ?? productName,
       formsOrigin: census.formsOrigin,
       dailyLimit: mailing.dailyLimit,
       perRun: mailing.perRun,

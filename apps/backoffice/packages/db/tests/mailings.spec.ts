@@ -444,7 +444,7 @@ describe('delivery (member emails spec §6)', () => {
     });
   });
 
-  it('hands over who it comes from and where replies go: the email’s own, else Ajustes’', async () => {
+  it('hands over who pressed send, and where replies go: the email’s own, else Ajustes’ (PLAN R103)', async () => {
     await inRolledBackTransaction(async (client) => {
       const own = await person(client, { emails: ['propia@ejemplo.test'] });
       const settled = await person(client, { emails: ['ajustes@ejemplo.test'] });
@@ -458,13 +458,14 @@ describe('delivery (member emails spec §6)', () => {
         "UPDATE app.settings SET mailing_from_name = 'Asociación de ejemplo', mailing_reply_to = 'hola@ejemplo.test'",
       );
       const rows = Object.fromEntries((await claim(client, 5)).map((row) => [row.address, row]));
+      // Ajustes' name is no longer whose the email is: the admin who pressed send is.
       expect(rows['ajustes@ejemplo.test']).toMatchObject({
         reply_to: 'hola@ejemplo.test',
-        from_name: 'Asociación de ejemplo',
+        from_name: 'Persona adminA',
       });
       expect(rows['propia@ejemplo.test']).toMatchObject({
         reply_to: 'propia@ejemplo.test',
-        from_name: 'Asociación de ejemplo',
+        from_name: 'Persona adminA',
       });
     });
   });

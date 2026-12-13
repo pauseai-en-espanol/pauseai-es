@@ -130,6 +130,17 @@ export const parseMailingList = (body: unknown): MailingList | undefined => {
   return { mailings: mailings as MailingSummary[], sending };
 };
 
+/** Who the admin's emails come from, as recipients read it, and the association their end names (PLAN R103). */
+export interface MailingFrom {
+  from: string;
+  community: string;
+}
+
+export const parseMailingFrom = (body: unknown): MailingFrom | undefined =>
+  isRecord(body) && typeof body.from === 'string' && typeof body.community === 'string'
+    ? { from: body.from, community: body.community }
+    : undefined;
+
 export const parseMailing = (body: unknown): Mailing | undefined => {
   const value = isRecord(body) ? body.mailing : undefined;
   const summary = parseMailingSummary(value);

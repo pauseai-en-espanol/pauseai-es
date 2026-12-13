@@ -299,7 +299,6 @@ export interface Settings {
   teamPostDays: number;
   communityChats: string[];
   /** Who emails to members come from, by name, and where replies go (member emails spec §5); null: none set. */
-  mailingFromName: string | null;
   mailingReplyTo: string | null;
 }
 
@@ -978,7 +977,6 @@ export const parseSettings = (body: unknown): Settings | undefined => {
         matchThreshold: numbers.matchThreshold ?? 0,
         teamPostDays: numbers.teamPostDays ?? 0,
         communityChats: chats,
-        mailingFromName: str(value.mailingFromName) ? value.mailingFromName : null,
         mailingReplyTo: str(value.mailingReplyTo) ? value.mailingReplyTo : null,
       }
     : undefined;

@@ -191,6 +191,7 @@ const TeamPage = async () => {
         {admin ? (
           <MemberActions
             member={member}
+            self={member.userId === me.user.id}
             text={{
               editor: {
                 edit: t('team.edit'),

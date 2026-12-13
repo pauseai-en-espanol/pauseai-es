@@ -13,9 +13,10 @@ import { captureException } from '@sentry/node';
 import { RECENT_SECOND_FACTOR } from '../auth/step-up.js';
 import { databaseRefusal } from '../database-errors.js';
 import { mailFailure } from '../mail/mailer.js';
-import { mailingMessage, type MailingSending } from '../mail/mailing-mail.js';
+import { mailingFrom, mailingMessage, type MailingSending } from '../mail/mailing-mail.js';
 import { createRateLimiter } from '../rate-limit.js';
 import { schemaRefusal } from '../schema-refusal.js';
+import { displayNameOf } from '../staff/staff.js';
 import {
   audienceOf,
   createMailing,
@@ -218,6 +219,20 @@ export const mailingsRoutes =
       return value;
     };
 
+    // Who the admin's emails come from, as recipients read it, and the association their end names (PLAN R103).
+    scope.get('/mailings/from', async (request, reply) =>
+      signedIn(request, reply, async (db, actor) => {
+        if (!sending) {
+          return reply.code(503).send({ error: 'mail' });
+        }
+        const name = await admin(db, actor, (trx) => displayNameOf(trx, actor.userId));
+        return {
+          from: mailingFrom(name ?? null, sending.productName),
+          community: sending.productName,
+        };
+      }),
+    );
+
     scope.get('/mailings', async (request, reply) =>
       signedIn(request, reply, async (db, actor) => ({
         mailings: await admin(db, actor, (trx) => listMailings(trx)),
@@ -370,9 +385,10 @@ export const mailingsRoutes =
           if (!allowTest(actor.userId)) {
             return reply.code(429).send({ error: 'tooMany' });
           }
-          const { mailing, settings } = await admin(db, actor, async (trx) => ({
+          const { mailing, settings, sender } = await admin(db, actor, async (trx) => ({
             mailing: found(await getMailing(trx, request.params.id)),
             settings: await mailingSettings(trx),
+            sender: (await displayNameOf(trx, actor.userId)) ?? null,
           }));
           try {
             await sending.mailer.send(
@@ -385,7 +401,9 @@ export const mailingsRoutes =
                 replyTo: mailing.replyTo ?? settings.replyTo,
                 // A token no row was given: its link says no for nobody.
                 token: 'prueba',
-                fromName: settings.fromName ?? sending.productName,
+                // As the email will go: from whoever presses send (PLAN R103).
+                community: sending.productName,
+                sender,
                 formsOrigin: sending.formsOrigin,
                 test: true,
               }),

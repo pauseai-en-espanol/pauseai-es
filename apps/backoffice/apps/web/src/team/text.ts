@@ -50,4 +50,5 @@ export const teamErrors = (t: Translator): Record<string, string> => ({
   email: t('team.errors.email'),
   roles: t('team.errors.roles'),
   displayName: t('team.errors.displayName'),
+  ownName: t('team.errors.ownName'),
 });

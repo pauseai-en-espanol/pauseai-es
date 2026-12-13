@@ -32,18 +32,22 @@ const sameRoles = (a: readonly StaffRole[], b: readonly StaffRole[]): boolean =>
   a.length === b.length && a.every((role) => b.includes(role));
 
 /**
- * Renaming a member and changing their roles (admins), in place. Only what changed is sent. Removing the last active
- * admin's role is refused by the database, and said here in words.
+ * Changing a member's roles (admins), and one's own name, in place: nobody renames someone else, an admin neither
+ * (PLAN R103), since emails to members and histories name people by it. Only what changed is sent. Removing the last
+ * active admin's role is refused by the database, and said here in words.
  */
 export const MemberEditor = ({
   userId,
   displayName,
   roles,
+  self,
   text,
 }: {
   userId: string;
   displayName: string;
   roles: StaffRole[];
+  /** The signed-in admin's own row: only then may the name change. */
+  self: boolean;
   text: MemberEditorText;
 }) => {
   const router = useRouter();
@@ -70,7 +74,7 @@ export const MemberEditor = ({
       return;
     }
     const form = event.currentTarget;
-    const name = formText(form, 'displayName').trim();
+    const name = self ? formText(form, 'displayName').trim() : displayName;
     const chosen = checkedRoles(form);
     const change: { displayName?: string; roles?: StaffRole[] } = {};
     if (name !== displayName) {
@@ -119,17 +123,19 @@ export const MemberEditor = ({
       <h3 ref={heading} tabIndex={-1} className={styles.h3}>
         {text.title}
       </h3>
-      <Field.Root className={styles.field} required invalid={field === 'displayName'}>
-        <Field.Label className={styles.label}>{text.rename}</Field.Label>
-        <Field.Input
-          className={styles.input}
-          name="displayName"
-          defaultValue={displayName}
-          maxLength={200}
-          autoComplete="off"
-          aria-describedby={describedBy(refusal && errorId)}
-        />
-      </Field.Root>
+      {self ? (
+        <Field.Root className={styles.field} required invalid={field === 'displayName'}>
+          <Field.Label className={styles.label}>{text.rename}</Field.Label>
+          <Field.Input
+            className={styles.input}
+            name="displayName"
+            defaultValue={displayName}
+            maxLength={200}
+            autoComplete="off"
+            aria-describedby={describedBy(refusal && errorId)}
+          />
+        </Field.Root>
+      ) : null}
       <RoleCheckboxes
         legend={text.roles}
         names={text.roleNames}

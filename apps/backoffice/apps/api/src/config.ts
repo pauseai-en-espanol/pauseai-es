@@ -125,6 +125,11 @@ export interface MailingConfig {
   perRun: number;
   /** MAILING_PAUSE_MS: the wait between two emails (0 to 60,000; 2,000 by default). */
   pauseMs: number;
+  /**
+   * MAILING_FROM_NAME: the association's name as emails say it, "Ana Ejemplo vía {name}" and "la comunidad de {name}"
+   * (PLAN R103); unset, the product's.
+   */
+  fromName: string | undefined;
 }
 
 export interface AuthConfig {
@@ -276,7 +281,11 @@ export const readMailing = (
   const dailyLimit = readCount(env, 'MAILING_DAILY_LIMIT', 100, 1, 10_000);
   const perRun = readCount(env, 'MAILING_PER_RUN', 50, 1, 500);
   const pauseMs = readCount(env, 'MAILING_PAUSE_MS', 2000, 0, 60_000);
-  return sender ? { mail: sender, dailyLimit, perRun, pauseMs } : undefined;
+  const fromName = env.MAILING_FROM_NAME?.trim() || undefined;
+  if (fromName !== undefined && (fromName.length > 80 || /\p{Cc}/u.test(fromName))) {
+    throw new Error('MAILING_FROM_NAME must be a name of at most 80 characters, on one line');
+  }
+  return sender ? { mail: sender, dailyLimit, perRun, pauseMs, fromName } : undefined;
 };
 
 /**

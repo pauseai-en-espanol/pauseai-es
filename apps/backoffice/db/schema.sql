@@ -2634,15 +2634,16 @@ CREATE FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) 
        AND NOT EXISTS (SELECT 1 FROM app.staff s JOIN app.staff_roles r ON r.user_id = s.user_id
                         WHERE s.user_id = m.sent_by AND s.active AND r.role = 'admin');
 
-    SELECT st.mailing_from_name AS from_name, st.mailing_reply_to AS reply_to INTO sender
-      FROM app.settings st;
+    SELECT st.mailing_reply_to AS reply_to INTO sender FROM app.settings st;
 
     room := least(cardinality(token_hashes),
                   daily_limit - (SELECT count(*)::integer FROM app.mailing_recipients q
                                   WHERE q.claimed_at > now() - interval '24 hours'));
     FOR pick IN
-      SELECT q.id, q.person_id, q.identity_id, m.subject, m.body, m.body_nameless, m.reply_to
+      SELECT q.id, q.person_id, q.identity_id, m.subject, m.body, m.body_nameless, m.reply_to,
+             s.display_name AS sent_by_name
         FROM app.mailing_recipients q JOIN app.mailings m ON m.id = q.mailing_id
+        LEFT JOIN app.staff s ON s.user_id = m.sent_by
        WHERE q.status = 'queued' AND m.status = 'sending'
        ORDER BY m.sent_at, m.id, q.id
          FOR UPDATE OF q SKIP LOCKED
@@ -2670,7 +2671,7 @@ CREATE FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) 
       RETURN QUERY
         SELECT pick.id, token_hashes[taken], i.value, coalesce(p.preferred_name, p.full_name),
                pick.subject, pick.body, pick.body_nameless, coalesce(pick.reply_to, sender.reply_to),
-               sender.from_name
+               pick.sent_by_name
           FROM app.identities i, app.people p
          WHERE i.id = pick.identity_id AND p.id = who;
     END LOOP;
@@ -2927,6 +2928,27 @@ CREATE FUNCTION private.message_template_version() RETURNS trigger
 
 
 ALTER FUNCTION private.message_template_version() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: own_display_name(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.own_display_name() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF NEW.display_name IS DISTINCT FROM OLD.display_name AND private.current_user_id() IS NOT NULL
+       AND private.current_user_id() IS DISTINCT FROM NEW.user_id THEN
+      RAISE EXCEPTION 'only its own person changes a display name'
+        USING ERRCODE = 'insufficient_privilege', HINT = 'ownName';
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+
+
+ALTER FUNCTION private.own_display_name() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: passkey_needs_second_factor(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -5268,6 +5290,13 @@ COMMENT ON COLUMN app.settings.team_post_days IS 'Days back an arrival may be to
 
 
 --
+-- Name: COLUMN settings.mailing_from_name; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+COMMENT ON COLUMN app.settings.mailing_from_name IS 'unused since PLAN R103: emails come from who pressed send';
+
+
+--
 -- Name: COLUMN settings.mailing_reply_to; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7314,6 +7343,13 @@ CREATE TRIGGER link_set BEFORE INSERT OR UPDATE ON app.airtable_sync FOR EACH RO
 --
 
 CREATE TRIGGER moved AFTER UPDATE OF path ON app.content_items FOR EACH ROW WHEN ((old.path IS DISTINCT FROM new.path)) EXECUTE FUNCTION private.content_moved();
+
+
+--
+-- Name: staff own_display_name; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER own_display_name BEFORE UPDATE OF display_name ON app.staff FOR EACH ROW EXECUTE FUNCTION private.own_display_name();
 
 
 --
@@ -10135,6 +10171,13 @@ GRANT ALL ON FUNCTION private.merge_private_contact(private_contact uuid, team_c
 --
 
 REVOKE ALL ON FUNCTION private.message_template_version() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION own_display_name(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.own_display_name() FROM PUBLIC;
 
 
 --

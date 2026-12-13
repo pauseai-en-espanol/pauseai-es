@@ -25,6 +25,7 @@
     },
     "mailing": {
       "end": "Te escribimos porque formas parte de la comunidad de {sender}.\nSi no quieres recibir más correos como este: {unsubscribe}\nCómo tratamos tus datos: {privacy}",
+      "from": "{sender} vía {community}",
       "testSubject": "[Prueba] {subject}"
     }
   },
@@ -360,7 +361,8 @@
       "notEnrolled": "Esa cuenta aún no tiene la verificación en dos pasos: un enlace no le serviría. Pídele que entre con su contraseña y la configure.",
       "email": "Escribe una dirección de correo, como nombre@ejemplo.org.",
       "roles": "Elige al menos un permiso.",
-      "displayName": "Escribe un nombre de hasta 200 caracteres."
+      "displayName": "Escribe un nombre de hasta 200 caracteres.",
+      "ownName": "El nombre de cada persona solo lo cambia ella: así aparece en sus correos y en la historia."
     }
   },
   "audit": {
@@ -1242,9 +1244,7 @@
     "arrivalsUnavailable": "No se ha podido leer la lista de canales de alta.",
     "mailing": {
       "title": "Correos a la comunidad",
-      "intro": "Quién firma los correos que administración envía desde Correos, y adónde van las respuestas.",
-      "fromName": "Nombre del remitente",
-      "fromNameHint": "Cómo aparece quien escribe. Si se deja vacío, «{product}».",
+      "intro": "Adónde van las respuestas a los correos que administración envía desde Correos. Cada correo sale a nombre de quien lo envía.",
       "replyTo": "Responder a",
       "replyToHint": "Una dirección que alguien lea: ahí llegan las respuestas. Si se deja vacío, a la del remitente.",
       "save": "Guardar",
@@ -2670,6 +2670,8 @@
     "days": "Al ritmo de hoy, {limit} al día, el último saldrá en {days} días.",
     "peopleLabel": "Quién lo recibirá",
     "more": "Ver más",
+    "from": "Lo reciben de: {from}",
+    "fromHint": "Cada correo sale a nombre de quien lo envía, vía la asociación: nadie puede enviarlo en nombre de otra persona.",
     "preview": "Cómo lo leerá {name}",
     "previewNameless": "Cómo lo leerá quien no tiene nombre",
     "previewLink": "(enlace para darse de baja)",

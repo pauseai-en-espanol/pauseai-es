@@ -146,7 +146,8 @@ const mailingSending =
   config.mailing && config.census && config.auth
     ? {
         mailer: createMailer(config.mailing.mail),
-        productName: config.auth.totpIssuer,
+        // The association's name in emails to members (PLAN R103), else the product's.
+        productName: config.mailing.fromName ?? config.auth.totpIssuer,
         formsOrigin: config.census.formsOrigin,
         dailyLimit: config.mailing.dailyLimit,
       }

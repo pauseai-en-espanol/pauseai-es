@@ -93,6 +93,10 @@ its CronJob both take them.
   value: {{ .Values.mailings.perRun | quote }}
 - name: MAILING_PAUSE_MS
   value: {{ .Values.mailings.pauseMs | quote }}
+{{- with .Values.mailings.fromName }}
+- name: MAILING_FROM_NAME
+  value: {{ . | quote }}
+{{- end }}
 {{- end }}
 
 {{- /*

@@ -117,7 +117,10 @@ Someone who never answered the census gets it, as ADR-0007 recommends; Dani conf
   `{remitente}` is the display name; `{baja}` the forms app's `/baja?t=<token>`; `{privacidad}` its `/privacidad`.
   The wording is Dani's to settle before the first email.
 
-- **From:** `MAILING_FROM` (else `MAIL_FROM`), with `settings.mailing_from_name` (else `PRODUCT_NAME`).
+- **From:** `MAILING_FROM` (else `MAIL_FROM`), named "{the display name of the admin who pressed send} vía
+  {`MAILING_FROM_NAME`, else `PRODUCT_NAME`}", and the end's `{remitente}` is the association's name alone (PLAN
+  R103): nobody sends in someone else's name, and nobody changes someone else's display name. `GET /api/mailings/from`
+  says it for the admin, for Correos to show. `settings.mailing_from_name` is no longer read.
   **Reply-To:** the mailing's, else `settings.mailing_reply_to`, else none.
 - **The test** ("Enviarme una prueba") goes to the admin's own sign-in address, subject prefixed "[Prueba] ", with
   the admin's own display name in `{nombre}` and a link that unsubscribes nobody (`/baja?t=prueba`). It isn't
@@ -229,7 +232,7 @@ Admins only, unless said. Bodies and answers as the rest of the staff API ([staf
   to record a change at their request (§7).
 - **Personas** and the Onboarding Pipeline: "Fecha de alta, desde" and "hasta", "Incluir a quienes no tienen fecha de
   alta", and "Correo: no quiere correos / no tiene correo" in the filters.
-- **Ajustes** (admins): "Correos a la comunidad": "Nombre del remitente", "Responder a".
+- **Ajustes** (admins): "Correos a la comunidad": "Responder a". Correos says "Lo reciben de: …" (PLAN R103).
 
 States are said in words, never by colour alone; every string in `packages/i18n`.
 
@@ -259,6 +262,7 @@ States are said in words, never by colour alone; every string in `packages/i18n`
 | `MAILING_DAILY_LIMIT` | Member emails in any 24 hours (1 to 10,000)                                             | 100              |
 | `MAILING_PER_RUN`     | At most this many per delivery run (1 to 500)                                           | 50               |
 | `MAILING_PAUSE_MS`    | The wait between two emails (0 to 60,000)                                               | 2,000            |
+| `MAILING_FROM_NAME`   | The association's name: "{admin} vía {name}", "la comunidad de {name}" (R103)           | `PRODUCT_NAME`   |
 | `CENSUS_URL`          | The forms app's origin (already set for the census): the unsubscribe and privacy links  | none: no sending |
 | `CENSUS_OPEN`         | `false`: the census closed, the forms app serving only `/baja` and `/privacidad` (R102) | `true`           |
 

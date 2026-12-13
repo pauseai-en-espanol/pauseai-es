@@ -1,0 +1,66 @@
+[
+  {
+    "name": "an email comes from nobody in particular",
+    "file": "db/migrations/20261213160000_emails_from_who_sent.sql",
+    "old": "               pick.sent_by_name",
+    "new": "               NULL::text",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings.spec.ts tests/rls/matrix.spec.ts tests/audit.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin renames someone else",
+    "file": "db/migrations/20261213160000_emails_from_who_sent.sql",
+    "old": "    IF NEW.display_name IS DISTINCT FROM OLD.display_name AND private.current_user_id() IS NOT NULL\n       AND private.current_user_id() IS DISTINCT FROM NEW.user_id THEN",
+    "new": "    IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings.spec.ts tests/rls/matrix.spec.ts tests/audit.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "nobody renames themselves either",
+    "file": "db/migrations/20261213160000_emails_from_who_sent.sql",
+    "old": "       AND private.current_user_id() IS DISTINCT FROM NEW.user_id THEN",
+    "new": "       THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings.spec.ts tests/rls/matrix.spec.ts tests/audit.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the API lets an admin rename someone else, refused only by the database",
+    "file": "apps/api/src/staff/routes.ts",
+    "old": "          if (request.body.displayName !== undefined && userId !== actor.userId) {\n            throw new Refusal(403, 'ownName');\n          }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/staff-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an email comes from the association alone",
+    "file": "apps/api/src/mail/mailing-mail.ts",
+    "old": "  sender?.trim()\n    ? getTranslator()('email.mailing.from', { sender: sender.trim(), community })\n    : community;",
+    "new": "  community;",
+    "cmd": "pnpm exec vitest run src/mail",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the end names whoever pressed send",
+    "file": "apps/api/src/mail/mailing-mail.ts",
+    "old": "    sender: letter.community,",
+    "new": "    sender: mailingFrom(letter.sender, letter.community),",
+    "cmd": "pnpm exec vitest run src/mail",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the association's name may span lines",
+    "file": "apps/api/src/config.ts",
+    "old": "(fromName.length > 80 || /\\p{Cc}/u.test(fromName))",
+    "new": "(fromName.length > 80)",
+    "cmd": "pnpm exec vitest run src/config.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the test email comes from the association alone",
+    "file": "apps/api/src/mailings/routes.ts",
+    "old": "            sender: (await displayNameOf(trx, actor.userId)) ?? null,",
+    "new": "            sender: null,",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-api.spec.ts",
+    "cwd": "apps/api"
+  }
+]

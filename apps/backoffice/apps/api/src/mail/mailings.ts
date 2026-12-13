@@ -112,7 +112,9 @@ export const deliverMailings = async ({
           name: row.name,
           replyTo: row.reply_to,
           token,
-          fromName: row.from_name ?? productName,
+          community: productName,
+          // The claim's `from_name` is who pressed send (PLAN R103).
+          sender: row.from_name,
           formsOrigin,
         }),
       );

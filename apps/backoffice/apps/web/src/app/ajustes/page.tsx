@@ -25,7 +25,6 @@ import { usesTelegramBot } from '@/onboarding/settings/telegram-access';
 import { TelegramLink } from '@/onboarding/settings/TelegramLink';
 import * as onboarding from '@/onboarding/styles';
 import { canOnboard, isAdmin, onboardingErrors } from '@/onboarding/text';
-import { productName } from '@/product';
 import { requireStaff } from '@/session';
 import { AppShell } from '@/shell/AppShell';
 import { Announcer } from '@/ui/Announcer';
@@ -246,13 +245,8 @@ const SettingsPage = async () => {
             </h2>
             <p className={styles.hint}>{t('settings.mailing.intro')}</p>
             <MailingSettingsForm
-              fromName={settings.mailingFromName}
               replyTo={settings.mailingReplyTo}
               text={{
-                fromName: t('settings.mailing.fromName'),
-                fromNameHint: t('settings.mailing.fromNameHint', {
-                  product: productName() || t('settings.mailing.none'),
-                }),
                 replyTo: t('settings.mailing.replyTo'),
                 replyToHint: t('settings.mailing.replyToHint'),
                 save: t('settings.mailing.save'),

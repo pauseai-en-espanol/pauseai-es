@@ -129,6 +129,18 @@ describe('emails to members (member emails spec §11)', () => {
     });
   });
 
+  it('name the association as gitops says, on one line, or leave it to the product’s name (PLAN R103)', () => {
+    expect(
+      readMailing({ ...MAIL, MAILING_FROM_NAME: ' PauseAI Ejemplo ' }, readMail(MAIL))?.fromName,
+    ).toBe('PauseAI Ejemplo');
+    expect(readMailing(MAIL, readMail(MAIL))?.fromName).toBeUndefined();
+    for (const name of ['Otra\nlínea', 'x'.repeat(81)]) {
+      expect(() => readMailing({ ...MAIL, MAILING_FROM_NAME: name }, readMail(MAIL))).toThrow(
+        'MAILING_FROM_NAME must be a name of at most 80 characters, on one line',
+      );
+    }
+  });
+
   it('go from a sender of their own, with the budget gitops sets', () => {
     const env = {
       ...MAIL,

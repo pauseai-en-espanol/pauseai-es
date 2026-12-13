@@ -177,6 +177,9 @@ mailings:
     name: ''
     key: MAILING_SMTP_URL
   from: ''
+  # The association's name as emails say it (MAILING_FROM_NAME, PLAN R103): each comes from "{whoever pressed send} vía
+  # {fromName}", and its end says "la comunidad de {fromName}". Empty: productName.
+  fromName: ''
   # Member emails in any 24 hours, at most this many a run, and the wait between two (milliseconds): under what the mail
   # server and its relays allow.
   dailyLimit: 100

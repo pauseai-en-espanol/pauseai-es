@@ -371,15 +371,13 @@ export const recipientsOf = async (
   };
 };
 
-/** Who emails come from and where replies go, from Ajustes (spec §5). */
+/** Where replies go, from Ajustes (spec §5); who emails come from is who presses send (PLAN R103). */
 export const mailingSettings = async (
   trx: Transaction<DB>,
-): Promise<{ fromName: string | null; replyTo: string | null }> => {
-  const { rows } = await sql<{ from_name: string | null; reply_to: string | null }>`
-    SELECT mailing_from_name AS from_name, mailing_reply_to AS reply_to FROM app.settings`.execute(
-    trx,
-  );
-  return { fromName: rows[0]?.from_name ?? null, replyTo: rows[0]?.reply_to ?? null };
+): Promise<{ replyTo: string | null }> => {
+  const { rows } = await sql<{ reply_to: string | null }>`
+    SELECT mailing_reply_to AS reply_to FROM app.settings`.execute(trx);
+  return { replyTo: rows[0]?.reply_to ?? null };
 };
 
 export interface EmailAnswer {

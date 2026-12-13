@@ -181,6 +181,11 @@ export const staffDataRoutes =
       async (request, reply) =>
         signedIn(request, reply, async (db, actor) => {
           const { userId } = request.params;
+          // A display name is its own person's to change, an admin's neither (PLAN R103): emails to members and
+          // histories name people by it. The database refuses it too.
+          if (request.body.displayName !== undefined && userId !== actor.userId) {
+            throw new Refusal(403, 'ownName');
+          }
           const change: StaffChange = {
             ...request.body,
             ...(request.body.displayName === undefined

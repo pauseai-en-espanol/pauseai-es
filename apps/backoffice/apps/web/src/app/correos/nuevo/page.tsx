@@ -7,6 +7,7 @@ import { isUnavailable } from '@/data';
 import { getArrivalChannels, getSettings } from '@/onboarding/data';
 import { filtersFromPage, mailingCriteria, pageQuery } from '@/onboarding/filters';
 import { criteriaWords } from '@/onboarding/mailings/criteria';
+import { getMailingFrom } from '@/onboarding/mailings/data';
 import { MailingEditor } from '@/onboarding/mailings/MailingEditor';
 import { mailingText } from '@/onboarding/mailings/text';
 import * as onboarding from '@/onboarding/styles';
@@ -42,12 +43,14 @@ const NewMailingPage = async ({
   }
   const filters = filtersFromPage(await searchParams);
   const criteria = mailingCriteria(filters, me.user.id);
-  const [settings, team, channels] = await Promise.all([
+  const [settings, team, channels, from] = await Promise.all([
     getSettings(),
     getTeam(),
     getArrivalChannels(),
+    getMailingFrom(),
   ]);
-  const fromName = (isUnavailable(settings) ? null : settings.mailingFromName) ?? productName();
+  // The end names the association; the page says who the email comes from (PLAN R103).
+  const community = isUnavailable(from) ? productName() : from.community;
   const words = criteriaWords(criteria, {
     t,
     team: isUnavailable(team) ? [] : team.staff,
@@ -82,12 +85,17 @@ const NewMailingPage = async ({
             </Link>
           </p>
         </section>
+        {isUnavailable(from) ? null : (
+          <p className={styles.hint}>
+            {t('mailings.from', { from: from.from })} {t('mailings.fromHint')}
+          </p>
+        )}
         <MailingEditor
           mailing={null}
           criteria={criteria}
           defaultReplyTo={isUnavailable(settings) ? null : settings.mailingReplyTo}
           end={t('email.mailing.end', {
-            sender: fromName,
+            sender: community,
             unsubscribe: t('mailings.previewLink'),
             privacy: t('mailings.previewPrivacy'),
           })}

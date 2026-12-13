@@ -46,6 +46,8 @@ const OUTREACH_STAFF: Rule = { web: ['admin', 'outreach'] };
 const OUTREACHER_ALONE: Rule = { ...OUTREACH_STAFF, only: [USERS.outreacher] };
 /** The onboarder's own message (PLAN R71): they alone, not the rest of the onboarding team nor admins. */
 const ONBOARDER_ALONE: Rule = { ...ONBOARDING, only: [USERS.onboarder] };
+/** An admin changing their own display name: nobody else's, another admin's neither (PLAN R103). */
+const ADMIN_A_ALONE: Rule = { ...ADMIN, only: [USERS.adminA] };
 /** The books (ADR-0006): admins read, so they never depend on one person; tesorería records. */
 const BOOKS: Rule = { web: ['admin', 'tesoreria'] };
 const TESORERIA: Rule = { web: ['tesoreria'] };
@@ -148,8 +150,15 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         id: 'an onboarder',
         where: `user_id = ${user('onboarder')}`,
         select: { web: TEAM },
-        update: { set: "display_name = 'Nombre cambiado'", rule: ADMIN },
+        // Their display name is theirs: no admin changes it (PLAN R103), and only admins update staff.
+        update: { set: "display_name = 'Nombre cambiado'", rule: NOBODY },
         delete: NOBODY,
+      },
+      {
+        id: 'an admin naming themselves',
+        where: `user_id = ${user('adminA')}`,
+        select: { web: TEAM },
+        update: { set: "display_name = 'Nombre cambiado'", rule: ADMIN_A_ALONE },
       },
       {
         id: 'deactivating an onboarder',

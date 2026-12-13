@@ -159,7 +159,9 @@ describe('delivering emails to members (member emails spec §6)', () => {
     expect(pauses).toEqual([2000]);
     const toAna = sent.find((message) => message.to === ana.email)!;
     expect(toAna.subject).toBe('Reunión de bienvenida');
-    expect(toAna.fromName).toBe('Producto de prueba');
+    // From whoever pressed send, through the association (PLAN R103).
+    expect(toAna.fromName).toBe('Persona adminA vía Producto de prueba');
+    expect(toAna.text).toContain('formas parte de la comunidad de Producto de prueba.');
     expect(toAna.replyTo).toBe('respuestas@ejemplo.test');
     expect(toAna.text).toMatch(/^Hola, Ana Entrega: os esperamos\.\n\n-- \n/u);
     expect(sent.find((message) => message.to === nameless.email)!.text).toMatch(
@@ -201,16 +203,16 @@ describe('delivering emails to members (member emails spec §6)', () => {
     });
   });
 
-  it('signs with Ajustes’ sender when it names one', async () => {
+  it('never signs with a name from Ajustes, which an admin could set to someone else’s (PLAN R103)', async () => {
     const one = await person('Con remitente');
     await pressed([one.id]);
-    await superuser.query("UPDATE app.settings SET mailing_from_name = 'Asociación de ejemplo'");
+    await superuser.query("UPDATE app.settings SET mailing_from_name = 'Otra persona'");
     try {
       const { mailer, sent } = fakeMailer();
       await run(mailer);
-      expect(sent.find((message) => message.to === one.email)?.fromName).toBe(
-        'Asociación de ejemplo',
-      );
+      const message = sent.find((each) => each.to === one.email);
+      expect(message?.fromName).toBe('Persona adminA vía Producto de prueba');
+      expect(message?.text).not.toContain('Otra persona');
     } finally {
       await superuser.query('UPDATE app.settings SET mailing_from_name = NULL');
     }

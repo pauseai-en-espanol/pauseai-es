@@ -21,9 +21,12 @@ export interface MemberActionsText {
  */
 export const MemberActions = ({
   member,
+  self,
   text,
 }: {
   member: { userId: string; displayName: string; roles: StaffRole[]; active: boolean };
+  /** The signed-in admin's own row: the only one whose name they may change (PLAN R103). */
+  self: boolean;
   text: MemberActionsText;
 }) => (
   <div className={styles.rowActions}>
@@ -31,6 +34,7 @@ export const MemberActions = ({
       userId={member.userId}
       displayName={member.displayName}
       roles={member.roles}
+      self={self}
       text={text.editor}
     />
     <ConfirmAction

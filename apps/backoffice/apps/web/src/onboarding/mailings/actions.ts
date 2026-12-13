@@ -39,7 +39,5 @@ export const setEmailAnswer = (personId: string, granted: boolean) =>
   send('POST', `/api/people/${encodeURIComponent(personId)}/email-answer`, { granted });
 
 /** Ajustes' sender and Reply-To for these emails (member emails spec §5); blank is none. */
-export const saveMailingSettings = (fields: {
-  mailingFromName: string | null;
-  mailingReplyTo: string | null;
-}) => send('PATCH', '/api/settings', fields);
+export const saveMailingSettings = (fields: { mailingReplyTo: string | null }) =>
+  send('PATCH', '/api/settings', fields);

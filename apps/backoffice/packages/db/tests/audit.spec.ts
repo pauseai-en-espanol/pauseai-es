@@ -11,9 +11,10 @@ describe('audit log', () => {
         aal: 2,
         channel: 'web',
       });
+      // Their own display name (PLAN R103: nobody changes someone else's).
       await client.query(
         "UPDATE app.staff SET display_name = 'Nombre nuevo', active = false WHERE user_id = $1",
-        [USERS.onboarder],
+        [USERS.adminA],
       );
       await client.query('RESET ROLE');
       const { rows } = await client.query(
@@ -24,11 +25,11 @@ describe('audit log', () => {
         actor_id: USERS.adminA,
         channel: 'web',
         action: 'update',
-        row_id: USERS.onboarder,
+        row_id: USERS.adminA,
         diff: { old: { active: true }, new: { active: false }, personal: ['display_name'] },
       });
       expect(JSON.stringify(rows[0])).not.toContain('Nombre nuevo');
-      expect(JSON.stringify(rows[0])).not.toContain('Persona onboarder');
+      expect(JSON.stringify(rows[0])).not.toContain('Persona adminA');
     });
   });
 
@@ -39,8 +40,9 @@ describe('audit log', () => {
         aal: 2,
         channel: 'web',
       });
+      // Their own: an admin renaming themselves.
       await client.query("UPDATE app.staff SET display_name = 'Otro nombre' WHERE user_id = $1", [
-        USERS.onboarder,
+        USERS.adminA,
       ]);
       await client.query('RESET ROLE');
       const { rows } = await client.query(
