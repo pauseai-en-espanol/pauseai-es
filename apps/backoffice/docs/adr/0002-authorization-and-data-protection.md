@@ -61,13 +61,13 @@ name and hostnames still come from config.
 
 ### 2. Database roles
 
-| Role (prefix `pauseai_backoffice_`) | Used by                                               | May                                                                                                                                                                     |
-| ----------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`                             | The migration Job only                                | Own the schemas. Never used at run time                                                                                                                                 |
-| `app`                               | The API's staff and bot routes, via `withActor`       | Read and write `app` under RLS                                                                                                                                          |
-| `auth`                              | Better Auth and the Telegram links, in the API        | Only the `auth` schema                                                                                                                                                  |
-| `ingest`                            | The Airtable sync (CronJob, and on demand in the API) | Read the sealed link while the sync is on; insert intake records and import runs; execute the matcher; record a run; nothing else                                       |
-| `public`                            | The API's census form routes and the site's routes    | Execute `private.census_form` and `private.submit_census`; `private.published_content`, `private.published_index` and `private.content_redirects` (M7); no table grants |
+| Role (prefix `pauseai_backoffice_`) | Used by                                                                    | May                                                                                                                                                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`                             | The migration Job only                                                     | Own the schemas. Never used at run time                                                                                                                                                             |
+| `app`                               | The API's staff and bot routes, via `withActor`                            | Read and write `app` under RLS                                                                                                                                                                      |
+| `auth`                              | Better Auth and the Telegram links, in the API                             | Only the `auth` schema                                                                                                                                                                              |
+| `ingest`                            | The Airtable sync (CronJob, and on demand in the API)                      | Read the sealed link while the sync is on; insert intake records and import runs; execute the matcher; record a run; nothing else                                                                   |
+| `public`                            | The API's census form routes, the site's routes and the unsubscribe link's | Execute `private.census_form` and `private.submit_census`; `private.published_content`, `private.published_index` and `private.content_redirects` (M7); `private.unsubscribe` (M8); no table grants |
 
 - Every runtime role is `NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB` and owns nothing. A catalog test keeps it
   that way.
@@ -199,6 +199,18 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   volume have no row, so it sets those files aside. It returns ids among those it is given, nothing else, and checks
   no channel: nothing about anyone passes through it. The bytes are encrypted with `RECEIPTS_KEY` and served only
   after the receipt's row is read through `withActor`.
+- **Correos, emails to members** (M8, [ADR-0007](0007-emails-to-members.md), D27): `app.mailings` and
+  `app.mailing_recipients` admit `staff_can('admin')` alone, through the staff app; admins write drafts, delete them,
+  and stop what is sending (a trigger, as the caller, allows no other move of the state); nobody writes recipients.
+  Admins and onboarding staff may insert one kind of consent, a person's answer to email recorded at their request
+  (`source = 'manual'`, wording `staff`), by policy. Five functions, in the catalog tests' allowlists:
+  `private.mailing_audience(people)`, an invoker the app role runs (who may get an email and at which address, under
+  the caller's policies); `private.queue_mailing(mailing, people)`, `SECURITY DEFINER` for an active admin through
+  the staff app, checked first, which queues only whom the audience admits; `private.mailing_claim(hashes, limit)`
+  and `private.mailing_done(recipient, outcome, failure)`, `SECURITY DEFINER` for the app role outside any actor
+  (they refuse any channel), the API's and its job's delivery: they reach the queue alone, and return the addresses
+  only of rows an admin already sent to; and `private.unsubscribe(token_hash)`, for the public role (§7). The bot
+  gets nothing.
 - **The bot's own state** is in `private` (`telegram_updates`, `telegram_dialogs`, `telegram_posts`), outside `app`
   and its policies: only the app role reaches it, with exactly the privileges the bot uses, and a catalog test keeps
   that list. Its links and their codes are credentials, in `auth`, for the auth role alone.
@@ -227,8 +239,9 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
 - **Sign-in** is in [ADR-0003 §2](0003-application-stack.md#2-sign-in): password plus mandatory TOTP, or an
   optional passkey alone once enrolled (PLAN D22). A session without the second factor reaches only the enrolment
   page, and the database refuses it any data (`app.aal`). `auth.passkeys` is Better Auth's, granted to its role like
-  the other tables there. The riskiest actions also want that second factor of the last 12 hours (PLAN D23), which
-  the API checks; `auth.session_step_ups`, ours, keeps a code typed again to confirm, for Better Auth's role alone.
+  the other tables there. The riskiest actions also want that second factor of the last 12 hours (PLAN D23; sending
+  an email to members too, ADR-0007), which the API checks; `auth.session_step_ups`, ours, keeps a code typed again
+  to confirm, for Better Auth's role alone.
 - Deactivating a staff member closes every policy to them at once, and unlinks their Telegram account.
 
 ### 7. Public surfaces
@@ -244,6 +257,11 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   the only one the site's pods are admitted to, as the forms app's, for the same reasons; the API tells the site
   which pages to refresh, inside the cluster, with a secret shared with it alone
   ([content spec](../spec/content.md) §6).
+- **The unsubscribe link (M8)** at the end of each email to members goes to the forms app, which posts its token
+  to the API's forms port, as `public`, where `private.unsubscribe(token_hash)` records a "no" to email for the person
+  it went to, and nothing else; its answer is the same to the visitor whether the token was one or not. The token is
+  32 random bytes kept as its SHA-256, in the URL rather than the fragment because mail providers post to it
+  (RFC 8058), and redacted from logs ([member emails](../spec/member-emails.md) §7).
 - **The Telegram webhook** ([ADR-0004](0004-telegram-bot.md)).
 - Each public route is rate-limited per IP at the gateway and in the API. Forms have a honeypot field and a
   minimum fill time. No third-party captcha, so the CSP stays `'self'`.

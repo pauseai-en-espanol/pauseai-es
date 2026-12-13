@@ -32,6 +32,7 @@ export type AppEntryStatus = 'draft' | 'posted';
 export type AppEventKind =
   | 'contact_attempt'
   | 'created'
+  | 'emailed'
   | 'form_submitted'
   | 'imported'
   | 'joined'
@@ -51,6 +52,11 @@ export type AppIdentityKind = 'airtable' | 'discord' | 'email' | 'phone';
 export type AppIntakeStatus =
   'attached' | 'conflict' | 'created' | 'discarded' | 'pending' | 'review';
 
+export type AppMailingRecipientStatus =
+  'failed' | 'queued' | 'sending' | 'sent' | 'skipped' | 'unconfirmed';
+
+export type AppMailingStatus = 'draft' | 'sending' | 'sent' | 'stopped';
+
 export type AppMessagePurpose = 'census_link' | 'welcome';
 
 export type AppOrganisationKind =
@@ -67,7 +73,7 @@ export type AppOrganisationKind =
 export type AppRelationshipStage =
   'ally' | 'contacted' | 'declined' | 'dormant' | 'engaged' | 'identified' | 'qualified';
 
-export type AppSourceKind = 'airtable' | 'census' | 'csv' | 'manual' | 'telegram';
+export type AppSourceKind = 'airtable' | 'census' | 'csv' | 'manual' | 'telegram' | 'unsubscribe';
 
 export type AppStaffRole =
   'admin' | 'onboarding' | 'outreach' | 'publicacion' | 'redaccion' | 'tesoreria';
@@ -605,6 +611,42 @@ export interface AppLedgerAccounts {
   year_result: Generated<boolean>;
 }
 
+export interface AppMailingRecipients {
+  claimed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  failure: string | null;
+  id: Generated<string>;
+  identity_id: string | null;
+  mailing_id: string;
+  person_id: string;
+  reason: string | null;
+  sent_at: Timestamp | null;
+  status: Generated<AppMailingRecipientStatus>;
+  token_hash: string | null;
+  tries: Generated<number>;
+}
+
+export interface AppMailings {
+  body: string;
+  body_nameless: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  criteria: Generated<Json>;
+  id: Generated<string>;
+  /**
+   * personal data
+   */
+  reply_to: string | null;
+  sent_at: Timestamp | null;
+  sent_by: string | null;
+  status: Generated<AppMailingStatus>;
+  stopped_at: Timestamp | null;
+  stopped_by: string | null;
+  subject: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface AppMessageTemplates {
   active: Generated<boolean>;
   body: string;
@@ -804,6 +846,11 @@ export interface AppSettings {
   community_chats: Generated<string[]>;
   follow_up_days: Generated<number>;
   id: Generated<boolean>;
+  mailing_from_name: string | null;
+  /**
+   * personal data
+   */
+  mailing_reply_to: string | null;
   match_threshold: Generated<Numeric>;
   /**
    * Days back an arrival may be to be posted to the team group (ADR-0004, notifications)
@@ -870,6 +917,8 @@ export interface DB {
   'app.journal_entries': AppJournalEntries;
   'app.journal_lines': AppJournalLines;
   'app.ledger_accounts': AppLedgerAccounts;
+  'app.mailing_recipients': AppMailingRecipients;
+  'app.mailings': AppMailings;
   'app.message_templates': AppMessageTemplates;
   'app.organisation_notes': AppOrganisationNotes;
   'app.organisations': AppOrganisations;

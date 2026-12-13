@@ -46,8 +46,8 @@ PostgreSQL 18, database `pauseai_backoffice`.
 ## 3. Tables by module
 
 Each table is listed with its purpose. The M0 tables' columns are in [§4](#4-m0-tables); the others' are
-specified in the M1, M3, M6 and M7 migrations (Cuentas: [accounting spec](accounting.md); Contenido:
-[content spec](content.md)).
+specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](accounting.md); Contenido:
+[content spec](content.md); Correos: [member emails spec](member-emails.md)).
 
 | Table                      | Holds                                                                                      | Module     |
 | -------------------------- | ------------------------------------------------------------------------------------------ | ---------- |
@@ -91,6 +91,8 @@ specified in the M1, M3, M6 and M7 migrations (Cuentas: [accounting spec](accoun
 | `bank_statements`          | An imported Norma 43 statement: treasury account, period, balances, the file's SHA-256     | Cuentas    |
 | `bank_statement_lines`     | Its lines: days, amount, the bank's text (personal data), fingerprint, the entry matched   | Cuentas    |
 | `budget_lines`             | A year's budget: an income or expense account (a group or a leaf), its amount              | Cuentas    |
+| `mailings`                 | Emails to members: subject, body, Reply-To (personal data), criteria, state, the press     | Correos    |
+| `mailing_recipients`       | Who an email was meant for: person, identity (never the address), state, tries, token hash | Correos    |
 | `content_items`            | A page or an article of the site, at its address                                           | Contenido  |
 | `content_revisions`        | Every saved version: title, description, Markdown body, day, byline (personal data)        | Contenido  |
 | `content_publications`     | What the site shows of an item and since when; what it will show and when                  | Contenido  |

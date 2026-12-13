@@ -9,6 +9,7 @@ import {
   IMPORT_ID,
   INTAKE_ID,
   INVITATION_IDS,
+  MAILINGS,
   MESSAGE_TEMPLATE_ID,
   OUTREACH,
   OWN_MESSAGE_TEMPLATE_ID,
@@ -84,6 +85,63 @@ const thisYear = 'extract(year FROM current_date)::integer';
 const books = ACCOUNTING;
 
 export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
+  // Emails to members (ADR-0007, D27): admins alone write, read, send and stop them; the press and delivery are
+  // functions (mailings.spec.ts).
+  'app.mailings': {
+    rows: [
+      {
+        id: 'a draft',
+        where: `id = ${quote(MAILINGS.draft)}`,
+        select: ADMIN,
+        update: { set: "subject = 'Asunto cambiado'", rule: ADMIN },
+        delete: ADMIN,
+      },
+      {
+        // "Detener": the only move the staff app makes; nothing that went out is deleted.
+        id: 'stopping an email being sent',
+        where: `id = ${quote(MAILINGS.sending)}`,
+        select: ADMIN,
+        update: { set: "status = 'stopped'", rule: ADMIN },
+        delete: NOBODY,
+      },
+      {
+        id: 'who sent it',
+        where: `id = ${quote(MAILINGS.sending)}`,
+        select: ADMIN,
+        update: { set: `sent_by = ${user('adminB')}`, rule: NOBODY },
+      },
+    ],
+    inserts: [
+      {
+        id: 'a draft',
+        sql: `INSERT INTO app.mailings (subject, body) VALUES ('Asunto de ejemplo', 'Texto de ejemplo.')`,
+        rule: ADMIN,
+      },
+      {
+        id: 'an email already being sent',
+        sql: `INSERT INTO app.mailings (subject, body, status) VALUES ('Asunto de ejemplo', 'Texto.', 'sending')`,
+        rule: NOBODY,
+      },
+    ],
+  },
+  'app.mailing_recipients': {
+    rows: [
+      {
+        id: 'a recipient',
+        where: `id = ${quote(MAILINGS.recipient)}`,
+        select: ADMIN,
+        update: { set: "status = 'queued', reason = NULL", rule: NOBODY },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: 'a recipient',
+        sql: `INSERT INTO app.mailing_recipients (mailing_id, person_id) VALUES (${quote(MAILINGS.draft)}, ${ana})`,
+        rule: NOBODY,
+      },
+    ],
+  },
   'app.staff': {
     rows: [
       {
@@ -208,6 +266,17 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         where: 'id',
         select: { web: ANY_STAFF },
         update: { set: 'team_post_days = 10', rule: ADMIN },
+        delete: NOBODY,
+      },
+      {
+        // Who the emails to members come from and where replies go (member emails spec §5).
+        id: "the emails' sender",
+        where: 'id',
+        select: { web: ANY_STAFF },
+        update: {
+          set: "mailing_from_name = 'Asociación de ejemplo', mailing_reply_to = 'hola@ejemplo.test'",
+          rule: ADMIN,
+        },
         delete: NOBODY,
       },
     ],
@@ -462,6 +531,25 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         id: 'a consent given by staff',
         sql: `INSERT INTO app.consents (person_id, kind, granted, wording_version, source)
               VALUES (${ana}, 'email', true, 'v1', 'manual')`,
+        rule: NOBODY,
+      },
+      {
+        // A person's "no" to email, recorded at their request (member emails spec §7): email alone, as staff's.
+        id: "a person's answer to email, recorded by staff",
+        sql: `INSERT INTO app.consents (person_id, kind, granted, wording_version, source)
+              VALUES (${ana}, 'email', false, 'staff', 'manual')`,
+        rule: ONBOARDING,
+      },
+      {
+        id: 'a privacy consent recorded by staff',
+        sql: `INSERT INTO app.consents (person_id, kind, granted, wording_version, source)
+              VALUES (${ana}, 'privacy', true, 'staff', 'manual')`,
+        rule: NOBODY,
+      },
+      {
+        id: "a person's answer to email, said to come from the link",
+        sql: `INSERT INTO app.consents (person_id, kind, granted, wording_version, source)
+              VALUES (${ana}, 'email', false, 'staff', 'unsubscribe')`,
         rule: NOBODY,
       },
     ],

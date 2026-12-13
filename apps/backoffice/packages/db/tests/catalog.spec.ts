@@ -180,7 +180,7 @@ describe('catalog: closed by default', () => {
     }
   });
 
-  it('keeps the ingest role to the sync’s three functions (ADR-0005), and the public role to the census form’s two and the site’s three (ADR-0002 §7)', async () => {
+  it('keeps the ingest role to the sync’s three functions (ADR-0005), and the public role to the census form’s two, the site’s three and the unsubscribe link’s one (ADR-0002 §7)', async () => {
     expect(await reachable('pauseai_backoffice_ingest', SCHEMAS)).toEqual([
       'private USAGE',
       'private.airtable_link EXECUTE',
@@ -194,6 +194,7 @@ describe('catalog: closed by default', () => {
       'private.published_content EXECUTE',
       'private.published_index EXECUTE',
       'private.submit_census EXECUTE',
+      'private.unsubscribe EXECUTE',
     ]);
   });
 
@@ -518,6 +519,8 @@ const PERSONAL_DATA: readonly string[] = [
   'intake_records.payload',
   'invitations.email',
   'journal_entries.description',
+  // An address someone reads, for replies to the emails to members (member emails spec §3): it may be a person's.
+  'mailings.reply_to',
   'organisation_notes.body',
   'people.availability',
   'people.country',
@@ -538,6 +541,7 @@ const PERSONAL_DATA: readonly string[] = [
   'person_events.body',
   'person_events.data',
   'receipts.file_name',
+  'settings.mailing_reply_to',
   'staff.display_name',
 ];
 

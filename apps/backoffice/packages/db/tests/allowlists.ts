@@ -20,10 +20,16 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.fold_name(input text)',
   'pauseai_backoffice_app private.hand_over_private(departed uuid, heir uuid)',
   'pauseai_backoffice_app private.import_csv(file_sha256 text, rows jsonb)',
+  // Emails to members (ADR-0007): who may get one, as the admin sees them (an invoker), the press (admins), and
+  // delivery's claim and close, outside any actor, which reach the queue alone.
+  'pauseai_backoffice_app private.mailing_audience(people uuid[])',
+  'pauseai_backoffice_app private.mailing_claim(token_hashes text[], daily_limit integer)',
+  'pauseai_backoffice_app private.mailing_done(recipient uuid, outcome text, failure text)',
   'pauseai_backoffice_app private.merge_people(survivor uuid, merged uuid)',
   'pauseai_backoffice_app private.merge_private_contact(private_contact uuid, team_contact uuid)',
   'pauseai_backoffice_app private.pending_invitation(token_hash text)',
   'pauseai_backoffice_app private.private_records()',
+  'pauseai_backoffice_app private.queue_mailing(mailing uuid, people uuid[])',
   // Receipts' files without a row (ADR-0006 decision 7): ids in, ids out, at the API's start, without an actor.
   'pauseai_backoffice_app private.receipts_without_row(ids uuid[])',
   'pauseai_backoffice_app private.report_leave(person uuid, left_on date)',
@@ -46,6 +52,8 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_public private.content_redirects()',
   'pauseai_backoffice_public private.published_content(content_path text)',
   'pauseai_backoffice_public private.published_index(content_kind app.content_kind)',
+  // The link at the end of an email to members (ADR-0007): its token says no to email, nothing else.
+  'pauseai_backoffice_public private.unsubscribe(token_hash text)',
 ];
 
 /** SECURITY DEFINER functions allowed in `app`, `private` and `auth` (ADR-0002). */
@@ -76,12 +84,17 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.import_csv',
   'private.ingest_airtable',
   'private.keep_an_admin',
+  // Emails to members (ADR-0007): delivery's claim and close, outside any actor, on the queue alone; the press, for an
+  // active admin through the staff app, which queues only whom the audience admits.
+  'private.mailing_claim',
+  'private.mailing_done',
   'private.merge_people',
   'private.merge_private_contact',
   'private.pending_invitation',
   'private.private_records',
   'private.published_content',
   'private.published_index',
+  'private.queue_mailing',
   // Which receipt files on the API's volume have no row (ADR-0006 decision 7): ids among those given, nothing else,
   // for the API's start, which has no actor to see the rows with.
   'private.receipts_without_row',
@@ -103,6 +116,8 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.team_card',
   'private.team_unposted',
   'private.unlink_telegram',
+  // The link at the end of an email to members (ADR-0007), for the public role alone: a "no" to email, nothing else.
+  'private.unsubscribe',
 ];
 
 /**

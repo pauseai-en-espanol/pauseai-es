@@ -4,8 +4,8 @@
 
 \restrict schema
 
--- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+5)
--- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg13+5)
+-- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
+-- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -227,7 +227,8 @@ CREATE TYPE app.event_kind AS ENUM (
     'imported',
     'merged',
     'profile_updated',
-    'form_submitted'
+    'form_submitted',
+    'emailed'
 );
 
 
@@ -274,6 +275,36 @@ CREATE TYPE app.intake_status AS ENUM (
 
 
 ALTER TYPE app.intake_status OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: mailing_recipient_status; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TYPE app.mailing_recipient_status AS ENUM (
+    'queued',
+    'sending',
+    'sent',
+    'failed',
+    'skipped',
+    'unconfirmed'
+);
+
+
+ALTER TYPE app.mailing_recipient_status OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: mailing_status; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TYPE app.mailing_status AS ENUM (
+    'draft',
+    'sending',
+    'stopped',
+    'sent'
+);
+
+
+ALTER TYPE app.mailing_status OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: message_purpose; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
@@ -332,7 +363,8 @@ CREATE TYPE app.source_kind AS ENUM (
     'telegram',
     'census',
     'manual',
-    'csv'
+    'csv',
+    'unsubscribe'
 );
 
 
@@ -575,6 +607,7 @@ CREATE FUNCTION private.anonymise_person(person uuid) RETURNS boolean
     PERFORM 1 FROM app.people p WHERE p.id = ANY (chain) FOR UPDATE;
 
     UPDATE app.community_presence c SET chat = NULL WHERE c.person_id = ANY (chain);
+    DELETE FROM app.mailing_recipients q WHERE q.person_id = ANY (chain);
     DELETE FROM app.identities i WHERE i.person_id = ANY (chain);
     DELETE FROM app.person_options o WHERE o.person_id = ANY (chain);
     DELETE FROM app.census_links l WHERE l.person_id = ANY (chain);
@@ -1568,6 +1601,23 @@ CREATE FUNCTION private.export_contact(contact uuid) RETURNS jsonb
 ALTER FUNCTION private.export_contact(contact uuid) OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: finish_mailings(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.finish_mailings() RETURNS void
+    LANGUAGE sql
+    SET search_path TO ''
+    AS $$
+    UPDATE app.mailings m SET status = 'sent'
+     WHERE m.status = 'sending'
+       AND NOT EXISTS (SELECT 1 FROM app.mailing_recipients q
+                        WHERE q.mailing_id = m.id AND q.status IN ('queued', 'sending'))
+  $$;
+
+
+ALTER FUNCTION private.finish_mailings() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: fiscal_year_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -2467,6 +2517,201 @@ CREATE FUNCTION private.link_needs_second_factor() RETURNS trigger
 ALTER FUNCTION private.link_needs_second_factor() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: mailing_audience(uuid[]); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.mailing_audience(people uuid[]) RETURNS TABLE(person_id uuid, identity_id uuid, left_out text, refused boolean)
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+    WITH RECURSIVE asked AS (
+      SELECT DISTINCT a.id FROM unnest(mailing_audience.people) AS a (id) WHERE a.id IS NOT NULL),
+    chain (root, id) AS (
+      SELECT a.id, a.id FROM asked a
+      UNION
+      SELECT c.root, p.id FROM chain c JOIN app.people p ON p.merged_into = c.id),
+    answer AS (
+      SELECT DISTINCT ON (c.root) c.root, k.granted
+        FROM chain c JOIN app.consents k ON k.person_id = c.id AND k.kind = 'email'
+       ORDER BY c.root, k.given_at DESC, k.created_at DESC, k.id DESC),
+    address AS (
+      SELECT DISTINCT ON (i.person_id) i.person_id, i.id
+        FROM app.identities i JOIN asked a ON a.id = i.person_id
+       WHERE i.kind = 'email'
+       ORDER BY i.person_id, i.verified DESC, i.created_at, i.id)
+    SELECT p.id, CASE WHEN v.left_out IS NULL THEN ad.id END, v.left_out, coalesce(NOT an.granted, false)
+      FROM asked a
+      JOIN app.people p ON p.id = a.id
+      LEFT JOIN answer an ON an.root = p.id
+      LEFT JOIN address ad ON ad.person_id = p.id
+      CROSS JOIN LATERAL (
+        SELECT CASE
+                 WHEN p.anonymised_at IS NOT NULL THEN 'erased'
+                 WHEN p.merged_into IS NOT NULL THEN 'merged'
+                 WHEN p.stage = 'left' THEN 'left'
+                 WHEN p.stage = 'discarded' THEN 'discarded'
+                 WHEN an.granted IS FALSE THEN 'refused'
+                 WHEN ad.id IS NULL THEN 'no_email'
+               END AS left_out) v
+  $$;
+
+
+ALTER FUNCTION private.mailing_audience(people uuid[]) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: mailing_claim(text[], integer); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) RETURNS TABLE(recipient_id uuid, token_hash text, address text, name text, subject text, body text, body_nameless text, reply_to text)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+  DECLARE
+    room integer;
+    taken integer := 0;
+    pick record;
+    who uuid;
+    verdict record;
+  BEGIN
+    IF private.current_channel() IS NOT NULL THEN
+      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF daily_limit IS NULL OR daily_limit NOT BETWEEN 1 AND 10000 OR token_hashes IS NULL
+       OR cardinality(token_hashes) > 500 OR array_position(token_hashes, NULL) IS NOT NULL
+       OR EXISTS (SELECT 1 FROM unnest(token_hashes) t WHERE t !~ '^[0-9a-f]{64}$') THEN
+      RAISE EXCEPTION 'up to 500 tokens'' hashes and a daily limit of 1 to 10,000'
+        USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+    -- One claim at a time, so two never spend the same budget.
+    PERFORM pg_advisory_xact_lock(hashtext('app.mailing_claim'));
+
+    UPDATE app.mailing_recipients q SET status = 'unconfirmed'
+     WHERE q.status = 'sending' AND q.claimed_at < now() - interval '1 hour';
+    UPDATE app.mailings m SET status = 'stopped'
+     WHERE m.status = 'sending'
+       AND NOT EXISTS (SELECT 1 FROM app.staff s JOIN app.staff_roles r ON r.user_id = s.user_id
+                        WHERE s.user_id = m.sent_by AND s.active AND r.role = 'admin');
+
+    room := least(cardinality(token_hashes),
+                  daily_limit - (SELECT count(*)::integer FROM app.mailing_recipients q
+                                  WHERE q.claimed_at > now() - interval '24 hours'));
+    FOR pick IN
+      SELECT q.id, q.person_id, q.identity_id, m.subject, m.body, m.body_nameless, m.reply_to
+        FROM app.mailing_recipients q JOIN app.mailings m ON m.id = q.mailing_id
+       WHERE q.status = 'queued' AND m.status = 'sending'
+       ORDER BY m.sent_at, m.id, q.id
+         FOR UPDATE OF q SKIP LOCKED
+    LOOP
+      EXIT WHEN taken >= room;
+      who := private.survivor(pick.person_id);
+      SELECT a.* INTO verdict FROM private.mailing_audience(ARRAY[who]) a;
+      IF NOT FOUND THEN
+        UPDATE app.mailing_recipients q SET status = 'skipped', reason = 'erased' WHERE q.id = pick.id;
+        CONTINUE;
+      END IF;
+      IF verdict.left_out IS NOT NULL THEN
+        UPDATE app.mailing_recipients q SET status = 'skipped', reason = verdict.left_out WHERE q.id = pick.id;
+        CONTINUE;
+      END IF;
+      IF pick.identity_id IS NULL OR NOT EXISTS (
+           SELECT 1 FROM app.identities i WHERE i.id = pick.identity_id AND i.person_id = who AND i.kind = 'email') THEN
+        UPDATE app.mailing_recipients q SET status = 'skipped', reason = 'no_email' WHERE q.id = pick.id;
+        CONTINUE;
+      END IF;
+      taken := taken + 1;
+      UPDATE app.mailing_recipients q
+         SET status = 'sending', claimed_at = now(), tries = q.tries + 1, token_hash = token_hashes[taken]
+       WHERE q.id = pick.id;
+      RETURN QUERY
+        SELECT pick.id, token_hashes[taken], i.value, coalesce(p.preferred_name, p.full_name),
+               pick.subject, pick.body, pick.body_nameless, pick.reply_to
+          FROM app.identities i, app.people p
+         WHERE i.id = pick.identity_id AND p.id = who;
+    END LOOP;
+    PERFORM private.finish_mailings();
+  END
+  $_$;
+
+
+ALTER FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: mailing_done(uuid, text, text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.mailing_done(recipient uuid, outcome text, failure text DEFAULT NULL::text) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  DECLARE
+    target record;
+  BEGIN
+    IF private.current_channel() IS NOT NULL THEN
+      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF outcome IS NULL OR outcome NOT IN ('sent', 'failed', 'retry') THEN
+      RAISE EXCEPTION 'an outcome is sent, failed or retry' USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+    SELECT q.id, q.person_id, q.mailing_id, q.status, q.tries, m.subject INTO target
+      FROM app.mailing_recipients q JOIN app.mailings m ON m.id = q.mailing_id
+     WHERE q.id = mailing_done.recipient
+       FOR UPDATE OF q;
+    IF NOT FOUND OR target.status <> 'sending' THEN
+      RETURN false;
+    END IF;
+    IF outcome = 'sent' THEN
+      UPDATE app.mailing_recipients q SET status = 'sent', sent_at = now(), failure = NULL WHERE q.id = target.id;
+      INSERT INTO app.person_events (person_id, kind, data)
+      VALUES (private.survivor(target.person_id), 'emailed',
+              jsonb_build_object('mailing', target.mailing_id, 'subject', target.subject));
+    ELSE
+      UPDATE app.mailing_recipients q
+         SET status = CASE WHEN outcome = 'retry' AND target.tries < 3 THEN 'queued' ELSE 'failed' END::app.mailing_recipient_status,
+             failure = mailing_done.failure
+       WHERE q.id = target.id;
+    END IF;
+    PERFORM private.finish_mailings();
+    RETURN true;
+  END
+  $$;
+
+
+ALTER FUNCTION private.mailing_done(recipient uuid, outcome text, failure text) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: mailing_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.mailing_rules() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  DECLARE
+    by_owner boolean := (SELECT c.relowner FROM pg_catalog.pg_class c WHERE c.oid = TG_RELID)
+                        = (SELECT r.oid FROM pg_catalog.pg_roles r WHERE r.rolname = current_user);
+  BEGIN
+    IF OLD.status <> 'draft'
+       AND (NEW.subject, NEW.body, NEW.body_nameless, NEW.reply_to, NEW.criteria)
+           IS DISTINCT FROM (OLD.subject, OLD.body, OLD.body_nameless, OLD.reply_to, OLD.criteria) THEN
+      RAISE EXCEPTION 'an email that went out doesn''t change' USING ERRCODE = 'restrict_violation';
+    END IF;
+    IF NEW.status IS DISTINCT FROM OLD.status THEN
+      IF NOT by_owner AND NOT (OLD.status = 'sending' AND NEW.status = 'stopped') THEN
+        RAISE EXCEPTION 'an email goes from sending to stopped, nothing else, here' USING ERRCODE = 'restrict_violation';
+      END IF;
+      IF NEW.status = 'stopped' THEN
+        NEW.stopped_at := now();
+        NEW.stopped_by := private.current_user_id();
+      END IF;
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+
+
+ALTER FUNCTION private.mailing_rules() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: may_intake(boolean); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -2870,6 +3115,48 @@ CREATE FUNCTION private.published_index(content_kind app.content_kind) RETURNS T
 
 
 ALTER FUNCTION private.published_index(content_kind app.content_kind) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: queue_mailing(uuid, uuid[]); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.queue_mailing(mailing uuid, people uuid[]) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  DECLARE
+    draft app.mailings;
+    queued integer;
+  BEGIN
+    IF NOT private.staff_can('admin') THEN
+      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF cardinality(queue_mailing.people) > 5000 THEN
+      RAISE EXCEPTION 'an email goes to 5,000 people at most' USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+    SELECT m.* INTO draft FROM app.mailings m WHERE m.id = queue_mailing.mailing FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'no such email' USING ERRCODE = 'no_data_found';
+    END IF;
+    IF draft.status <> 'draft' THEN
+      RAISE EXCEPTION 'email % went out already', draft.id USING ERRCODE = 'object_not_in_prerequisite_state';
+    END IF;
+    INSERT INTO app.mailing_recipients (mailing_id, person_id, identity_id)
+    SELECT draft.id, a.person_id, a.identity_id
+      FROM private.mailing_audience(queue_mailing.people) a
+     WHERE a.left_out IS NULL;
+    GET DIAGNOSTICS queued = ROW_COUNT;
+    IF queued = 0 THEN
+      RAISE EXCEPTION 'nobody would get email %', draft.id USING ERRCODE = 'cardinality_violation';
+    END IF;
+    UPDATE app.mailings m SET status = 'sending', sent_by = private.current_user_id(), sent_at = now()
+     WHERE m.id = draft.id;
+    RETURN queued;
+  END
+  $$;
+
+
+ALTER FUNCTION private.queue_mailing(mailing uuid, people uuid[]) OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: receipt_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -3695,6 +3982,37 @@ CREATE FUNCTION private.unlink_telegram() RETURNS trigger
 
 
 ALTER FUNCTION private.unlink_telegram() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: unsubscribe(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.unsubscribe(token_hash text) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+  DECLARE
+    who uuid;
+  BEGIN
+    IF unsubscribe.token_hash IS NULL OR unsubscribe.token_hash !~ '^[0-9a-f]{64}$' THEN
+      RETURN false;
+    END IF;
+    SELECT q.person_id INTO who FROM app.mailing_recipients q WHERE q.token_hash = unsubscribe.token_hash;
+    IF NOT FOUND THEN
+      RETURN false;
+    END IF;
+    who := private.survivor(who);
+    IF EXISTS (SELECT 1 FROM app.people p WHERE p.id = who AND p.anonymised_at IS NULL)
+       AND NOT (SELECT a.refused FROM private.mailing_audience(ARRAY[who]) a) THEN
+      INSERT INTO app.consents (person_id, kind, granted, wording_version, source)
+      VALUES (who, 'email', false, 'baja', 'unsubscribe');
+    END IF;
+    RETURN true;
+  END
+  $_$;
+
+
+ALTER FUNCTION private.unsubscribe(token_hash text) OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: airtable_sync; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
@@ -4626,6 +4944,80 @@ CREATE TABLE app.ledger_accounts (
 ALTER TABLE app.ledger_accounts OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: mailing_recipients; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.mailing_recipients (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    mailing_id uuid NOT NULL,
+    person_id uuid NOT NULL,
+    identity_id uuid,
+    status app.mailing_recipient_status DEFAULT 'queued'::app.mailing_recipient_status NOT NULL,
+    reason text,
+    failure text,
+    tries smallint DEFAULT 0 NOT NULL,
+    claimed_at timestamp with time zone,
+    sent_at timestamp with time zone,
+    token_hash text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT mailing_recipients_failure_check CHECK ((failure ~ '^[A-Za-z0-9 ._-]{1,40}$'::text)),
+    CONSTRAINT mailing_recipients_reason_check CHECK ((reason = ANY (ARRAY['erased'::text, 'left'::text, 'discarded'::text, 'refused'::text, 'no_email'::text]))),
+    CONSTRAINT mailing_recipients_sent_check CHECK (((status = 'sent'::app.mailing_recipient_status) = (sent_at IS NOT NULL))),
+    CONSTRAINT mailing_recipients_skipped_check CHECK (((status = 'skipped'::app.mailing_recipient_status) = (reason IS NOT NULL))),
+    CONSTRAINT mailing_recipients_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT mailing_recipients_tries_check CHECK (((tries >= 0) AND (tries <= 3)))
+);
+
+
+ALTER TABLE app.mailing_recipients OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: mailings; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.mailings (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    subject text NOT NULL,
+    body text NOT NULL,
+    body_nameless text,
+    reply_to text,
+    criteria jsonb DEFAULT '{}'::jsonb NOT NULL,
+    status app.mailing_status DEFAULT 'draft'::app.mailing_status NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    sent_by uuid,
+    sent_at timestamp with time zone,
+    stopped_by uuid,
+    stopped_at timestamp with time zone,
+    CONSTRAINT mailings_body_check CHECK (((btrim(body) <> ''::text) AND (length(body) <= 20000))),
+    CONSTRAINT mailings_body_nameless_check CHECK (((btrim(body_nameless) <> ''::text) AND (length(body_nameless) <= 20000))),
+    CONSTRAINT mailings_criteria_check CHECK ((jsonb_typeof(criteria) = 'object'::text)),
+    CONSTRAINT mailings_nameless_check CHECK (
+CASE
+    WHEN (strpos(body, '{nombre}'::text) > 0) THEN ((body_nameless IS NULL) OR (strpos(body_nameless, '{nombre}'::text) = 0))
+    ELSE (body_nameless IS NULL)
+END),
+    CONSTRAINT mailings_placeholders_check CHECK ((regexp_replace(((body || '
+'::text) || COALESCE(body_nameless, ''::text)), '\{nombre\}'::text, ''::text, 'g'::text) !~ '[{}]'::text)),
+    CONSTRAINT mailings_reply_to_check CHECK (((reply_to = lower(reply_to)) AND (length(reply_to) <= 254) AND (reply_to ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'::text))),
+    CONSTRAINT mailings_sent_check CHECK ((((status = 'draft'::app.mailing_status) = (sent_at IS NULL)) AND ((sent_at IS NULL) = (sent_by IS NULL)))),
+    CONSTRAINT mailings_stopped_check CHECK ((((status = 'stopped'::app.mailing_status) = (stopped_at IS NOT NULL)) AND ((stopped_by IS NULL) OR (stopped_at IS NOT NULL)))),
+    CONSTRAINT mailings_subject_check CHECK (((btrim(subject) <> ''::text) AND (length(subject) <= 150) AND (subject !~ '[{}[:cntrl:]]'::text)))
+);
+
+
+ALTER TABLE app.mailings OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: COLUMN mailings.reply_to; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+COMMENT ON COLUMN app.mailings.reply_to IS 'personal data';
+
+
+--
 -- Name: message_templates; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -4934,9 +5326,13 @@ CREATE TABLE app.settings (
     updated_by uuid,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     team_post_days integer DEFAULT 7 NOT NULL,
+    mailing_from_name text,
+    mailing_reply_to text,
     CONSTRAINT settings_community_chats_check CHECK (((cardinality(community_chats) <= 100) AND (array_position(community_chats, NULL::text) IS NULL))),
     CONSTRAINT settings_follow_up_days_check CHECK (((follow_up_days >= 1) AND (follow_up_days <= 60))),
     CONSTRAINT settings_id_check CHECK (id),
+    CONSTRAINT settings_mailing_from_name_check CHECK (((btrim(mailing_from_name) <> ''::text) AND (length(mailing_from_name) <= 80) AND (mailing_from_name !~ '[[:cntrl:]]'::text))),
+    CONSTRAINT settings_mailing_reply_to_check CHECK (((mailing_reply_to = lower(mailing_reply_to)) AND (length(mailing_reply_to) <= 254) AND (mailing_reply_to ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'::text))),
     CONSTRAINT settings_match_threshold_check CHECK (((match_threshold >= 0.3) AND (match_threshold <= (1)::numeric))),
     CONSTRAINT settings_team_post_days_check CHECK (((team_post_days >= 1) AND (team_post_days <= 60))),
     CONSTRAINT settings_unassigned_alert_hours_check CHECK (((unassigned_alert_hours >= 1) AND (unassigned_alert_hours <= 720))),
@@ -4952,6 +5348,13 @@ ALTER TABLE app.settings OWNER TO pauseai_backoffice_owner;
 --
 
 COMMENT ON COLUMN app.settings.team_post_days IS 'Days back an arrival may be to be posted to the team group (ADR-0004, notifications)';
+
+
+--
+-- Name: COLUMN settings.mailing_reply_to; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+COMMENT ON COLUMN app.settings.mailing_reply_to IS 'personal data';
 
 
 --
@@ -5855,6 +6258,38 @@ ALTER TABLE ONLY app.ledger_accounts
 
 
 --
+-- Name: mailing_recipients mailing_recipients_mailing_id_person_id_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.mailing_recipients
+    ADD CONSTRAINT mailing_recipients_mailing_id_person_id_key UNIQUE (mailing_id, person_id);
+
+
+--
+-- Name: mailing_recipients mailing_recipients_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.mailing_recipients
+    ADD CONSTRAINT mailing_recipients_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mailing_recipients mailing_recipients_token_hash_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.mailing_recipients
+    ADD CONSTRAINT mailing_recipients_token_hash_key UNIQUE (token_hash);
+
+
+--
+-- Name: mailings mailings_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.mailings
+    ADD CONSTRAINT mailings_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: message_templates message_templates_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6318,6 +6753,41 @@ CREATE UNIQUE INDEX ledger_accounts_year_result_idx ON app.ledger_accounts USING
 
 
 --
+-- Name: mailing_recipients_claimed_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE INDEX mailing_recipients_claimed_idx ON app.mailing_recipients USING btree (claimed_at) WHERE (claimed_at IS NOT NULL);
+
+
+--
+-- Name: mailing_recipients_identity_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE INDEX mailing_recipients_identity_idx ON app.mailing_recipients USING btree (identity_id);
+
+
+--
+-- Name: mailing_recipients_person_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE INDEX mailing_recipients_person_idx ON app.mailing_recipients USING btree (person_id);
+
+
+--
+-- Name: mailing_recipients_queue_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE INDEX mailing_recipients_queue_idx ON app.mailing_recipients USING btree (mailing_id, id) WHERE (status = 'queued'::app.mailing_recipient_status);
+
+
+--
+-- Name: mailings_created_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE INDEX mailings_created_idx ON app.mailings USING btree (created_at DESC, id DESC);
+
+
+--
 -- Name: message_templates_private_to_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6658,6 +7128,20 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.journal_lines FOR E
 --
 
 CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.ledger_accounts FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: mailing_recipients audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.mailing_recipients FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: mailings audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.mailings FOR EACH ROW EXECUTE FUNCTION private.audit();
 
 
 --
@@ -7060,6 +7544,13 @@ CREATE TRIGGER rules BEFORE INSERT ON app.ledger_accounts FOR EACH ROW EXECUTE F
 
 
 --
+-- Name: mailings rules; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER rules BEFORE UPDATE ON app.mailings FOR EACH ROW EXECUTE FUNCTION private.mailing_rules();
+
+
+--
 -- Name: people rules; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7302,6 +7793,20 @@ CREATE TRIGGER stamp BEFORE INSERT ON app.journal_lines FOR EACH ROW EXECUTE FUN
 --
 
 CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.ledger_accounts FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
+
+
+--
+-- Name: mailing_recipients stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT ON app.mailing_recipients FOR EACH ROW EXECUTE FUNCTION private.stamp('created_at');
+
+
+--
+-- Name: mailings stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.mailings FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
 
 
 --
@@ -7872,6 +8377,30 @@ ALTER TABLE ONLY app.ledger_accounts
 
 
 --
+-- Name: mailing_recipients mailing_recipients_identity_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.mailing_recipients
+    ADD CONSTRAINT mailing_recipients_identity_id_fkey FOREIGN KEY (identity_id) REFERENCES app.identities(id) ON DELETE SET NULL;
+
+
+--
+-- Name: mailing_recipients mailing_recipients_mailing_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.mailing_recipients
+    ADD CONSTRAINT mailing_recipients_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES app.mailings(id);
+
+
+--
+-- Name: mailing_recipients mailing_recipients_person_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.mailing_recipients
+    ADD CONSTRAINT mailing_recipients_person_id_fkey FOREIGN KEY (person_id) REFERENCES app.people(id);
+
+
+--
 -- Name: message_templates message_templates_private_to_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8102,6 +8631,13 @@ CREATE POLICY admin_delete ON app.staff_roles FOR DELETE TO pauseai_backoffice_a
 
 
 --
+-- Name: mailings admin_delete_draft; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY admin_delete_draft ON app.mailings FOR DELETE TO pauseai_backoffice_app USING ((( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can) AND (status = 'draft'::app.mailing_status)));
+
+
+--
 -- Name: arrival_channels admin_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8127,6 +8663,13 @@ CREATE POLICY admin_insert ON app.exports FOR INSERT TO pauseai_backoffice_app W
 --
 
 CREATE POLICY admin_insert ON app.invitations FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: mailings admin_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY admin_insert ON app.mailings FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can));
 
 
 --
@@ -8158,6 +8701,20 @@ CREATE POLICY admin_read ON app.invitations FOR SELECT TO pauseai_backoffice_app
 
 
 --
+-- Name: mailing_recipients admin_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY admin_read ON app.mailing_recipients FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: mailings admin_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY admin_read ON app.mailings FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: invitations admin_revoke; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8183,6 +8740,13 @@ CREATE POLICY admin_update ON app.arrival_channels FOR UPDATE TO pauseai_backoff
 --
 
 CREATE POLICY admin_update ON app.census_options FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: mailings admin_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY admin_update ON app.mailings FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role]) AS staff_can));
 
 
 --
@@ -8486,6 +9050,18 @@ ALTER TABLE app.journal_lines ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.ledger_accounts ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: mailing_recipients; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.mailing_recipients ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mailings; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.mailings ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: message_templates; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8503,6 +9079,13 @@ CREATE POLICY onboarding_delete ON app.identities FOR DELETE TO pauseai_backoffi
 --
 
 CREATE POLICY onboarding_delete ON app.person_options FOR DELETE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'onboarding'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: consents onboarding_email_answer; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY onboarding_email_answer ON app.consents FOR INSERT TO pauseai_backoffice_app WITH CHECK ((( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'onboarding'::app.staff_role]) AS staff_can) AND (kind = 'email'::text) AND (source = 'manual'::app.source_kind) AND (wording_version = 'staff'::text)));
 
 
 --
@@ -9493,6 +10076,13 @@ GRANT ALL ON FUNCTION private.export_contact(contact uuid) TO pauseai_backoffice
 
 
 --
+-- Name: FUNCTION finish_mailings(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.finish_mailings() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION fiscal_year_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -9644,6 +10234,37 @@ REVOKE ALL ON FUNCTION private.link_needs_second_factor() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION mailing_audience(people uuid[]); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.mailing_audience(people uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.mailing_audience(people uuid[]) TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION mailing_claim(token_hashes text[], daily_limit integer); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION mailing_done(recipient uuid, outcome text, failure text); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.mailing_done(recipient uuid, outcome text, failure text) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.mailing_done(recipient uuid, outcome text, failure text) TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION mailing_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.mailing_rules() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION may_intake(bot boolean); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -9738,6 +10359,14 @@ GRANT ALL ON FUNCTION private.published_content(content_path text) TO pauseai_ba
 
 REVOKE ALL ON FUNCTION private.published_index(content_kind app.content_kind) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.published_index(content_kind app.content_kind) TO pauseai_backoffice_public;
+
+
+--
+-- Name: FUNCTION queue_mailing(mailing uuid, people uuid[]); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.queue_mailing(mailing uuid, people uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.queue_mailing(mailing uuid, people uuid[]) TO pauseai_backoffice_app;
 
 
 --
@@ -9958,6 +10587,14 @@ REVOKE ALL ON FUNCTION private.template_version() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.unlink_telegram() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION unsubscribe(token_hash text); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.unsubscribe(token_hash text) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.unsubscribe(token_hash text) TO pauseai_backoffice_public;
 
 
 --
@@ -10654,6 +11291,41 @@ GRANT SELECT ON TABLE app.consents TO pauseai_backoffice_app;
 
 
 --
+-- Name: COLUMN consents.person_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(person_id) ON TABLE app.consents TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN consents.kind; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(kind) ON TABLE app.consents TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN consents.granted; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(granted) ON TABLE app.consents TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN consents.wording_version; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(wording_version) ON TABLE app.consents TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN consents.source; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(source) ON TABLE app.consents TO pauseai_backoffice_app;
+
+
+--
 -- Name: TABLE contact_events; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -11347,6 +12019,62 @@ GRANT UPDATE(active) ON TABLE app.ledger_accounts TO pauseai_backoffice_app;
 
 
 --
+-- Name: TABLE mailing_recipients; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.mailing_recipients TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE mailings; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT,DELETE ON TABLE app.mailings TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN mailings.subject; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(subject),UPDATE(subject) ON TABLE app.mailings TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN mailings.body; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(body),UPDATE(body) ON TABLE app.mailings TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN mailings.body_nameless; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(body_nameless),UPDATE(body_nameless) ON TABLE app.mailings TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN mailings.reply_to; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(reply_to),UPDATE(reply_to) ON TABLE app.mailings TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN mailings.criteria; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(criteria),UPDATE(criteria) ON TABLE app.mailings TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN mailings.status; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT UPDATE(status) ON TABLE app.mailings TO pauseai_backoffice_app;
+
+
+--
 -- Name: TABLE message_templates; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -11722,6 +12450,20 @@ GRANT UPDATE(community_chats) ON TABLE app.settings TO pauseai_backoffice_app;
 --
 
 GRANT UPDATE(team_post_days) ON TABLE app.settings TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN settings.mailing_from_name; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT UPDATE(mailing_from_name) ON TABLE app.settings TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN settings.mailing_reply_to; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT UPDATE(mailing_reply_to) ON TABLE app.settings TO pauseai_backoffice_app;
 
 
 --

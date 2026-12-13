@@ -166,6 +166,16 @@ export const CONTENT = {
   redirect: '0190f8c4-0000-7000-8000-0000000007c1',
 } as const;
 
+/**
+ * Emails to members (ADR-0007), written by adminA through the staff app: a draft, and one sending whose one recipient
+ * is Ana, skipped (she has no email); a skipped row carries no token.
+ */
+export const MAILINGS = {
+  draft: '0190f8c4-0000-7000-8000-0000000008a1',
+  sending: '0190f8c4-0000-7000-8000-0000000008a2',
+  recipient: '0190f8c4-0000-7000-8000-0000000008b1',
+} as const;
+
 /** A fictional IBAN (the bank and branch codes are zeros) whose check digits are right. */
 export const EXAMPLE_IBAN = 'ES5500000000000000000001';
 
@@ -346,6 +356,7 @@ export const loadFixtures = async (client: pg.Client): Promise<void> => {
     );
     await loadAccounting(client);
     await loadContent(client);
+    await loadMailings(client);
     // An expired one can only be made in the past, past the stamp trigger: as superuser, with triggers off.
     await client.query("SET LOCAL session_replication_role = 'replica'");
     await client.query(
@@ -565,5 +576,35 @@ const loadContent = async (client: pg.Client): Promise<void> => {
   await client.query(
     `INSERT INTO app.redirects (id, from_path, to_path) VALUES ($1, '/pagina-antigua', '/pagina-de-ejemplo')`,
     [C.redirect],
+  );
+};
+
+/**
+ * The emails' fixtures: the draft as the staff app writes it; the one sending as the press leaves it, written directly
+ * (Ana has no email, so the press itself would refuse to send it to nobody).
+ */
+const loadMailings = async (client: pg.Client): Promise<void> => {
+  await client.query(
+    `SELECT set_config('app.user_id', $1, true), set_config('app.aal', '2', true),
+            set_config('app.channel', 'web', true)`,
+    [USERS.adminA],
+  );
+  await client.query(
+    `INSERT INTO app.mailings (id, subject, body, body_nameless, criteria)
+     VALUES ($1, 'Reunión de bienvenida', 'Hola, {nombre}: te esperamos.', NULL, '{"stages": ["new"]}'),
+            ($2, 'Correo de ejemplo', 'Hola: un correo de ejemplo.', NULL, '{}')`,
+    [MAILINGS.draft, MAILINGS.sending],
+  );
+  // As the owner, as private.queue_mailing moves it: the staff app can't (migration mailings).
+  await client.query('SET LOCAL ROLE pauseai_backoffice_owner');
+  await client.query(
+    `UPDATE app.mailings SET status = 'sending', sent_by = $2, sent_at = now() WHERE id = $1`,
+    [MAILINGS.sending, USERS.adminA],
+  );
+  await client.query('RESET ROLE');
+  await client.query(
+    `INSERT INTO app.mailing_recipients (id, mailing_id, person_id, status, reason)
+     VALUES ($1, $2, $3, 'skipped', 'no_email')`,
+    [MAILINGS.recipient, MAILINGS.sending, PEOPLE.ana],
   );
 };
