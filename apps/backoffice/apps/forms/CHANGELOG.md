@@ -1,5 +1,12 @@
 # @backoffice/forms
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [1bdc123]
+  - @backoffice/i18n@0.25.0
+
 ## 0.3.0
 
 ### Minor Changes
