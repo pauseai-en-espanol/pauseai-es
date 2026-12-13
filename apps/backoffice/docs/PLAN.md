@@ -1060,6 +1060,12 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   says "Lo reciben de: …". And nobody changes someone else's display name, an admin neither: each person their own
   (the API refuses, `403 ownName`, and a trigger too). `settings.mailing_from_name` is no longer read; a later
   migration drops it.
+- **R104. Correos in the menu, Registro in Equipo** (Dani, 2026-12-13: "no veo una sección en la izquierda donde
+  acceder a los correos"; "si lo quiero"). R100 left Correos out of the menu, since an admin's menu no longer fit a
+  1280×720 screen with it. Options: a smaller menu link (already 24px, WCAG 2.2's least); Correos and Mensajes under
+  one entry; trade a rarely used entry for it. **Chose the trade:** Correos closes Onboarding, for admins, who alone
+  send; Registro, the audit log, leaves the menu for a link at the top of Equipo ("Ver el registro de cambios"). The
+  menu test still checks Ajustes and Salir fit.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

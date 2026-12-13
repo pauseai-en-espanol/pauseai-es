@@ -287,6 +287,14 @@ const TeamPage = async () => {
     <AppShell me={me}>
       <h1 className={styles.h1}>{t('team.title')}</h1>
       <p className={styles.text}>{t('team.intro')}</p>
+      {/* Registro, admins', left the menu for Correos (PLAN R104). */}
+      {admin ? (
+        <p className={styles.text}>
+          <Link className={styles.link} href="/registro">
+            {t('team.auditLink')}
+          </Link>
+        </p>
+      ) : null}
       <Announcer>
         <section aria-labelledby="members">
           <h2 id="members" className={styles.h2}>

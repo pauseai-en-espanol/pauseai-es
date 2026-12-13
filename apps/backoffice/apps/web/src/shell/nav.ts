@@ -13,6 +13,7 @@ export interface NavItem {
     | 'panel'
     | 'census'
     | 'messages'
+    | 'mailings'
     | 'next'
     | 'campaigns'
     | 'contacts'
@@ -23,8 +24,7 @@ export interface NavItem {
     | 'chart'
     | 'years'
     | 'content'
-    | 'team'
-    | 'audit';
+    | 'team';
 }
 
 /**
@@ -39,10 +39,11 @@ export interface NavGroup {
 /**
  * The menu's groups for a staff member's roles (PLAN M5): Onboarding to onboarding staff and admins, Relaciones
  * externas to outreach staff and admins, Cuentas to tesorería and admins (Nuevo movimiento to tesorería only, which
- * alone records; ADR-0006), Web to redacción and publicación (the content spec), Equipo to everyone (Registro in it to admins only). Censo is listed only while
- * the census form is configured (CENSUS_URL): with it off there is nothing to send or to read there. Mensajes, the
- * WhatsApp messages the team writes, closes Onboarding. Correos, the emails to members, is reached from Personas and
- * Mensajes (PLAN R100), so an admin's menu still fits a laptop's screen (R95). Ajustes and Salir follow the groups, for everyone.
+ * alone records; ADR-0006), Web to redacción and publicación (the content spec), Equipo to everyone. Censo is listed
+ * only while the census form is configured (CENSUS_URL): with it off there is nothing to send or to read there.
+ * Mensajes, the WhatsApp messages the team writes, closes Onboarding, and Correos, the emails to members, after it for
+ * admins, who alone send them (PLAN R104). For it, Registro left the menu for a link in Equipo, so an admin's menu still
+ * fits a laptop's screen (R95). Ajustes and Salir follow the groups, for everyone.
  */
 export const navGroups = (
   roles: readonly StaffRole[],
@@ -69,6 +70,7 @@ export const navGroups = (
         { href: '/panel', label: 'panel' },
         ...(census ? [{ href: '/censo', label: 'census' } as const] : []),
         { href: '/mensajes', label: 'messages' },
+        ...(admin ? [{ href: '/correos', label: 'mailings' } as const] : []),
       ],
     });
   }
@@ -98,13 +100,8 @@ export const navGroups = (
   if (writesSite) {
     groups.push({ id: 'content', items: [{ href: '/contenido', label: 'content' }] });
   }
-  groups.push({
-    id: 'team',
-    items: [
-      { href: '/equipo', label: 'team' },
-      ...(admin ? [{ href: '/registro', label: 'audit' } as const] : []),
-    ],
-  });
+  // Registro, admins', is a link in Equipo (PLAN R104).
+  groups.push({ id: 'team', items: [{ href: '/equipo', label: 'team' }] });
   return groups;
 };
 

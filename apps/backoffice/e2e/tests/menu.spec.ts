@@ -39,7 +39,7 @@ test('outreach staff see Relaciones externas, and not the Onboarding group', asy
   await expectAccessible(page);
 });
 
-test('an admin sees every group, Registro included, all of it on a laptop’s screen', async ({
+test('an admin sees every group, Correos included and Registro from Equipo, all of it on a laptop’s screen', async ({
   page,
 }) => {
   await signedInStaff(page, ['admin']);
@@ -55,10 +55,14 @@ test('an admin sees every group, Registro included, all of it on a laptop’s sc
     'Plan de cuentas',
     'Ejercicios',
   ]);
-  await expect(menu.getByRole('list', { name: 'Equipo' }).getByRole('link')).toHaveText([
-    'Equipo',
-    'Registro',
-  ]);
+  // Correos closes Onboarding for admins; Registro is a link in Equipo (PLAN R104).
+  await expect(menu.getByRole('list', { name: 'Onboarding' }).getByRole('link').last()).toHaveText(
+    'Correos',
+  );
+  await expect(menu.getByRole('list', { name: 'Equipo' }).getByRole('link')).toHaveText(['Equipo']);
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Ver el registro de cambios' }),
+  ).toHaveAttribute('href', '/registro');
   // The longest menu there is (every group, Censo and Cuentas too) fits 1280×720 without scrolling, Ajustes and Salir
   // included (PLAN R48, R94).
   expect(page.viewportSize()).toEqual({ width: 1280, height: 720 });

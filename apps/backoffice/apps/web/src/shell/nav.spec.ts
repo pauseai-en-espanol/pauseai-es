@@ -9,7 +9,7 @@ const groups = (roles: Parameters<typeof navGroups>[0], census = true) =>
   }));
 
 describe('the menu in groups by role (PLAN M5)', () => {
-  it('gives an admin every group, Registro included', () => {
+  it('gives an admin every group, Correos included, Registro a link in Equipo (PLAN R104)', () => {
     expect(groups(['admin'])).toEqual([
       {
         id: 'onboarding',
@@ -23,6 +23,7 @@ describe('the menu in groups by role (PLAN M5)', () => {
           '/panel',
           '/censo',
           '/mensajes',
+          '/correos',
         ],
       },
       { id: 'outreach', hrefs: ['/siguiente', '/campanas', '/contactos', '/organizaciones'] },
@@ -31,7 +32,7 @@ describe('the menu in groups by role (PLAN M5)', () => {
         id: 'books',
         hrefs: ['/cuentas', '/cuentas/informes', '/cuentas/plan', '/cuentas/ejercicios'],
       },
-      { id: 'team', hrefs: ['/equipo', '/registro'] },
+      { id: 'team', hrefs: ['/equipo'] },
     ]);
   });
 
