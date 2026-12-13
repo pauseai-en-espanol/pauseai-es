@@ -302,7 +302,7 @@ export const readAirtable = (env: NodeJS.ProcessEnv): AirtableConfig | undefined
 };
 
 /** The census's settings: the forms app's origin, if set, and the wording version. */
-const readCensus = (env: NodeJS.ProcessEnv): CensusConfig | undefined => {
+export const readCensus = (env: NodeJS.ProcessEnv): CensusConfig | undefined => {
   const origin = env.CENSUS_URL || undefined;
   if (!origin) {
     return undefined;

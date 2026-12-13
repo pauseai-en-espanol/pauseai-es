@@ -74,6 +74,28 @@ app.kubernetes.io/component: {{ .component }}
 {{- end }}
 
 {{- /*
+The member emails' sender and budget (member emails spec §11): a sender of their own if set, else mail's; the API and
+its CronJob both take them.
+*/}}
+{{- define "backoffice-api.mailingEnv" -}}
+{{- if or .Values.mailings.smtpUrlSecret.name .Values.mailings.from }}
+- name: MAILING_SMTP_URL
+  valueFrom:
+    secretKeyRef:
+      name: {{ required "mailings.smtpUrlSecret.name is required with mailings.from" .Values.mailings.smtpUrlSecret.name }}
+      key: {{ .Values.mailings.smtpUrlSecret.key }}
+- name: MAILING_FROM
+  value: {{ required "mailings.from is required with mailings.smtpUrlSecret" .Values.mailings.from | quote }}
+{{- end }}
+- name: MAILING_DAILY_LIMIT
+  value: {{ .Values.mailings.dailyLimit | quote }}
+- name: MAILING_PER_RUN
+  value: {{ .Values.mailings.perRun | quote }}
+- name: MAILING_PAUSE_MS
+  value: {{ .Values.mailings.pauseMs | quote }}
+{{- end }}
+
+{{- /*
 A scheduled job from the API's image (ADR-0001, jobs): Europe/Madrid, never two runs at once, its own credentials
 only (`env`, rendered YAML), no service-account token, the API's container security, a scratch /tmp.
 Arguments: root, component, script, schedule, env, envFrom, resources, activeDeadlineSeconds.

@@ -113,7 +113,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/component
         operator: In
-        values: [session-cleanup, airtable-sync, daily-digest, dialog-cleanup]
+        values: [session-cleanup, airtable-sync, daily-digest, dialog-cleanup, mailings]
   policyTypes: [Ingress, Egress]
   ingress: []
   egress:
@@ -140,6 +140,23 @@ spec:
   policyTypes: [Egress]
   egress:
     {{- include "backoffice-api.internetEgress" . | nindent 4 }}
+{{- end }}
+{{- if and .Values.mailings.enabled $policy.mail.namespace }}
+---
+# Emails to members' job sends them through the mail server (M8).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "backoffice-api.fullname" . }}-mailings-mail
+  labels:
+    {{- include "backoffice-api.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "backoffice-api.jobLabels" (dict "root" . "component" "mailings") | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    {{- include "backoffice-api.mailEgress" $policy | nindent 4 }}
 {{- end }}
 {{- if and .Values.digest.enabled $policy.mail.namespace }}
 ---

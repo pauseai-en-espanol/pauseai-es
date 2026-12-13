@@ -1,0 +1,66 @@
+[
+  {
+    "name": "a refusal for good is tried again",
+    "file": "apps/api/src/mail/mailings.ts",
+    "old": "    outcome: typeof responseCode === 'number' && responseCode >= 500 ? 'failed' : 'retry',",
+    "new": "    outcome: typeof responseCode === 'number' && responseCode >= 600 ? 'failed' : 'retry',",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-delivery.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "every email carries the same link",
+    "file": "apps/api/src/mail/mailings.ts",
+    "old": "    const token = byHash.get(row.token_hash) ?? '';",
+    "new": "    const token = tokens[0]?.token ?? '';",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-delivery.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "no pause between two",
+    "file": "apps/api/src/mail/mailings.ts",
+    "old": "    if (index > 0 && pauseMs > 0) {",
+    "new": "    if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-delivery.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Ajustes' sender is ignored",
+    "file": "apps/api/src/mail/mailings.ts",
+    "old": "          fromName: row.from_name ?? productName,",
+    "new": "          fromName: productName,",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-delivery.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a failure keeps the server's words",
+    "file": "apps/api/src/mail/mailings.ts",
+    "old": "    typeof responseCode === 'number' ? String(responseCode) : typeof code === 'string' ? code : ''",
+    "new": "    typeof responseCode === 'number' ? String((error as Error).message) : typeof code === 'string' ? code : ''",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-delivery.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a failure is closed as sent",
+    "file": "apps/api/src/mail/mailings.ts",
+    "old": "    await sql`SELECT private.mailing_done(${row.recipient_id}, ${outcome}, ${failure})`.execute(",
+    "new": "    await sql`SELECT private.mailing_done(${row.recipient_id}, 'sent', NULL)`.execute(",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-delivery.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "delivery stops after one batch",
+    "file": "apps/api/src/mail/mailings.ts",
+    "old": "    if (counts.sent < delivery.perRun) {",
+    "new": "    if (counts.sent <= delivery.perRun) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-delivery.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "delivery runs on through refusals",
+    "file": "apps/api/src/mail/mailings.ts",
+    "old": "    if (counts.sent < delivery.perRun) {",
+    "new": "    if (counts.sent + counts.retried < delivery.perRun) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/mailings-delivery.spec.ts",
+    "cwd": "apps/api"
+  }
+]

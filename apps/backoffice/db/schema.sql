@@ -2562,7 +2562,7 @@ ALTER FUNCTION private.mailing_audience(people uuid[]) OWNER TO pauseai_backoffi
 -- Name: mailing_claim(text[], integer); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) RETURNS TABLE(recipient_id uuid, token_hash text, address text, name text, subject text, body text, body_nameless text, reply_to text)
+CREATE FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) RETURNS TABLE(recipient_id uuid, token_hash text, address text, name text, subject text, body text, body_nameless text, reply_to text, from_name text)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $_$
@@ -2572,6 +2572,7 @@ CREATE FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) 
     pick record;
     who uuid;
     verdict record;
+    sender record;
   BEGIN
     IF private.current_channel() IS NOT NULL THEN
       RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
@@ -2591,6 +2592,9 @@ CREATE FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) 
      WHERE m.status = 'sending'
        AND NOT EXISTS (SELECT 1 FROM app.staff s JOIN app.staff_roles r ON r.user_id = s.user_id
                         WHERE s.user_id = m.sent_by AND s.active AND r.role = 'admin');
+
+    SELECT st.mailing_from_name AS from_name, st.mailing_reply_to AS reply_to INTO sender
+      FROM app.settings st;
 
     room := least(cardinality(token_hashes),
                   daily_limit - (SELECT count(*)::integer FROM app.mailing_recipients q
@@ -2624,7 +2628,8 @@ CREATE FUNCTION private.mailing_claim(token_hashes text[], daily_limit integer) 
        WHERE q.id = pick.id;
       RETURN QUERY
         SELECT pick.id, token_hashes[taken], i.value, coalesce(p.preferred_name, p.full_name),
-               pick.subject, pick.body, pick.body_nameless, pick.reply_to
+               pick.subject, pick.body, pick.body_nameless, coalesce(pick.reply_to, sender.reply_to),
+               sender.from_name
           FROM app.identities i, app.people p
          WHERE i.id = pick.identity_id AND p.id = who;
     END LOOP;

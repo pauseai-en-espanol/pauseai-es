@@ -145,6 +145,10 @@ spec:
             {{- else if .Values.site.refreshUrl }}
             {{- fail "site.refreshUrl needs siteTokenSecret, which the site checks on every refresh" }}
             {{- end }}
+            {{- if .Values.mailings.enabled }}
+            # Emails to members (M8): their sender and the day's budget, for the press's delivery.
+            {{- include "backoffice-api.mailingEnv" . | nindent 12 }}
+            {{- end }}
             {{- with .Values.census.formsOrigin }}
             # Where personal census links point (M2).
             - name: CENSUS_URL

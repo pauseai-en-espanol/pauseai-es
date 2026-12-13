@@ -6,11 +6,12 @@ import { signedInStaff } from '../staff.js';
 import { expect, test } from '../test.js';
 
 /**
- * Correos (member emails spec, step E2): an admin picks people in Personas, writes an email for them, sees who will get
- * it and who won't and why, sends themselves a test, presses send, and stops it; then records, on a person's page, that
- * someone doesn't want these emails. Fictional people, in a province of this run's own.
+ * Correos (member emails spec, steps E2 and E3): an admin picks people in Personas, writes an email for them, sees who
+ * will get it and who won't and why, sends themselves a test and presses send; it goes out, each to its person, and
+ * their history says so; then, on a person's page, the admin records that they don't want these emails. "Detener" is
+ * the API's tests' (here the email has gone before it could be pressed). Fictional people, in a province of their own.
  */
-test('an admin writes an email for some people, tests it, sends it and stops it', async ({
+test('an admin writes an email for some people, tests it and sends it, and it goes out', async ({
   page,
 }) => {
   const admin = await signedInStaff(page, ['admin']);
@@ -25,7 +26,8 @@ test('an admin writes an email for some people, tests it, sends it and stops it'
     return ((await response.json()) as { personId: string }).personId;
   };
   const first = uniqueName();
-  const firstId = await add(first, `${crypto.randomUUID()}@ejemplo.test`);
+  const firstEmail = `${crypto.randomUUID()}@ejemplo.test`;
+  const firstId = await add(first, firstEmail);
   await add(uniqueName(), `${crypto.randomUUID()}@ejemplo.test`);
   await add(uniqueName());
 
@@ -68,23 +70,26 @@ test('an admin writes an email for some people, tests it, sends it and stops it'
   await expect(asking.getByText(/^¿Enviar «Reunión de bienvenida» a 2 personas\?/u)).toBeVisible();
   await asking.getByRole('button', { name: 'Enviar a 2 personas' }).click();
   await expect(page.getByText('Enviándose.')).toBeVisible();
-  await expect(page.getByText(/^Enviándose · 0 de 2 enviados$/u)).toBeVisible();
-  await expect(page.getByText(`${first}: En cola`)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Detener' }).click();
-  await page
-    .getByRole('group', { name: 'Detener' })
-    .getByRole('button', { name: 'Detener' })
-    .click();
-  await expect(page.getByText('Envío detenido.')).toBeVisible();
-  await expect(page.getByText(`${first}: No enviado: se detuvo`)).toBeVisible();
+  // Delivery starts with the press (step E3): both go out, each to its person, with a link that says no for them.
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByText(/^Enviado · 2 de 2 enviados$/u)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(page.getByText(new RegExp(`^${first}: Enviado el `, 'u'))).toBeVisible();
+  const [email] = await mailFor(firstEmail);
+  expect(email?.headers.subject).toBe('Reunión de bienvenida');
+  expect(email?.text).toContain(`Hola, ${first}: el jueves`);
+  expect(email?.text).toMatch(new RegExp(`${FORMS_URL}/baja\\?t=[A-Za-z0-9_-]{43}`, 'u'));
+  expect(email?.headers['list-unsubscribe-post']).toBe('List-Unsubscribe=One-Click');
   await expectAccessible(page);
 
   await page.goto('/correos');
   await expect(page.getByRole('link', { name: 'Reunión de bienvenida' }).first()).toBeVisible();
 
-  // At their request, a person says no to these emails.
+  // Their history says so; and, at their request, a person says no to these emails.
   await page.goto(`/personas/${firstId}`);
+  await expect(page.getByText('Correo a la comunidad: «Reunión de bienvenida»')).toBeVisible();
   await expect(page.getByText('Recibe los correos de la asociación.')).toBeVisible();
   await page.getByRole('button', { name: 'Ha pedido no recibir correos' }).click();
   await page

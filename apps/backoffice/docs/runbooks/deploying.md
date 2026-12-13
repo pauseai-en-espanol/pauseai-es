@@ -149,6 +149,22 @@ its chart:
    they are admitted to the site port alone, and the API is let out to them for the refresh. A namespace without labels
    refuses to render.
 
+## M8: emails to members
+
+Correos needs mail (M0, step 6) and the census form's origin (M2), which each email's links point to.
+
+1. **A sender of their own** (recommended, member emails spec §11): create a mailbox for these emails alone on the
+   mail server, then `SECRET_NAME=backoffice-mailing SECRET_KEY=MAILING_SMTP_URL scripts/seal-mail-secret.sh "$GITOPS"`
+   and set `mailings.smtpUrlSecret.name` and `mailings.from` under `backoffice-api` as it says. Without one, these
+   emails go from the backoffice's sender and count against its daily allowance with invitations and password links.
+2. **The budget:** set `mailings.dailyLimit` under what the mail server allows the sender a day and what its relays
+   allow, with room for the rest of the server's mail; `perRun` and `pauseMs` may stay.
+3. Set `mailings.enabled: true` (the API delivers right after a press, and the hourly CronJob carries on), commit and
+   push. In **Ajustes**, set "Nombre del remitente" and "Responder a" (an address someone reads).
+4. **Check:** write an email for yourself alone in Correos (Personas, filtered to your own record), send yourself a
+   test, then send it; it arrives, its end links to the forms app's `/baja` and `/privacidad`, and your history says
+   "Correo a la comunidad". Before the first real one, the ADR-0007 calls are Dani's.
+
 ## Rotating
 
 - **Database passwords or Better Auth's secret:** delete the sealed files and run `scripts/seal-gitops-secrets.sh`

@@ -1,7 +1,7 @@
 # Correos: emails to the people who match some criteria
 
 - **Status:** Drafted 2026-12-13 from [ADR-0007](../adr/0007-emails-to-members.md), accepted with D27 (admins send)
-  the same day. Steps E1 to E4 in §10: E1 and E2 built (§9 as built: who it's for is chosen in Personas, and Correos
+  the same day. Steps E1 to E4 in §10: E1 to E3 built (§9 as built: who it's for is chosen in Personas, and Correos
   is outside the menu, PLAN R100).
 - **Relates to:** [BRIEF](../BRIEF.md) G8; [ADR-0001](../adr/0001-hosting-and-delivery.md) §2 (jobs) and §6 (mail);
   [ADR-0002](../adr/0002-authorization-and-data-protection.md) (RLS, definer functions, public surfaces);
@@ -155,7 +155,9 @@ functions that touch the queue alone:
 
 The code generates 32 random bytes per row (base64url), sends the hashes to the claim, sends each email, then closes
 its row. A crash between handing an email over and closing its row leaves it `sending`, which the next claim after an
-hour marks `unconfirmed`: never sent twice. Between emails it waits `MAILING_PAUSE_MS`. It logs counts only.
+hour marks `unconfirmed`: never sent twice. Between emails it waits `MAILING_PAUSE_MS`. It logs counts only. A run goes
+again while its batch went whole, so what a press leaves goes at once, up to the day's budget, and an email pressed
+during a run is taken by the next; a run with a refusal stops there, and the hour tries again.
 
 **Detener.** `POST /api/mailings/:id/stop` sets `stopped`; its `queued` rows stay as they are, shown as "No enviado:
 detenido", and no claim takes them.

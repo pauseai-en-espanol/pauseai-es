@@ -54,6 +54,31 @@ API's env or envFrom. The script paths are apps/api's build output (dist/jobs/*.
 {{- end }}
 {{ include "backoffice-api.cronjob" (dict "root" . "component" "daily-digest" "script" "dist/jobs/daily-digest.js" "schedule" .Values.digest.schedule "env" $env "envFrom" .Values.digest.envFrom "resources" .Values.digest.resources) }}
 {{- end }}
+{{- if .Values.mailings.enabled }}
+---
+# Emails to members (M8, member emails spec §6): what the day's budget or a refusal for now left, sent and closed one by
+# one, as pauseai_backoffice_app without an actor, through the claim and close functions alone.
+{{- if not .Values.appDatabaseUrlSecret.name }}
+{{- fail "mailings.enabled needs appDatabaseUrlSecret" }}
+{{- end }}
+{{- if not (or .Values.mailings.smtpUrlSecret.name .Values.mail.smtpUrlSecret.name) }}
+{{- fail "mailings.enabled needs a sender: mailings.smtpUrlSecret or mail" }}
+{{- end }}
+{{- if not .Values.census.formsOrigin }}
+{{- fail "mailings.enabled needs census.formsOrigin: each email links to the forms app" }}
+{{- end }}
+{{- if not .Values.productName }}
+{{- fail "mailings.enabled needs productName" }}
+{{- end }}
+{{- $env := printf "%s\n%s\n- name: CENSUS_URL\n  value: %s\n- name: PRODUCT_NAME\n  value: %s"
+      (include "backoffice-api.secretEnv" (dict "name" "APP_DATABASE_URL" "secret" .Values.appDatabaseUrlSecret))
+      (include "backoffice-api.mailingEnv" .)
+      (.Values.census.formsOrigin | quote) (.Values.productName | quote) }}
+{{- if .Values.mail.smtpUrlSecret.name }}
+{{- $env = printf "%s\n%s" $env (include "backoffice-api.mailEnv" .) }}
+{{- end }}
+{{ include "backoffice-api.cronjob" (dict "root" . "component" "mailings" "script" "dist/jobs/mailings.js" "schedule" .Values.mailings.schedule "env" $env "envFrom" .Values.mailings.envFrom "resources" .Values.mailings.resources "activeDeadlineSeconds" 3000) }}
+{{- end }}
 {{- if .Values.dialogCleanup.enabled }}
 ---
 # The bot's conversations in progress expire after an hour (M1, ADR-0004).

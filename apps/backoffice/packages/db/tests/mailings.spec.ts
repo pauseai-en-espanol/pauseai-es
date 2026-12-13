@@ -125,6 +125,7 @@ interface Claimed {
   body: string;
   body_nameless: string | null;
   reply_to: string | null;
+  from_name: string | null;
 }
 
 const claim = async (client: pg.Client, count: number, dailyLimit = 100): Promise<Claimed[]> => {
@@ -440,6 +441,31 @@ describe('delivery (member emails spec §6)', () => {
       expect((await mailing(client, first)).status).toBe('sending');
       // Nothing left to claim.
       expect(await claim(client, 5)).toEqual([]);
+    });
+  });
+
+  it('hands over who it comes from and where replies go: the email’s own, else Ajustes’', async () => {
+    await inRolledBackTransaction(async (client) => {
+      const own = await person(client, { emails: ['propia@ejemplo.test'] });
+      const settled = await person(client, { emails: ['ajustes@ejemplo.test'] });
+      await sending(client, [settled]);
+      const withOwn = await draft(client);
+      await client.query("UPDATE app.mailings SET reply_to = 'propia@ejemplo.test' WHERE id = $1", [
+        withOwn,
+      ]);
+      expect(await queue(client, withOwn, [own])).toBe(1);
+      await client.query(
+        "UPDATE app.settings SET mailing_from_name = 'Asociación de ejemplo', mailing_reply_to = 'hola@ejemplo.test'",
+      );
+      const rows = Object.fromEntries((await claim(client, 5)).map((row) => [row.address, row]));
+      expect(rows['ajustes@ejemplo.test']).toMatchObject({
+        reply_to: 'hola@ejemplo.test',
+        from_name: 'Asociación de ejemplo',
+      });
+      expect(rows['propia@ejemplo.test']).toMatchObject({
+        reply_to: 'propia@ejemplo.test',
+        from_name: 'Asociación de ejemplo',
+      });
     });
   });
 

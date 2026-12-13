@@ -62,12 +62,13 @@ Hostnames are configuration, not code (D4). The roles are in
 Kubernetes CronJobs with `timeZone: Europe/Madrid`, `concurrencyPolicy: Forbid`, each with its own role's
 credentials only (there is no retention job: D9 decided no automatic erasure):
 
-| Job                      | Schedule                            | Role                            | Milestone              |
-| ------------------------ | ----------------------------------- | ------------------------------- | ---------------------- |
-| Session and link cleanup | Daily 03:00                         | `auth`                          | M0                     |
-| Airtable sync            | Hourly (and on demand from the API) | `ingest`                        | M1, if the spike works |
-| Daily digest             | Daily 09:00                         | `app` (system actor, read-only) | M1                     |
-| Dialog cleanup           | Hourly                              | `app` (system actor)            | M1                     |
+| Job                      | Schedule                                    | Role                                                 | Milestone              |
+| ------------------------ | ------------------------------------------- | ---------------------------------------------------- | ---------------------- |
+| Session and link cleanup | Daily 03:00                                 | `auth`                                               | M0                     |
+| Airtable sync            | Hourly (and on demand from the API)         | `ingest`                                             | M1, if the spike works |
+| Daily digest             | Daily 09:00                                 | `app` (system actor, read-only)                      | M1                     |
+| Dialog cleanup           | Hourly                                      | `app` (system actor)                                 | M1                     |
+| Emails to members        | Hourly (and after each press, from the API) | `app` (no actor: delivery's two functions, ADR-0007) | M8                     |
 
 ### 3. Gitops entries
 

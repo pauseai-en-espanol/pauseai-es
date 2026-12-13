@@ -164,6 +164,33 @@ dialogCleanup:
       cpu: 200m
       memory: 192Mi
 
+# Emails to members (M8, member emails spec §6, §11): the API delivers right after an admin presses send, and an hourly
+# CronJob carries on what the day's budget or a refusal for now left, as pauseai_backoffice_app without an actor. Needs
+# appDatabaseUrlSecret, a sender (mail above, or one of their own below), census.formsOrigin for the links in each
+# email, and productName. Off: emails can be written and previewed, never sent.
+mailings:
+  enabled: false
+  schedule: '40 * * * *'
+  # A sender of their own (MAILING_SMTP_URL and MAILING_FROM): a mailbox for these emails alone, so they never use up
+  # what invitations and password links need. Both or neither: with neither, mail's sender above.
+  smtpUrlSecret:
+    name: ''
+    key: MAILING_SMTP_URL
+  from: ''
+  # Member emails in any 24 hours, at most this many a run, and the wait between two (milliseconds): under what the mail
+  # server and its relays allow.
+  dailyLimit: 100
+  perRun: 50
+  pauseMs: 2000
+  envFrom: []
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
+    limits:
+      cpu: 200m
+      memory: 192Mi
+
 # The census (M2, ADR-0002 §7): the forms app's routes at /public/census, which only the forms app's pods reach, inside
 # the cluster. Set both secrets or neither: with neither, /public/census answers 503; with one, the chart refuses to
 # render (and the API to start).

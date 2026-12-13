@@ -16,6 +16,7 @@ import { logsInAs } from './database-roles.js';
 import { initErrorTracking } from './error-tracking.js';
 import { runAirtableSync } from './imports/airtable-sync.js';
 import { createMailer, mailFailure } from './mail/mailer.js';
+import { deliverAll } from './mail/mailings.js';
 import { singleFlight } from './single-flight.js';
 import { siteRefresher } from './site/refresh.js';
 import { createInvitationSender } from './staff/invitations.js';
@@ -150,6 +151,23 @@ const mailingSending =
         dailyLimit: config.mailing.dailyLimit,
       }
     : undefined;
+// Delivery right after a press (member emails spec §6), as the app role without an actor, one run at a time; the hourly
+// CronJob carries on what the budget or a failure left. A run's failure is reported by its code alone.
+const mailingBudget = config.mailing;
+const deliverNow =
+  mailingSending && mailingBudget && app
+    ? singleFlight(() =>
+        deliverAll({
+          app,
+          mailer: mailingSending.mailer,
+          productName: mailingSending.productName,
+          formsOrigin: mailingSending.formsOrigin,
+          dailyLimit: mailingBudget.dailyLimit,
+          perRun: mailingBudget.perRun,
+          pauseMs: mailingBudget.pauseMs,
+        }),
+      )
+    : undefined;
 
 const server = buildApp({
   logger: { level: config.logLevel },
@@ -207,6 +225,19 @@ const server = buildApp({
       : undefined,
     mailings: {
       sending: mailingSending,
+      deliver: deliverNow
+        ? () => {
+            deliverNow().then(
+              (counts) => server.log.info({ ...counts }, 'Delivered emails to members'),
+              (error: unknown) => {
+                const { code } = (error ?? {}) as { code?: unknown };
+                const kind = typeof code === 'string' ? code : 'unknown';
+                server.log.error(`Delivering emails to members failed: ${kind}`);
+                captureException(new Error(`Mailing delivery failed: ${kind}`));
+              },
+            );
+          }
+        : undefined,
       // The team group hears that an email went out, to how many and by whom: no names of recipients.
       onSent: team
         ? async ({ sender, subject, count }) =>

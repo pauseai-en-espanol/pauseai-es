@@ -90,6 +90,10 @@ export default defineConfig({
         // The backoffice's sender, a stand-in that keeps what it receives.
         SMTP_URL,
         MAIL_FROM,
+        // Emails to members go out at once here: no pause between two, and a budget that repeated runs on one local
+        // database never use up (member emails spec §11).
+        MAILING_PAUSE_MS: '0',
+        MAILING_DAILY_LIMIT: '10000',
         // The census: the forms app's routes and the personal links that point to it.
         PUBLIC_DATABASE_URL,
         FORMS_TOKEN,
