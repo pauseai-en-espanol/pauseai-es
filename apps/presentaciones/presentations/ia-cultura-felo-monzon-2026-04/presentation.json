@@ -8,6 +8,30 @@
       "subtitle": "Cómo la inteligencia artificial transforma la creación cultural",
       "venue": "IES Felo Monzón",
       "description": "Charla a la comunidad educativa del IES Felo Monzón sobre IA y cultura."
+    },
+    "en": {
+      "title": "AI and Culture",
+      "subtitle": "How artificial intelligence is transforming cultural creation",
+      "venue": "IES Felo Monzón",
+      "description": "Talk to the IES Felo Monzón school community about AI and culture."
+    },
+    "ca": {
+      "title": "IA i Cultura",
+      "subtitle": "Com la intel·ligència artificial transforma la creació cultural",
+      "venue": "IES Felo Monzón",
+      "description": "Xerrada a la comunitat educativa de l'IES Felo Monzón sobre IA i cultura."
+    },
+    "gl": {
+      "title": "IA e Cultura",
+      "subtitle": "Como a intelixencia artificial transforma a creación cultural",
+      "venue": "IES Felo Monzón",
+      "description": "Charla á comunidade educativa do IES Felo Monzón sobre IA e cultura."
+    },
+    "eu": {
+      "title": "AA eta Kultura",
+      "subtitle": "Adimen artifizialak sorkuntza kulturala nola eraldatzen duen",
+      "venue": "IES Felo Monzón",
+      "description": "IES Felo Monzóneko hezkuntza-komunitateari emandako hitzaldia, AAri eta kulturari buruz."
     }
   }
 }
