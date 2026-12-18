@@ -14,6 +14,10 @@ const base = {
   wordmark: 'PAUSEAI.ES',
 };
 
+const sandwich = (svg: string) =>
+  svg.slice(svg.indexOf('id="sandwich"'), svg.indexOf('id="labels"'));
+const quote = (svg: string) => svg.slice(svg.indexOf('id="quote"'));
+
 describe('render', () => {
   it('produces outlined print files at print size', () => {
     const out = render({ ...base, tee: { hex: ORANGE, preset: 'orange' } });
@@ -36,6 +40,31 @@ describe('render', () => {
     expect(quote(plain.front)).not.toContain(`fill="${ORANGE}"`);
     // The logo keeps its orange.
     expect(plain.inks).toContain(ORANGE);
+  });
+
+  it("keeps a drawing's fills apart from its outlines when the text prints in one colour", () => {
+    const canonical = read('designs/regulated-like-a-sandwich/es.orange.front.svg');
+    for (const [tee, fill] of [
+      [{ hex: WHITE, preset: 'white' }, ORANGE],
+      [{ hex: '#1A1A1A', preset: 'black' }, ORANGE],
+      [{ hex: ORANGE, preset: 'orange' }, WHITE],
+    ] as const) {
+      const plain = render({ ...base, canonical, plain: true, tee });
+      expect(plain.rule.accent).toBe(plain.rule.body);
+      // The bun and fillings keep the colour they are drawn in, inside their outlines in the body colour.
+      expect(sandwich(plain.front)).toContain(`fill="${fill}"`);
+      expect(sandwich(plain.front)).toContain(`stroke="${plain.rule.body}"`);
+      // The quote is all in the body colour.
+      expect(quote(plain.front)).not.toContain(`fill="${fill}"`);
+    }
+  });
+
+  it('prints a drawing white inside its ink outlines on pale tees', () => {
+    const canonical = read('designs/regulated-like-a-sandwich/es.orange.front.svg');
+    const out = render({ ...base, canonical, tee: { hex: '#FFE680', preset: null } });
+    expect(out.rule.key).toBe('ink');
+    expect(sandwich(out.front)).toContain(`fill="${WHITE}"`);
+    expect(out.inks.toSorted()).toEqual([INK, WHITE].toSorted());
   });
 
   it('prints pale tees all in ink with the single-ink logo', () => {

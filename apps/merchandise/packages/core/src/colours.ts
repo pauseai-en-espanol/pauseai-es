@@ -23,6 +23,12 @@ export type LogoVariant = 'dark' | 'light' | 'mono' | 'orange';
 export interface ColourRule {
   /** Highlighted words, ticks, accent strokes (`class="accent"`, authored white). */
   accent: string;
+  /**
+   * The fills of a drawing inside its own body-coloured outlines (`class="accent"` with a `#111111` stroke, the
+   * sandwich's bun and fillings): the accent as drawn, except where the accent is the body colour (pale tees, and
+   * the text in one colour), which would merge each fill into its outline.
+   */
+  art: string;
   /** Text and borders (authored `#111111`). */
   body: string;
   key: RuleKey;
@@ -33,13 +39,14 @@ export interface ColourRule {
 
 export const RULES: Record<RuleKey, ColourRule> = {
   // Today's orange tee: orange would vanish, so highlights and the logo mark go white.
-  mid: { accent: WHITE, body: INK, key: 'mid', logo: 'orange', qr: INK },
+  mid: { accent: WHITE, art: WHITE, body: INK, key: 'mid', logo: 'orange', qr: INK },
   // Today's white tee.
-  light: { accent: ORANGE, body: INK, key: 'light', logo: 'light', qr: INK },
+  light: { accent: ORANGE, art: ORANGE, body: INK, key: 'light', logo: 'light', qr: INK },
   // Today's black tee.
-  dark: { accent: ORANGE, body: WHITE, key: 'dark', logo: 'dark', qr: WHITE },
-  // Pale tees, where neither orange nor white reads.
-  ink: { accent: INK, body: INK, key: 'ink', logo: 'mono', qr: INK },
+  dark: { accent: ORANGE, art: ORANGE, body: WHITE, key: 'dark', logo: 'dark', qr: WHITE },
+  // Pale tees, where neither orange nor white reads. A drawing's fills stay white inside its ink outlines: they need
+  // no contrast with the tee, only with the outlines.
+  ink: { accent: INK, art: WHITE, body: INK, key: 'ink', logo: 'mono', qr: INK },
 };
 
 export const PRESET_TEES = {
@@ -101,7 +108,8 @@ export const ruleFor = (tee: Tee): ColourRule => {
  * A rule whose highlights print in the body colour: all the text in one
  * colour (ink, or white on dark tees), the brand colour left to the logo.
  * For bright light or cameras, where a highlight in orange or white on
- * orange may not read.
+ * orange may not read. A drawing keeps its fills (`art`): in the body
+ * colour they would merge into its outlines.
  */
 export const plainText = (rule: ColourRule): ColourRule => ({ ...rule, accent: rule.body });
 

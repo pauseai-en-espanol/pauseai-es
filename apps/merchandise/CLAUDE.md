@@ -150,6 +150,13 @@ colour → all in black/white* in step 2): highlights take the body colour
 only in the logo. It's for bright light and cameras, where a highlight in
 orange, or white on orange, may not read (asked for TV appearances).
 
+A drawing's fills outlined in the body colour (`class="accent"` with a
+`#111111` stroke: the sandwich's bun and fillings) are not highlights but
+`art`: they keep the colour they're drawn in when the text prints in one
+colour, and print white on pale tees, so a drawing never merges into its
+own outline (it used to become a solid silhouette). On the three preset
+tees `art` is the accent, so the parity with the Python pipeline holds.
+
 ## Web generator
 
 `packages/web` is a static site (Vite + React + TypeScript) where anyone
@@ -187,8 +194,9 @@ What the site reads, straight from the repo at build time:
 
 So a design shows up on the site once it has a canonical front and a
 `design.json`. For its colours to work on every tee, it must follow the
-standard rule: body `#111111`, highlights `class="accent"` authored white,
-fixed ink details `class="keep"`. Run `pnpm test` after touching a design:
+standard rule: body `#111111`, highlights `class="accent"` authored white
+(a drawing's fills too, outlined in `#111111`), fixed ink details
+`class="keep"`. Run `pnpm test` after touching a design:
 the parity test fails if the site would print a preset tee differently
 from the Python pipeline. Text slots come from the `<text>` elements; in the
 editor, `*…*` maps to the accent tspan and `_…_` to the small italic one.

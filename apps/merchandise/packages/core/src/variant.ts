@@ -8,7 +8,8 @@ import { type ColourRule, INK, WHITE } from './colours';
  *
  * - The inlined logo (a nested `<svg>` whose viewBox is a known family's) is
  *   replaced wholesale by the rule's variant, optionally from another family.
- * - Accent = elements with `class="accent"` and a white fill/stroke → rule.accent.
+ * - Accent = elements with `class="accent"` and a white fill/stroke → rule.accent; when they are outlined in
+ *   `#111111` they are a drawing's fills, not a highlight → rule.art.
  * - Body = every `#111111` fill/stroke except `class="keep"` → rule.body.
  * - Everything else (spot colours, white eyes, orange details) is untouched.
  *
@@ -42,7 +43,9 @@ export const recolourTags = (markup: string, rule: ColourRule): string =>
   markup.replaceAll(/<[^>]+>/g, (tag) => {
     if (tag.startsWith('<!') || tag.startsWith('<?')) return tag;
     let out = tag;
-    if (hasClass(out, 'accent')) out = swapPaint(out, WHITE, rule.accent);
+    if (hasClass(out, 'accent')) {
+      out = swapPaint(out, WHITE, out.includes(`stroke="${INK}"`) ? rule.art : rule.accent);
+    }
     if (!hasClass(out, 'keep')) out = swapPaint(out, INK, rule.body);
     return out;
   });
