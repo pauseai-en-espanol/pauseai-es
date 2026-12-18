@@ -19,6 +19,10 @@ const config: KnipConfig = {
       ignoreDependencies: ['@slidev/theme-default', '@slidev/types', 'vue-router'],
       ignoreUnresolved: ['#slidev/configs'],
     },
+    'apps/presentaciones/packages/slidev-addon-pauseai': {
+      // build-deck runs the Slidev of the presentation that calls it (its `pnpm build`).
+      ignoreBinaries: ['slidev'],
+    },
     'apps/presentaciones/packages/video': {
       // The editor runs in the browser (editor/index.html, served by lib/editor.js), and imports lib/ by its served
       // path, which Knip can't follow.

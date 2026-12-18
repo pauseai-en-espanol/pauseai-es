@@ -943,14 +943,7 @@ importers:
         specifier: 3.0.1
         version: 3.0.1
 
-  apps/presentaciones/packages/slidev-addon-pauseai:
-    dependencies:
-      '@slidev/cli':
-        specifier: '*'
-        version: 53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0)
-      vue:
-        specifier: '*'
-        version: 3.5.47(typescript@6.0.3)
+  apps/presentaciones/packages/slidev-addon-pauseai: {}
 
   apps/presentaciones/packages/video:
     dependencies:
@@ -974,7 +967,7 @@ importers:
         version: 18.2.1
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
       uqr:
         specifier: 0.1.3
         version: 0.1.3
@@ -989,7 +982,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/control-estatal-ias-2026-07:
     devDependencies:
@@ -1001,7 +994,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/etica-ia-ispln-2026-03:
     devDependencies:
@@ -1013,7 +1006,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/ia-cultura-felo-monzon-2026-04:
     devDependencies:
@@ -1025,7 +1018,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/ia-farmacia-albor-2026-04:
     devDependencies:
@@ -1037,7 +1030,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/ia-fuera-sandbox-charlas-pauseai-2026-10:
     devDependencies:
@@ -1049,7 +1042,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/ia-fuera-sandbox-euronova-2026-10:
     devDependencies:
@@ -1061,7 +1054,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/ia-radiodiagnostico-albor-2026-04:
     devDependencies:
@@ -1073,7 +1066,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/mythos-ias-2026-05:
     devDependencies:
@@ -1085,7 +1078,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/riesgos-ia-cafe-despacio-2026-04:
     devDependencies:
@@ -1097,7 +1090,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/riesgos-ia-uma-2026-03:
     devDependencies:
@@ -1109,7 +1102,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/sociedad-civil-aipsrc-2026-05:
     devDependencies:
@@ -1121,7 +1114,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/presentaciones/presentations/ultima-invencion-cva-colectiva-2026-05:
     devDependencies:
@@ -1133,7 +1126,7 @@ importers:
         version: 0.25.0
       slidev-addon-pauseai:
         specifier: workspace:*
-        version: file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2))
+        version: link:../../packages/slidev-addon-pauseai
 
   apps/site:
     dependencies:
@@ -7442,13 +7435,6 @@ packages:
   slash@5.1.0:
     resolution: {integrity: sha512-ZA6oR3T/pEyuqwMgAKT0/hAv8oAXckzbkmR0UkUosQ+Mc4RxGoJkRmwHgHufaenlyAgE1Mxgpdcrf75y6XcnDg==}
     engines: {node: '>=14.16'}
-
-  slidev-addon-pauseai@file:apps/presentaciones/packages/slidev-addon-pauseai:
-    resolution: {directory: apps/presentaciones/packages/slidev-addon-pauseai, type: directory}
-    hasBin: true
-    peerDependencies:
-      '@slidev/cli': '*'
-      vue: '*'
 
   smol-toml@1.9.1:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
@@ -15160,11 +15146,6 @@ snapshots:
 
   slash@5.1.0: {}
 
-  slidev-addon-pauseai@file:apps/presentaciones/packages/slidev-addon-pauseai(@slidev/cli@53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0))(vue@3.5.47(typescript@7.0.2)):
-    dependencies:
-      '@slidev/cli': 53.1.0(@nuxt/kit@3.21.11(magicast@0.5.5))(@oxc-project/types@0.161.0)(@types/markdown-it@14.2.0)(@types/node@26.6.11)(@vitejs/devtools-kit@0.7.6(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(srvx@1.0.10)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(@vue/compiler-sfc@3.5.47)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.10))(lightningcss@1.33.0)(magicast@0.5.5)(markdown-it@14.3.4)(oxc-parser@0.161.0)(postcss@8.5.34)(react@19.3.1)(rolldown@1.4.0)(rollup@4.70.2)(srvx@1.0.10)(supports-color@7.2.0)
-      vue: 3.5.47(typescript@7.0.2)
-
   smol-toml@1.9.1: {}
 
   sonic-boom@4.2.1:
@@ -15803,6 +15784,7 @@ snapshots:
       '@vue/shared': 3.5.47
     optionalDependencies:
       typescript: 7.0.2
+    optional: true
 
   w3c-xmlserializer@6.0.0:
     dependencies:
