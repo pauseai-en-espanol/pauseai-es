@@ -11,8 +11,17 @@ import { computed, onMounted, ref, watch } from 'vue';
 import configs from '#slidev/configs';
 import { slides } from '#slidev/slides';
 
+const T: Record<string, { mobile: string }> = {
+  es: { mobile: 'Mobile' },
+  en: { mobile: 'Mobile' },
+  ca: { mobile: 'Mòbil' },
+  gl: { mobile: 'Móbil' },
+  eu: { mobile: 'Mugikorra' },
+};
+const t = T[(configs as { lang?: string }).lang ?? 'es'] ?? T.es;
+
 onMounted(() => {
-  document.title = `Mobile — ${configs.slidesTitle}`;
+  document.title = `${t.mobile} — ${configs.slidesTitle}`;
 });
 
 if (__SLIDEV_FEATURE_WAKE_LOCK__) useWakeLock();

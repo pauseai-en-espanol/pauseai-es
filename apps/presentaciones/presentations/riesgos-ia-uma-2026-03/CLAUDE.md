@@ -7,8 +7,11 @@ Dani Lupion, miembro de PauseAI, ha sido invitado como ponente externo para una 
 ## Bilingual
 
 - ES (canónica): `slides.md` → `slides/es/` · `pnpm dev` (3030) · `pnpm build`
-- EN: `slides-en.md` → `slides/en/` · `pnpm dev:en` (3038) · `pnpm build:en`
-- Ambos idiomas comparten `public/`, `style.css`, `vite.config.js`, `global-bottom.vue`, `pages/`, `setup/` y `package.json`.
+- EN: `slides-en.md` → `slides/en/` · `pnpm dev:en` (3038)
+- CA: `slides-ca.md` → `slides/ca/` · `pnpm dev:ca` (3130)
+- GL: `slides-gl.md` → `slides/gl/` · `pnpm dev:gl` (3230)
+- EU: `slides-eu.md` → `slides/eu/` · `pnpm dev:eu` (3330)
+- Todos los idiomas comparten `public/`, `style.css`, `vite.config.js`, `global-bottom.vue`, `pages/`, `setup/` y `package.json`.
 - `global-bottom.vue` lee `configs.lang` y conmuta "Aula de Mayores +55" ↔ "Senior Programme +55" automáticamente.
 - Estructura de slides y `v-click` espejados 1:1 entre idiomas. La traducción es mecánica — mantenerlos en lockstep al editar.
 

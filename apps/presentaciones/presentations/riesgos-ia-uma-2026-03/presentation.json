@@ -14,6 +14,24 @@
       "subtitle": "Existential risks and PauseAI's perspective",
       "venue": "Senior Programme +55 · University of Málaga (Ejido)",
       "description": "90-min talk on advanced AI risks at the end of an AI course in UMA's Senior Programme +55."
+    },
+    "ca": {
+      "title": "Riscos de la IA",
+      "subtitle": "Riscos existencials i la perspectiva de PauseAI",
+      "venue": "Aula de Mayores +55 · Universitat de Màlaga (Ejido)",
+      "description": "Xerrada de 90 min sobre els riscos de la IA avançada al final d'un curs de l'Aula de Mayores +55 a la UMA."
+    },
+    "gl": {
+      "title": "Riscos da IA",
+      "subtitle": "Riscos existenciais e a perspectiva de PauseAI",
+      "venue": "Aula de Mayores +55 · Universidade de Málaga (Ejido)",
+      "description": "Charla de 90 min sobre os riscos da IA avanzada ao final dun curso da Aula de Mayores +55 na UMA."
+    },
+    "eu": {
+      "title": "AAren arriskuak",
+      "subtitle": "Arrisku existentzialak eta PauseAIren ikuspegia",
+      "venue": "Aula de Mayores +55 · Malagako Unibertsitatea (Ejido)",
+      "description": "90 minutuko hitzaldia AA aurreratuaren arriskuei buruz, UMAko Aula de Mayores +55 programako ikastaro baten amaieran."
     }
   }
 }

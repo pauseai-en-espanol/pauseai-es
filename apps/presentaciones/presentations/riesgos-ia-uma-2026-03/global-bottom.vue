@@ -1,10 +1,14 @@
 <script setup>
 import { configs } from '@slidev/client';
-import { computed } from 'vue';
 
-const venueLabel = computed(() =>
-  configs.lang === 'en' ? 'Senior Programme +55' : 'Aula de Mayores +55',
-);
+const T = {
+  es: { venueLabel: 'Aula de Mayores +55' },
+  en: { venueLabel: 'Senior Programme +55' },
+  ca: { venueLabel: 'Aula de Mayores +55' },
+  gl: { venueLabel: 'Aula de Mayores +55' },
+  eu: { venueLabel: 'Aula de Mayores +55' },
+};
+const t = T[configs.lang] ?? T.es;
 </script>
 
 <template>
@@ -16,7 +20,7 @@ const venueLabel = computed(() =>
   </footer>
   <footer class="footer-persistent footer-right">
     <span class="text-xs tracking-wide text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{{
-      venueLabel
+      t.venueLabel
     }}</span>
     <img src="/logos/uma.png" class="h-5" style="filter: brightness(0) invert(1)" />
   </footer>
