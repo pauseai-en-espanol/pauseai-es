@@ -1,5 +1,32 @@
 # @pauseai-es/landing
 
+## 1.1.0
+
+### Minor Changes
+
+- 92f2d04: «Mythos, Fable y GPT-5.6» in Catalan, Galician and Basque.
+- 486209e: "IA; Ética, y la Ausencia de Esta" in English, Catalan, Galician and Basque: titles, speaker notes and the landing's
+  card (its slides are images with the Spanish text in them).
+- d1f516b: «IA y Cultura» (IES Felo Monzón) in English, Catalan, Galician and Basque.
+- de8f1da: The Fundación Albor pharmacy talk in English, Catalan, Galician and Basque.
+- 18f3d80: The Fundación Albor radiology talk in English, Catalan, Galician and Basque.
+- 134a481: The landing in five languages, one page each: Spanish at /presentaciones/, English, Catalan, Galician and Basque at
+  /presentaciones/<lang>/, with a language switcher; each card shows the talk in the page's language, or in Spanish,
+  saying so. A presentation in a language without its own recording shows the Spanish one, saying it's in Spanish.
+- 773be54: The Café dEspacio talk in English, Catalan, Galician and Basque.
+- 153e102: The AIPSRC reading club talk in Catalan, Galician and Basque.
+
+### Patch Changes
+
+- b3fa439: Every presentation links the shared Slidev addon instead of a copy of it, so the image builds them with the addon's
+  components and `build-deck`, and a change to the addon reaches the presentations without reinstalling.
+- 76846b8: The presentations move into pauseai-es (docs/PLAN.md, phase 5): the first image built there, from the same
+  presentations in their new place, the repository's root as its build context; `pnpm build` builds a presentation in
+  every language it has.
+- 409b4d6: Five presentations' slides move into slides/es/, as the others', so each language has its own folder; nothing they
+  show changes.
+- 815f396: Six presentations declare they're in Spanish (`lang: es`), so their pages say so to browsers and screen readers.
+
 ## 1.0.21
 
 ### Patch Changes
