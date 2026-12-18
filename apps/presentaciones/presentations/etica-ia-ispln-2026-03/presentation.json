@@ -8,6 +8,30 @@
       "subtitle": "Sobre ética en IA — y la falta de ella",
       "venue": "ISPLN",
       "description": "Charla sobre ética en IA y los huecos sistémicos que la práctica actual deja."
+    },
+    "en": {
+      "title": "AI, Ethics, and the Lack Thereof",
+      "subtitle": "On AI ethics — and the lack of it",
+      "venue": "ISPLN",
+      "description": "A talk on AI ethics and the systemic gaps that current practice leaves."
+    },
+    "ca": {
+      "title": "IA, Ètica, i l'Absència d'Aquesta",
+      "subtitle": "Sobre ètica en IA — i la seva manca",
+      "venue": "ISPLN",
+      "description": "Xerrada sobre ètica en IA i els buits sistèmics que deixa la pràctica actual."
+    },
+    "gl": {
+      "title": "IA, Ética, e a Ausencia Desta",
+      "subtitle": "Sobre ética en IA — e a falta dela",
+      "venue": "ISPLN",
+      "description": "Charla sobre ética en IA e os ocos sistémicos que deixa a práctica actual."
+    },
+    "eu": {
+      "title": "AA, Etika, eta Haren Gabezia",
+      "subtitle": "AAko etikaz — eta haren faltaz",
+      "venue": "ISPLN",
+      "description": "AAko etikari eta egungo praktikak uzten dituen hutsune sistemikoei buruzko hitzaldia."
     }
   }
 }
