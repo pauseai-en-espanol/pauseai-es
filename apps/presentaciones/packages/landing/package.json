@@ -2,7 +2,7 @@
   "name": "@pauseai-es/landing",
   "type": "module",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Generador de la landing /presentaciones/ en pauseai.es",
   "scripts": {
     "build": "node build.js",

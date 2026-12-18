@@ -1,5 +1,17 @@
 # @pauseai-es/landing
 
+## 1.2.0
+
+### Minor Changes
+
+- 021af91: «AI 2027, año y medio después» in English, Catalan, Galician and Basque.
+- 419647b: The Hugging Face case, for MEPs, in English, Catalan, Galician and Basque.
+- 4eb570f: «Verano 2026: de la especulación a los hechos» in Catalan, Galician and Basque.
+- 662b35e: The Euronova talk on AI outside the sandbox in Catalan, Galician and Basque.
+- 4f7a839: «Mythos y Glasswing» in Catalan, Galician and Basque.
+- 58b1209: The Aula de Mayores +55 talk (Universidad de Málaga) in Catalan, Galician and Basque.
+- eabb8db: «IA, ¿Nuestra última invención?» in English, Catalan, Galician and Basque.
+
 ## 1.1.0
 
 ### Minor Changes
