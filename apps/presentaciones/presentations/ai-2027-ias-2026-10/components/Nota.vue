@@ -3,7 +3,17 @@
 // una ventana con el porqué y las fuentes (lo que va dentro del componente). Se cierra
 // pulsando fuera, en la «×» o con Escape. La ventana se lleva al <body> (Teleport) para que no
 // herede la opacidad de las filas de 2027 ni quede debajo de las filas siguientes.
+import { configs } from '@slidev/client';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+
+const T = {
+  es: { cerrar: 'Cerrar' },
+  en: { cerrar: 'Close' },
+  ca: { cerrar: 'Tanca' },
+  gl: { cerrar: 'Pechar' },
+  eu: { cerrar: 'Itxi' },
+};
+const t = T[configs.lang] ?? T.es;
 
 defineProps({
   nota: { type: String, required: true },
@@ -28,7 +38,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', cerrar));
     <Teleport to="body">
       <div v-if="abierta" class="nota-fondo" @click.self="abierta = false">
         <div class="nota-ventana" role="dialog" :aria-label="titulo || nota">
-          <button type="button" class="nota-cerrar" aria-label="Cerrar" @click="abierta = false">
+          <button type="button" class="nota-cerrar" :aria-label="t.cerrar" @click="abierta = false">
             ×
           </button>
           <div class="nota-cab">

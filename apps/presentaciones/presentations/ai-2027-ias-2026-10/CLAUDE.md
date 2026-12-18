@@ -12,7 +12,7 @@ Título en Luma: «AI 2027: el escenario que anticipa la llegada de la superinte
 - **Fecha**: 14 de octubre de 2026
 - **Formato**: online, **60 minutos**, con salas (breakout rooms). Asistencia desconocida.
 - **Audiencia**: comunidad iaS (AI safety en español): investigación, políticas públicas y curiosos informados. Técnicamente sofisticada. Se espera que **lleguen habiendo leído** el escenario completo (los dos finales).
-- **Idioma**: solo español (sin versión en inglés por ahora)
+- **Idiomas**: ES (canónico): `slides.md` → `slides/es/` · `pnpm dev`. EN: `slides-en.md` → `slides/en/` · `pnpm dev:en`. CA: `slides-ca.md` → `slides/ca/` · `pnpm dev:ca`. GL: `slides-gl.md` → `slides/gl/` · `pnpm dev:gl`. EU: `slides-eu.md` → `slides/eu/` · `pnpm dev:eu`. `pnpm build` los construye todos.
 
 ## Diseño de la sesión
 
@@ -78,6 +78,10 @@ Niveles de fuente: T1 primaria, T2 gran prensa, T3 prensa sectorial, T4 blogs, r
 ```bash
 cd presentations/ai-2027-ias-2026-10
 pnpm dev      # puerto 3080
+pnpm dev:en   # puerto 3480
+pnpm dev:ca   # puerto 3180
+pnpm dev:gl   # puerto 3280
+pnpm dev:eu   # puerto 3380
 ```
 
 ## Phase status

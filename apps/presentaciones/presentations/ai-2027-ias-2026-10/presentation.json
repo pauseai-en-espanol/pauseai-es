@@ -8,6 +8,30 @@
       "subtitle": "Qué ha acertado el escenario y qué pasa si el resto acierta igual",
       "venue": "Grupo de lectura iaS × PauseAI España",
       "description": "Sesión de lectura y debate sobre AI 2027: contrastamos sus predicciones con lo que ha pasado entre abril de 2025 y octubre de 2026 y discutimos hacia qué final vamos."
+    },
+    "en": {
+      "title": "AI 2027, a year and a half later",
+      "subtitle": "What the scenario has gotten right and what happens if the rest is just as right",
+      "venue": "iaS × PauseAI España reading group",
+      "description": "A reading and discussion session on AI 2027: we compare its predictions with what happened between April 2025 and October 2026 and discuss which ending we're heading for."
+    },
+    "ca": {
+      "title": "AI 2027, un any i mig després",
+      "subtitle": "Què ha encertat l'escenari i què passa si la resta encerta igual",
+      "venue": "Grup de lectura iaS × PauseAI España",
+      "description": "Sessió de lectura i debat sobre AI 2027: contrastem les seves prediccions amb el que ha passat entre l'abril de 2025 i l'octubre de 2026 i discutim cap a quin final anem."
+    },
+    "gl": {
+      "title": "AI 2027, ano e medio despois",
+      "subtitle": "Que acertou o escenario e que pasa se o resto acerta igual",
+      "venue": "Grupo de lectura iaS × PauseAI España",
+      "description": "Sesión de lectura e debate sobre AI 2027: contrastamos as súas predicións co que pasou entre abril de 2025 e outubro de 2026 e discutimos cara a que final imos."
+    },
+    "eu": {
+      "title": "AI 2027, urte eta erdi geroago",
+      "subtitle": "Agertokiak zer asmatu duen, eta zer gertatzen den gainerakoa berdin asmatzen badu",
+      "venue": "iaS × PauseAI España irakurketa-taldea",
+      "description": "AI 2027 agertokiari buruzko irakurketa- eta eztabaida-saioa: haren iragarpenak 2025eko apirilaren eta 2026ko urriaren artean gertatutakoarekin alderatzen ditugu, eta zein amaieratara goazen eztabaidatzen dugu."
     }
   }
 }
