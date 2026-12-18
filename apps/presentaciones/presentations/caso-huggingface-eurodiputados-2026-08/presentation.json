@@ -7,6 +7,26 @@
       "title": "IA de frontera: evidencia reciente y opciones para Europa",
       "venue": "Reunión con eurodiputados · online",
       "description": "El verano de 2026: cuatro laboratorios de frontera vieron a sus modelos evadir el entorno de pruebas y alcanzar sistemas reales. Qué significa, dónde se queda corto el Reglamento de IA (AI Act) y qué caminos hay por delante."
+    },
+    "en": {
+      "title": "Frontier AI: recent evidence and options for Europe",
+      "venue": "Meeting with MEPs · online",
+      "description": "Summer 2026: four frontier labs saw their models escape the test environment and reach real systems. What it means, where the AI Act falls short and what paths lie ahead."
+    },
+    "ca": {
+      "title": "IA de frontera: evidència recent i opcions per a Europa",
+      "venue": "Reunió amb eurodiputats · en línia",
+      "description": "L'estiu de 2026: quatre laboratoris de frontera van veure com els seus models evadien l'entorn de proves i arribaven a sistemes reals. Què significa, on es queda curt el Reglament d'IA (AI Act) i quins camins hi ha per endavant."
+    },
+    "gl": {
+      "title": "IA de fronteira: evidencia recente e opcións para Europa",
+      "venue": "Reunión con eurodeputados · en liña",
+      "description": "O verán de 2026: catro laboratorios de fronteira viron como os seus modelos evadían o contorno de probas e alcanzaban sistemas reais. Que significa, onde se queda curto o Regulamento de IA (AI Act) e que camiños hai por diante."
+    },
+    "eu": {
+      "title": "Punta-puntako AA: ebidentzia berriak eta Europarako aukerak",
+      "venue": "Bilera europarlamentariekin · linean",
+      "description": "2026ko uda: punta-puntako lau laborategik ikusi zuten beren ereduek proba-ingurunetik ihes egin eta benetako sistemetara iristen zirela. Zer esan nahi duen, non geratzen den motz AA Erregelamendua (AI Act) eta zer bide ditugun aurrean."
     }
   }
 }

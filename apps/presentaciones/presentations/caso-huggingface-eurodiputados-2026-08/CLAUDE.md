@@ -15,7 +15,12 @@ Mini-presentación de **Dani Lupión y Ayoze García** (PauseAI España) para un
 - **Lugar**: Online, mediante el sistema propio del Parlamento Europeo (enlace ya facilitado)
 - **Audiencia**: Eurodiputados españoles. Principal: **José Cepeda (PSOE)** — de los diputados del PSOE que más han hablado de IA; conocimientos mínimos del tema como poco. Puede haber más asistentes ("si es el 25 igual hay más gente nuestra"). En una reunión anterior participó **Nicolás Estébanez** (TODO: confirmar nombre exacto), interesado sobre todo en centros de datos y consumo energético.
 - **Duración**: Corta — mini-presentación + conversación/preguntas
-- **Idioma**: Español (solo ES)
+- **Idioma**: Español (la reunión). El deck existe en cinco idiomas:
+  - ES (canónica): `slides.md` → `slides/es/` · `pnpm dev` (3060)
+  - EN: `slides-en.md` → `slides/en/` · `pnpm dev:en` (3460)
+  - CA: `slides-ca.md` → `slides/ca/` · `pnpm dev:ca` (3160)
+  - GL: `slides-gl.md` → `slides/gl/` · `pnpm dev:gl` (3260)
+  - EU: `slides-eu.md` → `slides/eu/` · `pnpm dev:eu` (3360)
 - **Tono**: Factual, sin hedging, respetuoso con el trabajo del Parlamento (son eurodiputados: el AI Act es "su" reglamento — criticarlo con cuidado: es mejor que nada, pero el incidente destapa sus límites).
 
 ## Objetivos de la reunión (de la sesión de preparación, 18 ago 2026)
@@ -84,7 +89,11 @@ Nota: la versión anterior tenía 21 pantallas y lenguaje pomposo; recortada a 1
 
 ```bash
 cd presentations/caso-huggingface-eurodiputados-2026-08
-pnpm dev   # puerto 3060
+pnpm dev      # ES, puerto 3060
+pnpm dev:en   # EN, puerto 3460
+pnpm dev:ca   # CA, puerto 3160
+pnpm dev:gl   # GL, puerto 3260
+pnpm dev:eu   # EU, puerto 3360
 ```
 
 ## Scaffold notes
