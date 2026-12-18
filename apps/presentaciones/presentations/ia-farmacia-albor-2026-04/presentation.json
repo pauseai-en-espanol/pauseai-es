@@ -7,6 +7,30 @@
       "subtitle": "IA, desinformación y salud",
       "venue": "C.D.P. Fundación Albor · Cádiz",
       "description": "Charla a estudiantes de Técnico de Farmacia sobre cómo la IA distorsiona la información sanitaria."
+    },
+    "en": {
+      "title": "The Last Filter Is You",
+      "subtitle": "AI, disinformation and health",
+      "venue": "C.D.P. Fundación Albor · Cádiz",
+      "description": "A talk for pharmacy technician students on how AI distorts health information."
+    },
+    "ca": {
+      "title": "L'Últim Filtre Ets Tu",
+      "subtitle": "IA, desinformació i salut",
+      "venue": "C.D.P. Fundación Albor · Cadis",
+      "description": "Xerrada per a estudiants de Tècnic en Farmàcia sobre com la IA distorsiona la informació sanitària."
+    },
+    "gl": {
+      "title": "O Último Filtro Es Ti",
+      "subtitle": "IA, desinformación e saúde",
+      "venue": "C.D.P. Fundación Albor · Cádiz",
+      "description": "Charla para estudantes de Técnico en Farmacia sobre como a IA distorsiona a información sanitaria."
+    },
+    "eu": {
+      "title": "Azken Iragazkia Zu Zara",
+      "subtitle": "AA, desinformazioa eta osasuna",
+      "venue": "C.D.P. Fundación Albor · Cádiz",
+      "description": "Farmaziako teknikari-ikasleentzako hitzaldia, AAk osasun-informazioa nola desitxuratzen duenari buruz."
     }
   }
 }
