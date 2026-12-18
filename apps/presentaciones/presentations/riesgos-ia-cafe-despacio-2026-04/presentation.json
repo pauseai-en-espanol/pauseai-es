@@ -8,6 +8,30 @@
       "subtitle": "Por qué la IA es ya un problema, y qué podemos hacer",
       "venue": "Café dEspacio · Las Palmas de Gran Canaria",
       "description": "Charla de 60 min para público general sobre los riesgos actuales de la IA."
+    },
+    "en": {
+      "title": "AI — harms and risks",
+      "subtitle": "Why AI is already a problem, and what we can do",
+      "venue": "Café dEspacio · Las Palmas de Gran Canaria",
+      "description": "60-min talk for a general audience on the current risks of AI."
+    },
+    "ca": {
+      "title": "IA — danys i riscos",
+      "subtitle": "Per què la IA ja és un problema, i què hi podem fer",
+      "venue": "Café dEspacio · Las Palmas de Gran Canaria",
+      "description": "Xerrada de 60 min per al públic general sobre els riscos actuals de la IA."
+    },
+    "gl": {
+      "title": "IA — danos e riscos",
+      "subtitle": "Por que a IA xa é un problema, e que podemos facer",
+      "venue": "Café dEspacio · Las Palmas de Gran Canaria",
+      "description": "Charla de 60 min para público xeral sobre os riscos actuais da IA."
+    },
+    "eu": {
+      "title": "AA — kalteak eta arriskuak",
+      "subtitle": "Zergatik den AA dagoeneko arazo bat, eta zer egin dezakegun",
+      "venue": "Café dEspacio · Las Palmas de Gran Canaria",
+      "description": "Publiko orokorrarentzako 60 minutuko hitzaldia, AAren egungo arriskuei buruz."
     }
   }
 }
