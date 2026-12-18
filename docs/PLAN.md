@@ -100,8 +100,9 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
 
 ### Phase 3: The shared brand
 
-- `packages/brand` from the merchandise's `brand/` (tokens, fonts, logos, guidelines), copied: its history stays in
-  the merchandise's repository until phase 5.
+- `packages/brand` from `apps/merchandise/brand/` (tokens, fonts, logos, guidelines), moved with its history: the
+  merchandise moved in first (phase 5), so the brand has one copy from the start. The merchandise's pipeline, its site
+  and its CLAUDE.md then read it from there.
 - The backoffice's UI preset moves to `packages/ui` when the site first uses it, and takes its tokens from
   `packages/brand`.
 
@@ -145,10 +146,32 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
 
 ### Phase 5: The presentations and the merchandise move in
 
-The same steps as phase 2, when convenient: both work as they are meanwhile.
+The same steps as phase 2, when convenient: both work as they are meanwhile. Both moved in before phase 3 (Dani,
+2026-12-18), so the brand moves into `packages/brand` from here, with its history (phase 3).
 
-- The merchandise then uses `packages/brand` and drops its `brand/`.
 - The presentations' workflows read their runner labels from `SELF_HOSTED_RUNS_ON` (ADR-0002 §4).
+
+**The merchandise, imported 2026-12-18** from its `main` at its release commit (1.6.6): 99 commits, its 3 merge
+commits flattened (their changes are in the commits they merged), then one commit folding its root into the
+repository's:
+
+- Into the root: its lockfile entries (none of the workspace's resolutions changed: its vite pin went from 8.4.1 to the
+  workspace's 8.4.2), CI's Helm lint and its **Generated designs** job (Python, GitHub-hosted, when a change touches
+  it), Renovate's rule for the pipeline's Python packages, its release unit (`single`, with the image's inputs), and
+  its Prettier ignores. Dropped: its workflows, actions, Changesets' config, release scripts, Prettier config, husky,
+  `.nvmrc` and `LICENSE-CODE` (the root's MIT licence is the same).
+- Its packages' own `turbo.json` files tell Turborepo what the site's build and the parity test read outside them (in
+  the root's, any change would count every package as changed).
+- Its image builds from the repository's root with `turbo prune`, as the backoffice's do; `Dockerfile.dockerignore`,
+  next to its Dockerfile, keeps the context to what the image needs.
+- Its packages declare their own TypeScript, and `typecheck` became the repository's `build:check`. Knip found 14
+  exports used only in their own file: no longer exported. markdownlint fixed its Markdown's tables and bare links;
+  its own `.prettierignore` stays, for lint-staged, which runs Prettier from the app's folder.
+- Out of the tree: the registry's host, the runner's labels and the deployment repository's paths, from its docs.
+- A changeset releases its three packages, so the first release from here builds its image under its name.
+
+Left for Dani: its Application's source (this repository, `apps/merchandise/charts/static`), checking the deploy, then
+archiving the old repository. Its two open pull requests are Renovate's: left to the archive.
 
 **Done when:** both deploy from here and their old repositories are archived.
 
@@ -196,6 +219,6 @@ repository, where the list of apps would live (Dani, 2026-12-06).
 | 2. The backoffice moves in       | Done        |                                                |
 | 3. The shared brand              | Not started |                                                |
 | 4. The new site                  | Started     |                                                |
-| 5. Presentations and merchandise | Not started |                                                |
+| 5. Presentations and merchandise | Started     | The merchandise imported 2026-12-18            |
 
-**Last reviewed:** 2026-12-05
+**Last reviewed:** 2026-12-18

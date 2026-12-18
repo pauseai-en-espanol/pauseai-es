@@ -17,9 +17,9 @@ import { join } from 'node:path';
  */
 
 export type Lang = 'en' | 'es';
-export const LANGS: Lang[] = ['es', 'en'];
+const LANGS: Lang[] = ['es', 'en'];
 
-export interface DesignMeta {
+interface DesignMeta {
   portrait?: { by: string; order?: number; person: string };
   title: Record<Lang, string>;
 }

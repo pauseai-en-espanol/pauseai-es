@@ -37,7 +37,7 @@ distance.
 ## Colors supported
 
 | Element | Orange | White | Black |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Portrait, setup lines, attribution (**body**) | INK | INK | WHITE |
 | "That we're losing control" (`class="accent"`) | WHITE | ORANGE | ORANGE |
 
@@ -73,9 +73,9 @@ flat second ink, the body colour faded toward the tee).
 - **Where / when:** AFP interview by Fanny Alarcon in Montreal, **Tuesday
   15 September 2026**, published 16 September. The print says "September
   2026".
-  - CTV News: https://www.ctvnews.ca/sci-tech/article/were-losing-control-canadian-ai-pioneer-yoshua-bengio-warns/
-  - CP24: https://www.cp24.com/news/canada/2026/09/16/were-losing-control-canadian-ai-pioneer-yoshua-bengio-warns/
-  - eNCA (with byline): https://www.enca.com/business/were-losing-control-ai-pioneer-yoshua-bengio-tells-afp
+  - CTV News: <https://www.ctvnews.ca/sci-tech/article/were-losing-control-canadian-ai-pioneer-yoshua-bengio-warns/>
+  - CP24: <https://www.cp24.com/news/canada/2026/09/16/were-losing-control-canadian-ai-pioneer-yoshua-bengio-warns/>
+  - eNCA (with byline): <https://www.enca.com/business/were-losing-control-ai-pioneer-yoshua-bengio-tells-afp>
 - **Reading:** "that we're losing control" can be read as part of what the
   companies are saying, and AFP's Spanish service read it that way. Our
   translation keeps the same structure, so it doesn't settle the
@@ -85,7 +85,7 @@ flat second ink, the body colour faded toward the tee).
   translation from the English. AFP's Spanish service (via NTN24, 16 Sep
   2026) has "Hay una razón por la que estas empresas dicen que esto va
   demasiado rápido, que estamos perdiendo el control":
-  https://www.ntn24.com/noticias-ciencia-y-tecnologia/uno-de-los-fundadores-de-la-inteligencia-artificial-pide-control-a-la-tecnologia-similar-al-de-las-armas-nucleares-estamos-perdiendo-el-control-650791
+  <https://www.ntn24.com/noticias-ciencia-y-tecnologia/uno-de-los-fundadores-de-la-inteligencia-artificial-pide-control-a-la-tecnologia-similar-al-de-las-armas-nucleares-estamos-perdiendo-el-control-650791>
 
 ## Short variant
 
@@ -104,10 +104,10 @@ Added 2026-11-02.
   "'It keeps me awake at night': machine-learning pioneer on AI's threat
   to humanity" (November 2025), where, per coverage, he says the prospect
   of human extinction worries him most. It's behind a login, so we haven't
-  checked his exact words: https://www.nature.com/articles/d41586-025-03686-1
+  checked his exact words: <https://www.nature.com/articles/d41586-025-03686-1>
   (his 2023 *Globe and Mail* op-ed, "The future of AI – a future I helped
   create – keeps me up at night", is another lead:
-  https://www.theglobeandmail.com/opinion/article-the-future-of-artificial-intelligence-a-future-i-helped-create-keeps/).
+  <https://www.theglobeandmail.com/opinion/article-the-future-of-artificial-intelligence-a-future-i-helped-create-keeps/>).
 - Lane B, like the full quote.
 
 ## Constraints honored

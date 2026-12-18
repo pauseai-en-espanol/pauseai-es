@@ -3,7 +3,7 @@ import { BACK_MM, FRONT_MM, type Tee } from '@pauseai-es/merch-core';
 import { photoUrl, type Side } from './assets';
 
 /** JHK TSRA 170 catalogue photos, 1242 × 1560 px; all six share the same framing. */
-export const PHOTO = { height: 1560, width: 1242 } as const;
+const PHOTO = { height: 1560, width: 1242 } as const;
 
 /** Print boxes in photo pixels (same as scripts/build-mockups.py). */
 const PRINT_BOX: Record<Side, { w: number; x: number; y: number }> = {
@@ -180,7 +180,7 @@ export const logoPng = async (svg: string): Promise<Blob> => {
   return canvasBlob(canvas);
 };
 
-export const canvasBlob = (
+const canvasBlob = (
   canvas: HTMLCanvasElement,
   type = 'image/png',
   quality?: number,

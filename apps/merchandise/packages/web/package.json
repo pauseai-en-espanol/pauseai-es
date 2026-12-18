@@ -8,11 +8,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "build:check": "tsc --noEmit",
     "lint": "oxlint --type-aware --max-warnings 0 .",
     "lint:fix": "oxlint --type-aware --fix --max-warnings 0 .",
     "og": "node scripts/og-images.ts",
-    "docker:build": "docker buildx build ${DOCKER_PLATFORM:+--platform=$DOCKER_PLATFORM} -t \"${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}pauseai-es/merchandise:${npm_package_version}${DOCKER_TAG_SUFFIX:+.${DOCKER_TAG_SUFFIX}}\" -f ../../Dockerfile ../..",
+    "docker:build": "docker buildx build ${DOCKER_PLATFORM:+--platform=$DOCKER_PLATFORM} -t \"${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}pauseai-es/merchandise:${npm_package_version}${DOCKER_TAG_SUFFIX:+.${DOCKER_TAG_SUFFIX}}\" -f ../../Dockerfile ../../../..",
     "docker:push": "docker push \"${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}pauseai-es/merchandise:${npm_package_version}${DOCKER_TAG_SUFFIX:+.${DOCKER_TAG_SUFFIX}}\"",
     "test": "echo 'no web tests yet; the rendering engine is tested in @pauseai-es/merch-core'"
   },
@@ -24,10 +24,16 @@
   },
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2",
+    "@slango.configs/lint-staged": "2.0.11",
+    "@slango.configs/oxlint": "0.1.16",
+    "@slango.configs/typescript": "3.0.1",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
-    "vite": "8.4.1"
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
   }
 }

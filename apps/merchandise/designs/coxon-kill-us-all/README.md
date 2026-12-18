@@ -39,7 +39,7 @@ distance.
 ## Colors supported
 
 | Element | Orange | White | Black |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Portrait, setup lines, attribution (**body**) | INK | INK | WHITE |
 | "Kill us all" (`class="accent"`) | WHITE | ORANGE | ORANGE |
 
@@ -77,20 +77,20 @@ flat second ink, the body colour faded toward the tee).
   say.
 - **Where / when:** thread on X, **8 September 2026, 17:04 San Francisco
   time** (9 Sep 00:04 UTC, so European outlets date it the 9th):
-  - The quoted post: https://x.com/hilbertspaess/status/2097476203863224394
+  - The quoted post: <https://x.com/hilbertspaess/status/2097476203863224394>
   - Opening post ("I resigned from Anthropic today…"):
-    https://x.com/hilbertspaess/status/2097476196791709843. The
+    <https://x.com/hilbertspaess/status/2097476196791709843>. The
     150M+ views figure that circulates is this post's, not the quoted one's.
 - **The rest of post 3:** "This is not a marketing stunt. If anything, many
   executives and senior researchers will couch their phrasing in the press
   to sound sensible - but I hear the same people express fear privately.
   No other human activity poses this level of danger."
 - **Coverage:** Fortune (Emily Forlini, 10 Sep 2026, critical of him),
-  https://fortune.com/2026/09/10/ex-anthropic-researcher-jacob-coxon-ai-could-end-humanity-fails-to-answer-most-essential-question/
+  <https://fortune.com/2026/09/10/ex-anthropic-researcher-jacob-coxon-ai-could-end-humanity-fails-to-answer-most-essential-question/>
   · AP via NBC New York (9 Sep 2026),
-  https://www.nbcnewyork.com/news/national-international/anthropic-researcher-resigns-warning-ai
+  <https://www.nbcnewyork.com/news/national-international/anthropic-researcher-resigns-warning-ai>
   · IBTimes UK (9 Sep 2026),
-  https://www.ibtimes.co.uk/ai-researcher-resigns-warns-superintelligence-threat-2030-1818808
+  <https://www.ibtimes.co.uk/ai-researcher-resigns-warns-superintelligence-threat-2030-1818808>
 - **Know before wearing:** IBTimes UK reports he told Anderson Cooper
   "Right now, there's no risk of extinction", meaning today's models.
   The quote is about where the labs believe this is heading by 2030, not
@@ -99,7 +99,7 @@ flat second ink, the body colour faded toward the tee).
   podría matarnos a todos antes de que acabe la década.» is our
   translation. EFE (9 Sep 2026) paraphrased it as las personas detrás de
   la IA "creen que podrá matarnos a todos al final de esta década":
-  https://www.diariodeleon.es/sociedad/260909/2096888/dimite-ingeniero-anthropic-compania-openai-juegan-vidas.html
+  <https://www.diariodeleon.es/sociedad/260909/2096888/dimite-ingeniero-anthropic-compania-openai-juegan-vidas.html>
 
 ## Other quotes on the card
 

@@ -35,6 +35,7 @@ steps=(
   "pnpm build"
   "cd $BACKOFFICE && helm dependency build helm-charts/backoffice >/dev/null && helm lint --strict helm-charts/backoffice --values helm-charts/backoffice/ci/example-values.yaml && node scripts/check-network-policies.mjs"
   "pnpm test:e2e"
+  "helm lint --strict apps/merchandise/charts/static"
 )
 
 : > "$LOG"

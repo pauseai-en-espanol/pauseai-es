@@ -39,7 +39,7 @@ distance.
 ## Colors supported
 
 | Element | Orange | White | Black |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Portrait, lead-in, setup lines, attribution (**body**) | INK | INK | WHITE |
 | "Russian roulette", "without our permission" (`class="accent"`) | WHITE | ORANGE | ORANGE |
 
@@ -70,7 +70,7 @@ flat second ink, the body colour faded toward the tee).
 - **Where / when:** *The Diary of a CEO* with Steven Bartlett, released
   **4 December 2025**. YouTube title: "An AI Expert Warning: 6 People Are
   (Quietly) Deciding Humanity's Future!" (the podcast feed title differs).
-  At **25:40**: https://www.youtube.com/watch?v=P7Y-fynYsgE&t=1540
+  At **25:40**: <https://www.youtube.com/watch?v=P7Y-fynYsgE&t=1540>
 - **Full passage:** "So what are they doing? They are playing Russian
   roulette with every human being on Earth without our permission. They're
   coming into our houses, putting a gun to the head of our children,
@@ -87,7 +87,7 @@ flat second ink, the body colour faded toward the tee).
   2026, which is aimed at governments ("For governments to allow private
   entities to essentially play Russian roulette with every human being on
   earth … is, in my view, a total dereliction of duty"):
-  https://fortune.com/2026/02/18/big-tech-russian-roulette-ai-race-humanity-extinction
+  <https://fortune.com/2026/02/18/big-tech-russian-roulette-ai-race-humanity-extinction>
 - **Spanish rendering:** «Están jugando a la ruleta rusa con cada ser
   humano de la Tierra, sin nuestro permiso.» is our translation; we found
   no published Spanish version.

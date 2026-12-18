@@ -100,7 +100,7 @@ export const stateKey = (s: TeeState): string =>
   ]);
 
 /** The print-ready front this tee prints (outlined SVG, 240 × 240 mm). */
-export const frontPrint = (repo: Repo, s: TeeState): string => {
+const frontPrint = (repo: Repo, s: TeeState): string => {
   const family = repo.families.find((f) => f.id === s.familyId) ?? repo.families[0];
   if (!family) throw new Error('No logo families');
   const person = s.design.portrait?.person;

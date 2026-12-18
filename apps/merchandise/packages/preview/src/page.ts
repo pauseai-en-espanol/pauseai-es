@@ -37,7 +37,7 @@ const WORDS: Record<Lang, { alt: string; short: string; tees: Record<TeeName, st
 
 type TeeName = 'black' | 'custom' | 'orange' | 'white';
 
-export const escapeHtml = (s: string): string =>
+const escapeHtml = (s: string): string =>
   s
     .replaceAll('&', '&amp;')
     .replaceAll('"', '&quot;')
@@ -59,7 +59,7 @@ const quoteOf = (svg: string) =>
  * The site's public address, from a built page's og:url (VITE_SITE_URL at
  * build time): the English page's is …/en/, so that part goes too.
  */
-export const siteOf = (html: string): string =>
+const siteOf = (html: string): string =>
   (/<meta\s+property="og:url"\s+content="([^"]*)"/.exec(html)?.[1] ?? '').replace(
     /\/(?:en\/?)?$/,
     '',

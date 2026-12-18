@@ -41,9 +41,9 @@ Variants produced by `scripts/build-cais-extinction.py`.
 - **Statement (English original):** "Mitigating the risk of extinction
   from AI should be a global priority alongside other societal-scale
   risks such as pandemics and nuclear war."
-- **Authority:** Center for AI Safety (CAIS), https://www.safe.ai
+- **Authority:** Center for AI Safety (CAIS), <https://www.safe.ai>
 - **Date:** **30 May 2023**
-- **URL:** https://www.safe.ai/work/statement-on-ai-risk
+- **URL:** <https://www.safe.ai/work/statement-on-ai-risk>
 - **Signatories named on the design (all on the public CAIS list):**
   - **Sam Altman** — CEO, OpenAI
   - **Demis Hassabis** — CEO, Google DeepMind
@@ -71,7 +71,7 @@ Variants produced by `scripts/build-cais-extinction.py`.
 ## Per-color rules
 
 | Tee | Body |
-|---|---|
+| --- | --- |
 | Orange (canonical) | INK `#111111` |
 | White | INK `#111111` |
 | Black | WHITE `#FFFFFF` |

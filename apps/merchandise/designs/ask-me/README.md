@@ -39,7 +39,6 @@ Variants are produced by `scripts/build-color-variants.py` from the
 canonical orange-tee SVG; do not edit the `.white.` / `.black.`
 files directly. See `CLAUDE.md` for the swap rules.
 
-
 ## Sources
 
 No external quotes. Original copy.

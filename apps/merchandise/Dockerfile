@@ -1,39 +1,45 @@
-# Builds the merch generator (packages/web) into a static nginx image.
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+# Builds the merch generator (packages/web) into a static nginx image, with its link-preview server
+# (packages/preview), which charts/static runs as a second Deployment from this same image.
 #
-# The site reads designs/, brand/ and the tee photos in mockups/ straight
-# from the repo at build time, so the image always ships what is committed.
+# Build context: the repository's root (packages/web's "docker:build"). Dockerfile.dockerignore, next to this file,
+# replaces the root's .dockerignore for this image: the workspace's manifests, the merchandise's packages and the files
+# its site reads. The site reads designs/, brand/, the portraits' finishes and the tee photos straight from the app's
+# folder at build time, so the image always ships what is committed.
 #
-# Usage:
-#   docker build --platform linux/amd64 \
-#     -t harbor.danilupion.com/pauseai-es/merchandise:latest .
-#
-#   The site is served from the root of its own subdomain.
-
-ARG NODE_IMAGE=node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
-# Pin pnpm here to match the root package.json `packageManager` field.
-# Node 26 dropped the bundled corepack shim, so install pnpm directly via npm.
+# The site is served from the root of its own subdomain.
+ARG NODE_IMAGE=node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 ARG PNPM_VERSION=12.14.0
+ARG TURBO_VERSION=2.11.9
 
-# ------ build ------
-FROM ${NODE_IMAGE} AS build
-
+# ------ pnpm: shared by the stages below (npm/npx refuse the repo's pnpm-only devEngines) ------
+FROM ${NODE_IMAGE} AS pnpm
 ARG PNPM_VERSION
+ENV CI=true HUSKY=0 TURBO_TELEMETRY_DISABLED=1
 RUN npm install -g pnpm@${PNPM_VERSION}
 
-WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY packages ./packages
-RUN PACKAGED=true pnpm install --frozen-lockfile
+# ------ prune: only the site, the preview server and the workspace packages they depend on ------
+FROM pnpm AS prune
+ARG TURBO_VERSION
+WORKDIR /repo
+COPY . .
+RUN pnpm dlx turbo@${TURBO_VERSION} prune @pauseai-es/merch-web @pauseai-es/merch-preview --docker
 
-# Design sources, brand assets, the portraits' finishes and the six tee photos
-# the site composes onto.
-COPY designs ./designs
-COPY brand ./brand
-COPY illustrations/portraits ./illustrations/portraits
-COPY mockups/tshirt-*.jpg ./mockups/
-# Front renders on the three tees: the link previews of the share pages
-# (packages/web/scripts/share-pages.ts).
-COPY renders ./renders
+# ------ build ------
+FROM pnpm AS build
+WORKDIR /repo
+COPY --from=prune /repo/out/json/ ./
+RUN PACKAGED=true pnpm install --frozen-lockfile
+COPY --from=prune /repo/out/full/ ./
+
+WORKDIR /repo/apps/merchandise
+# Design sources, brand assets, the portraits' finishes and the six tee photos the site composes onto.
+COPY apps/merchandise/designs ./designs
+COPY apps/merchandise/brand ./brand
+COPY apps/merchandise/illustrations/portraits ./illustrations/portraits
+COPY apps/merchandise/mockups/ ./mockups/
+# Front renders on the three tees: the link previews of the share pages (packages/web/scripts/share-pages.ts).
+COPY apps/merchandise/renders ./renders
 
 # Public address of the site, for absolute links in the social preview tags.
 ARG VITE_SITE_URL=https://merchandise.pauseai.es
@@ -42,14 +48,12 @@ RUN cd packages/web && VITE_SITE_URL="${VITE_SITE_URL}" pnpm build
 # Everything world-readable: the nginx worker runs as non-root.
 RUN cp -r packages/web/dist /output && chmod -R a+rX /output
 
-# The preview server (packages/preview), which charts/static runs as its own
-# Deployment from this same image: one bundled file, resvg's native module for
-# this platform, and the repo files it draws from.
+# The preview server: one bundled file, resvg's native module for this platform, and the app's files it draws from.
 RUN pnpm --filter @pauseai-es/merch-preview build \
  && mkdir -p /preview/node_modules/@resvg /preview/repo/mockups \
  && cp packages/preview/dist/server.mjs /preview/ \
- && cp -rL node_modules/.pnpm/@resvg+resvg-js@*/node_modules/@resvg/resvg-js /preview/node_modules/@resvg/ \
- && for d in node_modules/.pnpm/@resvg+resvg-js-linux-*@*/node_modules/@resvg/*; do cp -rL "$d" /preview/node_modules/@resvg/; done \
+ && cp -rL /repo/node_modules/.pnpm/@resvg+resvg-js@*/node_modules/@resvg/resvg-js /preview/node_modules/@resvg/ \
+ && for d in /repo/node_modules/.pnpm/@resvg+resvg-js-linux-*@*/node_modules/@resvg/*; do cp -rL "$d" /preview/node_modules/@resvg/; done \
  && tar -cf - designs/*/design.json designs/*/*.orange.front.svg designs/*/*.orange.front.short.svg \
       brand/logos brand/fonts/files \
       illustrations/portraits/*/lines.svg illustrations/portraits/*/halftone.svg illustrations/portraits/*/tone.svg \

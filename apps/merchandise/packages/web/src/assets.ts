@@ -66,7 +66,7 @@ export const NATIVE_FAMILY: Record<Lang, string> = { en: 'global', es: 'es' };
 
 // --- Designs ---------------------------------------------------------------
 
-export interface DesignMeta {
+interface DesignMeta {
   lane: 'A' | 'B';
   /**
    * A commissioned portrait (illustrations/portraits/<person>/), offered in

@@ -1,0 +1,24 @@
+# The image's build context is the repository's root; this file, next to the Dockerfile, replaces the root's
+# .dockerignore for it. Everything is left out but what the image needs: the workspace's manifests (turbo prune reads
+# every package's), the merchandise's packages, and the files its site reads. Keep in step with the Dockerfile's COPY
+# lines and with this image's inputs in scripts/release-units.mjs.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!**/package.json
+!apps/merchandise/packages/**
+!apps/merchandise/designs/**
+!apps/merchandise/brand/**
+!apps/merchandise/illustrations/portraits/**
+apps/merchandise/illustrations/portraits/originals
+!apps/merchandise/mockups/tshirt-*.jpg
+!apps/merchandise/renders/*/*.front.jpg
+!apps/merchandise/renders/*/*.front.short.jpg
+
+**/node_modules
+**/dist
+**/.turbo
+**/.DS_Store
+**/.env*

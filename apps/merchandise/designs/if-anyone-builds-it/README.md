@@ -54,7 +54,7 @@ The big text is the **verbatim title of the Spanish edition**:
   García Arrabal
 - **Publisher:** Ediciones Destino (Grupo Planeta), 2026 ·
   **ISBN:** 978-84-233-6934-8
-- **URL:** https://www.planetadelibros.com/libro-if-anyone-builds-it-todos-moriremos/442432
+- **URL:** <https://www.planetadelibros.com/libro-if-anyone-builds-it-todos-moriremos/442432>
 - **Original (EN):** *If Anyone Builds It, Everyone Dies: Why Superhuman
   AI Would Kill Us All*, Eliezer Yudkowsky & Nate Soares, Little, Brown
   and Company, 16 Sept 2025.
@@ -77,7 +77,7 @@ annotation**, not part of the quoted title:
 ## Per-color rules
 
 | Tee | Body + asides | Display accent (`TODOS` / `MORIREMOS`) |
-|---|---|---|
+| --- | --- | --- |
 | Orange (canonical) | INK `#111111` | WHITE `#FFFFFF` |
 | White | INK `#111111` | ORANGE `#FF9416` |
 | Black | WHITE `#FFFFFF` | ORANGE `#FF9416` |

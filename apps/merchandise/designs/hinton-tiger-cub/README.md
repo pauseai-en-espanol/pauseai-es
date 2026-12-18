@@ -43,7 +43,7 @@ from across a room you get "tiger cub" and "you should worry".
 ## Colors supported
 
 | Element | Orange | White | Black |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Portrait, setup lines, attribution (**body**) | INK | INK | WHITE |
 | "Really cute tiger cub", "you should worry" (`class="accent"`) | WHITE | ORANGE | ORANGE |
 
@@ -80,11 +80,11 @@ flat second ink, the body colour faded toward the tee).
 - **Where / when:** CBS News interview by Brook Silva-Braga, recorded in
   Toronto. Aired on *CBS Saturday Morning*, **26 April 2025**.
   - Full interview (CBS Mornings on YouTube), **34:59–35:23**:
-    https://www.youtube.com/watch?v=qyH3NxFz3Aw&t=2099
-  - CBS article: https://www.cbsnews.com/news/godfather-of-ai-geoffrey-hinton-ai-warning/
+    <https://www.youtube.com/watch?v=qyH3NxFz3Aw&t=2099>
+  - CBS article: <https://www.cbsnews.com/news/godfather-of-ai-geoffrey-hinton-ai-warning/>
     (its text leaves the tiger-cub lines out; cite the video)
   - Business Insider (28 Apr 2025):
-    https://www.businessinsider.com/ai-godfather-geoffrey-hinton-superintelligence-risk-takeover-2025-4
+    <https://www.businessinsider.com/ai-godfather-geoffrey-hinton-superintelligence-risk-takeover-2025-4>
 - **Checked against:** YouTube's captions plus an independent
   transcription of the clip.
 - **Don't print the short version alone:** "It's just such a cute tiger
@@ -122,11 +122,11 @@ Added 2026-11-02.
   - Newtral interview, 21 October 2026, where he reportedly gives Congress
     «quizá un año, pero no mucho más» to set limits on AI. That year is a
     deadline for regulation, not the time left before extinction:
-    https://www.newtral.es/entrevista-geoffrey-hinton-ia-peligrosa-desinformacion/20261021/
+    <https://www.newtral.es/entrevista-geoffrey-hinton-ia-peligrosa-desinformacion/20261021/>
   - BBC *Newsnight*, September 2026: a 10 % chance of AI wiping out
     humanity within about a decade "seems not an unreasonable estimate to
     me" (as quoted by LADbible and The Spectator):
-    https://www.ladbible.com/technology/ai-warning-newsnight-robert-peston-victoria-derbyshire-hinton-839854-20260910
+    <https://www.ladbible.com/technology/ai-warning-newsnight-robert-peston-victoria-derbyshire-hinton-839854-20260910>
 - Lane B: a warning, not the full design's metaphor.
 
 ## Constraints honored

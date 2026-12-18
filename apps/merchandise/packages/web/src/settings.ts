@@ -19,7 +19,7 @@ import {
   NATIVE_FAMILY,
 } from './assets';
 
-export type TeeChoice = 'custom' | PresetTee;
+type TeeChoice = 'custom' | PresetTee;
 
 export interface Settings {
   customHex: string;
@@ -81,7 +81,7 @@ export const isValidUrl = (url: string): boolean => {
 
 const TEE_CHOICES: TeeChoice[] = ['orange', 'white', 'black', 'custom'];
 
-export const isLang = (value: unknown): value is Lang => LANGS.includes(value as Lang);
+const isLang = (value: unknown): value is Lang => LANGS.includes(value as Lang);
 
 /**
  * Settings from storage, checked field by field: anything missing, stale (a

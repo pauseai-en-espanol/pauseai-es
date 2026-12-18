@@ -34,7 +34,7 @@ const PREVIEW_TEE: Record<RuleKey, PresetTee> = {
 };
 
 /** The tee a share link's preview shows. */
-export const previewTee = (s: Settings): PresetTee =>
+const previewTee = (s: Settings): PresetTee =>
   s.teeChoice === 'custom' ? PREVIEW_TEE[ruleFor(teeOf(s)).key] : s.teeChoice;
 
 /** The share link's path and query, on the page of interface language `ui`. */

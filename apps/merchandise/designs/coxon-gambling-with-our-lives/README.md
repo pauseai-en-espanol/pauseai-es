@@ -33,7 +33,7 @@ by `scripts/draw-portrait-quotes.py`; the white/black variants by
 ## Colors supported
 
 | Element | Orange | White | Black |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Portrait, lead-in, setup lines, attribution (**body**) | INK | INK | WHITE |
 | "Gambling with our lives" (`class="accent"`) | WHITE | ORANGE | ORANGE |
 
@@ -71,15 +71,15 @@ generator the card offers all three finishes of the same drawing:
   caveats about his background.
 - **Where / when:** post on X, **8 September 2026, 17:04 San Francisco
   time** (9 Sep 00:04 UTC):
-  https://x.com/hilbertspaess/status/2097476196791709843. Over 150 million
+  <https://x.com/hilbertspaess/status/2097476196791709843>. Over 150 million
   views; this is the post that figure belongs to.
 - **Coverage:** IBTimes UK (9 Sep 2026) quotes both sentences verbatim:
-  https://www.ibtimes.co.uk/ai-researcher-resigns-warns-superintelligence-threat-2030-1818808
+  <https://www.ibtimes.co.uk/ai-researcher-resigns-warns-superintelligence-threat-2030-1818808>
 - **Spanish rendering:** «Corren directas hacia una superinteligencia que se
   mejora a sí misma y se están jugando nuestras vidas.» is our translation.
   "Gambling with" → "jugarse", the Spanish idiom for staking something you
   could lose. EFE (9 Sep 2026) wrote "jugando con nuestras vidas":
-  https://www.diariodeleon.es/sociedad/260909/2096888/dimite-ingeniero-anthropic-compania-openai-juegan-vidas.html
+  <https://www.diariodeleon.es/sociedad/260909/2096888/dimite-ingeniero-anthropic-compania-openai-juegan-vidas.html>
 
 ## Constraints honored
 

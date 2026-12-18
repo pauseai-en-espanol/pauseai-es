@@ -38,7 +38,7 @@ distance.
 ## Colors supported
 
 | Element | Orange | White | Black |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Portrait, setup lines, attribution (**body**) | INK | INK | WHITE |
 | Payoff lines (`class="accent"`) | WHITE | ORANGE | ORANGE |
 
@@ -68,7 +68,7 @@ flat second ink, the body colour faded toward the tee).
   of Cambridge. The BBC calls him "one of Britain's pre-eminent scientists".
 - **Where / when:** BBC News, Rory Cellan-Jones, "Stephen Hawking warns
   artificial intelligence could end mankind", **2 December 2014**:
-  https://www.bbc.co.uk/news/technology-30290540
+  <https://www.bbc.co.uk/news/technology-30290540>
 - **Context:** asked about the upgrade to his Intel/SwiftKey communication
   system. The same article goes on: "It would take off on its own, and
   re-design itself at an ever increasing rate," and "Humans, who are
@@ -80,7 +80,7 @@ flat second ink, the body colour faded toward the tee).
   translation. BBC Mundo published its own the same day ("el desarrollo
   de una completa inteligencia artificial (IA) podría traducirse en el fin
   de la raza humana"):
-  https://www.bbc.com/mundo/ultimas_noticias/2014/12/141202_ultnot_hawking_inteligencia_artificial_riesgo_humanidad_egn
+  <https://www.bbc.com/mundo/ultimas_noticias/2014/12/141202_ultnot_hawking_inteligencia_artificial_riesgo_humanidad_egn>
 
 ## Other quotes on the card
 

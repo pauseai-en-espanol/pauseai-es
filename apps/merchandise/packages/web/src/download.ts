@@ -91,7 +91,7 @@ const PRESET_NAMES: Record<Lang, Record<string, string>> = {
 };
 
 /** The plain-text sheet that travels with the files to the print shop. */
-export const printSheet = (
+const printSheet = (
   settings: Settings,
   design: Design,
   rendered: Rendered,

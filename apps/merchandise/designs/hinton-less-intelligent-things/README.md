@@ -35,7 +35,7 @@ by `scripts/draw-portrait-quotes.py`; the white/black variants by
 ## Colors supported
 
 | Element | Orange | White | Black |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Portrait, setup lines, attribution (**body**) | INK | INK | WHITE |
 | "Much more intelligent things?" (`class="accent"`) | WHITE | ORANGE | ORANGE |
 
@@ -69,7 +69,7 @@ generator the card offers all three finishes of the same drawing:
   Hopfield) and 2018 Turing Award.
 - **Where / when:** CBS News interview by Brook Silva-Braga, aired on *CBS
   Saturday Morning*, **26 April 2025** (the same interview as
-  `hinton-tiger-cub`): https://www.youtube.com/watch?v=qyH3NxFz3Aw&t=2075
+  `hinton-tiger-cub`): <https://www.youtube.com/watch?v=qyH3NxFz3Aw&t=2075>
 - **Checked against:** YouTube's captions plus an independent
   transcription of the clip; they agree on the printed words.
 - **Related, print-only:** "There is not a good track record of less

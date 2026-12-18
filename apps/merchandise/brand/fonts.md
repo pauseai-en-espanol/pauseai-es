@@ -4,11 +4,11 @@ PauseAI's published brand spec
 ([pauseai.info](https://pauseai.info)) allows three libre fonts, all
 available on Google Fonts under the SIL Open Font License 1.1:
 
-| Family             | Allowed weights       | Use for                              |
-|--------------------|-----------------------|--------------------------------------|
-| **Saira Condensed**| 700 (Bold)            | Headlines, wordmarks, short slogans  |
-| **Montserrat**     | 900 (Black)           | Extra-heavy headings / accent labels |
-| **Roboto Slab**    | 300 (Light), 700 (Bold) | Body, taglines, attribution        |
+| Family              | Allowed weights         | Use for                              |
+| ------------------- | ----------------------- | ------------------------------------ |
+| **Saira Condensed** | 700 (Bold)              | Headlines, wordmarks, short slogans  |
+| **Montserrat**      | 900 (Black)             | Extra-heavy headings / accent labels |
+| **Roboto Slab**     | 300 (Light), 700 (Bold) | Body, taglines, attribution          |
 
 Stick to those families and weights. Don't introduce other families
 (no Arial / Helvetica / Times) and don't use intermediate Roboto Slab
@@ -32,7 +32,7 @@ design's README so the deviation is visible in review.
 - **Family:** `Saira Condensed`
 - **Weight:** `700`
 - **Fallback stack:** `Impact, sans-serif`
-- **Source:** https://fonts.google.com/specimen/Saira+Condensed
+- **Source:** <https://fonts.google.com/specimen/Saira+Condensed>
 - **Use for:** main headings, big slogans, wordmark-style display text.
 
 ## Montserrat (Black 900)
@@ -40,7 +40,7 @@ design's README so the deviation is visible in review.
 - **Family:** `Montserrat`
 - **Weight:** `900` (Black)
 - **Fallback stack:** `Impact, sans-serif`
-- **Source:** https://fonts.google.com/specimen/Montserrat
+- **Source:** <https://fonts.google.com/specimen/Montserrat>
 - **Use for:** alternative heading face when Saira Condensed feels too
   narrow; banners and accent labels needing maximum visual weight.
 
@@ -49,7 +49,7 @@ design's README so the deviation is visible in review.
 - **Family:** `Roboto Slab`
 - **Weights:** `300` (Light) for body, `700` (Bold) for emphasis
 - **Fallback stack:** `serif`
-- **Source:** https://fonts.google.com/specimen/Roboto+Slab
+- **Source:** <https://fonts.google.com/specimen/Roboto+Slab>
 - **Use for:** body copy, taglines, attribution, footers, any
   paragraph-length text. Italics are allowed at either weight.
 

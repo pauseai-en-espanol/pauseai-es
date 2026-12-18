@@ -4,4 +4,18 @@
   // released. Only this repository's own rules go here.
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: ['github>danilupion/slango//renovate/app.json5'],
+  packageRules: [
+    {
+      // The merchandise's design pipeline (apps/merchandise/scripts/requirements.txt): an update may change every
+      // generated file, so it gets a PR of its own, whatever the update's type. CI's "Merchandise: generated designs"
+      // job fails if it does; then run ./scripts/build-all.sh in apps/merchandise in the PR and commit the result.
+      // Mind the Python version too: CI runs the hosted runner's, and a newer package may not install on an older
+      // local Python. Listed after the preset's groups, so it takes these packages out of them.
+      matchManagers: ['pip_requirements'],
+      groupName: 'Merchandise design pipeline (Python)',
+      groupSlug: 'merchandise-design-pipeline-python',
+      automerge: false,
+      labels: ['dependencies', 'design-pipeline'],
+    },
+  ],
 }

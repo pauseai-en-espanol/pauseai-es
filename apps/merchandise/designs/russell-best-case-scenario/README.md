@@ -37,7 +37,7 @@ by `scripts/draw-portrait-quotes.py`; the white/black variants by
 ## Colors supported
 
 | Element | Orange | White | Black |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Portrait, lead-in, setup lines, attribution (**body**) | INK | INK | WHITE |
 | "Chernobyl", "the best case scenario", "regulate" (`class="accent"`) | WHITE | ORANGE | ORANGE |
 
@@ -78,7 +78,7 @@ generator the card offers all three finishes of the same drawing:
   co-author of *Artificial Intelligence: A Modern Approach*.
 - **Where / when:** *The Diary of a CEO* with Steven Bartlett, released
   **4 December 2025** (the same episode as `russell-russian-roulette`):
-  https://www.youtube.com/watch?v=P7Y-fynYsgE&t=254
+  <https://www.youtube.com/watch?v=P7Y-fynYsgE&t=254>
 - **Checked against:** YouTube's automatic captions plus an independent
   transcription. They differ slightly elsewhere in the passage ("of the same
   scale" / "at the same scale"; "He's talked" / "Talk"), not in the

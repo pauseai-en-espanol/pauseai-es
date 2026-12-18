@@ -8,7 +8,7 @@ description: PauseAI en Español merchandise design workflows — pipeline build
 The dispatcher skill for working on PauseAI en Español merch designs.
 The user invokes this with a subcommand:
 
-```
+```text
 /chapter-merch build      # run the full pipeline
 /chapter-merch new <slug> # onboard a new design from scratch
 /chapter-merch print      # regenerate print-ready files
@@ -28,21 +28,24 @@ Full canonical reference lives in `CLAUDE.md` at the repo root and
 subcommands below:
 
 ### Voice lanes
+
 - **Lane A** — thoughtful, calm, science-museum register
 - **Lane B** — accountability / protest; verbatim quotes of public
   figures, never paraphrased
 - Every design's README declares its lane
 
 ### Brand tokens (`brand/tokens.json`)
+
 - `#FF9416` PauseAI orange
 - `#111111` ink (softer than pure black for screen-print contrast)
 - `#FFFFFF` paper
 
 ### Per-tee colour conventions (recent — set during the cais-extinction
+
 and ask-me iterations):
 
 | Tee | Body | Accent |
-|---|---|---|
+| --- | --- | --- |
 | Orange (canonical) | INK `#111111` | WHITE `#FFFFFF` |
 | White | INK `#111111` | ORANGE `#FF9416` |
 | Black | WHITE `#FFFFFF` | ORANGE `#FF9416` |
@@ -57,6 +60,7 @@ raster-embedded quote PNGs and a different swap rule). Treat it as
 the exception, not the template.
 
 ### Logo variants (do NOT modify)
+
 - `brand/logos/pauseai-es-on-orange.svg` — for orange-tee canonical
 - `brand/logos/pauseai-es-on-light.svg`  — for white-tee variant
 - `brand/logos/pauseai-es-on-dark.svg`   — for black-tee variant
@@ -70,7 +74,8 @@ The per-design builder swaps the inlined `<svg viewBox="0 0 3400 929">`
 inner paths to the right variant.
 
 ### Pipeline order (matters!)
-```
+
+```text
 1. build-qr.py            backs (3 colors per design)
 2. build-<slug>.py        per-design color variants
 3. build-mockups.py       composes mockups/<slug>/{lang}.{color}.{side}.svg
@@ -83,6 +88,7 @@ out of order** — the per-design builders overwrite outputs from
 earlier stages.
 
 ### Common pitfalls (from the session that produced this skill)
+
 1. Forgetting to run the per-design builder after another script
    touched the variants → use `build-all.sh`.
 2. Naively replacing `fill="#FFFFFF"` everywhere on the back design.
@@ -125,6 +131,7 @@ Onboard a new design from a brief.
    - **Canvas size** — default `200×200 mm` chest; altman uses 240×240
 
 2. Copy the template:
+
    ```sh
    cp -r designs/_template designs/<slug>
    ```
@@ -183,6 +190,7 @@ Or, equivalently, run `./scripts/build-all.sh` (print is its last
 stage).
 
 Outputs go to `prints/`:
+
 - `<slug>-front.svg` at 240 × 240 mm
 - `<slug>-back.svg` at 200 × 220 mm
 
@@ -195,6 +203,7 @@ print time. See `prints/README.md` for sending to the printer
 Iterate on colours, layout, or text in an existing design.
 
 Workflow:
+
 1. Ask the user **which** design (slug) and **what** they want to
    change. Don't assume.
 2. Edit only the canonical `designs/<slug>/es.orange.front.svg`. Do
@@ -208,6 +217,7 @@ Workflow:
 
 For quick local checks during iteration, render the canonical SVG
 on its tee colour:
+
 ```sh
 python3 -c "
 import re, pathlib
@@ -324,7 +334,7 @@ svg_snippet = gc.emit_row(row1, y_top=68, anchor_indices=[1])
 For a 200 × 200 mm canvas with logo at y=15–56:
 
 | Element | y range |
-|---|---|
+| --- | --- |
 | Logo | 15–56 |
 | Logo→row gap | 56–68 (~12 mm gap) |
 | Row 1 | 68–(68+H1) |

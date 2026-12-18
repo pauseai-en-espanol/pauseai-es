@@ -33,7 +33,7 @@ by `scripts/draw-portrait-quotes.py`; the white/black variants by
 ## Colors supported
 
 | Element | Orange | White | Black |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Portrait, setup lines, attribution (**body**) | INK | INK | WHITE |
 | "Superseded" (`class="accent"`) | WHITE | ORANGE | ORANGE |
 
@@ -62,7 +62,7 @@ generator the card offers all three finishes of the same drawing:
 - **Where / when:** BBC News, Rory Cellan-Jones, "Stephen Hawking warns
   artificial intelligence could end mankind", **2 December 2014**. The
   same interview as `hawking-end-of-the-human-race`:
-  https://www.bbc.co.uk/news/technology-30290540
+  <https://www.bbc.co.uk/news/technology-30290540>
 - **Context:** just before, he says full AI "would take off on its own,
   and re-design itself at an ever increasing rate".
 - **Spanish rendering:** «Los humanos, limitados por la lenta evolución

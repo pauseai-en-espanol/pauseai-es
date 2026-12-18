@@ -53,7 +53,7 @@ the design-specific builder.
 - **Date / venue:** **June 2015**, at a tech conference. Cited in
   Stanford SIEPR, *"At what point do we decide AI's risks outweigh
   its promise?"*:
-  https://siepr.stanford.edu/news/what-point-do-we-decide-ais-risks-outweigh-its-promise
+  <https://siepr.stanford.edu/news/what-point-do-we-decide-ais-risks-outweigh-its-promise>
 - **Spanish rendering on the design:** `«MUY PROBABLEMENTE / LA IA
   CONDUCIRÁ AL / FIN DEL MUNDO.»` — faithful condensation of the
   English original; the "I think that" and "sort of" hedges are
@@ -89,7 +89,7 @@ This design **deviates** from the chapter's normal authoring rules:
 ## DPI at print
 
 | Element | Type | DPI at 24 × 24 cm print |
-|---|---|---|
+| --- | --- | --- |
 | Header logo | Vector | ∞ |
 | Quote line 1 (`«MUY PROBABLEMENTE`) | Raster PNG, 2800 × 408 px | 328 |
 | Quote line 2 (`LA IA CONDUCIRÁ AL`) | Raster PNG, 2536 × 376 px | 328 |
@@ -119,7 +119,7 @@ print recommendation.
 ## Per-color rules (applied to the raster content; logo is exempt)
 
 | Tee | Black pixels → | White pixels → |
-|---|---|---|
+| --- | --- | --- |
 | Orange (canonical) | black (unchanged) | white (unchanged) |
 | White | black (unchanged) | orange `#FF9416` |
 | Black | white | orange `#FF9416` |

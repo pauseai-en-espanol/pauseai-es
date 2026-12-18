@@ -59,7 +59,7 @@ engraved hatching along their shadow sides, the cracks, the tentacle
 grooves, and the rings around every eye. Plus a few flat spot fills:
 
 | Layer (`<g id>`) | Orange tee | White tee | Black tee |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `shoggoth-body`: silhouette, stalk, smiley rays | green `#1F5C38` | green | green |
 | `shoggoth-white`: sclerae, fangs, glints | PAPER | PAPER | PAPER |
 | `shoggoth-iris`: every iris | ORANGE `#FF9416` | ORANGE | ORANGE |
@@ -79,11 +79,11 @@ Iris orange is the brand orange.
 
 ## Layout
 
-- **Top-left:** `¿QUÉ HAY `**`TRAS`** sits in the empty space above the mask.
+- **Top-left:** `¿QUÉ HAY`**`TRAS`** sits in the empty space above the mask.
 - **Middle:** the mask + smiley on the left, held out on a long tentacle by
   the beast on the right. Eyestalks and whips rise beside the headline,
   but stay clear of the logo's clear space (art top ≥ ~66 mm).
-- **Bottom (centred):** `LA CARA `**`AMABLE`** / `DE LA `**`IA`**`?`.
+- **Bottom (centred):** `LA CARA`**`AMABLE`** / `DE LA`**`IA`**`?`.
 
 The reading path runs *¿qué hay tras* → the friendly face → *la cara amable
 de la IA?*. The three stage labels (4.2 pt) point with short arrows at the
@@ -112,10 +112,10 @@ the back QR, e.g. *"Dibujo basado en la ilustración de Anna Husfeldt · CC BY-S
     under CC-BY SA 3.0."*
   - Source: Thore Husfeldt, "Reinforcement Learning using Human Feedback is
     Putting Smileys on a Shoggoth", **2 March 2023**:
-    https://thorehusfeldt.com/2023/03/02/reinforcement-learning-using-human-feedback-is-putting-smileys-on-a-shoggoth/
+    <https://thorehusfeldt.com/2023/03/02/reinforcement-learning-using-human-feedback-is-putting-smileys-on-a-shoggoth/>
   - Also reproduced in Dan Smith, "The meaning of shoggoth AI memes",
     LessWrong, **31 July 2023**:
-    https://www.lesswrong.com/posts/yjzW7gxk2h7bBs2qr/the-meaning-of-shoggoth-ai-memes
+    <https://www.lesswrong.com/posts/yjzW7gxk2h7bBs2qr/the-meaning-of-shoggoth-ai-memes>
 - **The meme concept** (shoggoth = the model, smiley = RLHF) originated with
   Twitter/X user **@TetraspaceWest, 30 December 2022**.
 - **RLHF** = *Reinforcement Learning from Human Feedback*, the post-training
@@ -151,6 +151,7 @@ python3 -m venv .venv && .venv/bin/pip install pillow numpy scipy
 ```
 
 How it works:
+
 1. Every part is built from Catmull-Rom splines, lumpy blobs and discs:
    `bubble()` (body lobes with hatching + cracks), `tentacle()` (tapered,
    grooved, eyes along it), `eyestalk()`, `tendril()`, `maw()`, `mask()`,

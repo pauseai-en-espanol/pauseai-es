@@ -1,0 +1,17 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/merchandise/designs/**",
+        "$TURBO_ROOT$/apps/merchandise/brand/**",
+        "$TURBO_ROOT$/apps/merchandise/illustrations/portraits/**",
+        "$TURBO_ROOT$/apps/merchandise/mockups/tshirt-*.jpg",
+        "$TURBO_ROOT$/apps/merchandise/renders/**"
+      ],
+      "outputs": ["dist/**"]
+    }
+  }
+}

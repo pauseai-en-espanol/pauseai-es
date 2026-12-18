@@ -43,9 +43,9 @@ the browser's language (Spanish or English, for the interface and the
 design's text) and remembers every choice in the browser until "Start over".
 
 ```sh
-pnpm install
-pnpm dev                 # http://localhost:5173
-pnpm check               # lint, typecheck, tests, prettier
+pnpm install             # from the repository's root
+pnpm dev                 # from this folder: http://localhost:5173
+pnpm check               # from the root: lint, type check, tests
 ```
 
 The rendering engine lives in `packages/core` and is tested against the
@@ -57,18 +57,19 @@ for how designs reach the site.
 ```sh
 # Static nginx image; the site is served from the root of its own subdomain.
 # VITE_SITE_URL is the public address, used in the social preview tags.
+# The build context is the repository's root: run it from there.
 docker build --platform linux/amd64 \
   --build-arg VITE_SITE_URL=https://merchandise.pauseai.es \
-  -t harbor.danilupion.com/pauseai-es/merchandise:latest .
+  -f apps/merchandise/Dockerfile -t pauseai-es/merchandise:local .
 
 # Try it locally
-docker run --rm -p 8080:80 harbor.danilupion.com/pauseai-es/merchandise:latest
+docker run --rm -p 8080:80 pauseai-es/merchandise:local
 # → http://localhost:8080
 ```
 
 Deployed with the Helm chart in `charts/static` (nginx config, optional
-analytics snippet and redirects from GitOps values), like the
-`presentaciones` repo.
+analytics snippet and redirects from the deployment's values), like the
+presentations.
 
 ## Quickstart
 
@@ -81,7 +82,7 @@ analytics snippet and redirects from GitOps values), like the
 
 ## Layout
 
-```
+```text
 brand/      canonical brand inputs (tokens, logos, fonts, guidelines)
 designs/    source designs, one folder per concept
 products/   product specs (print area, POD vendor notes)

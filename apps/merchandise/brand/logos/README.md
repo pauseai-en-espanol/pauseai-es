@@ -72,7 +72,7 @@ shows through. **Generated** by `scripts/build-mono-logos.py`; don't
 edit them by hand, re-run the script.
 
 | Colour | Lockup | Mark | Fill (ES / global) | For |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | ink | `pauseai-*-mono-ink.svg` | `pauseai-*-mark-mono-ink.svg` | `#111111` / `black` | pale backgrounds where neither orange nor white reads (yellow, pastels, light greys) |
 | white | `pauseai-*-mono-white.svg` | `pauseai-*-mark-mono-white.svg` | `#FFFFFF` / `white` | dark or busy backgrounds (black, navy, deep colours, photos) |
 | orange | `pauseai-*-mono-orange.svg` | `pauseai-*-mark-mono-orange.svg` | `#FF9416` | brand orange alone, on white, grey or black |

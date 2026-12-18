@@ -16,8 +16,7 @@ const files = import.meta.glob<string>('../../../brand/logos/*.svg', {
   query: '?raw',
 });
 
-export type BrandVariant =
-  'colour' | 'ink' | 'onDark' | 'onLight' | 'onOrange' | 'orange' | 'white';
+type BrandVariant = 'colour' | 'ink' | 'onDark' | 'onLight' | 'onOrange' | 'orange' | 'white';
 
 export interface BrandLogo {
   /** File name of the download, without extension. */

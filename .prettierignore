@@ -11,3 +11,14 @@ LICENSE*
 **/charts/*/templates/**
 # Claude Code's worktrees and local state.
 .claude/
+# The merchandise's design sources, brand assets and generated outputs: authored by hand or by its Python pipeline,
+# never reformatted; its Markdown is wrapped by hand.
+apps/merchandise/designs/
+apps/merchandise/brand/
+apps/merchandise/prints/
+apps/merchandise/mockups/
+apps/merchandise/renders/
+apps/merchandise/products/
+apps/merchandise/scripts/
+apps/merchandise/illustrations/
+apps/merchandise/**/*.md

@@ -18,4 +18,28 @@
 export const releaseUnits = [
   // The backoffice: migrations, API, web and forms, each a subchart (apps/backoffice/docs/adr/0001).
   { kind: 'umbrella', chart: 'apps/backoffice/helm-charts/backoffice' },
+  // The merchandise's generator: its site and link-preview server in one image, built from the app's designs, brand,
+  // portraits, tee photos and renders as well as its packages (apps/merchandise/Dockerfile).
+  {
+    kind: 'single',
+    chart: 'apps/merchandise/charts/static',
+    key: 'merchandise',
+    package: 'apps/merchandise/packages/web',
+    inputs: [
+      'apps/merchandise/Dockerfile',
+      'apps/merchandise/Dockerfile.dockerignore',
+      'apps/merchandise/packages',
+      ':(glob)apps/merchandise/designs/*/design.json',
+      ':(glob)apps/merchandise/designs/*/*.orange.front.svg',
+      ':(glob)apps/merchandise/designs/*/*.orange.front.short.svg',
+      'apps/merchandise/brand/logos',
+      'apps/merchandise/brand/fonts/files',
+      ':(glob)apps/merchandise/illustrations/portraits/*/lines.svg',
+      ':(glob)apps/merchandise/illustrations/portraits/*/halftone.svg',
+      ':(glob)apps/merchandise/illustrations/portraits/*/tone.svg',
+      ':(glob)apps/merchandise/mockups/tshirt-*.jpg',
+      ':(glob)apps/merchandise/renders/*/*.front.jpg',
+      ':(glob)apps/merchandise/renders/*/*.front.short.jpg',
+    ],
+  },
 ];

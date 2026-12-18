@@ -33,7 +33,7 @@ pnpm check            # lint, typecheck, tests, prettier
 ## macOS tools (built-in)
 
 | Tool | Used by | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | `python3` (≥ 3.9) | every script | `/usr/bin/python3` ships with macOS Command Line Tools |
 | `qlmanage` | `build-all.sh` | rasterizes mockup SVGs to PNG via WebKit |
 | `xmllint` | sanity checks | validates SVG well-formedness |
@@ -49,7 +49,7 @@ xcode-select --install
 ## Python packages (regular pipeline)
 
 | Package | Used by | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | `fontTools` (≥ 4.60) | `scripts/print-export.py`, `scripts/text-to-outlines.py` | converts `<text>` to outline `<path>` for printer-ready SVGs |
 | `qrcode` | `scripts/build-qr.py` | generates the QR matrix for the back design |
 | `Pillow` (PIL) | `scripts/build-mockups.py`, `scripts/build-altman-end-of-the-world.py` | raster manipulation for mockups + the raster-quote layer in altman |
@@ -69,7 +69,7 @@ Only needed to regenerate the single-ink logos
 (`brand/logos/pauseai-*-mono-*.svg`). Not needed by `build-all.sh`.
 
 | Package | Used by | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | `fontTools` | `scripts/build-mono-logos.py` | parses the logo SVG paths |
 | `skia-pathops` | `scripts/build-mono-logos.py` | trims the gap between the circle and the letters (path boolean ops) |
 
@@ -87,7 +87,7 @@ Only needed if you're onboarding a new contributor PSD or vectorizing
 a raster sketch. Not needed by `build-all.sh`.
 
 | Package | Why |
-|---|---|
+| --- | --- |
 | `psd-tools` | Extracts layers from contributor PSDs (used during the `altman-end-of-the-world` onboarding) |
 | `potracer` | Vector tracing of raster sketches (used to produce `designs/altman-end-of-the-world/assets/stencil.svg` from the hand-drawn portrait) |
 
@@ -130,6 +130,7 @@ Neue does NOT need to be installed at any point.
 
 Saira Condensed Italic is not in the repo. Italic styles in the SVG
 sources (e.g. `cais-extinction`'s attribution) are rendered:
+
 - by Safari / Preview as **synthetic italic** (system skew) — looks
   acceptable for preview purposes
 - by `scripts/print-export.py` as `skewX(-10°)` on the outlined paths

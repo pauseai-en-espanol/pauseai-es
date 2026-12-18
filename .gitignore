@@ -84,5 +84,6 @@ styled-system-studio
 *.jsonl
 *.xlsx
 
-# Claude Code worktrees and local state
-.claude/
+# Claude Code worktrees and local state; an app's project skills (apps/<app>/.claude/skills) are tracked.
+**/.claude/*
+!apps/*/.claude/skills/

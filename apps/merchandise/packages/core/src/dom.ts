@@ -56,8 +56,6 @@ export const INHERITED = [
   'text-anchor',
 ] as const;
 
-export type Inherited = Partial<Record<(typeof INHERITED)[number], string>>;
-
 /** Resolve an inheritable attribute on an element or its nearest ancestor. */
 export const resolve = (el: Element, name: (typeof INHERITED)[number]): string | undefined => {
   for (
