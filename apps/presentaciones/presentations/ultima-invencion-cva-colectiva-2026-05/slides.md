@@ -9,6 +9,7 @@ drawings:
   enabled: false
 transition: fade
 colorSchema: dark
+lang: es
 addons:
   - slidev-addon-pauseai
 fonts:

@@ -11,6 +11,7 @@ drawings:
   enabled: false
 transition: fade
 colorSchema: light
+lang: es
 fonts:
   sans: Montserrat
   serif: Roboto Slab

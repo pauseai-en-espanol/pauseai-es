@@ -1,6 +1,7 @@
 ---
 theme: default
 colorSchema: light
+lang: es
 title: El Último Filtro Eres Tú
 titleTemplate: '%s'
 info: Charla sobre IA, desinformación y salud. Dani Lupión · PauseAI · C.D.P. Fundación Albor, Cádiz

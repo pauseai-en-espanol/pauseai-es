@@ -1,6 +1,7 @@
 ---
 theme: default
 colorSchema: light
+lang: es
 title: Lo que la máquina aún no ve
 titleTemplate: '%s'
 info: Charla sobre IA e imagen médica. Dani Lupión · PauseAI · C.D.P. Fundación Albor, Cádiz
