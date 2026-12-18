@@ -11,7 +11,7 @@ Reedición en línea de la charla del Club Euronova (`../ia-fuera-sandbox-eurono
 - **Lugar**: en línea, Google Meet. Evento de Luma de PauseAI en Español: https://luma.com/5gkszt0s
 - **Formato**: 1 hora. Unos 40 min de charla y 20 de preguntas
 - **Audiencia**: abierta, hispanohablante (puede haber gente de Latinoamérica). Se han apuntado a una charla de PauseAI: les preocupa el riesgo de la IA más que al público de Euronova, pero no conocen los detalles de los casos. Quieren saber qué pueden hacer
-- **Idioma**: español (canónico) e inglés (`slides-en.md`, `slides/en/`, servido en `/en/`). La charla se dio en español; la versión en inglés es solo de las slides
+- **Idioma**: español (canónico), inglés (`slides-en.md`, `slides/en/`, servido en `/en/`), catalán (`slides-ca.md`, `slides/ca/`, en `/ca/`), gallego (`slides-gl.md`, `slides/gl/`, en `/gl/`) y euskera (`slides-eu.md`, `slides/eu/`, en `/eu/`). La charla se dio en español; las demás versiones son solo de las slides
 
 ## Diferencias con la versión de Euronova
 
@@ -63,4 +63,8 @@ Reedición en línea de la charla del Club Euronova (`../ia-fuera-sandbox-eurono
 ```bash
 cd presentations/ia-fuera-sandbox-charlas-pauseai-2026-10
 pnpm dev      # puerto 3090
+pnpm dev:en   # puerto 3091
+pnpm dev:ca   # puerto 3190
+pnpm dev:gl   # puerto 3290
+pnpm dev:eu   # puerto 3390
 ```

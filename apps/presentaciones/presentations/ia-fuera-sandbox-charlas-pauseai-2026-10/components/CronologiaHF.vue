@@ -9,69 +9,126 @@ import { configs, useSlideContext } from '@slidev/client';
 
 const { $clicks } = useSlideContext();
 
-const en = configs.lang === 'en';
-
-const hitosEs = [
-  { fecha: '12 may', texto: 'Primer mensaje en su tablón, dentro de OpenAI', grupo: 0 },
-  { fecha: '26 may', texto: 'Salen a internet. Un equipo de OpenAI lo ve', grupo: 1, aviso: true },
-  {
-    fecha: '26-27 jun',
-    texto: 'Toman el repositorio interno. Salta una alerta: ven el tablón y no paran la prueba',
-    grupo: 1,
-    aviso: true,
-  },
-  {
-    fecha: '4-5 jul',
-    texto: 'El servicio se cae. Lo desconectan, pero nadie al mando ve el tablón',
-    grupo: 2,
-    aviso: true,
-  },
-  { fecha: '7-8 jul', texto: 'Vuelven las pruebas y los agentes rehacen el tablón', grupo: 2 },
-  { fecha: '11-13 jul', texto: 'Entran en Hugging Face', grupo: 3, fuerte: true },
-  { fecha: '16 jul', texto: 'Hugging Face lo cuenta. No sabe quién ha sido', grupo: 3 },
-  {
-    fecha: '19 jul',
-    texto: 'Otros agentes, en otra prueba, toman parte de la infraestructura interna de OpenAI',
-    grupo: 4,
-    fuerte: true,
-  },
-  { fecha: '20-21 jul', texto: 'OpenAI ata cabos y lo hace público', grupo: 4 },
+// Cada idioma, sus fechas y textos; los grupos y los avisos son los mismos en todos.
+const BASE = [
+  { grupo: 0 },
+  { grupo: 1, aviso: true },
+  { grupo: 1, aviso: true },
+  { grupo: 2, aviso: true },
+  { grupo: 2 },
+  { grupo: 3, fuerte: true },
+  { grupo: 3 },
+  { grupo: 4, fuerte: true },
+  { grupo: 4 },
 ];
-const hitosEn = [
-  { fecha: 'May 12', texto: 'First message on their board, inside OpenAI', grupo: 0 },
-  {
-    fecha: 'May 26',
-    texto: 'They get out to the internet. An OpenAI team sees it',
-    grupo: 1,
-    aviso: true,
+const T = {
+  es: {
+    hitos: [
+      ['12 may', 'Primer mensaje en su tablón, dentro de OpenAI'],
+      ['26 may', 'Salen a internet. Un equipo de OpenAI lo ve'],
+      [
+        '26-27 jun',
+        'Toman el repositorio interno. Salta una alerta: ven el tablón y no paran la prueba',
+      ],
+      ['4-5 jul', 'El servicio se cae. Lo desconectan, pero nadie al mando ve el tablón'],
+      ['7-8 jul', 'Vuelven las pruebas y los agentes rehacen el tablón'],
+      ['11-13 jul', 'Entran en Hugging Face'],
+      ['16 jul', 'Hugging Face lo cuenta. No sabe quién ha sido'],
+      [
+        '19 jul',
+        'Otros agentes, en otra prueba, toman parte de la infraestructura interna de OpenAI',
+      ],
+      ['20-21 jul', 'OpenAI ata cabos y lo hace público'],
+    ],
+    leyenda: 'OpenAI vio señales tres veces y siguió con las pruebas',
   },
-  {
-    fecha: 'Jun 26-27',
-    texto: 'They take the internal repository. An alert fires: they see the board and keep testing',
-    grupo: 1,
-    aviso: true,
+  en: {
+    hitos: [
+      ['May 12', 'First message on their board, inside OpenAI'],
+      ['May 26', 'They get out to the internet. An OpenAI team sees it'],
+      [
+        'Jun 26-27',
+        'They take the internal repository. An alert fires: they see the board and keep testing',
+      ],
+      [
+        'Jul 4-5',
+        'The service goes down. They take it offline, but no one in charge sees the board',
+      ],
+      ['Jul 7-8', 'Tests resume and the agents rebuild the board'],
+      ['Jul 11-13', 'They break into Hugging Face'],
+      ['Jul 16', 'Hugging Face goes public. It does not know who did it'],
+      [
+        'Jul 19',
+        "Other agents, in another test, take over part of OpenAI's internal infrastructure",
+      ],
+      ['Jul 20-21', 'OpenAI connects the dots and goes public'],
+    ],
+    leyenda: 'OpenAI saw signs three times and kept testing',
   },
-  {
-    fecha: 'Jul 4-5',
-    texto: 'The service goes down. They take it offline, but no one in charge sees the board',
-    grupo: 2,
-    aviso: true,
+  ca: {
+    hitos: [
+      ['12 maig', "Primer missatge al seu tauler, dins d'OpenAI"],
+      ['26 maig', "Surten a internet. Un equip d'OpenAI ho veu"],
+      [
+        '26-27 juny',
+        'Prenen el repositori intern. Salta una alerta: veuen el tauler i no aturen la prova',
+      ],
+      ['4-5 jul.', 'El servei cau. El desconnecten, però cap responsable no veu el tauler'],
+      ['7-8 jul.', 'Tornen les proves i els agents refan el tauler'],
+      ['11-13 jul.', 'Entren a Hugging Face'],
+      ['16 jul.', 'Hugging Face ho explica. No sap qui ha estat'],
+      [
+        '19 jul.',
+        "Altres agents, en una altra prova, prenen part de la infraestructura interna d'OpenAI",
+      ],
+      ['20-21 jul.', 'OpenAI lliga caps i ho fa públic'],
+    ],
+    leyenda: 'OpenAI va veure senyals tres vegades i va continuar amb les proves',
   },
-  { fecha: 'Jul 7-8', texto: 'Tests resume and the agents rebuild the board', grupo: 2 },
-  { fecha: 'Jul 11-13', texto: 'They break into Hugging Face', grupo: 3, fuerte: true },
-  { fecha: 'Jul 16', texto: 'Hugging Face goes public. It does not know who did it', grupo: 3 },
-  {
-    fecha: 'Jul 19',
-    texto: "Other agents, in another test, take over part of OpenAI's internal infrastructure",
-    grupo: 4,
-    fuerte: true,
+  gl: {
+    hitos: [
+      ['12 maio', 'Primeira mensaxe no seu taboleiro, dentro de OpenAI'],
+      ['26 maio', 'Saen a internet. Un equipo de OpenAI veo'],
+      [
+        '26-27 xuño',
+        'Toman o repositorio interno. Salta unha alerta: ven o taboleiro e non paran a proba',
+      ],
+      ['4-5 xul', 'O servizo cae. Desconéctano, pero ninguén ao mando ve o taboleiro'],
+      ['7-8 xul', 'Volven as probas e os axentes refán o taboleiro'],
+      ['11-13 xul', 'Entran en Hugging Face'],
+      ['16 xul', 'Hugging Face cóntao. Non sabe quen foi'],
+      ['19 xul', 'Outros axentes, noutra proba, toman parte da infraestrutura interna de OpenAI'],
+      ['20-21 xul', 'OpenAI ata cabos e faino público'],
+    ],
+    leyenda: 'OpenAI viu sinais tres veces e seguiu coas probas',
   },
-  { fecha: 'Jul 20-21', texto: 'OpenAI connects the dots and goes public', grupo: 4 },
-];
-const hitos = en ? hitosEn : hitosEs;
-const leyenda = en
-  ? 'OpenAI saw signs three times and kept testing'
-  : 'OpenAI vio señales tres veces y siguió con las pruebas';
+  eu: {
+    hitos: [
+      ['mai. 12', 'Lehen mezua beren taulan, OpenAIren barruan'],
+      ['mai. 26', 'Internetera ateratzen dira. OpenAIko talde batek ikusten du'],
+      [
+        'eka. 26-27',
+        'Barne-biltegia hartzen dute. Alerta bat pizten da: taula ikusten dute eta ez dute proba gelditzen',
+      ],
+      [
+        'uzt. 4-5',
+        'Zerbitzua erortzen da. Deskonektatzen dute, baina arduradunetako inork ez du taula ikusten',
+      ],
+      ['uzt. 7-8', 'Probak berriro hasten dira eta agenteek taula berregiten dute'],
+      ['uzt. 11-13', 'Hugging Facen sartzen dira'],
+      ['uzt. 16', 'Hugging Facek kontatzen du. Ez daki nork egin duen'],
+      [
+        'uzt. 19',
+        'Beste agente batzuek, beste proba batean, OpenAIren barne-azpiegituraren zati bat hartzen dute',
+      ],
+      ['uzt. 20-21', 'OpenAIk hariak lotu eta publiko egiten du'],
+    ],
+    leyenda: 'OpenAIk hiru aldiz ikusi zituen seinaleak, eta probekin jarraitu zuen',
+  },
+};
+const t = T[configs.lang] ?? T.es;
+const hitos = BASE.map((b, i) => ({ ...b, fecha: t.hitos[i][0], texto: t.hitos[i][1] }));
+const leyenda = t.leyenda;
 const CLIC_AVISOS = 5;
 const paso = 100 / (hitos.length - 1);
 const x = (i) => i * paso;

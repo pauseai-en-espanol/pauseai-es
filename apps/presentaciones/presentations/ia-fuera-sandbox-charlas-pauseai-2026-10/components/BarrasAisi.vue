@@ -12,22 +12,31 @@ const props = defineProps({
 });
 const { $clicks } = useSlideContext();
 
-const en = configs.lang === 'en';
+// Cómo se escribe un porcentaje en cada idioma (en euskera, el signo va delante).
+const coma = (valor) => String(valor).replace('.', ',');
+const T = {
+  es: { porcentaje: (valor) => `${coma(valor)} %` },
+  en: { porcentaje: (valor) => `${valor}%` },
+  ca: { porcentaje: (valor) => `${coma(valor)} %` },
+  gl: { porcentaje: (valor) => `${coma(valor)} %` },
+  eu: { porcentaje: (valor) => `% ${coma(valor)}` },
+};
+const t = T[configs.lang] ?? T.es;
 const SERIES = {
   aisi: {
     maximo: 30,
     modelos: [
-      { nombre: 'GPT-5.5', valor: 0, texto: en ? '0%' : '0 %' },
-      { nombre: 'GPT-5.6 Sol', valor: 6.3, texto: en ? '6.3%' : '6,3 %' },
-      { nombre: 'GPT-6 Astra', valor: 29.2, texto: en ? '29.2%' : '29,2 %', ultimo: true },
+      { nombre: 'GPT-5.5', valor: 0, texto: t.porcentaje(0) },
+      { nombre: 'GPT-5.6 Sol', valor: 6.3, texto: t.porcentaje(6.3) },
+      { nombre: 'GPT-6 Astra', valor: 29.2, texto: t.porcentaje(29.2), ultimo: true },
     ],
   },
   razonamiento: {
     maximo: 62,
     modelos: [
-      { nombre: 'GPT-5.5', valor: 1.7, texto: en ? '1.7%' : '1,7 %' },
-      { nombre: 'GPT-5.6 Sol', valor: 16.1, texto: en ? '16.1%' : '16,1 %' },
-      { nombre: 'GPT-6 Astra', valor: 60.9, texto: en ? '60.9%' : '60,9 %', ultimo: true },
+      { nombre: 'GPT-5.5', valor: 1.7, texto: t.porcentaje(1.7) },
+      { nombre: 'GPT-5.6 Sol', valor: 16.1, texto: t.porcentaje(16.1) },
+      { nombre: 'GPT-6 Astra', valor: 60.9, texto: t.porcentaje(60.9), ultimo: true },
     ],
   },
 };
