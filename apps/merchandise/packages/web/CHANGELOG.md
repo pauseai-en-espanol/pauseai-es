@@ -1,5 +1,14 @@
 # @pauseai-es/merch-web
 
+## 1.6.7
+
+### Patch Changes
+
+- d5e868b: The merchandise moves into pauseai-es (docs/PLAN.md, phase 5): the first image built there, from the same code in its
+  new place, the repository's root as its build context.
+- Updated dependencies [d5e868b]
+  - @pauseai-es/merch-core@1.2.4
+
 ## 1.6.6
 
 ### Patch Changes
