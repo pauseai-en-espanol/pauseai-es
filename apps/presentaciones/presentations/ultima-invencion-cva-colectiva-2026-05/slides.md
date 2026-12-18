@@ -42,25 +42,25 @@ class: text-center
 -->
 
 ---
-src: ./slides/00-apertura.md
+src: ./slides/es/00-apertura.md
 ---
 
 ---
-src: ./slides/01-que-es-ia.md
+src: ./slides/es/01-que-es-ia.md
 ---
 
 ---
-src: ./slides/02-riesgos-actuales.md
+src: ./slides/es/02-riesgos-actuales.md
 ---
 
 ---
-src: ./slides/03-fuera-de-control.md
+src: ./slides/es/03-fuera-de-control.md
 ---
 
 ---
-src: ./slides/04-los-que-mas-saben.md
+src: ./slides/es/04-los-que-mas-saben.md
 ---
 
 ---
-src: ./slides/05-que-hacer.md
+src: ./slides/es/05-que-hacer.md
 ---

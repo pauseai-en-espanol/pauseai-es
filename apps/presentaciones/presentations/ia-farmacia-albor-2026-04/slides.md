@@ -45,29 +45,29 @@ class: text-center
 -->
 
 ---
-src: ./slides/01-apertura.md
+src: ./slides/es/01-apertura.md
 ---
 
 ---
-src: ./slides/02-que-puede-hacer-ia.md
+src: ./slides/es/02-que-puede-hacer-ia.md
 ---
 
 ---
-src: ./slides/03-mentiras-convincentes.md
+src: ./slides/es/03-mentiras-convincentes.md
 ---
 
 ---
-src: ./slides/04-cuando-la-ia-dana.md
+src: ./slides/es/04-cuando-la-ia-dana.md
 ---
 
 ---
-src: ./slides/05-ia-y-salud.md
+src: ./slides/es/05-ia-y-salud.md
 ---
 
 ---
-src: ./slides/06-que-podeis-hacer.md
+src: ./slides/es/06-que-podeis-hacer.md
 ---
 
 ---
-src: ./slides/07-preguntas.md
+src: ./slides/es/07-preguntas.md
 ---

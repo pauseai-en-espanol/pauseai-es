@@ -49,29 +49,29 @@ layout: default
 -->
 
 ---
-src: ./slides/01-apertura.md
+src: ./slides/es/01-apertura.md
 ---
 
 ---
-src: ./slides/02-raiz-y-redes.md
+src: ./slides/es/02-raiz-y-redes.md
 ---
 
 ---
-src: ./slides/03-como-funciona.md
+src: ./slides/es/03-como-funciona.md
 ---
 
 ---
-src: ./slides/04-danos-reales.md
+src: ./slides/es/04-danos-reales.md
 ---
 
 ---
-src: ./slides/05-caja-negra.md
+src: ./slides/es/05-caja-negra.md
 ---
 
 ---
-src: ./slides/06-carrera-control.md
+src: ./slides/es/06-carrera-control.md
 ---
 
 ---
-src: ./slides/07-que-hacer.md
+src: ./slides/es/07-que-hacer.md
 ---

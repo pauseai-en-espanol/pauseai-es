@@ -48,77 +48,77 @@ layout: default
 -->
 
 ---
-src: ./slides/02-por-que-me-interesa.md
+src: ./slides/es/02-por-que-me-interesa.md
 ---
 
 ---
-src: ./slides/03-frases-habituales.md
+src: ./slides/es/03-frases-habituales.md
 ---
 
 ---
-src: ./slides/04-que-es-la-ia-generativa.md
+src: ./slides/es/04-que-es-la-ia-generativa.md
 ---
 
 ---
-src: ./slides/05-que-es-un-algoritmo.md
+src: ./slides/es/05-que-es-un-algoritmo.md
 ---
 
 ---
-src: ./slides/06-precedente-redes-sociales.md
+src: ./slides/es/06-precedente-redes-sociales.md
 ---
 
 ---
-src: ./slides/07-datos-materia-prima.md
+src: ./slides/es/07-datos-materia-prima.md
 ---
 
 ---
-src: ./slides/08-coste-humano-medioambiental.md
+src: ./slides/es/08-coste-humano-medioambiental.md
 ---
 
 ---
-src: ./slides/09-entrenamiento-chatgpt.md
+src: ./slides/es/09-entrenamiento-chatgpt.md
 ---
 
 ---
-src: ./slides/10-labores-creativas.md
+src: ./slides/es/10-labores-creativas.md
 ---
 
 ---
-src: ./slides/11-caso-sora.md
+src: ./slides/es/11-caso-sora.md
 ---
 
 ---
-src: ./slides/12-no-uses-chatgpt-psicologo.md
+src: ./slides/es/12-no-uses-chatgpt-psicologo.md
 ---
 
 ---
-src: ./slides/13-hacia-donde-vamos.md
+src: ./slides/es/13-hacia-donde-vamos.md
 ---
 
 ---
-src: ./slides/14-falacia-camara.md
+src: ./slides/es/14-falacia-camara.md
 ---
 
 ---
-src: ./slides/15-twin-peaks.md
+src: ./slides/es/15-twin-peaks.md
 ---
 
 ---
-src: ./slides/16-arte-frente-contenido.md
+src: ./slides/es/16-arte-frente-contenido.md
 ---
 
 ---
-src: ./slides/17-scroll-infinito.md
+src: ./slides/es/17-scroll-infinito.md
 ---
 
 ---
-src: ./slides/18-que-vamos-a-hacer.md
+src: ./slides/es/18-que-vamos-a-hacer.md
 ---
 
 ---
-src: ./slides/19-conclusion.md
+src: ./slides/es/19-conclusion.md
 ---
 
 ---
-src: ./slides/20-gracias.md
+src: ./slides/es/20-gracias.md
 ---
