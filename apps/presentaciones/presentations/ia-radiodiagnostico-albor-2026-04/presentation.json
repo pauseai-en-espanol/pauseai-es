@@ -8,6 +8,30 @@
       "subtitle": "IA e imagen médica",
       "venue": "C.D.P. Fundación Albor · Cádiz",
       "description": "Charla a estudiantes de CFGS Imagen para el Radiodiagnóstico sobre IA aplicada al diagnóstico médico y sus límites."
+    },
+    "en": {
+      "title": "What the machine still can't see",
+      "subtitle": "AI and medical imaging",
+      "venue": "C.D.P. Fundación Albor · Cádiz",
+      "description": "A talk for diagnostic imaging students (higher vocational training) on AI applied to medical diagnosis and its limits."
+    },
+    "ca": {
+      "title": "El que la màquina encara no veu",
+      "subtitle": "IA i imatge mèdica",
+      "venue": "C.D.P. Fundación Albor · Cadis",
+      "description": "Xerrada a estudiants del CFGS d'Imatge per al Radiodiagnòstic sobre la IA aplicada al diagnòstic mèdic i els seus límits."
+    },
+    "gl": {
+      "title": "O que a máquina aínda non ve",
+      "subtitle": "IA e imaxe médica",
+      "venue": "C.D.P. Fundación Albor · Cádiz",
+      "description": "Charla a estudantes do CFGS de Imaxe para o Radiodiagnóstico sobre a IA aplicada ao diagnóstico médico e os seus límites."
+    },
+    "eu": {
+      "title": "Makinak oraindik ikusten ez duena",
+      "subtitle": "AA eta irudi medikoa",
+      "venue": "C.D.P. Fundación Albor · Cádiz",
+      "description": "Erradiodiagnostikorako Irudiko goi-mailako heziketa-zikloko ikasleentzako hitzaldia, diagnostiko medikoan aplikatutako AAri eta haren mugei buruz."
     }
   }
 }

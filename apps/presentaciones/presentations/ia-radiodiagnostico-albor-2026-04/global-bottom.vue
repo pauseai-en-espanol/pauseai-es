@@ -1,10 +1,23 @@
+<script setup>
+import { configs } from '@slidev/client';
+
+const T = {
+  es: { venueLabel: 'Fundación Albor · Cádiz' },
+  en: { venueLabel: 'Fundación Albor · Cádiz' },
+  ca: { venueLabel: 'Fundación Albor · Cadis' },
+  gl: { venueLabel: 'Fundación Albor · Cádiz' },
+  eu: { venueLabel: 'Fundación Albor · Cádiz' },
+};
+const t = T[configs.lang] ?? T.es;
+</script>
+
 <template>
   <footer class="footer-persistent footer-left">
     <img src="/logos/logo.png" class="h-5" />
     <span class="text-xs tracking-wide opacity-80">pauseai.es</span>
   </footer>
   <footer class="footer-persistent footer-right">
-    <span class="text-xs tracking-wide opacity-80">Fundación Albor · Cádiz</span>
+    <span class="text-xs tracking-wide opacity-80">{{ t.venueLabel }}</span>
   </footer>
 </template>
 
