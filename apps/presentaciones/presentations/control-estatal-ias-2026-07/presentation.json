@@ -17,6 +17,24 @@
       "subtitle": "Has the era of state control of frontier AI begun?",
       "venue": "BlueDot Impact × iaS seminar",
       "description": "Follow-up to “Mythos and Glasswing”: tiered access to frontier models, governments as gatekeepers, and what it means for the AI safety community."
+    },
+    "ca": {
+      "title": "Mythos, Fable i GPT-5.6",
+      "subtitle": "Ha començat l'era del control estatal de la IA de frontera?",
+      "venue": "Seminari BlueDot Impact × iaS",
+      "description": "Continuació de «Mythos y Glasswing»: accés esglaonat a models de frontera, governs com a gatekeepers i què significa per a la comunitat d'AI safety."
+    },
+    "gl": {
+      "title": "Mythos, Fable e GPT-5.6",
+      "subtitle": "Comezou a era do control estatal da IA de fronteira?",
+      "venue": "Seminario BlueDot Impact × iaS",
+      "description": "Continuación de «Mythos y Glasswing»: acceso escalonado a modelos de fronteira, gobernos como gatekeepers e que significa para a comunidade de AI safety."
+    },
+    "eu": {
+      "title": "Mythos, Fable eta GPT-5.6",
+      "subtitle": "Hasi al da mugako AAren gaineko estatu-kontrolaren aroa?",
+      "venue": "BlueDot Impact × iaS mintegia",
+      "description": "«Mythos y Glasswing» hitzaldiaren jarraipena: mugako ereduetarako sarbide mailakatua, gobernuak atezain gisa, eta zer esan nahi duen AI safety komunitatearentzat."
     }
   }
 }

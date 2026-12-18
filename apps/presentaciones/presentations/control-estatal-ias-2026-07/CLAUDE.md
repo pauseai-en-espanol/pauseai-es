@@ -7,8 +7,11 @@ Charla de Dani Lupión (PauseAI España) para el seminario mensual de BlueDot Im
 ## Bilingual
 
 - ES (canonical): `slides.md` → `slides/es/` · `pnpm dev` (3040) · `pnpm build`
-- EN: `slides-en.md` → `slides/en/` · `pnpm dev:en` (3050) · `pnpm build:en`
-- Both languages share `public/`, `style.css`, `vite.config.js`, `global-bottom.vue`, and `package.json`.
+- EN: `slides-en.md` → `slides/en/` · `pnpm dev:en` (3050)
+- CA: `slides-ca.md` → `slides/ca/` · `pnpm dev:ca` (3140)
+- GL: `slides-gl.md` → `slides/gl/` · `pnpm dev:gl` (3240)
+- EU: `slides-eu.md` → `slides/eu/` · `pnpm dev:eu` (3340)
+- All languages share `public/`, `style.css`, `vite.config.js`, `global-bottom.vue`, and `package.json`.
 - Slide structure and click reveals mirror 1:1 between languages. Translation is mechanical — keep them in lockstep when editing.
 
 ## Key Details
