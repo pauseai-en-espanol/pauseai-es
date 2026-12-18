@@ -2,12 +2,17 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { PLATAFORMAS, svg } from '../slidev-addon-pauseai/grabacion.js';
+import { grabacionPara, PLATAFORMAS, svg } from '../slidev-addon-pauseai/grabacion.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 const PRESENTATIONS_DIR = join(ROOT, 'presentations');
 const DIST = join(__dirname, 'dist');
+
+// The landing's languages: the presentations' (apps/presentaciones/CLAUDE.md, "Languages"). Spanish, the canonical one,
+// is served at the prefix's root, every other at <lang>/.
+const LANGS = ['es', 'en', 'ca', 'gl', 'eu'];
+const CANONICAL = 'es';
 
 const MONTHS = {
   es: [
@@ -38,6 +43,142 @@ const MONTHS = {
     'November',
     'December',
   ],
+  ca: [
+    'gener',
+    'febrer',
+    'març',
+    'abril',
+    'maig',
+    'juny',
+    'juliol',
+    'agost',
+    'setembre',
+    'octubre',
+    'novembre',
+    'desembre',
+  ],
+  gl: [
+    'xaneiro',
+    'febreiro',
+    'marzo',
+    'abril',
+    'maio',
+    'xuño',
+    'xullo',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'decembro',
+  ],
+  eu: [
+    'urtarrila',
+    'otsaila',
+    'martxoa',
+    'apirila',
+    'maiatza',
+    'ekaina',
+    'uztaila',
+    'abuztua',
+    'iraila',
+    'urria',
+    'azaroa',
+    'abendua',
+  ],
+};
+
+// The page's own words, in each language.
+const UI = {
+  es: {
+    name: 'Español',
+    title: 'Presentaciones',
+    description:
+      'Charlas y conferencias de PauseAI en Español. Riesgos de la IA avanzada, política, ética y movimiento por una pausa.',
+    ogDescription: 'Charlas y conferencias de PauseAI en Español.',
+    back: '← Volver a pauseai.es',
+    subtitle:
+      'Charlas y conferencias de <strong>PauseAI en Español</strong> sobre riesgos de la IA avanzada, ética, política y movimiento por una pausa.',
+    count: (n) => (n === 1 ? '1 presentación' : `${n} presentaciones`),
+    open: 'Abrir presentación →',
+    onlySpanish: 'En castellano',
+    footer:
+      '<strong>PauseAI en Español.</strong> Pausemos la IA, sociedad civil por una pausa al desarrollo de IA avanzada.',
+    international: 'pauseai.info (internacional)',
+    updated: (date) => `Actualizado ${date}`,
+    languages: 'Idioma',
+  },
+  en: {
+    name: 'English',
+    title: 'Presentations',
+    description:
+      'Talks and lectures by PauseAI en Español: the risks of advanced AI, policy, ethics and the movement for a pause.',
+    ogDescription: 'Talks and lectures by PauseAI en Español.',
+    back: '← Back to pauseai.es',
+    subtitle:
+      'Talks and lectures by <strong>PauseAI en Español</strong> on the risks of advanced AI, ethics, policy and the movement for a pause.',
+    count: (n) => (n === 1 ? '1 presentation' : `${n} presentations`),
+    open: 'Open presentation →',
+    onlySpanish: 'In Spanish',
+    footer:
+      '<strong>PauseAI en Español.</strong> Let’s pause AI: civil society for a pause on the development of advanced AI.',
+    international: 'pauseai.info (international)',
+    updated: (date) => `Updated ${date}`,
+    languages: 'Language',
+  },
+  ca: {
+    name: 'Català',
+    title: 'Presentacions',
+    description:
+      'Xerrades i conferències de PauseAI en Español. Riscos de la IA avançada, política, ètica i moviment per una pausa.',
+    ogDescription: 'Xerrades i conferències de PauseAI en Español.',
+    back: '← Tornar a pauseai.es',
+    subtitle:
+      'Xerrades i conferències de <strong>PauseAI en Español</strong> sobre els riscos de la IA avançada, l’ètica, la política i el moviment per una pausa.',
+    count: (n) => (n === 1 ? '1 presentació' : `${n} presentacions`),
+    open: 'Obrir la presentació →',
+    onlySpanish: 'En castellà',
+    footer:
+      '<strong>PauseAI en Español.</strong> Pausem la IA: societat civil per una pausa en el desenvolupament de la IA avançada.',
+    international: 'pauseai.info (internacional)',
+    updated: (date) => `Actualitzat el ${date}`,
+    languages: 'Llengua',
+  },
+  gl: {
+    name: 'Galego',
+    title: 'Presentacións',
+    description:
+      'Charlas e conferencias de PauseAI en Español. Riscos da IA avanzada, política, ética e movemento por unha pausa.',
+    ogDescription: 'Charlas e conferencias de PauseAI en Español.',
+    back: '← Volver a pauseai.es',
+    subtitle:
+      'Charlas e conferencias de <strong>PauseAI en Español</strong> sobre os riscos da IA avanzada, a ética, a política e o movemento por unha pausa.',
+    count: (n) => (n === 1 ? '1 presentación' : `${n} presentacións`),
+    open: 'Abrir a presentación →',
+    onlySpanish: 'En castelán',
+    footer:
+      '<strong>PauseAI en Español.</strong> Pausemos a IA: sociedade civil por unha pausa no desenvolvemento da IA avanzada.',
+    international: 'pauseai.info (internacional)',
+    updated: (date) => `Actualizado o ${date}`,
+    languages: 'Lingua',
+  },
+  eu: {
+    name: 'Euskara',
+    title: 'Aurkezpenak',
+    description:
+      'PauseAI en Español elkartearen hitzaldiak eta konferentziak: adimen artifizial aurreratuaren arriskuak, politika, etika eta etenaldi baten aldeko mugimendua.',
+    ogDescription: 'PauseAI en Español elkartearen hitzaldiak eta konferentziak.',
+    back: '← Itzuli pauseai.es webgunera',
+    subtitle:
+      '<strong>PauseAI en Español</strong> elkartearen hitzaldiak eta konferentziak, adimen artifizial aurreratuaren arriskuez, etikaz, politikaz eta etenaldi baten aldeko mugimenduaz.',
+    count: (n) => `${n} aurkezpen`,
+    open: 'Ireki aurkezpena →',
+    onlySpanish: 'Gaztelaniaz',
+    footer:
+      '<strong>PauseAI en Español.</strong> Eten dezagun AA: gizarte zibila, adimen artifizial aurreratuaren garapenean etenaldi baten alde.',
+    international: 'pauseai.info (nazioartekoa)',
+    updated: (date) => `Eguneratua: ${date}`,
+    languages: 'Hizkuntza',
+  },
 };
 
 function escapeHtml(s) {
@@ -52,15 +193,26 @@ function stripDashes(s) {
   return String(s ?? '').replace(/\s*[–—]\s*/g, ', ');
 }
 
+// Basque years take -eko after a spoken ending in a consonant (…bat, …bost, …hamar), -ko otherwise.
+const basqueYear = (y) => `${y}${y % 10 === 1 || y % 10 === 5 || y % 20 === 10 ? 'eko' : 'ko'}`;
+
 function formatDate(iso, isApprox, lang) {
   if (!iso) return '';
   const [y, m, d] = iso.split('-').map(Number);
-  const months = MONTHS[lang] ?? MONTHS.es;
-  const monthName = months[m - 1];
-  if (isApprox) {
-    return lang === 'en' ? `${monthName} ${y}` : `${monthName} de ${y}`;
+  const month = (MONTHS[lang] ?? MONTHS.es)[m - 1];
+  switch (lang) {
+    case 'en':
+      return isApprox ? `${month} ${y}` : `${month} ${d}, ${y}`;
+    case 'eu':
+      return isApprox ? `${basqueYear(y)} ${month}` : `${basqueYear(y)} ${month}ren ${d}a`;
+    case 'ca': {
+      // «d’abril», «d’agost», «d’octubre».
+      const de = /^[aeiou]/.test(month) ? 'd’' : 'de ';
+      return isApprox ? `${month} de ${y}` : `${d} ${de}${month} de ${y}`;
+    }
+    default:
+      return isApprox ? `${month} de ${y}` : `${d} de ${month} de ${y}`;
   }
-  return lang === 'en' ? `${monthName} ${d}, ${y}` : `${d} de ${monthName} de ${y}`;
 }
 
 async function loadPresentations() {
@@ -99,120 +251,105 @@ async function loadPresentations() {
   return presentations;
 }
 
-function pickCanonical(languages) {
-  if (languages?.es) return { code: 'es', meta: languages.es };
-  const first = Object.entries(languages || {})[0];
-  return first ? { code: first[0], meta: first[1] } : null;
-}
-
 // La grabación de una charla (`grabacion` en cada idioma de presentation.json): YouTube, Spotify, iVoox, las que haya,
-// con los mismos iconos que la portada de la presentación (el addon de Slidev).
-function renderGrabacion(lang, grabacion, hidden) {
-  const links = PLATAFORMAS.filter((p) => grabacion?.[p.clave])
+// con los mismos iconos que la portada de la presentación (el addon de Slidev). En un idioma sin la suya, la del
+// castellano, diciéndolo.
+function renderGrabacion(languages, lang) {
+  const elegida = grabacionPara(languages, lang);
+  const links = PLATAFORMAS.filter((p) => elegida?.enlaces?.[p.clave])
     .map(
       (p) =>
-        `<a href="${escapeHtml(grabacion[p.clave])}" target="_blank" rel="noopener" title="${p.nombre}" aria-label="${p.nombre}">${svg(p, 16)}</a>`,
+        `<a href="${escapeHtml(elegida.enlaces[p.clave])}" target="_blank" rel="noopener" title="${p.nombre}" aria-label="${p.nombre}">${svg(p, 16)}</a>`,
     )
     .join('');
   if (!links) return '';
-  return `<p class="card-grabacion" data-for-lang="${lang}"${hidden ? ' hidden' : ''}>
-    <span class="card-grabacion-label">${lang === 'en' ? 'Recording' : 'Grabación'}</span>${links}
+  return `<p class="card-grabacion">
+    <span class="card-grabacion-label">${escapeHtml(elegida.etiqueta)}</span>${links}
   </p>`;
 }
 
-function renderCard(p) {
+// A talk's card on the page in `lang`: in that language when the talk has it, in Spanish otherwise, saying so.
+function renderCard(p, lang, root) {
   const langs = p.languages || {};
-  const canonical = pickCanonical(langs);
-  if (!canonical) return '';
-
-  const code = canonical.code;
-  const meta = canonical.meta;
-  const dateText = formatDate(p.date, !!p.dateApprox, code);
-
-  const hrefFor = (lang) => `./${p.slug}/${lang === code ? '' : `${lang}/`}`;
-
-  const i18nAttrs = (key) =>
-    Object.entries(langs)
-      .map(([lang, m]) => `data-${lang}="${escapeHtml(m[key] ?? '')}"`)
-      .join(' ');
-
-  const i18nHrefAttrs = () =>
-    Object.keys(langs)
-      .map((lang) => `data-${lang}="${escapeHtml(hrefFor(lang))}"`)
-      .join(' ');
-
-  const dateAttrs = Object.keys(langs)
-    .map((lang) => `data-${lang}="${escapeHtml(formatDate(p.date, !!p.dateApprox, lang))}"`)
-    .join(' ');
-
-  const otherLangs = Object.keys(langs).filter((l) => l !== code);
-  const langToggle =
-    otherLangs.length > 0
-      ? `<div class="card-langs" role="group" aria-label="language">
-          ${Object.keys(langs)
-            .map(
-              (lang) =>
-                `<button type="button" class="card-lang-btn${lang === code ? ' is-active' : ''}" data-set-lang="${lang}">${lang.toUpperCase()}</button>`,
-            )
-            .join('')}
-        </div>`
+  const shown = langs[lang] ? lang : CANONICAL;
+  const meta = langs[shown];
+  if (!meta) return '';
+  const ui = UI[lang];
+  const href = `${root}${p.slug}/${shown === CANONICAL ? '' : `${shown}/`}`;
+  const otherLanguage =
+    shown !== lang
+      ? `<span class="card-lang" lang="${shown}">${escapeHtml(ui.onlySpanish)}</span>`
       : '';
 
-  return `<article class="card" data-lang="${code}">
+  return `<article class="card"${shown !== lang ? ` lang="${shown}"` : ''}>
   <div class="card-meta">
-    <span class="card-date i18n-text" ${dateAttrs}>${escapeHtml(dateText)}</span>
-    ${langToggle}
+    <span class="card-date" lang="${lang}">${escapeHtml(formatDate(p.date, !!p.dateApprox, lang))}</span>
+    ${otherLanguage}
   </div>
   <h2 class="card-title">
-    <a class="card-title-link i18n-href" ${i18nHrefAttrs()} href="${escapeHtml(hrefFor(code))}">
-      <span class="i18n-text" ${i18nAttrs('title')}>${escapeHtml(meta.title || p.slug)}</span>
-    </a>
+    <a class="card-title-link" href="${escapeHtml(href)}">${escapeHtml(meta.title || p.slug)}</a>
   </h2>
-  ${meta.subtitle ? `<p class="card-subtitle i18n-text" ${i18nAttrs('subtitle')}>${escapeHtml(meta.subtitle)}</p>` : ''}
-  ${meta.venue ? `<p class="card-venue i18n-text" ${i18nAttrs('venue')}>${escapeHtml(meta.venue)}</p>` : ''}
-  ${meta.description ? `<p class="card-description i18n-text" ${i18nAttrs('description')}>${escapeHtml(meta.description)}</p>` : ''}
-  ${Object.entries(langs)
-    .map(([lang, m]) => renderGrabacion(lang, m.grabacion, lang !== code))
-    .join('')}
-  <a class="card-cta i18n-href" ${i18nHrefAttrs()} href="${escapeHtml(hrefFor(code))}">
-    <span class="i18n-text" data-es="Abrir presentación →" data-en="Open presentation →">Abrir presentación →</span>
-  </a>
+  ${meta.subtitle ? `<p class="card-subtitle">${escapeHtml(meta.subtitle)}</p>` : ''}
+  ${meta.venue ? `<p class="card-venue">${escapeHtml(meta.venue)}</p>` : ''}
+  ${meta.description ? `<p class="card-description">${escapeHtml(meta.description)}</p>` : ''}
+  ${renderGrabacion(langs, lang)}
+  <a class="card-cta" href="${escapeHtml(href)}" lang="${lang}">${escapeHtml(ui.open)}</a>
 </article>`;
 }
 
-function renderHTML(presentations, todayIso) {
-  const cards = presentations.map(renderCard).filter(Boolean).join('\n');
+const pagePath = (lang) => (lang === CANONICAL ? '' : `${lang}/`);
+
+function renderHTML(presentations, todayIso, lang) {
+  const ui = UI[lang];
+  // From this page back to the prefix's root, where the presentations and the shared assets are.
+  const root = lang === CANONICAL ? './' : '../';
+  const cards = presentations
+    .map((p) => renderCard(p, lang, root))
+    .filter(Boolean)
+    .join('\n');
   const count = presentations.length;
+  const alternates = LANGS.map(
+    (l) => `<link rel="alternate" hreflang="${l}" href="${root}${pagePath(l)}" />`,
+  ).join('\n  ');
+  const switcher = LANGS.map((l) =>
+    l === lang
+      ? `<a class="lang-link is-active" href="${root}${pagePath(l)}" lang="${l}" aria-current="page">${UI[l].name}</a>`
+      : `<a class="lang-link" href="${root}${pagePath(l)}" lang="${l}" hreflang="${l}">${UI[l].name}</a>`,
+  ).join('');
   return `<!DOCTYPE html>
-<html lang="es">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Presentaciones · PauseAI en Español</title>
-  <meta name="description" content="Charlas y conferencias de PauseAI en Español. Riesgos de la IA avanzada, política, ética y movimiento por una pausa." />
-  <meta property="og:title" content="Presentaciones · PauseAI en Español" />
-  <meta property="og:description" content="Charlas y conferencias de PauseAI en Español." />
+  <title>${ui.title} · PauseAI en Español</title>
+  <meta name="description" content="${escapeHtml(ui.description)}" />
+  <meta property="og:title" content="${ui.title} · PauseAI en Español" />
+  <meta property="og:description" content="${escapeHtml(ui.ogDescription)}" />
   <meta property="og:type" content="website" />
-  <link rel="icon" type="image/png" href="./logo.png" />
+  ${alternates}
+  <link rel="icon" type="image/png" href="${root}logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Saira+Condensed:wght@500;700;900&family=Roboto+Slab:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="${root}style.css" />
 </head>
 <body>
   <nav class="topbar">
     <a class="brand" href="https://pauseai.es">
-      <img src="./logo.png" alt="PauseAI en Español" />
+      <img src="${root}logo.png" alt="PauseAI en Español" />
       <span>pauseai.es</span>
     </a>
-    <a class="back" href="https://pauseai.es">← Volver a pauseai.es</a>
+    <div class="topbar-end">
+      <nav class="langs" aria-label="${ui.languages}">${switcher}</nav>
+      <a class="back" href="https://pauseai.es">${ui.back}</a>
+    </div>
   </nav>
 
   <header class="hero">
-    <img src="./logo-completo.png" alt="PauseAI en Español" class="hero-logo" />
-    <h1>Presentaciones</h1>
-    <p class="hero-subtitle">Charlas y conferencias de <strong>PauseAI en Español</strong> sobre riesgos de la IA avanzada, ética, política y movimiento por una pausa.</p>
-    <p class="hero-count">${count === 1 ? '1 presentación' : `${count} presentaciones`}</p>
+    <img src="${root}logo-completo.png" alt="PauseAI en Español" class="hero-logo" />
+    <h1>${ui.title}</h1>
+    <p class="hero-subtitle">${ui.subtitle}</p>
+    <p class="hero-count">${ui.count(count)}</p>
   </header>
 
   <main class="container">
@@ -222,43 +359,16 @@ function renderHTML(presentations, todayIso) {
   </main>
 
   <footer class="footer">
-    <p><strong>PauseAI en Español.</strong> Pausemos la IA, sociedad civil por una pausa al desarrollo de IA avanzada.</p>
+    <p>${ui.footer}</p>
     <p class="small">
       <a href="https://pauseai.es">pauseai.es</a>
       <span class="divider">·</span>
-      <a href="https://pauseai.info">pauseai.info (internacional)</a>
+      <a href="https://pauseai.info">${ui.international}</a>
       <span class="divider">·</span>
-      <a href="https://github.com/pauseai-en-espanol/presentaciones">GitHub</a>
+      <a href="https://github.com/pauseai-en-espanol/pauseai-es/tree/main/apps/presentaciones">GitHub</a>
     </p>
-    <p class="small muted">Actualizado ${formatDate(todayIso, false, 'es')}</p>
+    <p class="small muted">${ui.updated(formatDate(todayIso, false, lang))}</p>
   </footer>
-
-  <script>
-    document.querySelectorAll('.card').forEach((card) => {
-      const buttons = card.querySelectorAll('.card-lang-btn');
-      if (!buttons.length) return;
-      buttons.forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const lang = btn.dataset.setLang;
-          if (!lang || card.dataset.lang === lang) return;
-          card.dataset.lang = lang;
-          buttons.forEach((b) => b.classList.toggle('is-active', b.dataset.setLang === lang));
-          card.querySelectorAll('.i18n-text').forEach((el) => {
-            const v = el.dataset[lang];
-            if (v != null) el.textContent = v;
-          });
-          card.querySelectorAll('.i18n-href').forEach((el) => {
-            const v = el.dataset[lang];
-            if (v != null) el.setAttribute('href', v);
-          });
-          card.querySelectorAll('.card-grabacion').forEach((el) => {
-            el.hidden = el.dataset.forLang !== lang;
-          });
-        });
-      });
-    });
-  </script>
 </body>
 </html>
 `;
@@ -329,6 +439,34 @@ a {
   height: 24px;
   width: 24px;
   border-radius: 50%;
+}
+
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.langs {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.lang-link {
+  color: var(--text-secondary);
+  transition: color 0.15s;
+}
+
+.lang-link:hover {
+  color: var(--pauseai-orange);
+}
+
+.lang-link.is-active {
+  color: var(--pauseai-orange);
+  font-weight: 700;
 }
 
 .back {
@@ -437,38 +575,16 @@ a {
   letter-spacing: 0.08em;
 }
 
-.card-langs {
-  display: inline-flex;
+.card-lang {
   margin-left: auto;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.04);
-  padding: 2px;
-  border-radius: 999px;
-  position: relative;
-  z-index: 2;
-}
-
-.card-lang-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font: inherit;
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  padding: 0.18rem 0.55rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  padding: 0.12rem 0.5rem;
   border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.card-lang-btn:hover {
-  color: var(--text-primary);
-}
-
-.card-lang-btn.is-active {
-  background: var(--pauseai-orange);
-  color: var(--pauseai-navy);
 }
 
 .card-title {
@@ -649,12 +765,15 @@ async function main() {
   await mkdir(DIST, { recursive: true });
   const todayIso = new Date().toISOString().slice(0, 10);
   const presentations = await loadPresentations();
-  const html = renderHTML(presentations, todayIso);
-  await writeFile(join(DIST, 'index.html'), html, 'utf-8');
+  for (const lang of LANGS) {
+    const dir = join(DIST, pagePath(lang));
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, 'index.html'), renderHTML(presentations, todayIso, lang), 'utf-8');
+  }
   await writeFile(join(DIST, 'style.css'), STYLE_CSS, 'utf-8');
   await copyAssets();
   console.log(
-    `[landing] Generated ${presentations.length} card${presentations.length === 1 ? '' : 's'} at ${DIST}`,
+    `[landing] Generated ${presentations.length} card${presentations.length === 1 ? '' : 's'} in ${LANGS.length} languages at ${DIST}`,
   );
 }
 

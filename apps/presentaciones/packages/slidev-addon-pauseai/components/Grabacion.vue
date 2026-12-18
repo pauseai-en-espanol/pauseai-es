@@ -1,26 +1,27 @@
 <!--
   Iconos con enlace a la grabación de la charla (YouTube, Spotify, iVoox), sacados del presentation.json de la
-  presentación (`grabacion` en su idioma). Sale solo lo que haya; sin grabación, no sale nada. Va en la portada:
+  presentación (`grabacion` en su idioma, o la del castellano, diciéndolo, si su idioma no tiene). Sale solo lo que
+  haya; sin grabación, no sale nada. Va en la portada:
 
     <Grabacion class="mt-8" />
 -->
 <script setup>
 import { configs } from '@slidev/client';
 
-import { PLATAFORMAS } from '../grabacion.js';
+import { grabacionPara, PLATAFORMAS } from '../grabacion.js';
 
 // La raíz de Vite es la carpeta de la presentación, así que «/presentation.json» es el suyo.
 const [presentacion] = Object.values(
   import.meta.glob('/presentation.json', { eager: true, import: 'default' }),
 );
-const lang = configs.lang ?? 'es';
-const grabacion = presentacion?.languages?.[lang]?.grabacion ?? {};
+const elegida = grabacionPara(presentacion?.languages, configs.lang ?? 'es');
+const grabacion = elegida?.enlaces ?? {};
 const enlaces = PLATAFORMAS.filter((p) => grabacion[p.clave]);
 </script>
 
 <template>
   <div v-if="enlaces.length" class="grabacion">
-    <span class="grabacion-titulo">{{ lang === 'en' ? 'Recording' : 'Grabación' }}</span>
+    <span class="grabacion-titulo">{{ elegida.etiqueta }}</span>
     <a
       v-for="p in enlaces"
       :key="p.clave"

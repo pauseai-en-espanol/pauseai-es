@@ -26,3 +26,29 @@ export const PLATAFORMAS = [
 // El SVG de un icono, para HTML hecho a mano (la landing).
 export const svg = (p, tam = 18) =>
   `<svg viewBox="${p.viewBox}" width="${tam}" height="${tam}" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${p.d}"/></svg>`;
+
+// «Grabación» en cada idioma de las presentaciones, y «en castellano», para la grabación que se enseña en otro idioma.
+const ETIQUETA = {
+  es: 'Grabación',
+  en: 'Recording',
+  ca: 'Enregistrament',
+  gl: 'Gravación',
+  eu: 'Grabazioa',
+};
+const EN_CASTELLANO = { en: 'in Spanish', ca: 'en castellà', gl: 'en castelán', eu: 'gaztelaniaz' };
+
+/**
+ * La grabación que se enseña en un idioma (`languages` de presentation.json): la suya, o si no tiene, la del castellano,
+ * el idioma canónico, diciendo que es en castellano. Sin ninguna, null.
+ */
+export const grabacionPara = (languages, lang) => {
+  const etiqueta = ETIQUETA[lang] ?? ETIQUETA.es;
+  const propia = languages?.[lang]?.grabacion;
+  if (propia) return { enlaces: propia, etiqueta };
+  const castellano = languages?.es?.grabacion;
+  if (!castellano) return null;
+  return {
+    enlaces: castellano,
+    etiqueta: lang === 'es' ? etiqueta : `${etiqueta} (${EN_CASTELLANO[lang] ?? 'es'})`,
+  };
+};
