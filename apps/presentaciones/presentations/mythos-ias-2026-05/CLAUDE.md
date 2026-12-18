@@ -7,8 +7,11 @@ Charla de Dani Lupión (PauseAI España) sobre Claude Mythos Preview y el Projec
 ## Bilingual
 
 - ES (canonical): `slides.md` → `slides/es/` · `pnpm dev` (3036) · `pnpm build`
-- EN: `slides-en.md` → `slides/en/` · `pnpm dev:en` (3046) · `pnpm build:en`
-- Both languages share `public/`, `style.css`, `vite.config.js`, `global-bottom.vue`, and `package.json`.
+- EN: `slides-en.md` → `slides/en/` · `pnpm dev:en` (3046)
+- CA: `slides-ca.md` → `slides/ca/` · `pnpm dev:ca` (3136)
+- GL: `slides-gl.md` → `slides/gl/` · `pnpm dev:gl` (3236)
+- EU: `slides-eu.md` → `slides/eu/` · `pnpm dev:eu` (3336)
+- All languages share `public/`, `style.css`, `vite.config.js`, `global-bottom.vue`, and `package.json`.
 - Slide structure and click reveals mirror 1:1 between languages. Translation is mechanical — keep them in lockstep when editing.
 
 ## Key Details
@@ -19,7 +22,7 @@ Charla de Dani Lupión (PauseAI España) sobre Claude Mythos Preview y el Projec
 - **Duración**: TBD
 - **Fecha**: Mayo 2026
 - **Lugar**: AISafety España
-- **Idiomas**: Español (canónico) + Inglés
+- **Idiomas**: Español (canónico), inglés, catalán, gallego y euskera
 - **Tono**: Técnico pero accesible, factual, sin hedging. Enfoque AI safety + policy implications.
 
 ## Branding

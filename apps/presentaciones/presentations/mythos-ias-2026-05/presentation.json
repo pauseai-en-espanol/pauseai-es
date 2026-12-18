@@ -14,6 +14,24 @@
       "subtitle": "Zero-days, emergence and the closing window",
       "venue": "AISafety España",
       "description": "Anthropic's Claude Mythos Preview and Project Glasswing: emerging offensive capabilities, mass zero-day discovery, and the closing attacker/defender window."
+    },
+    "ca": {
+      "title": "Mythos i Glasswing",
+      "subtitle": "Zero-days, emergència i la finestra que es tanca",
+      "venue": "AISafety España",
+      "description": "Sobre el Claude Mythos Preview i el Project Glasswing d'Anthropic: capacitats ofensives emergents i descobriment massiu de zero-days."
+    },
+    "gl": {
+      "title": "Mythos e Glasswing",
+      "subtitle": "Zero-days, emerxencia e a xanela que se pecha",
+      "venue": "AISafety España",
+      "description": "Sobre o Claude Mythos Preview e o Project Glasswing de Anthropic: capacidades ofensivas emerxentes e descubrimento masivo de zero-days."
+    },
+    "eu": {
+      "title": "Mythos eta Glasswing",
+      "subtitle": "Zero-day ahultasunak, emergentzia eta ixten ari den leihoa",
+      "venue": "AISafety España",
+      "description": "Anthropic-en Claude Mythos Preview eredua eta Project Glasswing programa: gaitasun erasokor emergenteak eta zero-day ahultasunen aurkikuntza masiboa."
     }
   }
 }
