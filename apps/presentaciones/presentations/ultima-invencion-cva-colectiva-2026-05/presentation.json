@@ -7,6 +7,30 @@
       "subtitle": "Riesgos de la IA avanzada y por qué urge pararla",
       "venue": "La Colectiva — Centro Vecinal Autogestionado · Granada",
       "description": "Por qué la IA podría ser la última invención de la humanidad, y qué se puede hacer hoy. 60 min + Q&A."
+    },
+    "en": {
+      "title": "AI, Our Last Invention?",
+      "subtitle": "Risks of advanced AI and why stopping it is urgent",
+      "venue": "La Colectiva — Centro Vecinal Autogestionado · Granada",
+      "description": "Why AI could be humanity's last invention, and what can be done today. 60 min + Q&A."
+    },
+    "ca": {
+      "title": "IA, la nostra última invenció?",
+      "subtitle": "Riscos de la IA avançada i per què és urgent aturar-la",
+      "venue": "La Colectiva — Centro Vecinal Autogestionado · Granada",
+      "description": "Per què la IA podria ser l'última invenció de la humanitat, i què es pot fer avui. 60 min + Q&A."
+    },
+    "gl": {
+      "title": "IA, ¿A nosa última invención?",
+      "subtitle": "Riscos da IA avanzada e por que urxe parala",
+      "venue": "La Colectiva — Centro Vecinal Autogestionado · Granada",
+      "description": "Por que a IA podería ser a última invención da humanidade, e que se pode facer hoxe. 60 min + Q&A."
+    },
+    "eu": {
+      "title": "AA, Gure azken asmakizuna?",
+      "subtitle": "AA aurreratuaren arriskuak eta zergatik den premiazkoa gelditzea",
+      "venue": "La Colectiva — Centro Vecinal Autogestionado · Granada",
+      "description": "Zergatik izan litekeen AA gizateriaren azken asmakizuna, eta zer egin daitekeen gaur. 60 min + Q&A."
     }
   }
 }
