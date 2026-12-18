@@ -11,7 +11,7 @@ Charla de Dani Lupión (PauseAI España) en el **Desayuno del Club Euronova**. T
 - **Lugar**: BIC Euronova, Málaga TechPark (Parque Tecnológico de Andalucía)
 - **Formato**: 45 min charla + 15 min Q&A / debate (cambiado el 2026-09-28; antes 60)
 - **Audiencia**: profesionales y empresas del ecosistema tecnológico y empresarial de Málaga (Club Euronova: "empresas entusiastas de la tecnología y la digitalización"). Perfil empresarial/técnico, pro-tecnología, no necesariamente familiarizado con AI safety.
-- **Idioma**: Español (canónico) e inglés (`slides-en.md`, `slides/en/`, servido en `/en/`)
+- **Idioma**: Español (canónico), inglés (`slides-en.md`, `slides/en/`, servido en `/en/`), catalán (`slides-ca.md`, `slides/ca/`, en `/ca/`), gallego (`slides-gl.md`, `slides/gl/`, en `/gl/`) y euskera (`slides-eu.md`, `slides/eu/`, en `/eu/`)
 - **Equilibrio de contenido**: **liderado por el verano** (~60% incidentes verano 2026, ~40% bloque general condensado + CTA). Bloque general: versión actualizada de `ultima-invencion-cva-colectiva-2026-05`.
 
 ## Estilo (REQUISITO DURO)
@@ -55,4 +55,7 @@ Charla de Dani Lupión (PauseAI España) en el **Desayuno del Club Euronova**. T
 cd presentations/ia-fuera-sandbox-euronova-2026-10
 pnpm dev      # puerto 3070
 pnpm dev:en   # puerto 3071
+pnpm dev:ca   # puerto 3170
+pnpm dev:gl   # puerto 3270
+pnpm dev:eu   # puerto 3370
 ```

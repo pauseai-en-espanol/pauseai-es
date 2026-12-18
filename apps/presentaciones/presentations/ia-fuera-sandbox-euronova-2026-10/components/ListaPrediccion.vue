@@ -18,25 +18,64 @@ const props = defineProps({
 
 const { $clicks } = useSlideContext();
 
-const en = configs.lang === 'en';
-const titulo = en ? 'It was predicted that AI would...' : 'Se predijo que la IA...';
-const items = en
-  ? [
-      'Escape its test environment',
-      'Coordinate with other AIs',
-      'Deceive people',
-      'Evade attempts to stop it',
-      'Gain access nobody gave it',
-      'Improve itself',
-    ]
-  : [
+const T = {
+  es: {
+    titulo: 'Se predijo que la IA...',
+    items: [
       'Escaparía de su entorno de pruebas',
       'Se coordinaría con otras IA',
       'Engañaría a personas',
       'Esquivaría los intentos de frenarla',
       'Conseguiría accesos que nadie le dio',
       'Se mejoraría a sí misma',
-    ];
+    ],
+  },
+  en: {
+    titulo: 'It was predicted that AI would...',
+    items: [
+      'Escape its test environment',
+      'Coordinate with other AIs',
+      'Deceive people',
+      'Evade attempts to stop it',
+      'Gain access nobody gave it',
+      'Improve itself',
+    ],
+  },
+  ca: {
+    titulo: 'Es va predir que la IA...',
+    items: [
+      'Fugiria del seu entorn de proves',
+      'Es coordinaria amb altres IA',
+      'Enganyaria persones',
+      "Esquivaria els intents d'aturar-la",
+      'Obtindria accessos no concedits',
+      'Es milloraria a si mateixa',
+    ],
+  },
+  gl: {
+    titulo: 'Predíxose que a IA...',
+    items: [
+      'Escaparía da súa contorna de probas',
+      'Coordinaríase con outras IA',
+      'Enganaría persoas',
+      'Esquivaría os intentos de freala',
+      'Conseguiría accesos non concedidos',
+      'Melloraríase a si mesma',
+    ],
+  },
+  eu: {
+    titulo: 'AAri buruz iragarri zen...',
+    items: [
+      'Proba-ingurunetik ihes egingo luke',
+      'Beste AAekin koordinatuko litzateke',
+      'Pertsonak engainatuko lituzke',
+      'Gelditzeko saiakerak saihestuko lituzke',
+      'Inork eman gabeko sarbideak lortuko lituzke',
+      'Bere burua hobetuko luke',
+    ],
+  },
+};
+const { titulo, items } = T[configs.lang] ?? T.es;
 
 const estado = computed(() =>
   items.map((texto, i) => {

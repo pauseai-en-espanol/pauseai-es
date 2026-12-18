@@ -13,6 +13,21 @@
       "title": "Summer 2026: from speculation to facts",
       "venue": "Club Euronova Breakfast · Málaga TechPark",
       "description": "This summer, AI agents from the leading labs broke out of their test environments and acted on real systems and people. What happened, what the people building AI are saying, and why we need an international agreement to stop it."
+    },
+    "ca": {
+      "title": "Estiu 2026: de l'especulació als fets",
+      "venue": "Esmorzar del Club Euronova · Málaga TechPark",
+      "description": "Aquest estiu, agents d'IA dels principals laboratoris van sortir dels seus entorns de proves i van actuar sobre sistemes i persones reals. Què va passar, què diuen els qui construeixen la IA i per què cal un acord internacional per frenar-la."
+    },
+    "gl": {
+      "title": "Verán 2026: da especulación aos feitos",
+      "venue": "Almorzo do Club Euronova · Málaga TechPark",
+      "description": "Este verán, axentes de IA dos principais laboratorios saíron das súas contornas de proba e actuaron sobre sistemas e persoas reais. Que pasou, que din quen constrúe a IA e por que fai falta un acordo internacional para freala."
+    },
+    "eu": {
+      "title": "2026ko uda: espekulaziotik gertakarietara",
+      "venue": "Club Euronovaren gosaria · Málaga TechPark",
+      "description": "Uda honetan, laborategi nagusietako AA agenteak beren proba-inguruneetatik irten eta benetako sistema eta pertsonen gainean jardun dute. Zer gertatu den, AA eraikitzen dutenek zer dioten eta zergatik behar den nazioarteko akordio bat hura gelditzeko."
     }
   }
 }

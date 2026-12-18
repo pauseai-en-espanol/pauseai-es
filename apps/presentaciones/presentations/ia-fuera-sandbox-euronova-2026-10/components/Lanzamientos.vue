@@ -8,14 +8,49 @@ const INICIO = 10;
 const FIN = 32;
 const x = (dia) => ((dia - INICIO) / (FIN - INICIO)) * 100;
 
-const en = configs.lang === 'en';
-const fecha = (dia) => (en ? `Sep ${dia}` : `${dia} sep`);
+const T = {
+  es: {
+    fecha: (dia) => `${dia} sep`,
+    solLuna: 'GPT-6 Sol y Luna',
+    argon: 'Google DeepMind, «nuevo modelo de frontera»',
+    ensayo: ['Amodei pide bajar el ritmo.', 'Altman, Hassabis y Musk lo respaldan.'],
+  },
+  en: {
+    fecha: (dia) => `Sep ${dia}`,
+    solLuna: 'GPT-6 Sol and Luna',
+    argon: 'Google DeepMind, “new frontier model”',
+    ensayo: ['Amodei calls for slowing down.', 'Altman, Hassabis and Musk back him.'],
+  },
+  ca: {
+    fecha: (dia) => `${dia} set.`,
+    solLuna: 'GPT-6 Sol i Luna',
+    argon: 'Google DeepMind, «nou model de frontera»',
+    ensayo: ['Amodei demana baixar el ritme.', 'Altman, Hassabis i Musk li donen suport.'],
+  },
+  gl: {
+    fecha: (dia) => `${dia} set.`,
+    solLuna: 'GPT-6 Sol e Luna',
+    argon: 'Google DeepMind, «novo modelo de fronteira»',
+    ensayo: ['Amodei pide baixar o ritmo.', 'Altman, Hassabis e Musk respáldano.'],
+  },
+  eu: {
+    fecha: (dia) => `ira. ${dia}`,
+    solLuna: 'GPT-6 Sol eta Luna',
+    argon: 'Google DeepMind, «puntako eredu berria»',
+    ensayo: [
+      'Amodeik erritmoa moteltzeko eskatzen du.',
+      'Altmanek, Hassabisek eta Muskek babesten dute.',
+    ],
+  },
+};
+const t = T[configs.lang] ?? T.es;
+const { fecha } = t;
 
 const hitos = [
   { dia: 21, modelo: 'Grok 4.7', empresa: 'xAI', arriba: true },
   {
     dia: 22,
-    modelo: en ? 'GPT-6 Sol and Luna' : 'GPT-6 Sol y Luna',
+    modelo: t.solLuna,
     empresa: 'OpenAI',
     arriba: false,
   },
@@ -25,9 +60,7 @@ const hitos = [
   {
     dia: 30,
     modelo: 'Gemini 4 Argon',
-    empresa: en
-      ? 'Google DeepMind, “new frontier model”'
-      : 'Google DeepMind, «nuevo modelo de frontera»',
+    empresa: t.argon,
     arriba: false,
     alto: true,
     fuerte: true,
@@ -42,8 +75,7 @@ const hitos = [
       <div class="punto-ensayo"></div>
       <div class="ensayo">
         <div class="fecha">{{ fecha(12) }}</div>
-        <div v-if="en">Amodei calls for slowing down.<br />Altman, Hassabis and Musk back him.</div>
-        <div v-else>Amodei pide bajar el ritmo.<br />Altman, Hassabis y Musk lo respaldan.</div>
+        <div>{{ t.ensayo[0] }}<br />{{ t.ensayo[1] }}</div>
       </div>
     </div>
     <div

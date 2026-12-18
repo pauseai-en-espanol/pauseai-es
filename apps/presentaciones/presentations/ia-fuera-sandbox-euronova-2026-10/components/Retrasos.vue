@@ -5,7 +5,6 @@
 // Todas las filas a la vez. Eje: del 1 de mayo al 30 de septiembre de 2026.
 import { configs } from '@slidev/client';
 
-const en = configs.lang === 'en';
 const INICIO = Date.UTC(2026, 4, 1);
 const FIN = Date.UTC(2026, 8, 30);
 const pos = (m, d) => ((Date.UTC(2026, m - 1, d) - INICIO) / (FIN - INICIO)) * 100;
@@ -53,36 +52,118 @@ const filasEs = [
     incierto: true,
   },
 ];
-const textosEn = [
-  { caso: 'Hugging Face', hueco: '8 days', nota: 'Hugging Face caught it' },
-  { caso: 'DseWiki', hueco: '2 months', nota: 'outside researchers exposed it' },
-  {
-    caso: 'Gemini, 3 companies',
-    hueco: '4 months',
-    nota: 'Google confirmed it when the WSJ asked',
+// Los textos de las filas en los demás idiomas, en el orden de `filasEs`.
+const T = {
+  es: {
+    textos: filasEs,
+    paso: 'cuándo pasó',
+    supo: 'cuándo se supo',
+    meses: ['may', 'jun', 'jul', 'ago', 'sep'],
   },
-  {
-    caso: 'Medicare, Australia',
-    hueco: '3 months',
-    nota: 'OpenAI told the government in September',
+  en: {
+    textos: [
+      { caso: 'Hugging Face', hueco: '8 days', nota: 'Hugging Face caught it' },
+      { caso: 'DseWiki', hueco: '2 months', nota: 'outside researchers exposed it' },
+      {
+        caso: 'Gemini, 3 companies',
+        hueco: '4 months',
+        nota: 'Google confirmed it when the WSJ asked',
+      },
+      {
+        caso: 'Medicare, Australia',
+        hueco: '3 months',
+        nota: 'OpenAI told the government in September',
+      },
+      {
+        caso: 'US websites',
+        hueco: 'no date',
+        nota: 'OpenAI only says “this summer”; Transluce exposed part of it',
+      },
+    ],
+    paso: 'when it happened',
+    supo: 'when it came out',
+    meses: ['may', 'jun', 'jul', 'aug', 'sep'],
   },
-  {
-    caso: 'US websites',
-    hueco: 'no date',
-    nota: 'OpenAI only says “this summer”; Transluce exposed part of it',
+  ca: {
+    textos: [
+      { caso: 'Hugging Face', hueco: '8 dies', nota: 'ho va detectar Hugging Face' },
+      { caso: 'DseWiki', hueco: '2 mesos', nota: 'ho van destapar investigadors externs' },
+      {
+        caso: 'Gemini, 3 empreses',
+        hueco: '4 mesos',
+        nota: 'Google ho va confirmar quan va preguntar el WSJ',
+      },
+      {
+        caso: 'Medicare, Austràlia',
+        hueco: '3 mesos',
+        nota: 'OpenAI va avisar el Govern al setembre',
+      },
+      {
+        caso: 'Webs dels EUA',
+        hueco: 'sense data',
+        nota: 'OpenAI només diu «aquest estiu»; una part la va destapar Transluce',
+      },
+    ],
+    paso: 'quan va passar',
+    supo: 'quan es va saber',
+    meses: ['maig', 'juny', 'jul.', 'ag.', 'set.'],
   },
-];
-const filas = en ? filasEs.map((f, i) => ({ ...f, ...textosEn[i] })) : filasEs;
-const t = en
-  ? { paso: 'when it happened', supo: 'when it came out' }
-  : { paso: 'cuándo pasó', supo: 'cuándo se supo' };
+  gl: {
+    textos: [
+      { caso: 'Hugging Face', hueco: '8 días', nota: 'detectouno Hugging Face' },
+      { caso: 'DseWiki', hueco: '2 meses', nota: 'destapárono investigadores externos' },
+      {
+        caso: 'Gemini, 3 empresas',
+        hueco: '4 meses',
+        nota: 'Google confirmouno cando preguntou o WSJ',
+      },
+      {
+        caso: 'Medicare, Australia',
+        hueco: '3 meses',
+        nota: 'OpenAI avisou o Goberno en setembro',
+      },
+      {
+        caso: 'Webs dos EUA',
+        hueco: 'sen data',
+        nota: 'OpenAI só di «este verán»; parte destapouna Transluce',
+      },
+    ],
+    paso: 'cando pasou',
+    supo: 'cando se soubo',
+    meses: ['maio', 'xuño', 'xul.', 'ago.', 'set.'],
+  },
+  eu: {
+    textos: [
+      { caso: 'Hugging Face', hueco: '8 egun', nota: 'Hugging Facek detektatu zuen' },
+      { caso: 'DseWiki', hueco: '2 hilabete', nota: 'kanpoko ikertzaileek azaleratu zuten' },
+      {
+        caso: 'Gemini, 3 enpresa',
+        hueco: '4 hilabete',
+        nota: 'Googlek baieztatu zuen, WSJk galdetu zionean',
+      },
+      {
+        caso: 'Medicare, Australia',
+        hueco: '3 hilabete',
+        nota: 'OpenAIk irailean jakinarazi zion Gobernuari',
+      },
+      {
+        caso: 'AEBko webguneak',
+        hueco: 'datarik gabe',
+        nota: 'OpenAIk «uda honetan» dio soilik; zati bat Translucek azaleratu zuen',
+      },
+    ],
+    paso: 'noiz gertatu zen',
+    supo: 'noiz jakin zen',
+    meses: ['mai.', 'eka.', 'uzt.', 'abu.', 'ira.'],
+  },
+};
+const t = T[configs.lang] ?? T.es;
+const filas = filasEs.map((f, i) => ({ ...f, ...t.textos[i] }));
 
-const meses = (en ? ['may', 'jun', 'jul', 'aug', 'sep'] : ['may', 'jun', 'jul', 'ago', 'sep']).map(
-  (nombre, i) => ({
-    nombre,
-    x: pos(5 + i, 1),
-  }),
-);
+const meses = t.meses.map((nombre, i) => ({
+  nombre,
+  x: pos(5 + i, 1),
+}));
 </script>
 
 <template>

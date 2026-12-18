@@ -7,12 +7,20 @@ import { configs, useSlideContext } from '@slidev/client';
 defineProps({ clicAstra: { type: Number, default: 1 } });
 const { $clicks } = useSlideContext();
 
-const en = configs.lang === 'en';
+// Los porcentajes, escritos como en cada idioma.
+const T = {
+  es: ['0 %', '6,3 %', '29,2 %'],
+  en: ['0%', '6.3%', '29.2%'],
+  ca: ['0 %', '6,3 %', '29,2 %'],
+  gl: ['0 %', '6,3 %', '29,2 %'],
+  eu: ['% 0', '% 6,3', '% 29,2'],
+};
+const t = T[configs.lang] ?? T.es;
 const MAXIMO = 30;
 const modelos = [
-  { nombre: 'GPT-5.5', valor: 0, texto: en ? '0%' : '0 %' },
-  { nombre: 'GPT-5.6 Sol', valor: 6.3, texto: en ? '6.3%' : '6,3 %' },
-  { nombre: 'GPT-6 Astra', valor: 29.2, texto: en ? '29.2%' : '29,2 %', ultimo: true },
+  { nombre: 'GPT-5.5', valor: 0, texto: t[0] },
+  { nombre: 'GPT-5.6 Sol', valor: 6.3, texto: t[1] },
+  { nombre: 'GPT-6 Astra', valor: 29.2, texto: t[2], ultimo: true },
 ];
 </script>
 

@@ -8,16 +8,47 @@ import { configs, useSlideContext } from '@slidev/client';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 const { $clicks } = useSlideContext();
-const en = configs.lang === 'en';
-const t = en
-  ? { aislados: 'agents, supposedly isolated', participaron: 'took part', mensajes: 'messages' }
-  : {
-      aislados: 'agentes teóricamente aislados',
-      participaron: 'participaron',
-      mensajes: 'mensajes',
-    };
-const locale = en ? 'en-US' : 'es-ES';
-const totalTexto = en ? '1,200' : '1.200';
+// `locale`: el primero que tenga el navegador; si no tiene el del idioma, el
+// español, que separa los miles igual.
+const T = {
+  es: {
+    aislados: 'agentes teóricamente aislados',
+    participaron: 'participaron',
+    mensajes: 'mensajes',
+    locale: 'es-ES',
+    totalTexto: '1.200',
+  },
+  en: {
+    aislados: 'agents, supposedly isolated',
+    participaron: 'took part',
+    mensajes: 'messages',
+    locale: 'en-US',
+    totalTexto: '1,200',
+  },
+  ca: {
+    aislados: 'agents teòricament aïllats',
+    participaron: 'hi van participar',
+    mensajes: 'missatges',
+    locale: ['ca-ES', 'es-ES'],
+    totalTexto: '1.200',
+  },
+  gl: {
+    aislados: 'axentes teoricamente illados',
+    participaron: 'participaron',
+    mensajes: 'mensaxes',
+    locale: ['gl-ES', 'es-ES'],
+    totalTexto: '1.200',
+  },
+  eu: {
+    aislados: 'agente, teorian isolatuak',
+    participaron: 'parte hartu zuten',
+    mensajes: 'mezu',
+    locale: ['eu-ES', 'es-ES'],
+    totalTexto: '1.200',
+  },
+};
+const t = T[configs.lang] ?? T.es;
+const { locale, totalTexto } = t;
 const lienzo = ref(null);
 const mensajes = ref(0);
 

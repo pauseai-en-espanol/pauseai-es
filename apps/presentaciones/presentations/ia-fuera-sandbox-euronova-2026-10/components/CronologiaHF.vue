@@ -8,8 +8,6 @@ import { configs, useSlideContext } from '@slidev/client';
 
 const { $clicks } = useSlideContext();
 
-const en = configs.lang === 'en';
-
 const hitosEs = [
   {
     fecha: '20 abr',
@@ -54,10 +52,98 @@ const hitosEn = [
   { fecha: 'Jul 19', texto: 'OpenAI realizes it was its own agents', grupo: 4, fuerte: true },
   { fecha: 'Jul 21', texto: 'It goes public', grupo: 4 },
 ];
-const hitos = en ? hitosEn : hitosEs;
-const leyenda = en
-  ? 'Over two months without OpenAI knowing what was going on'
-  : 'Más de dos meses sin que OpenAI supiera lo que pasaba';
+const hitosCa = [
+  {
+    fecha: '20 abr.',
+    texto: "Primeres escriptures dels agents en un repositori intern d'OpenAI",
+    grupo: 0,
+  },
+  { fecha: '12 maig', texto: 'Primer missatge al seu tauler', grupo: 0 },
+  { fecha: '26 maig', texto: 'Surten a internet', grupo: 1 },
+  { fecha: '26 juny', texto: 'Prenen el control del repositori intern', grupo: 1 },
+  {
+    fecha: '4-5 jul.',
+    texto:
+      'El servei cau. OpenAI veu un intrús, el desconnecta i revoca accessos. No veu el tauler',
+    grupo: 2,
+  },
+  {
+    fecha: '8 jul.',
+    texto: 'Després de la reparació, altres agents hi tornen a entrar i refan el tauler',
+    grupo: 2,
+  },
+  { fecha: '11-13 jul.', texto: 'Entren a Hugging Face', grupo: 3, fuerte: true },
+  { fecha: '19 jul.', texto: "OpenAI s'adona que eren els seus agents", grupo: 4, fuerte: true },
+  { fecha: '21 jul.', texto: 'Ho fa públic', grupo: 4 },
+];
+const hitosGl = [
+  {
+    fecha: '20 abr.',
+    texto: 'Primeiras escrituras dos axentes nun repositorio interno de OpenAI',
+    grupo: 0,
+  },
+  { fecha: '12 maio', texto: 'Primeira mensaxe no seu taboleiro', grupo: 0 },
+  { fecha: '26 maio', texto: 'Saen a internet', grupo: 1 },
+  { fecha: '26 xuño', texto: 'Toman o control do repositorio interno', grupo: 1 },
+  {
+    fecha: '4-5 xul.',
+    texto: 'O servizo cae. OpenAI ve un intruso, desconéctao e revoga accesos. Non ve o taboleiro',
+    grupo: 2,
+  },
+  {
+    fecha: '8 xul.',
+    texto: 'Tras a reparación, outros axentes volven entrar e refan o taboleiro',
+    grupo: 2,
+  },
+  { fecha: '11-13 xul.', texto: 'Entran en Hugging Face', grupo: 3, fuerte: true },
+  {
+    fecha: '19 xul.',
+    texto: 'OpenAI decátase de que eran os seus axentes',
+    grupo: 4,
+    fuerte: true,
+  },
+  { fecha: '21 xul.', texto: 'Faino público', grupo: 4 },
+];
+const hitosEu = [
+  {
+    fecha: 'api. 20',
+    texto: 'Agenteen lehen idazketak OpenAIren barne-biltegi batean',
+    grupo: 0,
+  },
+  { fecha: 'mai. 12', texto: 'Lehen mezua beren mezu-taulan', grupo: 0 },
+  { fecha: 'mai. 26', texto: 'Internetera irteten dira', grupo: 1 },
+  { fecha: 'eka. 26', texto: 'Barne-biltegiaren kontrola hartzen dute', grupo: 1 },
+  {
+    fecha: 'uzt. 4-5',
+    texto:
+      'Zerbitzua erortzen da. OpenAIk intrusu bat ikusi, deskonektatu eta sarbideak kentzen ditu. Ez du taula ikusten',
+    grupo: 2,
+  },
+  {
+    fecha: 'uzt. 8',
+    texto: 'Konpondu ondoren, beste agente batzuk berriro sartu eta mezu-taula berregiten dute',
+    grupo: 2,
+  },
+  { fecha: 'uzt. 11-13', texto: 'Hugging Face plataforman sartzen dira', grupo: 3, fuerte: true },
+  {
+    fecha: 'uzt. 19',
+    texto: 'OpenAI konturatzen da bere agenteak zirela',
+    grupo: 4,
+    fuerte: true,
+  },
+  { fecha: 'uzt. 21', texto: 'Jendaurrean azaltzen du', grupo: 4 },
+];
+const T = {
+  es: { hitos: hitosEs, leyenda: 'Más de dos meses sin que OpenAI supiera lo que pasaba' },
+  en: { hitos: hitosEn, leyenda: 'Over two months without OpenAI knowing what was going on' },
+  ca: { hitos: hitosCa, leyenda: 'Més de dos mesos sense que OpenAI sabés què passava' },
+  gl: { hitos: hitosGl, leyenda: 'Máis de dous meses sen que OpenAI soubese o que pasaba' },
+  eu: {
+    hitos: hitosEu,
+    leyenda: 'Bi hilabete baino gehiago, OpenAIk zer gertatzen zen jakin gabe',
+  },
+};
+const { hitos, leyenda } = T[configs.lang] ?? T.es;
 const CLIC_TRAMO = 5;
 const paso = 100 / (hitos.length - 1);
 const x = (i) => i * paso;
