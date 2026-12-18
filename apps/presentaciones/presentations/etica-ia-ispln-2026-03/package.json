@@ -6,10 +6,15 @@
   "description": "IA, Etica y la Ausencia de Esta — Alvaro Torres de Miguel",
   "scripts": {
     "dev": "slidev --remote --port 3031",
-    "build": "slidev build"
+    "dev:en": "slidev slides-en.md --remote --port 3431",
+    "dev:ca": "slidev slides-ca.md --remote --port 3131",
+    "dev:gl": "slidev slides-gl.md --remote --port 3231",
+    "dev:eu": "slidev slides-eu.md --remote --port 3331",
+    "build": "build-deck"
   },
   "devDependencies": {
     "@slidev/cli": "53.1.0",
-    "@slidev/theme-default": "0.25.0"
+    "@slidev/theme-default": "0.25.0",
+    "slidev-addon-pauseai": "workspace:*"
   }
 }

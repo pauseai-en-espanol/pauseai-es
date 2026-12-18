@@ -6,7 +6,11 @@
   "description": "IA de frontera: evidencia reciente y opciones para Europa — reunión con eurodiputados",
   "scripts": {
     "dev": "slidev --remote --port 3060",
-    "build": "slidev build"
+    "dev:en": "slidev slides-en.md --remote --port 3460",
+    "dev:ca": "slidev slides-ca.md --remote --port 3160",
+    "dev:gl": "slidev slides-gl.md --remote --port 3260",
+    "dev:eu": "slidev slides-eu.md --remote --port 3360",
+    "build": "build-deck"
   },
   "devDependencies": {
     "@slidev/cli": "53.1.0",

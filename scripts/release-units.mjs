@@ -42,4 +42,24 @@ export const releaseUnits = [
       ':(glob)apps/merchandise/renders/*/*.front.short.jpg',
     ],
   },
+  // The presentations: every presentation, in every language, and their landing in one image, versioned as the
+  // landing (apps/presentaciones/Dockerfile).
+  {
+    kind: 'single',
+    chart: 'apps/presentaciones/charts/static',
+    key: 'presentaciones',
+    package: 'apps/presentaciones/packages/landing',
+    inputs: [
+      'apps/presentaciones/Dockerfile',
+      'apps/presentaciones/Dockerfile.dockerignore',
+      'apps/presentaciones/packages',
+      'apps/presentaciones/presentations',
+      ':(exclude,glob)apps/presentaciones/presentations/*/CLAUDE.md',
+      ':(exclude,glob)apps/presentaciones/presentations/*/README.md',
+      ':(exclude,glob)apps/presentaciones/presentations/*/video.json',
+      ':(exclude,glob)apps/presentaciones/presentations/*/research/**',
+      ':(exclude)apps/presentaciones/packages/cards',
+      ':(exclude)apps/presentaciones/packages/video',
+    ],
+  },
 ];

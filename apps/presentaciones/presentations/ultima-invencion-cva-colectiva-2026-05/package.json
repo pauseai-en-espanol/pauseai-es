@@ -6,7 +6,11 @@
   "description": "IA, ¿Nuestra última invención?",
   "scripts": {
     "dev": "slidev --remote --port 3035",
-    "build": "slidev build"
+    "dev:en": "slidev slides-en.md --remote --port 3435",
+    "dev:ca": "slidev slides-ca.md --remote --port 3135",
+    "dev:gl": "slidev slides-gl.md --remote --port 3235",
+    "dev:eu": "slidev slides-eu.md --remote --port 3335",
+    "build": "build-deck"
   },
   "devDependencies": {
     "@slidev/cli": "53.1.0",

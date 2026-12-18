@@ -6,7 +6,11 @@
   "description": "Riesgos de la IA — PauseAI",
   "scripts": {
     "dev": "slidev --remote --port 3033",
-    "build": "slidev build"
+    "dev:en": "slidev slides-en.md --remote --port 3433",
+    "dev:ca": "slidev slides-ca.md --remote --port 3133",
+    "dev:gl": "slidev slides-gl.md --remote --port 3233",
+    "dev:eu": "slidev slides-eu.md --remote --port 3333",
+    "build": "build-deck"
   },
   "devDependencies": {
     "@slidev/cli": "53.1.0",

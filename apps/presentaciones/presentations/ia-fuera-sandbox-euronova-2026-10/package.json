@@ -7,8 +7,10 @@
   "scripts": {
     "dev": "slidev --remote --port 3070",
     "dev:en": "slidev slides-en.md --remote --port 3071",
-    "build": "slidev build",
-    "build:en": "slidev build slides-en.md --out dist/en"
+    "dev:ca": "slidev slides-ca.md --remote --port 3170",
+    "dev:gl": "slidev slides-gl.md --remote --port 3270",
+    "dev:eu": "slidev slides-eu.md --remote --port 3370",
+    "build": "build-deck"
   },
   "devDependencies": {
     "@slidev/cli": "53.1.0",

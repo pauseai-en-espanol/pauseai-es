@@ -1,0 +1,27 @@
+# The image's build context is the repository's root; this file, next to the Dockerfile, replaces the root's
+# .dockerignore for it. Everything is left out but what the image needs: the workspace's manifests (turbo prune reads
+# every package's), the presentations' packages and the presentations. Keep in step with this image's inputs in
+# scripts/release-units.mjs.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!**/package.json
+!apps/presentaciones/packages/**
+!apps/presentaciones/presentations/**
+
+# Not served: what a presentation was researched from, its sources in other formats, and the tools for covers and
+# videos.
+apps/presentaciones/presentations/*/research
+apps/presentaciones/presentations/*/_extracted
+apps/presentaciones/packages/cards
+apps/presentaciones/packages/video
+!apps/presentaciones/packages/cards/package.json
+!apps/presentaciones/packages/video/package.json
+
+**/node_modules
+**/dist
+**/.turbo
+**/.DS_Store
+**/.env*

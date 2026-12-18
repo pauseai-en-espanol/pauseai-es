@@ -9,7 +9,22 @@ const config: KnipConfig = {
   ignoreWorkspaces: ['apps/backoffice', 'apps/backoffice/**'],
   // Called by CI's backoffice jobs: Helm is installed on the runner, dbmate is the backoffice package's own.
   ignoreBinaries: ['dbmate', 'helm'],
+  // A Claude Code skill's templates: copied into a new presentation, never imported.
+  ignore: ['apps/presentaciones/.claude/**'],
   workspaces: {
+    'apps/presentaciones/presentations/*': {
+      // Slidev loads setup/*.ts by convention (shortcuts, routes) and provides what they import (its types, its
+      // router, its virtual modules); the slides (Markdown, which Knip doesn't read) name the theme.
+      entry: ['setup/*.ts'],
+      ignoreDependencies: ['@slidev/theme-default', '@slidev/types', 'vue-router'],
+      ignoreUnresolved: ['#slidev/configs'],
+    },
+    'apps/presentaciones/packages/video': {
+      // The editor runs in the browser (editor/index.html, served by lib/editor.js), and imports lib/ by its served
+      // path, which Knip can't follow.
+      entry: ['editor/app.js', 'lib/alinear.js', 'lib/cortes.js'],
+      ignoreExportsUsedInFile: true,
+    },
     'apps/site': {
       // next/font/local reads their files by path (src/app/fonts.ts), never by import.
       ignoreDependencies: ['@fontsource/roboto-slab', '@fontsource/saira-condensed'],

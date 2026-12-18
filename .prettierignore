@@ -22,3 +22,10 @@ apps/merchandise/products/
 apps/merchandise/scripts/
 apps/merchandise/illustrations/
 apps/merchandise/**/*.md
+# The presentations: Slidev markdown (frontmatter and src: imports break with Prettier), the raw research downloads
+# (external documents, not source), and Helm templates.
+apps/presentaciones/presentations/*/slides.md
+apps/presentaciones/presentations/*/slides-*.md
+apps/presentaciones/presentations/*/slides/
+apps/presentaciones/presentations/*/research/raw/
+apps/presentaciones/charts/*/templates/

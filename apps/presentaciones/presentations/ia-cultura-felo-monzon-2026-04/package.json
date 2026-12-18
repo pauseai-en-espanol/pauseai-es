@@ -6,7 +6,11 @@
   "description": "IA y Cultura",
   "scripts": {
     "dev": "slidev --remote --port 3034",
-    "build": "slidev build"
+    "dev:en": "slidev slides-en.md --remote --port 3434",
+    "dev:ca": "slidev slides-ca.md --remote --port 3134",
+    "dev:gl": "slidev slides-gl.md --remote --port 3234",
+    "dev:eu": "slidev slides-eu.md --remote --port 3334",
+    "build": "build-deck"
   },
   "devDependencies": {
     "@slidev/cli": "53.1.0",

@@ -18,6 +18,8 @@ ignores:
   - 'LICENSE*'
   # Managed by turbo (agent guidance block), kept as turbo writes it
   - '**/AGENTS.md'
+  # The presentations: Slidev decks and what they were researched from, not documents.
+  - 'apps/presentaciones/presentations/**'
   # What the E2E tests leave behind (git ignores it too).
   - '**/playwright-report/**'
   - '**/test-results/**'

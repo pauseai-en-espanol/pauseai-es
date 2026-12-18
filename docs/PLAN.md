@@ -149,8 +149,6 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
 The same steps as phase 2, when convenient: both work as they are meanwhile. Both moved in before phase 3 (Dani,
 2026-12-18), so the brand moves into `packages/brand` from here, with its history (phase 3).
 
-- The presentations' workflows read their runner labels from `SELF_HOSTED_RUNS_ON` (ADR-0002 §4).
-
 **The merchandise, imported 2026-12-18** from its `main` at its release commit (1.6.6): 99 commits, its 3 merge
 commits flattened (their changes are in the commits they merged), then one commit folding its root into the
 repository's:
@@ -172,6 +170,34 @@ repository's:
 
 Left for Dani: its Application's source (this repository, `apps/merchandise/charts/static`), checking the deploy, then
 archiving the old repository. Its two open pull requests are Renovate's: left to the archive.
+Released from here the same day (1.6.7), and a fix since: a drawing's fills no longer merge into its outlines with the
+text in one colour or on pale tees ("Regulated like a sandwich" printed as a silhouette).
+
+**The presentations, imported 2026-12-18** from their `main` at its release commit (landing 1.0.21): 122 commits, the
+merge commit flattened, and one commit message reworded to drop the cluster's name; then one commit folding its root
+into the repository's:
+
+- Into the root: its lockfile entries (no resolution of the workspace changed; Slidev's markdown-it chain resolves 14
+  by itself now, so its override and Renovate's rule for it are gone), CI's Helm lint, its release unit (`single`,
+  versioned as `@pauseai-es/landing`, with the image's inputs), its Prettier ignores, Knip's view of Slidev's
+  conventions, and markdownlint's skipping the decks (Slidev source, not documents). Dropped: its workflows, actions,
+  Changesets' config, release scripts, Turborepo and Prettier configs, husky, `.nvmrc`, and the `dev` chart, which no
+  Application deploys.
+- `pnpm build` in a presentation builds every language it has (`build-deck`, a command of the shared Slidev addon:
+  `slides.md` into `dist/`, each `slides-<lang>.md` into `dist/<lang>/`), so turbo builds them all, and the Dockerfile
+  no longer knows about English. Its image builds from the repository's root with `turbo prune`, its build stage on
+  the builder's own platform (its output is static files), so the release no longer builds the presentations under
+  emulation.
+- Out of the tree: the registry's host, the runner's labels and the deployment repository's paths.
+- A changeset releases the landing, so the first release from here builds the image under its name.
+
+Then every presentation in five languages (Dani, 2026-12-18): Spanish, English, Catalan, Galician and Basque, the
+landing too, one page per language.
+
+Left for Dani: its Application's source (this repository, `apps/presentaciones/charts/static`), checking the deploy,
+then archiving the old repository with its open pull request (Renovate's), the unmerged branch
+`por-que-pausa-general-alvaro-torres` and the uncommitted presentation `preguntas-ia-universidad-laboral-2026-11`
+(neither moves in: Dani, 2026-12-18).
 
 **Done when:** both deploy from here and their old repositories are archived.
 
@@ -219,6 +245,6 @@ repository, where the list of apps would live (Dani, 2026-12-06).
 | 2. The backoffice moves in       | Done        |                                                |
 | 3. The shared brand              | Not started |                                                |
 | 4. The new site                  | Started     |                                                |
-| 5. Presentations and merchandise | Started     | The merchandise imported 2026-12-18            |
+| 5. Presentations and merchandise | Started     | Both imported 2026-12-18                       |
 
 **Last reviewed:** 2026-12-18

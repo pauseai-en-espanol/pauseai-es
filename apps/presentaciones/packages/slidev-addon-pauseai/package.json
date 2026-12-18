@@ -7,9 +7,13 @@
   "keywords": [
     "slidev-addon"
   ],
+  "bin": {
+    "build-deck": "./build-deck.mjs"
+  },
   "files": [
     "components",
-    "grabacion.js"
+    "grabacion.js",
+    "build-deck.mjs"
   ],
   "peerDependencies": {
     "@slidev/cli": "*",

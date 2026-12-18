@@ -6,7 +6,11 @@
   "description": "Lo que la máquina aún no ve — IA e imagen médica · PauseAI + Fundación Albor",
   "scripts": {
     "dev": "slidev --remote --port 3037",
-    "build": "slidev build"
+    "dev:en": "slidev slides-en.md --remote --port 3437",
+    "dev:ca": "slidev slides-ca.md --remote --port 3137",
+    "dev:gl": "slidev slides-gl.md --remote --port 3237",
+    "dev:eu": "slidev slides-eu.md --remote --port 3337",
+    "build": "build-deck"
   },
   "devDependencies": {
     "@slidev/cli": "53.1.0",
