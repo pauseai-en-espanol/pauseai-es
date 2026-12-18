@@ -7,8 +7,11 @@ Charla de Dani Lupión (PauseAI, co-lead del capítulo en español) en la 2ª se
 ## Bilingual
 
 - ES (canónica): `slides.md` → `slides/es/` · `pnpm dev` (3039) · `pnpm build`. Footer: `pauseai.es`.
-- EN: `slides-en.md` → `slides/en/` · `pnpm dev:en` (3049) · `pnpm build:en`. Footer: `pauseai.info` (la entrega original fue en inglés representando a PauseAI globalmente).
-- Ambos idiomas comparten `public/`, `style.css`, `vite.config.js`, `global-bottom.vue`, `package.json` y `presentation.json`.
+- EN: `slides-en.md` → `slides/en/` · `pnpm dev:en` (3049). Footer: `pauseai.info` (la entrega original fue en inglés representando a PauseAI globalmente).
+- CA: `slides-ca.md` → `slides/ca/` · `pnpm dev:ca` (3139). Footer: `pauseai.es`.
+- GL: `slides-gl.md` → `slides/gl/` · `pnpm dev:gl` (3239). Footer: `pauseai.es`.
+- EU: `slides-eu.md` → `slides/eu/` · `pnpm dev:eu` (3339). Footer: `pauseai.es`.
+- Todos los idiomas comparten `public/`, `style.css`, `vite.config.js`, `global-bottom.vue`, `package.json` y `presentation.json`.
 - `global-bottom.vue` lee `configs.lang` y conmuta dominio + etiqueta del Reading Club según idioma.
 - **EN es la fuente** (charla del 17 mayo 2026); ES traducida después. Estructura espejada 1:1.
 

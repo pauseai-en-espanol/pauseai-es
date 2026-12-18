@@ -13,6 +13,24 @@
       "subtitle": "Civil Society as the Missing Lever in AI Policy",
       "venue": "AI Policy and Safety Reading Club · Session 2 · online",
       "description": "Civil society's role in AI policy, with PauseAI as case study. 20-min talk to LL.M. students."
+    },
+    "ca": {
+      "title": "Quan la cursa de la IA no s'atura",
+      "subtitle": "La societat civil com a palanca absent en la política d'IA",
+      "venue": "AI Policy and Safety Reading Club · Sessió 2 · en línia",
+      "description": "El paper de la societat civil en la política d'IA, amb PauseAI com a cas d'estudi. Versió en català de la xerrada original a l'AIPSRC."
+    },
+    "gl": {
+      "title": "Cando a carreira da IA non se detén",
+      "subtitle": "A sociedade civil como panca ausente na política de IA",
+      "venue": "AI Policy and Safety Reading Club · Sesión 2 · en liña",
+      "description": "O papel da sociedade civil na política de IA, con PauseAI como caso de estudo. Versión en galego da charla orixinal no AIPSRC."
+    },
+    "eu": {
+      "title": "AAren lasterketa gelditzen ez denean",
+      "subtitle": "Gizarte zibila, AAren politikan falta den palanka",
+      "venue": "AI Policy and Safety Reading Club · 2. saioa · sarean",
+      "description": "Gizarte zibilaren papera AAren politikan, PauseAI kasu-azterketa gisa hartuta. AIPSRCn emandako jatorrizko hitzaldiaren euskarazko bertsioa."
     }
   }
 }
