@@ -192,7 +192,19 @@ into the repository's:
 - A changeset releases the landing, so the first release from here builds the image under its name.
 
 Then every presentation in five languages (Dani, 2026-12-18): Spanish, English, Catalan, Galician and Basque, the
-landing too, one page per language.
+landing too, one page per language. Translated by Claude, a presentation's lead owning its shared files (components,
+`presentation.json`, its CLAUDE.md); each language built and its markup compared with the Spanish, slide by slide.
+
+**Follow-ups for the presentations:**
+
+- A native speaker reads the Catalan, Galician and Basque before they're presented; the translators' reports list
+  their doubtful terms (Basque most of all).
+- The closing slides' QR codes, "view online" links and prefilled posts lead to the Spanish presentation in the new
+  languages (only English has its own): a QR image and link per language, and posts in each language.
+- etica-ia's slides are images with the Spanish text in them: its other languages translate only titles and notes
+  until the images are re-rendered from its `.pptx`.
+- A few English quotes are translated from the Spanish, not checked against their original words (the translators
+  listed them in their commits and reports).
 
 Left for Dani: its Application's source (this repository, `apps/presentaciones/charts/static`), checking the deploy,
 then archiving the old repository with its open pull request (Renovate's), the unmerged branch
