@@ -1,5 +1,11 @@
 # @backoffice/forms
 
+## 0.3.4
+
+### Patch Changes
+
+- 98e33c8: Dependencies bump
+
 ## 0.3.3
 
 ### Patch Changes

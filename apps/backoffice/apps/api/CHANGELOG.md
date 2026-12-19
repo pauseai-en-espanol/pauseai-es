@@ -1,5 +1,11 @@
 # @backoffice/api
 
+## 0.21.3
+
+### Patch Changes
+
+- 98e33c8: Dependencies bump
+
 ## 0.21.2
 
 ### Patch Changes

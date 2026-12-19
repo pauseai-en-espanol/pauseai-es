@@ -1,5 +1,11 @@
 # @pauseai-es/merch-web
 
+## 1.6.9
+
+### Patch Changes
+
+- 98e33c8: Dependencies bump
+
 ## 1.6.8
 
 ### Patch Changes

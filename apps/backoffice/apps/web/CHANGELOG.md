@@ -1,5 +1,11 @@
 # @backoffice/web
 
+## 0.26.1
+
+### Patch Changes
+
+- 98e33c8: Dependencies bump
+
 ## 0.26.0
 
 ### Minor Changes
