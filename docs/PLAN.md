@@ -168,8 +168,9 @@ repository's:
 - Out of the tree: the registry's host, the runner's labels and the deployment repository's paths, from its docs.
 - A changeset releases its three packages, so the first release from here builds its image under its name.
 
-Left for Dani: its Application's source (this repository, `apps/merchandise/charts/static`), checking the deploy, then
-archiving the old repository. Its two open pull requests are Renovate's: left to the archive.
+Deployed from here 2026-12-19: the deployment repository's Application reads `apps/merchandise/charts/static` here,
+and the live site has the fix below. The old repository is archived, its description pointing here, with its two open
+pull requests (Renovate's).
 Released from here the same day (1.6.7), and a fix since: a drawing's fills no longer merge into its outlines with the
 text in one colour or on pale tees ("Regulated like a sandwich" printed as a silhouette).
 
@@ -206,12 +207,16 @@ landing too, one page per language. Translated by Claude, a presentation's lead 
 - A few English quotes are translated from the Spanish, not checked against their original words (the translators
   listed them in their commits and reports).
 
-Left for Dani: its Application's source (this repository, `apps/presentaciones/charts/static`), checking the deploy,
-then archiving the old repository with its open pull request (Renovate's), the unmerged branch
-`por-que-pausa-general-alvaro-torres` and the uncommitted presentation `preguntas-ia-universidad-laboral-2026-11`
-(neither moves in: Dani, 2026-12-18).
+Deployed from here 2026-12-19: the deployment repository's Application reads `apps/presentaciones/charts/static`
+here, and every presentation answers in its five languages, the landing too (70 pages checked). The old repository is
+archived, its description pointing here, with its open pull request (Renovate's) and the unmerged branch
+`por-que-pausa-general-alvaro-torres`; the presentation `preguntas-ia-universidad-laboral-2026-11` was never committed
+and stays in Dani's checkout (neither moves in: Dani, 2026-12-18).
 
-**Done when:** both deploy from here and their old repositories are archived.
+The deployment repository's apps project no longer allows the two old repositories, and the dependency tooling's
+inventory lists both apps under pauseai-es (2026-12-19).
+
+**Done when:** both deploy from here and their old repositories are archived. **Done 2026-12-19.**
 
 **Then, to weigh:** one ApplicationSet generating every app's Application (a generator over the apps, keeping the
 Application names) instead of one each. Not before: today the apps' charts and sources differ (an umbrella chart with
@@ -257,6 +262,6 @@ repository, where the list of apps would live (Dani, 2026-12-06).
 | 2. The backoffice moves in       | Done        |                                                |
 | 3. The shared brand              | Not started |                                                |
 | 4. The new site                  | Started     |                                                |
-| 5. Presentations and merchandise | Started     | Both imported 2026-12-18                       |
+| 5. Presentations and merchandise | Done        | Deployed from here, old repositories archived  |
 
-**Last reviewed:** 2026-12-18
+**Last reviewed:** 2026-12-19
