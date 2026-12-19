@@ -1,5 +1,17 @@
 # @backoffice/web
 
+## 0.26.0
+
+### Minor Changes
+
+- d0440e7: Correos in the menu for admins, after Mensajes (PLAN R104); Registro, the audit log, is a link at the top of Equipo,
+  so an admin's menu still fits a laptop's screen.
+
+### Patch Changes
+
+- Updated dependencies [d0440e7]
+  - @backoffice/i18n@0.26.0
+
 ## 0.25.1
 
 ### Patch Changes
