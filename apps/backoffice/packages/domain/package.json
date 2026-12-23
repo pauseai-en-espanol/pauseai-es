@@ -22,7 +22,7 @@
     "prepare": "[ \"$PACKAGED\" = true ] && echo 'Skipping prepare for packaged production dependencies install' || tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "libphonenumber-js": "1.13.18",
+    "libphonenumber-js": "1.13.19",
     "remark-directive": "4.0.0",
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",
@@ -37,9 +37,9 @@
     "@types/mdast": "4.0.4",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
-    "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009",
-    "typescript": "7.0.2",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }

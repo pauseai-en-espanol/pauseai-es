@@ -60,7 +60,7 @@ RUN mkdir -p "/output${BASE_PREFIX}" && \
     chmod -R a+rX /output
 
 # ------ serve ------
-FROM nginx:alpine@sha256:a3554c0d0b48177b1413c26e01f695334428020d9df01243fbae3e11cfd17417
+FROM nginx:alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 
 COPY --from=build /output /usr/share/nginx/html
 

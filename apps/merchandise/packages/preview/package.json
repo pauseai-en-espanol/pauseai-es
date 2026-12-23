@@ -21,11 +21,11 @@
     "@slango.configs/lint-staged": "2.0.11",
     "@slango.configs/oxlint": "0.1.16",
     "@slango.configs/typescript": "3.0.1",
-    "@types/node": "26.6.11",
-    "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009",
-    "typescript": "7.0.2",
-    "vite": "8.4.2",
+    "@types/node": "26.6.12",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   }
 }

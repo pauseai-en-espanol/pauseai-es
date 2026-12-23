@@ -2,6 +2,6 @@
 # fails if one differs from what is committed, so a version bump that changes the output means re-running the
 # pipeline and committing the result in the same PR. See docs/SETUP.md.
 fonttools==4.69.1
-qrcode==8.2
+qrcode==8.3.1
 pillow==13.0.0
 numpy==2.5.5
