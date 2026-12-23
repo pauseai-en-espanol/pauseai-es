@@ -1,8 +1,6 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import type { AuthError } from './client';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /** The sign-in errors in Spanish, handed to the forms as plain strings. */
 export const authErrors = (t: Translator): Record<AuthError, string> => ({

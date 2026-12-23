@@ -1,4 +1,4 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import {
   CONTACT_CHANNELS,
@@ -12,8 +12,6 @@ import {
 import type { TimelineEvent } from './types';
 
 import { formatDay } from './format';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 export interface Described {
   /** What happened, in a line. */

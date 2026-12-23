@@ -1,4 +1,4 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import { MISSING_DETAILS } from '@backoffice/domain/missing';
 import {
@@ -12,8 +12,6 @@ import {
 import type { Staff } from '@/session';
 
 import type { PersonLabels } from './PersonItem';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /**
  * The onboarding vocabulary in Spanish, as plain maps a server page hands to its client components (which ship no

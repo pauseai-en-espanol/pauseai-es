@@ -1,6 +1,7 @@
+import type { Translator } from '@backoffice/i18n/messages';
+
 import { countryName } from '@backoffice/domain/places';
 import { isStage } from '@backoffice/domain/stages';
-import { type getTranslator } from '@backoffice/i18n/messages';
 
 import type { TeamMember } from '@/team/data';
 
@@ -8,8 +9,6 @@ import type { ArrivalChannel } from '../types';
 import type { MailingSummary } from './types';
 
 import { formatDay } from '../format';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /** "Fecha de alta: del 1 de noviembre al 30 de noviembre", or from or up to a day. */
 export const arrivalRange = (t: Translator, from: string, to: string): string => {

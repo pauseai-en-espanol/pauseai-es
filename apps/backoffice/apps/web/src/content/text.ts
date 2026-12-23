@@ -1,10 +1,8 @@
 import type { ContentProblem } from '@backoffice/domain/content';
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import { fill } from '@/fill';
 import { onboardingErrors } from '@/onboarding/text';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /**
  * Every word the content's client components use, built once by the server page. Those with values of their own keep

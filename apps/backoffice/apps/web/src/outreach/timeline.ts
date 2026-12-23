@@ -1,12 +1,10 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import type { Described } from '@/onboarding/timeline';
 
 import { formatMadridDay } from '@/onboarding/format';
 
 import { type ContactEvent, isContactStage, isTargetStatus } from './types';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;

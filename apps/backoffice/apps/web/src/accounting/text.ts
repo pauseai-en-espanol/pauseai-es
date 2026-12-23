@@ -1,4 +1,4 @@
-import { type getTranslator, messages } from '@backoffice/i18n/messages';
+import { messages, type Translator } from '@backoffice/i18n/messages';
 
 import type { Staff } from '@/session';
 
@@ -13,26 +13,24 @@ export const canReadBooks = (me: Staff): boolean =>
 
 export const canKeepBooks = (me: Staff): boolean => me.staff.roles.includes('tesoreria');
 
-type T = ReturnType<typeof getTranslator>;
-
-export const kindNames = (t: T): Readonly<Record<EntryKind, string>> =>
+export const kindNames = (t: Translator): Readonly<Record<EntryKind, string>> =>
   Object.fromEntries(ENTRY_KINDS.map((kind) => [kind, t(`books.kinds.${kind}`)])) as Record<
     EntryKind,
     string
   >;
 
-export const accountKindNames = (t: T): Readonly<Record<AccountKind, string>> =>
+export const accountKindNames = (t: Translator): Readonly<Record<AccountKind, string>> =>
   Object.fromEntries(
     ACCOUNT_KINDS.map((kind) => [kind, t(`books.accountKinds.${kind}`)]),
   ) as Record<AccountKind, string>;
 
-export const statusNames = (t: T): Readonly<Record<'draft' | 'posted', string>> => ({
+export const statusNames = (t: Translator): Readonly<Record<'draft' | 'posted', string>> => ({
   draft: t('books.statuses.draft'),
   posted: t('books.statuses.posted'),
 });
 
 /** The refusals' words for the books' forms, by the API's code or the field it named (write.ts). */
-export const bookErrors = (t: T): Readonly<Record<string, string>> => ({
+export const bookErrors = (t: Translator): Readonly<Record<string, string>> => ({
   ...messages.es.books.errors,
   invalid: t('errors.invalid'),
   stale: t('books.errors.posted'),
@@ -42,21 +40,21 @@ export const bookErrors = (t: T): Readonly<Record<string, string>> => ({
   signIn: t('errors.signIn'),
 });
 
-export const chartErrors = (t: T): Readonly<Record<string, string>> => ({
+export const chartErrors = (t: Translator): Readonly<Record<string, string>> => ({
   ...messages.es.books.chart.errors,
   invalid: t('errors.invalid'),
   network: t('errors.network'),
   linked: t('books.chart.errors.inUse'),
 });
 
-export const yearErrors = (t: T): Readonly<Record<string, string>> => ({
+export const yearErrors = (t: Translator): Readonly<Record<string, string>> => ({
   ...messages.es.books.years.errors,
   invalid: t('errors.invalid'),
   network: t('errors.network'),
   incomplete: t('books.years.errors.assemblyDate'),
 });
 
-export const bankErrors = (t: T): Readonly<Record<string, string>> => ({
+export const bankErrors = (t: Translator): Readonly<Record<string, string>> => ({
   ...messages.es.books.bank.errors,
   invalid: t('errors.invalid'),
   stale: t('books.bank.errors.matchedAlready'),
@@ -65,7 +63,7 @@ export const bankErrors = (t: T): Readonly<Record<string, string>> => ({
   signIn: t('errors.signIn'),
 });
 
-export const budgetErrors = (t: T): Readonly<Record<string, string>> => ({
+export const budgetErrors = (t: Translator): Readonly<Record<string, string>> => ({
   ...messages.es.books.budget.errors,
   invalid: t('books.budget.errors.amount'),
   incomplete: t('books.budget.errors.nested'),

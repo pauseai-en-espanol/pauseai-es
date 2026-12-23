@@ -1,8 +1,6 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import type { StaffRole } from '@/staff-roles';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /** Each role's name, as the team and the invitation show it. */
 export const roleNames = (t: Translator): Record<StaffRole, string> => ({

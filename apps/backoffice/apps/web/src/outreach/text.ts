@@ -1,4 +1,4 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import { MERGE_FIELDS } from '@backoffice/domain/outreach';
 
@@ -14,8 +14,6 @@ import {
   type StaffRef,
   TARGET_STATUSES,
 } from './types';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /**
  * The outreach vocabulary in Spanish, as plain maps a server page hands to its client components (which ship no

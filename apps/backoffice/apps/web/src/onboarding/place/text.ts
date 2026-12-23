@@ -1,6 +1,4 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
-
-type Translator = ReturnType<typeof getTranslator>;
+import type { Translator } from '@backoffice/i18n/messages';
 
 /** The place pickers' words (PLAN R74), built once by the server page. */
 export const placeText = (t: Translator) => ({

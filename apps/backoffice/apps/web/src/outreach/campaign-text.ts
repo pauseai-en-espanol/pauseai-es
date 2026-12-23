@@ -1,4 +1,4 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import type { AddTargetsText } from './AddTargets';
 import type { CampaignFormText } from './CampaignForm';
@@ -7,8 +7,6 @@ import type { TargetActionsText } from './TargetActions';
 import type { TemplateText } from './TemplateEditor';
 
 import { campaignStatusNames, kindNames, outreachErrors, stageNames, statusNames } from './text';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /** Every word the campaign pages hand their client components, built once by the server page. */
 

@@ -1,4 +1,4 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import { madridToday } from '../format';
 import { placeText } from '../place/text';
@@ -11,8 +11,6 @@ import {
   stageHints,
   stageNames,
 } from '../text';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /**
  * Every word a person's page hands its client components, built once by the server page. Templates keep their

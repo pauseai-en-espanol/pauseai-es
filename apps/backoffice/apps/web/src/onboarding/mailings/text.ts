@@ -1,8 +1,6 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import { onboardingErrors } from '../text';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /**
  * Every word Correos hands its client components, built once by the server page. Those that show a placeholder as

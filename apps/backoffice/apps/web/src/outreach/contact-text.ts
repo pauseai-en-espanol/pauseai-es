@@ -1,4 +1,4 @@
-import type { getTranslator } from '@backoffice/i18n/messages';
+import type { Translator } from '@backoffice/i18n/messages';
 
 import { madridToday } from '@/onboarding/format';
 
@@ -8,8 +8,6 @@ import type { OrganisationFormText } from './OrganisationForm';
 import type { ShareText, VisibilityText } from './Visibility';
 
 import { kindNames, outreachErrors, stageNames } from './text';
-
-type Translator = ReturnType<typeof getTranslator>;
 
 /** Every word the contact and organisation pages hand their client components, built once by the server page. */
 
