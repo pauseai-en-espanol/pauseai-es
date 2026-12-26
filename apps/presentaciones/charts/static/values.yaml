@@ -5,7 +5,7 @@ replicaCount: 1
 image:
   repository: pauseai-es-presentaciones-static
   # <version>.<short sha>; "latest" until the first release.
-  tag: 1.2.1.e01f55b
+  tag: 1.2.2.3a65500
   pullPolicy: IfNotPresent
 service:
   type: ClusterIP

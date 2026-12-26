@@ -2,7 +2,7 @@
 replicaCount: 1
 image:
   repository: pauseai-es/site
-  tag: ''
+  tag: '0.2.0.3a65500'
   pullPolicy: IfNotPresent
 service:
   port: 3000
@@ -13,7 +13,6 @@ resources:
   limits:
     cpu: '1'
     memory: 512Mi
-
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 1000
@@ -29,7 +28,6 @@ securityContext:
 # Extra environment (plain values, or secretKeyRef for credentials sealed in gitops).
 env: []
 envFrom: []
-
 # The backoffice API's site port (BACKOFFICE_URL), inside the cluster, e.g. http://backoffice-api.example.svc:3004.
 # Required: without it every content page answers with an error.
 backofficeUrl: ''
@@ -40,7 +38,6 @@ siteTokenSecret:
   key: token
 # A preview, next to the live site until the switch: search engines are told to stay out (SITE_NOINDEX).
 noindex: false
-
 # Gateway API HTTPRoute for the site's hosts. Hostnames and gateway come from gitops values.
 route:
   enabled: false
@@ -49,7 +46,6 @@ route:
   parentRefs: []
   hostnames: []
   annotations: {}
-
 # Who may connect to the site's pods (ADR-0001, network policies): off by default. On, only the gateways' Envoy pods,
 # and the backoffice API's for its refresh call; out, only the API's site port and DNS. Gitops turns it on with its
 # environment's gateways and the backoffice's namespace.
