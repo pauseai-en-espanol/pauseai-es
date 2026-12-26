@@ -37,6 +37,7 @@ steps=(
   "pnpm test:e2e"
   "helm lint --strict apps/merchandise/charts/static"
   "helm lint --strict apps/presentaciones/charts/static"
+  "helm lint --strict apps/site/helm-chart --values apps/site/helm-chart/ci/example-values.yaml"
 )
 
 : > "$LOG"

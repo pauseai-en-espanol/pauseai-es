@@ -141,8 +141,9 @@ Off until the new site is deployed (pauseai-es's PLAN, phase 4): without `backof
 answers 503, nothing tells the site to refresh, and no pod is admitted to the API's site port (3004). When the site has
 its chart:
 
-1. **The secret** `SITE_TOKEN`, 32 characters or more, sealed twice: for the API's namespace and for the site's (a
-   script like `seal-forms-token.sh`, written with the site's chart). The API takes `siteTokenSecret` and needs
+1. **The secret** `SITE_TOKEN`: `scripts/seal-site-token.sh "$GITOPS"` generates it and seals it twice, for the API's
+   namespace and for the site's (`SITE_APP_DIR` and `SITE_NAMESPACE` in the deploy settings). Both charts take
+   `siteTokenSecret.name: backoffice-site-token`; the API's also needs
    `publicDatabaseUrlSecret` (already set for the census); without it, the chart refuses to render.
 2. **The refresh route:** `backoffice-api.site.refreshUrl`, the site's Service inside the cluster.
 3. **The network policy:** `backoffice-api.networkPolicy.site`, the site's namespace, its pods' labels and their port:

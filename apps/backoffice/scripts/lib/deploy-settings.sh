@@ -10,7 +10,7 @@
 
 DEPLOY_SETTINGS_FILE=backoffice-deploy.env
 DEPLOY_SETTINGS=(APP_DIR VALUES_FILE PG_DIR PG_NAMESPACE NAMESPACE KUBESEAL_ARGS KUBE_CONTEXT HARBOR_URL HARBOR_ROBOT
-  HARBOR_REPOSITORY DB_HOST GLITCHTIP_HOST SMTP_HOST SMTP_PORT TLS_SERVERNAME)
+  HARBOR_REPOSITORY DB_HOST GLITCHTIP_HOST SMTP_HOST SMTP_PORT TLS_SERVERNAME SITE_APP_DIR SITE_NAMESPACE)
 
 # load_deploy_settings <path-to-gitops> <required name>...: reads the settings file, then fails naming every required
 # setting it leaves unset. Defaults for the optional ones are the calling script's.
