@@ -332,7 +332,8 @@ test('a CSV import: a dry run, then applying it once', async ({ page }) => {
   });
   await expect(page.getByText(rosa)).toBeVisible();
   await page.getByRole('button', { name: /Aplicar/u }).click();
-  await expect(page.getByText(/Importación hecha|importad/iu).first()).toBeVisible();
+  // The whole message: with no import yet, the history already says "Todavía no se ha importado nada".
+  await expect(page.getByText('Importación hecha.')).toBeVisible();
   // Personas searches by `buscar` (`q` would be ignored, listing everyone: newest first, so with other tests adding
   // people at the same time, these two could fall off the first page).
   for (const name of [rosa, sara]) {
