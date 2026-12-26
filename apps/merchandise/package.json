@@ -14,6 +14,6 @@
   "devDependencies": {
     "@slango.configs/lint-staged": "2.0.11",
     "@slango.configs/oxlint": "0.1.16",
-    "oxlint": "1.98.0"
+    "oxlint": "1.99.0"
   }
 }
