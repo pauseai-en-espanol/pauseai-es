@@ -1,5 +1,12 @@
 # @pauseai-es/landing
 
+## 1.2.2
+
+### Patch Changes
+
+- 0f262ee: Dependencies bump
+- 1cdd1fd: Dependencies bump
+
 ## 1.2.1
 
 ### Patch Changes

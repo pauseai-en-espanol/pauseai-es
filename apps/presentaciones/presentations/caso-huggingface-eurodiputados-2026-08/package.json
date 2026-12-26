@@ -2,7 +2,7 @@
   "name": "caso-huggingface-eurodiputados-2026-08",
   "type": "module",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "IA de frontera: evidencia reciente y opciones para Europa — reunión con eurodiputados",
   "scripts": {
     "dev": "slidev --remote --port 3060",

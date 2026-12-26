@@ -2,7 +2,7 @@
   "name": "pauseai-es-presentaciones",
   "private": true,
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "PauseAI España's presentations: Slidev decks, their landing, and the tools for their covers and videos",
   "scripts": {
     "lint": "oxlint --disable-nested-config --max-warnings 0 .",

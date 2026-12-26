@@ -2,7 +2,7 @@
   "name": "ai-2027-ias-2026-10",
   "type": "module",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "AI 2027, analizado en español. Grupo de lectura iaS × PauseAI España",
   "scripts": {
     "dev": "slidev --remote --port 3080",

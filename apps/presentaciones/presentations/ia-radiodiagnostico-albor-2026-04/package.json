@@ -2,7 +2,7 @@
   "name": "ia-radiodiagnostico-albor-2026-04",
   "type": "module",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Lo que la máquina aún no ve — IA e imagen médica · PauseAI + Fundación Albor",
   "scripts": {
     "dev": "slidev --remote --port 3037",

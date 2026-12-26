@@ -1,5 +1,17 @@
 # @backoffice/web
 
+## 0.26.2
+
+### Patch Changes
+
+- 0f262ee: Dependencies bump
+- 1cdd1fd: Dependencies bump
+- Updated dependencies [0f262ee]
+- Updated dependencies [1cdd1fd]
+  - @backoffice/domain@0.11.1
+  - @backoffice/i18n@0.26.1
+  - @backoffice/observability@0.1.7
+
 ## 0.26.1
 
 ### Patch Changes

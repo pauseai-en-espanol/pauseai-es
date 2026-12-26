@@ -2,7 +2,7 @@
   "name": "riesgos-ia-uma-2026-03",
   "type": "module",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Riesgos de la IA — PauseAI + UMA Aula de Mayores +55",
   "scripts": {
     "dev": "slidev --remote --port 3030",

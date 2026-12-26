@@ -1,5 +1,19 @@
 # @backoffice/api
 
+## 0.21.4
+
+### Patch Changes
+
+- 0f262ee: Dependencies bump
+- 1cdd1fd: Dependencies bump
+- 09ee15f: Dependencies bump
+- Updated dependencies [0f262ee]
+- Updated dependencies [1cdd1fd]
+  - @backoffice/db@0.10.1
+  - @backoffice/domain@0.11.1
+  - @backoffice/i18n@0.26.1
+  - @backoffice/observability@0.1.7
+
 ## 0.21.3
 
 ### Patch Changes

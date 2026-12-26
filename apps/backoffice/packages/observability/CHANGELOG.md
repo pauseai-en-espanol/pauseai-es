@@ -1,5 +1,12 @@
 # @backoffice/observability
 
+## 0.1.7
+
+### Patch Changes
+
+- 0f262ee: Dependencies bump
+- 1cdd1fd: Dependencies bump
+
 ## 0.1.6
 
 ### Patch Changes

@@ -2,7 +2,7 @@
   "name": "control-estatal-ias-2026-07",
   "type": "module",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Mythos, Fable y GPT-5.6: ¿ha comenzado la era del control estatal de la IA de frontera?",
   "scripts": {
     "dev": "slidev --remote --port 3040",

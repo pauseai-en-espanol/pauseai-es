@@ -1,0 +1,8 @@
+# ia-farmacia-albor-2026-04
+
+## 1.0.1
+
+### Patch Changes
+
+- 0f262ee: Dependencies bump
+- 1cdd1fd: Dependencies bump
