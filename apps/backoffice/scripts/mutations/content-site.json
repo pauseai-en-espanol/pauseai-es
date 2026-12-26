@@ -81,25 +81,25 @@
   },
   {
     "name": "redacción can't read the redirects",
-    "file": "db/migrations/20261208100000_content_site.sql",
-    "old": "CREATE POLICY content_read ON app.redirects FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
-    "new": "CREATE POLICY content_read ON app.redirects FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')));",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY content_read ON app.redirects USING ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "new": "ALTER POLICY content_read ON app.redirects USING ((SELECT private.staff_can('publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "redacción adds redirects",
-    "file": "db/migrations/20261208100000_content_site.sql",
-    "old": "CREATE POLICY publicacion_insert ON app.redirects FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
-    "new": "CREATE POLICY publicacion_insert ON app.redirects FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_insert ON app.redirects WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_insert ON app.redirects WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "redacción deletes redirects",
-    "file": "db/migrations/20261208100000_content_site.sql",
-    "old": "CREATE POLICY publicacion_delete ON app.redirects FOR DELETE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')));",
-    "new": "CREATE POLICY publicacion_delete ON app.redirects FOR DELETE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_delete ON app.redirects USING ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_delete ON app.redirects USING ((SELECT private.staff_can('redaccion', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
@@ -113,9 +113,9 @@
   },
   {
     "name": "redacción moves pages",
-    "file": "db/migrations/20261208100000_content_site.sql",
-    "old": "CREATE POLICY publicacion_update ON app.content_items FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')))",
-    "new": "CREATE POLICY publicacion_update ON app.content_items FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')))",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_update ON app.content_items\n  USING ((SELECT private.staff_can('publicacion'))) WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_update ON app.content_items\n  USING ((SELECT private.staff_can('redaccion', 'publicacion'))) WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db",
     "equivalent": "moving a page writes its redirect in the same statement, which Redacción may not: the move is refused by the redirects' insert policy all the same"
@@ -190,6 +190,46 @@
     "file": "db/migrations/20261208100000_content_site.sql",
     "old": "CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON app.redirects\n  FOR EACH ROW EXECUTE FUNCTION private.audit();\n",
     "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin reads the redirects",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY content_read ON app.redirects USING ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "new": "ALTER POLICY content_read ON app.redirects USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin adds redirects",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_insert ON app.redirects WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_insert ON app.redirects WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin deletes redirects",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_delete ON app.redirects USING ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_delete ON app.redirects USING ((SELECT private.staff_can('admin', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin changes redirects",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_update ON app.redirects\n  USING ((SELECT private.staff_can('publicacion'))) WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_update ON app.redirects\n  USING ((SELECT private.staff_can('admin', 'publicacion'))) WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin moves pages",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_update ON app.content_items\n  USING ((SELECT private.staff_can('publicacion'))) WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_update ON app.content_items\n  USING ((SELECT private.staff_can('admin', 'publicacion'))) WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   }

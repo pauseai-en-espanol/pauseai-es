@@ -113,33 +113,25 @@
   },
   {
     "name": "redacción publishes",
-    "file": "db/migrations/20261207100200_content.sql",
-    "old": "CREATE POLICY publicacion_update ON app.content_publications FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')))\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
-    "new": "CREATE POLICY publicacion_update ON app.content_publications FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion', 'redaccion')))\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion', 'redaccion')));",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_update ON app.content_publications\n  USING ((SELECT private.staff_can('publicacion'))) WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_update ON app.content_publications\n  USING ((SELECT private.staff_can('redaccion', 'publicacion'))) WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "redacción publishes a new item",
-    "file": "db/migrations/20261207100200_content.sql",
-    "old": "CREATE POLICY publicacion_insert ON app.content_publications FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
-    "new": "CREATE POLICY publicacion_insert ON app.content_publications FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion', 'redaccion')));",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_insert ON app.content_publications WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_insert ON app.content_publications WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "onboarding reads the drafts",
-    "file": "db/migrations/20261207100200_content.sql",
-    "old": "CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
-    "new": "CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion', 'onboarding')));",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
-    "cwd": "packages/db"
-  },
-  {
-    "name": "an item's address changes",
-    "file": "db/migrations/20261207100200_content.sql",
-    "old": "GRANT SELECT, INSERT (kind, path) ON app.content_items TO pauseai_backoffice_app;",
-    "new": "GRANT SELECT, INSERT (kind, path), UPDATE (path) ON app.content_items TO pauseai_backoffice_app;\nCREATE POLICY content_update ON app.content_items FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY content_read ON app.content_revisions USING ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "new": "ALTER POLICY content_read ON app.content_revisions USING ((SELECT private.staff_can('redaccion', 'publicacion', 'onboarding')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
@@ -156,6 +148,62 @@
     "file": "db/migrations/20261207100100_content_roles_see_the_team.sql",
     "old": "USING ((SELECT private.staff_can('admin', 'onboarding', 'outreach', 'tesoreria', 'redaccion', 'publicacion')));\nALTER POLICY staff_read ON app.staff_roles",
     "new": "USING ((SELECT private.staff_can('admin', 'onboarding', 'outreach', 'tesoreria', 'publicacion')));\nALTER POLICY staff_read ON app.staff_roles",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin reads the pages",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY content_read ON app.content_items USING ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "new": "ALTER POLICY content_read ON app.content_items USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin reads the drafts",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY content_read ON app.content_revisions USING ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "new": "ALTER POLICY content_read ON app.content_revisions USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin reads what is published",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY content_read ON app.content_publications USING ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "new": "ALTER POLICY content_read ON app.content_publications USING ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin adds a page",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY content_insert ON app.content_items WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "new": "ALTER POLICY content_insert ON app.content_items WITH CHECK ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin saves a draft",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY content_insert ON app.content_revisions\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "new": "ALTER POLICY content_insert ON app.content_revisions\n  WITH CHECK ((SELECT private.staff_can('admin', 'redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin publishes a new item",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_insert ON app.content_publications WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_insert ON app.content_publications WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin changes what is published",
+    "file": "db/migrations/20261226170000_content_by_role_alone.sql",
+    "old": "ALTER POLICY publicacion_update ON app.content_publications\n  USING ((SELECT private.staff_can('publicacion'))) WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "ALTER POLICY publicacion_update ON app.content_publications\n  USING ((SELECT private.staff_can('admin', 'publicacion'))) WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   }

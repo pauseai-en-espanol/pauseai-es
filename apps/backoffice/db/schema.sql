@@ -8833,14 +8833,14 @@ ALTER TABLE app.contacts ENABLE ROW LEVEL SECURITY;
 -- Name: content_items content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY content_insert ON app.content_items FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY content_insert ON app.content_items FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: content_revisions content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY content_insert ON app.content_revisions FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY content_insert ON app.content_revisions FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
@@ -8859,28 +8859,28 @@ ALTER TABLE app.content_publications ENABLE ROW LEVEL SECURITY;
 -- Name: content_items content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY content_read ON app.content_items FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY content_read ON app.content_items FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: content_publications content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY content_read ON app.content_publications FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY content_read ON app.content_publications FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: content_revisions content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: redirects content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY content_read ON app.redirects FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY content_read ON app.redirects FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
@@ -9336,42 +9336,42 @@ ALTER TABLE app.projects ENABLE ROW LEVEL SECURITY;
 -- Name: redirects publicacion_delete; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY publicacion_delete ON app.redirects FOR DELETE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY publicacion_delete ON app.redirects FOR DELETE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: content_publications publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY publicacion_insert ON app.content_publications FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY publicacion_insert ON app.content_publications FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: redirects publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY publicacion_insert ON app.redirects FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY publicacion_insert ON app.redirects FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: content_items publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY publicacion_update ON app.content_items FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY publicacion_update ON app.content_items FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: content_publications publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY publicacion_update ON app.content_publications FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY publicacion_update ON app.content_publications FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
 
 
 --
 -- Name: redirects publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY publicacion_update ON app.redirects FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+CREATE POLICY publicacion_update ON app.redirects FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
 
 
 --

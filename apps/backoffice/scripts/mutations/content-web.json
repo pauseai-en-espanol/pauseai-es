@@ -54,5 +54,21 @@
     "new": "  const writesSite = true;",
     "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
     "cwd": "apps/web"
+  },
+  {
+    "name": "an admin as such opens the content pages",
+    "file": "apps/web/src/content/roles.ts",
+    "old": "(role) => role === 'redaccion' || role === 'publicacion'",
+    "new": "(role) => role === 'admin' || role === 'redaccion' || role === 'publicacion'",
+    "cmd": "pnpm exec vitest run src/content/roles.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "Redacción is offered publishing",
+    "file": "apps/web/src/content/roles.ts",
+    "old": "me.staff.roles.includes('publicacion')",
+    "new": "canWriteContent(me)",
+    "cmd": "pnpm exec vitest run src/content/roles.spec.ts",
+    "cwd": "apps/web"
   }
 ]

@@ -110,6 +110,7 @@ const staffMember = async (...roles: string[]) => {
 let writer: Awaited<ReturnType<typeof staffMember>>;
 let publisher: Awaited<ReturnType<typeof staffMember>>;
 let admin: Awaited<ReturnType<typeof staffMember>>;
+let adminPublisher: Awaited<ReturnType<typeof staffMember>>;
 let onboarder: Awaited<ReturnType<typeof staffMember>>;
 
 /** An address of the site nobody has taken, so tests and their reruns never collide. */
@@ -151,6 +152,7 @@ beforeAll(async () => {
   writer = await staffMember('redaccion');
   publisher = await staffMember('publicacion');
   admin = await staffMember('admin');
+  adminPublisher = await staffMember('admin', 'publicacion');
   onboarder = await staffMember('onboarding');
 });
 
@@ -189,8 +191,8 @@ afterAll(async () => {
 });
 
 describe('who reaches the content (content spec §2)', () => {
-  it('lets Redacción, Publicación and admins in, and no one else', async () => {
-    for (const who of [writer, publisher, admin]) {
+  it('lets Redacción and Publicación in, and no one else', async () => {
+    for (const who of [writer, publisher, adminPublisher]) {
       const response = await who.who.send('GET', '/api/content');
       expect(response.statusCode).toBe(200);
       expect(Array.isArray(response.json<{ items: unknown[] }>().items)).toBe(true);
@@ -200,6 +202,26 @@ describe('who reaches the content (content spec §2)', () => {
     expect(refused.json()).toEqual({ error: 'forbidden' });
     expect((await onboarder.who.send('POST', '/api/content', page())).statusCode).toBe(403);
     expect((await browser(app).send('GET', '/api/content')).statusCode).toBe(401);
+  });
+
+  it('refuses an admin without either role everything (PLAN R105)', async () => {
+    const made = await writer.who.send('POST', '/api/content', page());
+    const { id } = made.json<{ id: string }>();
+    const { revisions } = (await writer.who.send('GET', `/api/content/${id}`)).json<{
+      revisions: { id: string }[];
+    }>();
+    for (const [method, url, body] of [
+      ['GET', '/api/content', undefined],
+      ['GET', `/api/content/${id}`, undefined],
+      ['POST', '/api/content', page()],
+      ['POST', `/api/content/${id}/publish`, { revisionId: revisions[0]?.id }],
+      ['POST', `/api/content/${id}/withdraw`, undefined],
+      ['POST', `/api/content/${id}/move`, { path: freshPath() }],
+      ['GET', '/api/redirects', undefined],
+    ] as const) {
+      const refused = await admin.who.send(method, url, body);
+      expect([method, url, refused.statusCode]).toEqual([method, url, 403]);
+    }
   });
 
   it('refuses a write from another site', async () => {
@@ -411,7 +433,7 @@ describe('publishing and withdrawing (content spec §5, step C2)', () => {
       Item & { scheduledRevisionId: string | null }
     >();
 
-  it('lets Publicación publish the draft, and an admin an earlier revision', async () => {
+  it('lets Publicación publish the draft, and an earlier revision, an admin holding it too', async () => {
     const { id, first, second } = await create();
     const published = await publisher.who.send('POST', `/api/content/${id}/publish`, {
       revisionId: second,
@@ -420,7 +442,7 @@ describe('publishing and withdrawing (content spec §5, step C2)', () => {
     expect((await itemOf(id)).publishedRevisionId).toBe(second);
 
     expect(
-      (await admin.who.send('POST', `/api/content/${id}/publish`, { revisionId: first }))
+      (await adminPublisher.who.send('POST', `/api/content/${id}/publish`, { revisionId: first }))
         .statusCode,
     ).toBe(204);
     const item = await itemOf(id);

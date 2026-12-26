@@ -96,8 +96,9 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
 - **By module role:** onboarding tables need `onboarding` or `admin`; outreach tables `outreach` or `admin`;
   `audit_log`, exports and erasure `admin` only; staff and invitations are managed by `admin`. The books (M6) are
   read by `tesoreria` or `admin` and written by `tesoreria` alone. The site's content (M7) is read and written by
-  `redaccion`, `publicacion` or `admin`, and what the site shows (`content_publications`) is written by
-  `publicacion` or `admin` alone, as are moving a page and the redirects (`redirects`, read by `redaccion` too).
+  `redaccion` or `publicacion`, and what the site shows (`content_publications`) is written by `publicacion` alone,
+  as are moving a page and the redirects (`redirects`, read by `redaccion` too). An admin has none of it without one
+  of the two (amended 2026-12-26, PLAN R105).
   Every staff member sees the team (`staff`, `staff_roles`), tesorería, redacción
   and publicación included, and nothing else outside their modules.
 - **Lists edited in Ajustes** (the census's options; "Llegó por", `app.arrival_channels`, PLAN M5) are read by the

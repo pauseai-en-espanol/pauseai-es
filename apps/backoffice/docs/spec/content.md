@@ -23,22 +23,22 @@ Not covered here: the site's design (pauseai-es PLAN, phase 4, step 2), the join
 ## 2. Who
 
 Two module roles, as `tesoreria` was added for the books (C-Q1, decided: publishing by role). **`redaccion`** writes;
-**`publicacion`** decides what the site shows. Roles combine: whoever holds both publishes their own work, and admins
-hold every power of both. Both see the team, as every staff member does, and nothing else outside the content.
+**`publicacion`** decides what the site shows. Roles combine: whoever holds both publishes their own work. An admin has
+neither by being one, and holds one of the two to work on the site (PLAN R105). Both see the team, as every staff
+member does, and nothing else outside the content.
 
 | Who                   | Reads and saves drafts | Publishes, schedules, withdraws | Redirects (C3) | Images (C4) |
 | --------------------- | ---------------------- | ------------------------------- | -------------- | ----------- |
 | `redaccion`           | yes                    | no                              | no             | uploads     |
 | `publicacion`         | yes                    | yes                             | yes            | uploads     |
-| `admin`               | yes                    | yes                             | yes            | uploads     |
-| Other staff, the bot  | no                     | no                              | no             | no          |
+| Admins, others, bot   | no                     | no                              | no             | no          |
 | The site (read route) | published only         | no                              | read           | served      |
 
-In the staff app's menu, the Web group (Páginas y artículos) is for whoever holds `redaccion` or `publicacion`: an
-admin's menu has to fit a laptop's screen (PLAN R95), so an admin who works on the site holds one of them too; every
-admin may open `/contenido` all the same.
+In the staff app's menu, the Web group (Páginas y artículos) is for whoever holds `redaccion` or `publicacion`,
+who are also the only ones its pages, the API and the database let in. An admin who opens `/contenido` without either is
+told where to give themselves one: Equipo.
 
-Publishing is writing to `app.content_publications` (§3), which only `publicacion` and admins may write: who may
+Publishing is writing to `app.content_publications` (§3), which only `publicacion` may write: who may
 publish is a policy, and no rule inside a trigger needs to know a role.
 
 ## 3. Tables
@@ -56,7 +56,7 @@ mutations (`scripts/mutations/content.json`). Nothing is deleted.
 | `path`                     | `text`             | Unique: `/pausa`, `/riesgos/empleo`; lower case segments, single hyphens |
 | `created_by`, `created_at` | as everywhere      | Stamped                                                                  |
 
-Its kind is fixed once written. Publicación and admins may move it to another address, and its old address then
+Its kind is fixed once written. Publicación may move it to another address, and its old address then
 redirects to the new one, in the same transaction (`app.redirects`, below).
 
 ### `app.content_revisions`: every saved version, append-only (C1, built)
@@ -77,7 +77,7 @@ card's image (`image_id`), step C5 the search column; neither changes a revision
 
 ### `app.content_publications`: what the site shows of an item (C1, built)
 
-A row once the item is first published or scheduled; `publicacion` and admins write it, everyone in §2 reads it.
+A row once the item is first published or scheduled; `publicacion` writes it, both roles of §2 read it.
 
 | Column                     | Type                | Notes                                                        |
 | -------------------------- | ------------------- | ------------------------------------------------------------ |
@@ -120,7 +120,7 @@ Always permanent (308), and only from an address the site had to where its page 
 404 (pauseai-es PLAN D10). A redirect never starts at a page's address and always leads to one, and no page takes an
 address that redirects, so none chains and none leads nowhere (pages are never deleted). Moving a page redirects its
 old address to the new one and sends what led to the old address on to the new one too; moving it back where a
-redirect started removes that redirect. Redacción reads the redirects; Publicación and admins add and remove them in
+redirect started removes that redirect. Redacción reads the redirects; Publicación adds and removes them in
 the staff app (Páginas y artículos › Redirecciones), and move a page from its own screen.
 
 ## 4. Writing: Markdown and named blocks
@@ -162,13 +162,13 @@ of §5.
 
 ## 5. Publishing
 
-| Action   | Who                                 | What it does                                                                 |
-| -------- | ----------------------------------- | ---------------------------------------------------------------------------- |
-| Save     | `redaccion`, `publicacion`, `admin` | A new revision; the draft moves to it; the site doesn't change               |
-| Preview  | `redaccion`, `publicacion`, `admin` | The draft, as the site would show it, in the editor                          |
-| Publish  | `publicacion`, `admin`              | The draft (or a chosen earlier revision) is what the site shows, from now on |
-| Schedule | `publicacion`, `admin`              | The draft goes live at `publish_at`; cancelling it clears both               |
-| Withdraw | `publicacion`, `admin`              | The site stops showing it: 404, or a redirect if the page moved              |
+| Action   | Who                        | What it does                                                                 |
+| -------- | -------------------------- | ---------------------------------------------------------------------------- |
+| Save     | `redaccion`, `publicacion` | A new revision; the draft moves to it; the site doesn't change               |
+| Preview  | `redaccion`, `publicacion` | The draft, as the site would show it, in the editor                          |
+| Publish  | `publicacion`              | The draft (or a chosen earlier revision) is what the site shows, from now on |
+| Schedule | `publicacion`              | The draft goes live at `publish_at`; cancelling it clears both               |
+| Withdraw | `publicacion`              | The site stops showing it: 404, or a redirect if the page moved              |
 
 A **job** (a CronJob from the API's image, [ADR-0001](../adr/0001-hosting-and-delivery.md)) runs every five minutes:
 each scheduled item whose `publish_at` has passed becomes published, as `published_by` stamped at scheduling.

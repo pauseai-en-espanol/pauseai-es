@@ -175,5 +175,21 @@
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api",
     "equivalent": "signedIn refuses the same requests once the body is read: what the guard saves is reading up to 640 KB from someone not signed in, which no test can see"
+  },
+  {
+    "name": "an admin as such passes the check on the content",
+    "file": "apps/api/src/content/content.ts",
+    "old": "private.staff_can('redaccion', 'publicacion') AS ok",
+    "new": "private.staff_can('admin', 'redaccion', 'publicacion') AS ok",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an admin as such passes the check on publishing",
+    "file": "apps/api/src/content/content.ts",
+    "old": "private.staff_can('publicacion') AS ok",
+    "new": "private.staff_can('admin', 'publicacion') AS ok",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
   }
 ]

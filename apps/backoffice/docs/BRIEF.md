@@ -93,6 +93,8 @@
 - Roles combine: one staff account can hold several.
 - Admins read the books but don't record in them: whoever records isn't the only one who sees
   ([ADR-0006](adr/0006-accounting.md)). An admin who records holds `tesoreria` too.
+- Admins neither write nor publish the site's content as such: whoever works on it holds `redaccion` or `publicacion`
+  ([content spec](spec/content.md), PLAN R105).
 - **Staff accounts are invite-only.** There is no sign-up.
 - Each staff member links their Telegram account to use the bot ([ADR-0004](adr/0004-telegram-bot.md)).
 - A staff account can be linked to that volunteer's own person record (staff are members too), but the two are

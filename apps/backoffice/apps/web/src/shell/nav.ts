@@ -53,8 +53,7 @@ export const navGroups = (
   const onboarding = admin || roles.includes('onboarding');
   const outreach = admin || roles.includes('outreach');
   const keepsBooks = roles.includes('tesoreria');
-  // Not admins as such: their menu has to fit a laptop's screen (PLAN R95). An admin who writes or publishes the site
-  // holds Redacción or Publicación too, and every admin may open /contenido anyway.
+  // Not admins as such: an admin who writes or publishes the site holds Redacción or Publicación too (PLAN R105).
   const writesSite = roles.includes('redaccion') || roles.includes('publicacion');
   const groups: NavGroup[] = [];
   if (onboarding) {

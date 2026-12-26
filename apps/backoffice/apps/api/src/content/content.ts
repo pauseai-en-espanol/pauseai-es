@@ -8,10 +8,10 @@ import { sql } from 'kysely';
  * site shows. Who may do what is the database's (migration content): these queries run in the actor's transaction.
  */
 
-/** Redacción, Publicación and admins: who reads and writes the content. */
+/** Redacción and Publicación: who reads and writes the content. Not admins as such (PLAN R105). */
 export const CONTENT = sql<{
   ok: boolean;
-}>`SELECT private.staff_can('admin', 'redaccion', 'publicacion') AS ok`;
+}>`SELECT private.staff_can('redaccion', 'publicacion') AS ok`;
 
 export const CONTENT_KINDS = ['page', 'article'] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
@@ -203,10 +203,10 @@ export const saveRevision = async (
   return exists ? insertRevision(trx, itemId, input) : undefined;
 };
 
-/** Publicación and admins: who decides what the site shows. */
+/** Publicación: who decides what the site shows. */
 export const PUBLISH = sql<{
   ok: boolean;
-}>`SELECT private.staff_can('admin', 'publicacion') AS ok`;
+}>`SELECT private.staff_can('publicacion') AS ok`;
 
 /**
  * Makes the site show `revisionId` of an item (its draft, or an earlier revision to undo a change): the item's address

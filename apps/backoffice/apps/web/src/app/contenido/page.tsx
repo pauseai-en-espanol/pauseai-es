@@ -42,7 +42,7 @@ const ContentPage = async () => {
   if (!canWriteContent(me)) {
     return (
       <AppShell me={me}>
-        <ContentOnly />
+        <ContentOnly admin={me.staff.roles.includes('admin')} />
       </AppShell>
     );
   }

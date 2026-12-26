@@ -342,6 +342,31 @@ describe('a redirect leads straight to its page (content spec §3)', () => {
   });
 });
 
+describe('an admin holds nothing here by being one (content spec §2, PLAN R105)', () => {
+  // The matrix names a row, which an admin can't read; a statement that names none reads nothing, so only the write
+  // policies stand between it and every row.
+  it('changes and deletes nothing, not even with a statement that names no row', async () => {
+    for (const statement of [
+      `UPDATE app.content_items SET path = '/otra-direccion'`,
+      'UPDATE app.content_publications SET published_revision_id = NULL',
+      `UPDATE app.redirects SET to_path = '/pagina-de-ejemplo'`,
+      'DELETE FROM app.redirects',
+    ]) {
+      await inRolledBackTransaction(async (client) => {
+        await as(client, USERS.adminA);
+        expect((await client.query(statement)).rowCount, statement).toBe(0);
+      });
+    }
+  });
+
+  it('while the same statement reaches the rows for Publicación', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.publisher);
+      expect((await client.query('DELETE FROM app.redirects')).rowCount).toBeGreaterThan(0);
+    });
+  });
+});
+
 describe('what the site reads (content spec §6)', () => {
   const asSite = (client: pg.Client) => actAs(client, 'pauseai_backoffice_public');
 

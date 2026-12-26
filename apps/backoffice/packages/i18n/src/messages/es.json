@@ -141,7 +141,10 @@
     },
     "contentOnly": {
       "title": "Páginas y artículos",
-      "body": "Las páginas de la web las escriben las personas con el rol de Redacción y las publican las de Publicación. Si lo necesitas, pide uno de esos roles a alguien de administración."
+      "body": "Las páginas de la web las escriben las personas con el permiso de Redacción y las publican las de Publicación.",
+      "ask": "Si lo necesitas, pide uno de los dos a alguien de administración.",
+      "admin": "Administración no los incluye. Si trabajas en la web, dátelos en tu fila de Equipo.",
+      "toTeam": "Ir a Equipo"
     }
   },
   "auth": {
@@ -350,8 +353,8 @@
       "onboarding": "Acoge a las personas nuevas y lleva el Onboarding Pipeline.",
       "outreach": "Lleva las organizaciones, los contactos y las campañas.",
       "tesoreria": "Lleva las cuentas de la asociación: anota los movimientos y sus justificantes y cierra los ejercicios. Las personas de administración las leen.",
-      "redaccion": "Escribe las páginas y los artículos de la web y guarda sus versiones. No los publica.",
-      "publicacion": "Decide qué muestra la web: publica, programa y retira páginas y artículos."
+      "redaccion": "Escribe las páginas y los artículos de la web y guarda sus versiones. No los publica. Administración no lo incluye.",
+      "publicacion": "Decide qué muestra la web: publica, programa y retira páginas y artículos. Administración no lo incluye."
     },
     "errors": {
       "lastAdmin": "No puedes quitar a la última persona con administración: da antes ese permiso a otra persona.",
@@ -2574,7 +2577,7 @@
       "withdraw": "Retirar de la web",
       "published": "Publicada.",
       "withdrawn": "Retirada de la web.",
-      "onlyPublishers": "Solo Publicación y administración publican y retiran."
+      "onlyPublishers": "Solo Publicación publica y retira."
     },
     "redirectsLink": "Redirecciones",
     "move": {
@@ -2583,7 +2586,7 @@
       "hint": "Empieza por / y usa minúsculas, números y guiones: /pausa, /riesgos/empleo. La dirección actual redirigirá a la nueva, y también lo que ya redirigía a ella.",
       "submit": "Cambiar la dirección",
       "moved": "Dirección cambiada. La anterior redirige a la nueva.",
-      "onlyPublishers": "Solo Publicación y administración cambian direcciones."
+      "onlyPublishers": "Solo Publicación cambia direcciones."
     },
     "redirects": {
       "title": "Redirecciones",
@@ -2603,7 +2606,7 @@
       "remove": "Quitar",
       "removeLabel": "Quitar la redirección desde {from}",
       "removed": "Redirección quitada. Esa dirección vuelve a no existir.",
-      "onlyPublishers": "Solo Publicación y administración añaden y quitan redirecciones.",
+      "onlyPublishers": "Solo Publicación añade y quita redirecciones.",
       "taken": "Esa dirección ya redirige a una página."
     }
   },

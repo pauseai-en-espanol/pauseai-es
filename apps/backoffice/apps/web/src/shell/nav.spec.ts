@@ -64,7 +64,7 @@ describe('the menu in groups by role (PLAN M5)', () => {
     }
   });
 
-  it('gives Web to an admin only with Redacción or Publicación, so an admin’s menu fits a laptop (PLAN R95)', () => {
+  it('gives Web to an admin only with Redacción or Publicación, who alone may open it (PLAN R105)', () => {
     expect(groups(['admin']).map((group) => group.id)).not.toContain('content');
     expect(groups(['admin', 'publicacion']).map((group) => group.id)).toContain('content');
   });

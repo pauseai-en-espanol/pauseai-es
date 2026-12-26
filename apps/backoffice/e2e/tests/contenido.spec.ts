@@ -47,9 +47,7 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   const itemUrl = page.url();
   await expect(page.getByText('La web no la muestra.')).toBeVisible();
-  await expect(
-    page.getByText('Solo Publicación y administración publican y retiran.'),
-  ).toBeVisible();
+  await expect(page.getByText('Solo Publicación publica y retira.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publicar la última versión' })).toHaveCount(0);
 
   await page.getByLabel('Texto', { exact: true }).fill('Primer párrafo, corregido.');
@@ -90,6 +88,22 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
   await expect(other.getByRole('row', { name: new RegExp(title, 'u') })).toContainText(
     'Sin publicar',
   );
+});
+
+/** The content is its roles' alone (PLAN R105): an admin has none of it until they hold one of the two. */
+test('an admin without Redacción or Publicación is told where to get them, and sees no content', async ({
+  page,
+}) => {
+  await signedInStaff(page, ['admin']);
+  await expect(page.getByRole('link', { name: 'Páginas y artículos' })).toHaveCount(0);
+  for (const path of ['/contenido', '/contenido/nuevo', '/contenido/redirecciones']) {
+    await page.goto(path);
+    await expect(page.getByText('Administración no los incluye.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Nueva página o artículo' })).toHaveCount(0);
+  }
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Ir a Equipo' }).click();
+  await expect(page).toHaveURL(/\/equipo$/u);
 });
 
 /**
@@ -158,9 +172,7 @@ test('Publicación moves a page, whose old address redirects, and adds and remov
   await expect(
     writer.getByRole('row', { name: new RegExp(`${path} ${moved}`, 'u') }),
   ).toBeVisible();
-  await expect(
-    writer.getByText('Solo Publicación y administración añaden y quitan redirecciones.'),
-  ).toBeVisible();
+  await expect(writer.getByText('Solo Publicación añade y quita redirecciones.')).toBeVisible();
   await expect(writer.getByRole('button', { name: /^Quitar/u })).toHaveCount(0);
   await expectAccessible(writer);
 });

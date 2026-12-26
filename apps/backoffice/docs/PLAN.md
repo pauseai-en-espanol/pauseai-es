@@ -1066,6 +1066,13 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   one entry; trade a rarely used entry for it. **Chose the trade:** Correos closes Onboarding, for admins, who alone
   send; Registro, the audit log, leaves the menu for a link at the top of Equipo ("Ver el registro de cambios"). The
   menu test still checks Ajustes and Salir fit.
+- **R105. The site's content by its roles alone** (Dani, 2026-12-26, on opening `/contenido` as an admin whose menu
+  didn't list it: "so even if you do not have the role you can access it"; "otherwise it makes no sense to offer the
+  checkboxes"). Admins held every power of Redacción and Publicación, so ticking either in Equipo changed only their
+  menu. Options: Web in every admin's menu; or no content for an admin without one of the two. **Chose the second**, as
+  the books do with Tesorería: the database, the API, the pages and the menu all ask for the same roles. An admin can
+  still give themselves one, and Equipo's record of changes shows it; `/contenido` tells them so. R95's reason for
+  leaving Web out of an admin's menu no longer applies.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

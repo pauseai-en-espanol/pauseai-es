@@ -51,10 +51,10 @@ const ADMIN_A_ALONE: Rule = { ...ADMIN, only: [USERS.adminA] };
 /** The books (ADR-0006): admins read, so they never depend on one person; tesorería records. */
 const BOOKS: Rule = { web: ['admin', 'tesoreria'] };
 const TESORERIA: Rule = { web: ['tesoreria'] };
-/** The site's content (content spec §2): redacción writes, publicación too, and admins; through the staff app. */
-const CONTENT_STAFF: Rule = { web: ['admin', 'redaccion', 'publicacion'] };
-/** What the site shows: publicación and admins decide, not redacción. */
-const PUBLISHERS: Rule = { web: ['admin', 'publicacion'] };
+/** The site's content (content spec §2): redacción writes, publicación too; admins only with one of them (R105). */
+const CONTENT_STAFF: Rule = { web: ['redaccion', 'publicacion'] };
+/** What the site shows: publicación decides, not redacción, nor an admin as such. */
+const PUBLISHERS: Rule = { web: ['publicacion'] };
 const NOBODY: Rule = {};
 
 export interface Row {
