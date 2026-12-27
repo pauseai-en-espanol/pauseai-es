@@ -1,5 +1,7 @@
 import type pg from 'pg';
 
+import { navigationProblems } from '@backoffice/domain/navigation';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { actAs, errorCode, inRolledBackTransaction } from './db.js';
@@ -117,6 +119,76 @@ describe('the menu, the footer and the channels (content spec §3b)', () => {
         FORBIDDEN,
       );
       expect(await errorCode(client, 'SELECT * FROM app.site_notices')).toBe(FORBIDDEN);
+    });
+  });
+});
+
+describe('the first version, the links the site had in its code (PLAN R108)', () => {
+  const [, migration = ''] = /-- migrate:up(.*)-- migrate:down/su.exec(
+    readFileSync(
+      new URL(
+        '../../../db/migrations/20261227190000_navigation_first_version.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  ) ?? [''];
+  const versions = async (client: pg.Client) =>
+    (
+      await client.query<{ first: string | null; by: string | null; shown: boolean }>(
+        `SELECT r.document #>> '{menu,0,label}' AS first, r.created_by AS by, p.revision_id IS NOT NULL AS shown
+           FROM app.site_navigation_revisions r
+           LEFT JOIN app.site_navigation_publication p ON p.revision_id = r.id
+          ORDER BY r.created_at DESC, r.id DESC`,
+      )
+    ).rows;
+  /** Leaves the site with nothing published and `saved` versions, as the superuser the transaction starts as. */
+  const before = async (client: pg.Client, saved: number) => {
+    await client.query('DELETE FROM app.site_navigation_publication');
+    await client.query("SET LOCAL session_replication_role = 'replica'");
+    await client.query('DELETE FROM app.site_navigation_revisions');
+    await client.query("SET LOCAL session_replication_role = 'origin'");
+    for (let index = 0; index < saved; index += 1) {
+      await client.query(
+        `INSERT INTO app.site_navigation_revisions (document) VALUES ('{"menu": [{"label": "Guardada"}]}')`,
+      );
+    }
+  };
+  const seeded = { first: 'Noticias', by: null, shown: true };
+
+  it('is published where nothing was saved, by nobody', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await before(client, 0);
+      await client.query(migration);
+      expect(await versions(client)).toEqual([seeded]);
+      const { rows } = await client.query<{ document: unknown }>(
+        'SELECT document FROM private.published_navigation()',
+      );
+      expect(navigationProblems(rows[0]?.document)).toEqual([]);
+    });
+  });
+
+  it('is published before a version only saved, which stays the draft', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await before(client, 1);
+      await client.query(migration);
+      expect(await versions(client)).toEqual([
+        { first: 'Guardada', by: null, shown: false },
+        seeded,
+      ]);
+    });
+  });
+
+  it('changes nothing where a version is published, and leaves who saves a version stamped', async () => {
+    await inRolledBackTransaction(async (client) => {
+      const was = await versions(client);
+      await client.query(migration);
+      expect(await versions(client)).toEqual(was);
+      await as(client, USERS.writer);
+      const { rows } = await client.query<{ created_by: string }>(
+        `INSERT INTO app.site_navigation_revisions (document) VALUES ('{}') RETURNING created_by`,
+      );
+      expect(rows[0]?.created_by).toBe(USERS.writer);
     });
   });
 });

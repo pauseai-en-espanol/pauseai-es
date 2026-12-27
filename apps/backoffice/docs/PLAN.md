@@ -1084,6 +1084,13 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   **Kept:** the people it brought, their Airtable record ids and "Formulario de PauseAI Global" as a "Canal de alta";
   the CSV import; and the `ingest` role, which can do nothing. It replaces D2, R14, R49 and R98, and ADR-0005 is
   withdrawn. Until Global's CRM opens to the chapters, its signups are added by hand from its emails.
+- **R108. The menu, the footer and the channels are the backoffice's from the start** (Dani, 2026-12-27: "if those are
+  configurations you added in backoffice, i am fine but if not... i disagree"). The site showed a list kept in its code
+  until somebody published. A migration publishes that same list as the first version (`navigation_first_version`),
+  and the release after it leaves none in the code: with nothing published, the site has its logo and its pages alone.
+  The icons of the footer are the channels', in **Menú y pie** too: which, in what order and where each leads; the
+  drawing of each is the site's. Still in the site's code: the home page's words and its two buttons, until its blocks
+  are the backoffice's.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

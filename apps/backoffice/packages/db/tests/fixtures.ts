@@ -585,9 +585,12 @@ const loadContent = async (client: pg.Client): Promise<void> => {
             ($2, '{"menu": []}')`,
     [C.navigation, C.navigationDraft, C.page, C.article],
   );
-  await client.query('INSERT INTO app.site_navigation_publication (revision_id) VALUES ($1)', [
-    C.navigation,
-  ]);
+  // In the place of the first version, which a migration published (navigation_first_version).
+  await client.query(
+    `INSERT INTO app.site_navigation_publication (revision_id) VALUES ($1)
+     ON CONFLICT (singleton) DO UPDATE SET revision_id = excluded.revision_id`,
+    [C.navigation],
+  );
   await client.query(
     `INSERT INTO app.site_notices (id, text, page_id, starts_at, ends_at)
      VALUES ($1, 'Aviso de ejemplo', $3, now() - interval '1 day', now() + interval '1 day'),
