@@ -1,0 +1,322 @@
+[
+  {
+    "name": "the assistant is let in through any channel",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "SELECT private.current_channel() IS NOT DISTINCT FROM 'assistant'\n       AND",
+    "new": "SELECT",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant is let in without a second factor",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "       AND private.current_aal() = 2\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant works for someone deactivated",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "s.user_id = private.current_user_id() AND s.active AND r.role",
+    "new": "s.user_id = private.current_user_id() AND r.role",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant reads articles",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "  USING ((SELECT private.assistant_can('redaccion', 'publicacion')) AND kind = 'page');",
+    "new": "  USING ((SELECT private.assistant_can('redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant adds articles",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "  WITH CHECK ((SELECT private.assistant_can('redaccion', 'publicacion')) AND kind = 'page');",
+    "new": "  WITH CHECK ((SELECT private.assistant_can('redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant signs a version",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": " AND byline IS NULL\n",
+    "new": "\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an assistant's version doesn't say so",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "CREATE TRIGGER stamp_channel BEFORE INSERT ON app.content_revisions\n  FOR EACH ROW EXECUTE FUNCTION private.stamp_channel();\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key outlives 90 days",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": " AND expires_at <= created_at + interval '90 days'",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key is kept as it is",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": " CHECK (key_hash ~ '^[0-9a-f]{64}$')",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key's name isn't marked personal data",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "COMMENT ON COLUMN auth.assistant_keys.name IS 'personal data';\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key's owner may be changed",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "GRANT SELECT, INSERT, DELETE, UPDATE (last_used_at) ON",
+    "new": "GRANT SELECT, INSERT, DELETE, UPDATE ON",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key is for anyone in the team",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "s.active AND r.role IN ('redaccion', 'publicacion')\n       FOR SHARE",
+    "new": "s.active\n       FOR SHARE",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key is for someone deactivated",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "WHERE s.user_id = NEW.user_id AND s.active AND",
+    "new": "WHERE s.user_id = NEW.user_id AND",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key needs no second factor",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": " AND u.two_factor_enabled FOR SHARE",
+    "new": " FOR SHARE",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key stays when its person loses the role",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "CREATE TRIGGER revokes_assistant_keys AFTER DELETE OR UPDATE ON app.staff_roles\n  FOR EACH ROW WHEN (OLD.role IN ('redaccion', 'publicacion')) EXECUTE FUNCTION private.revoke_assistant_keys();\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key stays when its person is deactivated",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "CREATE TRIGGER revokes_assistant_keys AFTER UPDATE OF active ON app.staff\n  FOR EACH ROW WHEN (OLD.active AND NOT NEW.active) EXECUTE FUNCTION private.revoke_assistant_keys();\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "losing one of the two roles revokes the key",
+    "file": "db/migrations/20261227210000_assistant.sql",
+    "old": "AND s.active AND r.role IN ('redaccion', 'publicacion')) THEN",
+    "new": "AND s.active AND r.role = 'admin') THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a key is stored as it is",
+    "file": "apps/api/src/assistant/keys.ts",
+    "old": "[userId, hashAssistantKey(key), name,",
+    "new": "[userId, key, name,",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an expired key opens the way in",
+    "file": "apps/api/src/assistant/keys.ts",
+    "old": "WHERE key_hash = $1 AND expires_at > now()`",
+    "new": "WHERE key_hash = $1`",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "anyone revokes anyone's key",
+    "file": "apps/api/src/assistant/keys.ts",
+    "old": "WHERE id = $1 AND user_id = $2', [id, userId]",
+    "new": "WHERE id = $1 AND $2::uuid IS NOT NULL', [id, userId]",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "someone lists everyone's keys",
+    "file": "apps/api/src/assistant/keys.ts",
+    "old": "WHERE user_id = $1 ORDER BY",
+    "new": "WHERE $1::uuid IS NOT NULL ORDER BY",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "keys without end",
+    "file": "apps/api/src/assistant/keys.ts",
+    "old": "WHERE (SELECT count(*) FROM assistant_keys WHERE user_id = $1) < $5",
+    "new": "WHERE $5::int > 0",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a key's use isn't noted",
+    "file": "apps/api/src/assistant/keys.ts",
+    "old": "row?.stale === true",
+    "new": "row?.stale === undefined",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "expired keys are never cleaned up",
+    "file": "apps/api/src/assistant/keys.ts",
+    "old": "'DELETE FROM assistant_keys WHERE expires_at < $1::timestamptz",
+    "new": "'DELETE FROM assistant_keys WHERE false AND expires_at < $1::timestamptz",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "expired keys go at once, unseen",
+    "file": "apps/api/src/assistant/keys.ts",
+    "old": "export const EXPIRED_KEY_DAYS = 30;",
+    "new": "export const EXPIRED_KEY_DAYS = 0;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a browser comes in with a key",
+    "file": "apps/api/src/assistant/routes.ts",
+    "old": "if (request.headers.origin !== undefined) {",
+    "new": "if (request.headers.origin === '') {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "keys can be guessed without a limit",
+    "file": "apps/api/src/assistant/routes.ts",
+    "old": "if (!allowRequest(visitorKey(address ?? ''))) {",
+    "new": "if (!allowRequest(crypto.randomUUID())) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "anyone in the team asks for a key",
+    "file": "apps/api/src/assistant/routes.ts",
+    "old": "if (allowed.rows[0]?.ok !== true) {",
+    "new": "if (allowed.rows[0] === undefined) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "another site makes a key",
+    "file": "apps/api/src/assistant/routes.ts",
+    "old": "if (request.method !== 'GET' && request.headers.origin !== staffOrigin) {",
+    "new": "if (request.method !== 'GET' && request.headers.origin === '') {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a key is made on an old second factor",
+    "file": "apps/api/src/assistant/routes.ts",
+    "old": "        config: RECENT_SECOND_FACTOR,\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/step-up.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant acts through the staff app's channel",
+    "file": "apps/api/src/assistant/routes.ts",
+    "old": "aal: 2, channel: 'assistant'",
+    "new": "aal: 2, channel: 'web'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a draft is written over a newer one",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "if (base !== page.draft.id) {",
+    "new": "if (base === null) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a page nobody read is written over",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "if (base !== page.draft.id) {",
+    "new": "if (base !== null && base !== page.draft.id) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a signed page loses its byline",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "if (page.draft.byline !== null) {",
+    "new": "if (page.draft.byline === '') {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a body the site can't show is saved",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "if (problems.length > 0) {",
+    "new": "if (problems.length > 99) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a new page is made where another was expected",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "          if (base !== null) {\n",
+    "new": "          if (base === '') {\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a new password leaves the keys",
+    "file": "apps/api/src/auth/auth.ts",
+    "old": "        await pool.query('DELETE FROM assistant_keys WHERE user_id = $1', [user.id]);\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a reset authenticator leaves the keys",
+    "file": "apps/api/src/auth/reset-authenticator.ts",
+    "old": "    await client.query('DELETE FROM assistant_keys WHERE user_id = $1', [userId]);\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a version doesn't say an assistant wrote it",
+    "file": "apps/api/src/content/content.ts",
+    "old": "s.display_name AS \"savedBy\",\n  v.channel = 'assistant' AS \"byAssistant\"`;",
+    "new": "s.display_name AS \"savedBy\",\n  false AS \"byAssistant\"`;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the guide forgets a block",
+    "file": "apps/api/src/assistant/guide.ts",
+    "old": "::subpaginas\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/assistant/guide.spec.ts",
+    "cwd": "apps/api"
+  }
+]

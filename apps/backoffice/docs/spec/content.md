@@ -34,6 +34,10 @@ member does, and nothing else outside the content.
 | Admins, others, bot   | no                     | no                              | no             | no          |
 | The site (read route) | published only         | no                              | read           | served      |
 
+Whoever has one of the two may also connect **a writing assistant** of their own, in Ajustes
+([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages and saves drafts in their name, never
+publishes, and never sees an article, a byline or anything about anyone.
+
 In the staff app's menu, the Web group (Páginas, Menú y pie, Avisos) is for whoever holds `redaccion` or `publicacion`,
 who are also the only ones its pages, the API and the database let in. An admin who opens `/contenido` without either is
 told where to give themselves one: Equipo.
@@ -69,6 +73,7 @@ redirects to the new one, in the same transaction (`app.redirects`, below).
 | `body`                     | `text`        | Markdown with named blocks (§4), which the API checks; at most 200,000 |
 | `happened_on`              | `date`, null  | An article's day, never in the future                                  |
 | `byline`                   | `text`, null  | Optional (C-Q2): a name, with the person's agreement; `personal data`  |
+| `channel`                  | `text`        | `web`, or `assistant` for a writing assistant's (ADR-0008); stamped    |
 | `created_by`, `created_at` | as everywhere | Stamped                                                                |
 
 `private.forbid_mutation()` on `UPDATE`, `DELETE` and `TRUNCATE`, the owner included, and an entry in the catalog
@@ -232,18 +237,20 @@ census form has its own:
 
 ## 7. Moving the current pages in
 
-A one-off script reads the pages the inventory keeps or rewrites, from the current site's repository:
+Through the writing assistant ([ADR-0008](../adr/0008-writing-assistant.md); PLAN R109), rather than the one-off script
+first planned here. It reads the pages the inventory keeps or rewrites, from the current site's repository, and saves
+each as a draft, which a person reads and publishes:
 
-1. Each page becomes an item with one revision, published, its path the old URL; front matter becomes title,
-   description and date.
-2. The Svelte in the pages becomes blocks (the info boxes, the join embed); anything else stops the script, to be
-   handled by hand.
-3. Images are uploaded and their references rewritten.
+1. Each page becomes an item with one revision, a draft, its path the old URL; front matter becomes title and
+   description.
+2. The Svelte in the pages becomes blocks (the info boxes, the join embed); anything else is left out, and the report
+   says so.
+3. Images wait for step C4.
 4. A link to a dropped page becomes plain text, and the report lists it, for the team to rewrite or leave: 34 links in
    10 pages ([inventory](../../../../docs/site/inventory.md#links-from-kept-pages-to-dropped-ones)). No redirects:
    dropped content is gone (pauseai-es PLAN D10).
 
-Run against a local database first, then once in production, by an admin, with its report kept.
+Run against a local database first, then in production, with its report kept.
 
 ## 8. Order of work
 
@@ -254,7 +261,7 @@ Run against a local database first, then once in production, by an admin, with i
 | C3   | The site's read route and port, the refresh call, redirects (built)                             |
 | C4   | Images: upload, resizing, the persistent volume (the deployment repository's part first)        |
 | C5   | Scheduling and its job; search                                                                  |
-| C6   | The import script, run locally, then in production with the site's switch                       |
+| C6   | The current pages, as drafts, through the writing assistant (ADR-0008), then published          |
 
 ## 9. Decided (Dani, 2026-12-07)
 

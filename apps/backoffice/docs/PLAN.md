@@ -134,7 +134,7 @@ that fixes the immediate problem. Backups are Dani's, in gitops, separately from
 
 - **Funnel metrics:** the Panel (counts by stage, arrivals per week by source, time to first contact, unassigned
   for more than 48 hours).
-- ~~**An MCP server with member tokens**~~ Not now (D10).
+- ~~**An MCP server with member tokens**~~ Not now (D10); one for the site's pages alone came with M7 (R109).
 - ~~**Retention automation**~~ Not built: D9 decided no automatic erasure.
 
 ### M5: After first use
@@ -247,7 +247,8 @@ route of its own.
 3. **C3:** the site's read route and port, the refresh call, redirects and moving a page.
 4. **C4:** images: upload, resizing, the persistent volume (its gitops side Dani's).
 5. **C5:** scheduling and its job; search.
-6. **C6:** the import of the 17 pages kept, locally, then in production with the site's switch.
+6. **C6:** the 17 pages kept, saved as drafts through the writing assistant (R109,
+   [ADR-0008](adr/0008-writing-assistant.md)), then read and published.
 
 **C1's database built** (2026-12-07), not released: migrations `20261207100000` (the two roles), `100100` (both see
 the team) and `100200` (content items, revisions and publications; their rules); the roles in the API, the web app's
@@ -357,7 +358,7 @@ correo").
 | **D3**  | No mailbox is read: the Airtable view carries the same data as the notification emails                                                                                                                                                                     | Dani, 2026-10-15 |
 | **D4**  | The staff UI is on the public gateway with mandatory two-factor (no VPN)                                                                                                                                                                                   | Dani, 2026-10-15 |
 | **D9**  | Retention: no automatic erasure. A person's data stays until an admin erases it (`private.anonymise_person`)                                                                                                                                               | Dani, 2026-10-16 |
-| **D10** | No MCP server for now. Revisit once the association agrees to send personal data to an LLM provider                                                                                                                                                        | Dani, 2026-10-16 |
+| **D10** | No MCP server for now. Revisit once the association agrees to send personal data to an LLM provider. The site's pages, with nothing about anyone, are R109's                                                                                               | Dani, 2026-10-16 |
 | **D11** | The bot must work for one person. The team group is optional: on when a group is configured                                                                                                                                                                | Dani, 2026-10-15 |
 | **D12** | Names and phone numbers may go through the Telegram bot, which deletes the messages once saved (ADR-0004)                                                                                                                                                  | Dani, 2026-10-16 |
 | **D13** | The Telegram bot is the onboarding team's alone: only staff with the onboarding role link and use it, not an admin without it; losing the role unlinks (ADR-0004)                                                                                          | Dani, 2026-10-16 |
@@ -1091,6 +1092,11 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   The icons of the footer are the channels', in **Menú y pie** too: which, in what order and where each leads; the
   drawing of each is the site's. Still in the site's code: the home page's words and its two buttons, until its blocks
   are the backoffice's.
+- **R109. A writing assistant for the site's pages** (Dani, 2026-12-27: "make sure the MCP is ready so that you can
+  regenerate the content the right way"; [ADR-0008](adr/0008-writing-assistant.md)). Whoever writes the pages makes a key
+  in Ajustes for their own AI assistant, which lists the pages, reads one and saves drafts in their name. **Never:**
+  publishing, moving or withdrawing, the menu, the notices, articles, bylines, or anything about anyone, which the
+  database refuses through its channel. It replaces the import script of C6, and leaves D10 as it was for personal data.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

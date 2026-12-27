@@ -87,7 +87,8 @@ Every query a signed-in person or the bot makes runs inside `withActor`, which s
 - `app.user_id`: the staff member's account (the Better Auth user id);
 - `app.aal`: 2 only for a session a TOTP code, a backup code or a passkey created (PLAN D22), and for a linked
   Telegram account ([ADR-0004](0004-telegram-bot.md)); 1 otherwise;
-- `app.channel`: `web` or `bot`.
+- `app.channel`: `web`, `bot` or `assistant` (a writing assistant's key,
+  [ADR-0008](0008-writing-assistant.md), whose requests are at aal 2: a second factor made the key).
 
 With no actor, every policy denies. Jobs without a person act as a system actor where a table needs one (ADR-0001
 §2).
@@ -120,11 +121,17 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
     holds one of the roles.
   - `private.bot_can(VARIADIC roles)`: true only for the bot channel, at aal 2, for an active staff member who
     holds one of the roles.
+  - `private.assistant_can(VARIADIC roles)`: the same, only for the assistant channel.
 - **Closed to the bot by default** (PLAN R5): policies use `staff_can`. A policy open to the bot names `bot_can`
   too, on purpose, and a catalog test lists every policy that admits the bot, so opening one shows in review.
   What the bot may do is in [ADR-0004](0004-telegram-bot.md): report an arrival (intake record), report a leave
   (presence), claim a person for oneself, and the reads its commands need. Everything else is refused when
   `app.channel = 'bot'`, whatever the member's roles.
+- **Closed to the writing assistant by default** too ([ADR-0008](0008-writing-assistant.md), 2026-12-27): neither
+  `staff_can` nor `bot_can` is true through it. Policies open to it name `assistant_can`, and the catalog test lists
+  them (`ASSISTANT_POLICIES`): the site's pages and their versions, read and added to by `redaccion` or `publicacion`
+  (pages, never articles; a version only without a byline), and what is published and redirected, read. It publishes
+  nothing, and reaches nothing about anyone, the team included.
 - A `SECURITY DEFINER` function, which bypasses RLS, checks the channel itself.
 - No channel set: every policy denies.
 - **M1's narrow functions** (migration `intake`), each `SECURITY DEFINER`, each checking its caller and channel
@@ -242,7 +249,13 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   the other tables there. The riskiest actions also want that second factor of the last 12 hours (PLAN D23; sending
   an email to members too, ADR-0007), which the API checks; `auth.session_step_ups`, ours, keeps a code typed again
   to confirm, for Better Auth's role alone.
-- Deactivating a staff member closes every policy to them at once, and unlinks their Telegram account.
+- Deactivating a staff member closes every policy to them at once, unlinks their Telegram account and revokes their
+  assistant's keys.
+- **The writing assistant's keys** ([ADR-0008](0008-writing-assistant.md)): `auth.assistant_keys`, ours, for Better
+  Auth's role alone, which reads, adds and deletes them and writes only when each was last used. Two definer triggers,
+  which no role may run by hand, keep their rules: `private.assistant_key_rules` (an active staff member who writes the
+  pages and has a second factor) and `private.revoke_assistant_keys` (gone when they lose both roles or are
+  deactivated).
 
 ### 7. Public surfaces
 
@@ -264,6 +277,8 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   32 random bytes kept as its SHA-256, in the URL rather than the fragment because mail providers post to it
   (RFC 8058), and redacted from logs ([member emails](../spec/member-emails.md) §7).
 - **The Telegram webhook** ([ADR-0004](0004-telegram-bot.md)).
+- **The writing assistant's way in** ([ADR-0008](0008-writing-assistant.md)), `/api/mcp` on the staff host: by a
+  person's key alone, checked before the body is read; never a browser's request, nor a session's.
 - Each public route is rate-limited per IP at the gateway and in the API. Forms have a honeypot field and a
   minimum fill time. No third-party captcha, so the CSP stays `'self'`.
 - Personal census tokens: 32 random bytes, stored as SHA-256, 30 days, carried in the fragment.
@@ -285,8 +300,8 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
 
 ### 9. Changing this model
 
-A new `SECURITY DEFINER` function, a new grant to a runtime role, or a policy that admits the bot requires
-updating this ADR, the RLS matrix and the catalog test's lists.
+A new `SECURITY DEFINER` function, a new grant to a runtime role, or a policy that admits the bot or the assistant
+requires updating this ADR, the RLS matrix and the catalog test's lists.
 
 ## Consequences
 

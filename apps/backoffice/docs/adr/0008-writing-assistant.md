@@ -1,0 +1,87 @@
+# ADR-0008: A writing assistant for the site's pages
+
+- **Status:** Accepted in outline (Dani, 2026-12-27: "make sure the MCP is ready so that you can regenerate the content
+  the right way"), as one that reads the pages, saves drafts and never publishes. The details below are this record's.
+- **Date:** 2026-12-27
+- **Deciders:** Dani; drafted by Claude
+- **Relates to:** [BRIEF](../BRIEF.md) §4; [ADR-0002](0002-authorization-and-data-protection.md) (channels, RLS, public
+  surfaces, amended with this); [ADR-0004](0004-telegram-bot.md) (the bot, the other narrow channel);
+  [content](../spec/content.md); [personal data](../spec/personal-data.md) §10; PLAN D10, R109
+
+## Context
+
+- **The need:** the site's pages move into the backoffice, 17 of them kept or rewritten from the current site, and are
+  then kept up to date. The people who write them do it with an AI assistant, and copy its text into the editor by hand.
+- **D10 said no MCP server for now** (Dani, 2026-10-16), until the association agrees to send personal data to a model's
+  provider. The pages are written to be public, so an assistant that reaches them and nothing about anyone needs no such
+  agreement. D10 stands for everything else.
+- **MCP** (Model Context Protocol) is how Claude, and most other assistants, use a service's tools. Its official
+  TypeScript SDK (`@modelcontextprotocol/server` 2.6.0, checked on npm on 2026-12-27) serves it over HTTP without
+  sessions, to clients of its older versions too.
+- **What can go wrong:** a key copied to a laptop leaks; a page's text, or a source the assistant reads, tells it to do
+  something its person didn't ask for; an assistant writes something false. The answer to all three is the same: what it
+  can do is small, undone by not publishing, and a person reads every page before visitors do.
+
+## Options considered
+
+Against the same criteria: what a leaked key or a misled assistant can do, what a person has to do, and what it takes to
+build and run.
+
+1. **How the texts get in.**
+   - (a) By hand, as now. Nothing to build; seventeen pages, and every change after, copied across.
+   - (b) A script that writes to the database, as [content](../spec/content.md) §7 planned. It serves the move and
+     nothing after it, and runs with an admin's access in production.
+   - (c) **An MCP server with tools for the pages alone.** It serves the move and the upkeep, by whoever writes.
+2. **Who it is.**
+   - (a) An account of its own. Every draft would be "the assistant's", whoever asked for it.
+   - (b) **Its person, through a channel of its own**, as the bot is. Drafts carry the person's name, and say an
+     assistant wrote them; the channel closes everything else, whatever that person's roles.
+3. **How it proves it.**
+   - (a) OAuth, the protocol's own way: an authorization server, consent pages, client registration and refresh tokens,
+     to connect a handful of programs. It is what claude.ai's connectors need, which this doesn't serve.
+   - (b) **A key its person makes in Ajustes**, sent as a bearer token. Claude Code and most programs take one.
+4. **Whether it publishes.** (a) If its person may. (b) **Never.** A person reads each page first.
+
+## Decision
+
+1. **An MCP server in the API, at `/api/mcp`** on the staff host. No new deployable, port or host. It keeps no
+   session: each request stands alone.
+2. **Three tools:** `list_pages`, `read_page` and `save_draft`. Nothing publishes, moves, withdraws or deletes, and
+   nothing reaches the menu, the notices or the redirects. Its instructions say how the site's pages are written, with
+   every block (a test keeps them complete).
+3. **A third channel, `assistant`** (`app.channel`), with its own helper, `private.assistant_can`, true only through it,
+   at aal 2, for an active staff member who holds one of the roles. `staff_can` and `bot_can` stay false there, so the
+   assistant is closed to everything by default, as the bot is. Policies open to it, on purpose:
+   - `content_items` and `content_revisions`: pages only, never articles, read and added to by `redaccion` or
+     `publicacion`; a revision only without a byline;
+   - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken.
+4. **Who wrote what:** each revision keeps the channel it came through (`content_revisions.channel`, stamped), and the
+   staff app shows "con su asistente" beside its person's name. The audit log keeps the channel too.
+5. **No personal data.** The assistant never gets a byline, nor who saved a version. A signed page is read without its
+   byline, and saving over one is refused, so the byline isn't lost: a person does it.
+6. **Nobody's work is overwritten:** `save_draft` names the revision it started from, and is refused if there's a newer
+   one. Every version is kept in any case.
+7. **Keys** (`auth.assistant_keys`):
+   - made in Ajustes by whoever writes the pages, with a second factor of the last 12 hours (PLAN D23), five at most;
+   - 256 random bits, shown once, kept as their SHA-256;
+   - 90 days at most, which the database enforces, and revoked at any time;
+   - gone at once when their person loses both roles, is deactivated, resets their password, or has their authenticator
+     reset. A request reads the person's roles afresh every time, so there's no gap in between.
+8. **The door:** the key is checked before the body is read. A request with an `Origin` is refused, so no browser gets in,
+   and cookies are never looked at. 240 requests a minute per address, counted before the key is looked up. Bodies up to
+   1 MB. The key is never logged, nor passed on to the protocol's library.
+
+## Consequences
+
+- **Easier:** the move of the current pages, and any change after it, from the assistant someone already uses. Another
+  tool for the pages is a function and, if it needs more, a policy.
+- **Harder:** a third channel in every new policy's review; a library to keep up to date, on a protocol still changing.
+- **Risks accepted:**
+  - A leaked key reads the pages' drafts and saves more of them, for 90 days at most, or until it is revoked. Drafts are
+    texts meant to be public.
+  - The key opens the way in without a second factor each time: that is what it is for.
+  - What a page says goes to the assistant's provider, whom its person chose. Nobody should put in a draft what can't
+    be public, which was so already.
+  - An assistant writes convincing mistakes. The person who publishes answers for the page.
+- **Revisit:** OAuth, if someone wants it from claude.ai or a phone; images, once the backoffice takes them
+  ([content](../spec/content.md), step C4). Anything about people needs D10 decided first, and a record of its own.

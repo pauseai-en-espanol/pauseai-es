@@ -103,6 +103,7 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 | `private.telegram_posts`      | Team-group messages per person, so a claim can edit them                                   | Bot        |
 | `auth.telegram_links`         | Telegram user ID ↔ staff account, one each way, and when they were linked                  | Auth       |
 | `auth.telegram_link_codes`    | One-time link codes as SHA-256 hashes: ten minutes, used once                              | Auth       |
+| `auth.assistant_keys`         | A person's keys for their writing assistant, as SHA-256 hashes: 90 days at most (ADR-0008) | Auth       |
 | `auth.*`                      | Better Auth's tables (users, accounts, sessions, two-factor); member tokens in M4          | Auth       |
 
 Tables are in `app` unless their schema is named.
@@ -172,7 +173,7 @@ Staff accounts are invite-only. An admin invites an email with a set of roles; t
 | ------------ | ------------- | --------------------------------------------------------------------------------------------------- |
 | `id`         | `bigint`      | Identity                                                                                            |
 | `actor_id`   | `uuid`        | From the session; null for the owner and jobs without an actor                                      |
-| `channel`    | `text`        | `web`, `bot`, or null for the owner and jobs                                                        |
+| `channel`    | `text`        | `web`, `bot`, `assistant`, or null for the owner and jobs                                           |
 | `action`     | `text`        | `insert`, `update`, `delete`                                                                        |
 | `table_name` | `text`        |                                                                                                     |
 | `row_id`     | `text`        | The primary key, or a JSON object when it is composite                                              |
@@ -186,8 +187,8 @@ trigger.
 
 Better Auth's tables: `users`, `sessions` (with `aal`), `accounts`, `verifications`, `two_factors`,
 `passkeys` (PLAN D22), `rate_limits`; and ours beside them: `session_step_ups` (a code typed again to confirm,
-PLAN D23), the bot's links and codes. Only `pauseai_backoffice_auth` reaches them. They have no audit trigger, so
-none of their personal data is copied elsewhere.
+PLAN D23), the bot's links and codes, and the writing assistant's keys. Only `pauseai_backoffice_auth` reaches them.
+They have no audit trigger, so none of their personal data is copied elsewhere.
 
 - `sessions.aal` is 2 only for a session that a TOTP code, a backup code or a passkey created; every other session
   stays 1 for life.
@@ -195,6 +196,11 @@ none of their personal data is copied elsewhere.
 - A session's end is at most a week after its start (a trigger); the API moves it to 48 hours after each use.
 - `passkeys.name`, what its owner called it, is personal data.
 - Expired sessions, verification values and day-old rate-limit rows are deleted daily (the session clean-up job).
+- **`assistant_keys`** (migration `assistant`, [ADR-0008](../adr/0008-writing-assistant.md)): `id`, `user_id` (deleted
+  with the account), `key_hash` (hex SHA-256, unique; the key itself is never stored), `name` (what its owner called it:
+  personal data), `created_at`, `expires_at` (at most 90 days later, checked), `last_used_at` (the only column the auth
+  role may update). Only for an active staff member who writes the pages and has a second factor; deleted when they lose
+  both roles, are deactivated, reset their password or have their authenticator reset, and a month after expiring.
 
 ### Bot tables (M1)
 

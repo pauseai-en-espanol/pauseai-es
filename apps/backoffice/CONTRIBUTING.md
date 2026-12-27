@@ -85,11 +85,12 @@ Every new table in `app` needs all of these, or the database tests fail (see
 [ADR-0002](docs/adr/0002-authorization-and-data-protection.md) and the [data model spec](docs/spec/data-model.md)):
 
 1. **RLS enabled, with policies `TO pauseai_backoffice_app` through `private.staff_can(...)`**, naming the module's
-   roles (`onboarding` or `outreach`, plus `admin`). A policy that doesn't call `staff_can` or `bot_can`, or that
-   applies to `PUBLIC`, fails the catalog test.
+   roles (`onboarding` or `outreach`, plus `admin`). A policy that doesn't call `staff_can`, `bot_can` or
+   `assistant_can`, or that applies to `PUBLIC`, fails the catalog test.
 2. **Closed to the bot unless decided otherwise** ([ADR-0004](docs/adr/0004-telegram-bot.md)). A policy that also
    admits `private.bot_can(...)` is a decision: list it in `BOT_POLICIES` (`packages/db/tests/allowlists.ts`), update
-   ADR-0004 and ADR-0002, and give the bot only what its commands need.
+   ADR-0004 and ADR-0002, and give the bot only what its commands need. The same for the writing assistant
+   ([ADR-0008](docs/adr/0008-writing-assistant.md)): `private.assistant_can(...)` and `ASSISTANT_POLICIES`.
 3. **Explicit grants** to `pauseai_backoffice_app`, column by column where only some columns may be written, and
    nothing to `PUBLIC`. Never `TRUNCATE`, `REFERENCES`, `TRIGGER` or `MAINTAIN`. `pauseai_backoffice_auth` gets
    nothing outside `auth`, `ingest` nothing at all, and `public` only what its milestone's ADR says.
