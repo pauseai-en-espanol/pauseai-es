@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (Dani, 2026-12-05: D1 to D4). **Amended 2026-12-05** during the backoffice's rehearsed
   import, and accepted (Dani, 2026-12-06: "D8 ok"): the backoffice keeps its own folders (§2, PLAN D8). **Amended
-  2026-12-06** with the repository's licences (§5, PLAN D9).
+  2026-12-06** with the repository's licences (§5, PLAN D9). **Amended 2026-12-27:** the root's first library (§1).
 - **Date:** 2026-12-05
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [PLAN](../PLAN.md) D1 to D4; [ADR-0002](0002-release-and-deploy.md),
@@ -68,6 +68,9 @@ pauseai-es/
   scripts, and `packages/` for the libraries only it uses. Its CLAUDE.md applies on top of the root's.
 - **A library moves to the root `packages/`** when a second app needs it, not before, and keeps its package name.
   The backoffice's UI preset is the first expected to (PLAN, phase 3).
+  **Amended (2026-12-27): the first was `packages/site-ui`**, the site's colours, logo, icons, header and footer, once
+  the backoffice's menu editor drew them too (backoffice PLAN R110). It takes the menu's types from
+  `@backoffice/domain`, which is to follow it to the root.
 - **The root** holds the workspace and what every app shares: `package.json`, `pnpm-workspace.yaml`, `turbo.json`,
   the lockfile, Changesets, the CI and release workflows, the lint and format configs, Renovate, and the release
   scripts.

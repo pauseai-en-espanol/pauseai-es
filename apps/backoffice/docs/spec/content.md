@@ -139,14 +139,32 @@ the design and the kinds of block. In the staff app, the Web group is **Páginas
   in the database, unused. A **section** is a page with others under its address (`/riesgos`, `/riesgos/empleo`), and
   the block `subpaginas` (§4) lists them by their title, so `/riesgos` is a page like any other. The label over a
   page's title is its section's, a link to it.
-- **The menu, the footer and the channels** are one document, saved in versions and published like a page
+- **The menu, the footer and its icons** are one document, saved in versions and published like a page
   (`app.site_navigation_revisions`, append-only; `app.site_navigation_publication`, one row, Publicación's). A link
   names one of the pages by its id, or another site by its `https://` address. The site gets the published version with
   the pages' addresses in the ids' place: a page that moves keeps its links, and **a link to a page the site doesn't
   show isn't shown either**, nor a group left with none, so the menu can't lead nowhere. The first version
   is a migration's (`navigation_first_version`, PLAN R108), so none of these links is in the code.
-  The editor warns, without refusing, when the footer has no link to the legal notice and the privacy policy, and when
-  the menu is too long for a laptop's line.
+  - Any link, and any group of the menu, may be **highlighted** (`highlighted`, "Destacado"): it looks like a button,
+    whatever colour the site gives one, and there may be several. A column of the footer may not.
+  - An **icon** is a drawing, a name and an address: another site, an email address or a telephone. The drawing is any
+    of Font Awesome's free ones, named by style and name (`brands/whatsapp`, `solid/envelope`), and the same one may be
+    there twice. Its name is what a screen reader says and a pointer shows.
+  - Versions saved until 2026-12-28 had one highlighted entry, a button of the footer's own and channels without a name
+    (PLAN R110). They are never rewritten: `currentNavigation` reads them as one is now.
+- **Menú y pie is the site's own header and footer, edited in place** (PLAN R110). The site and the staff app draw them
+  with the same code (`packages/site-ui`), so what is edited is what a visitor gets.
+  - Pressing a thing opens its panel beside it (along the foot of a phone's screen): its name, where it leads, whether
+    it's highlighted, moving it and removing it. A "+" is wherever something can go. With a mouse, things are dragged:
+    within the menu or a group, from one to another, into the footer, and beside a group or into it. The panel's
+    buttons and "Está en" do the same without dragging (WCAG 2.5.7).
+  - **Ordenador** and **Móvil** show both sizes; **Ver como visitante** shows only what the site would, with no marks.
+    Nothing is saved until **Guardar versión**, and **Deshacer** goes back a step.
+  - What the site won't show yet says so on itself ("no sale todavía"). The editor warns, without refusing, when the
+    footer has no link to the legal notice and the privacy policy, with a button that adds it, and when the menu is too
+    long for a laptop's line.
+  - The icons are found by their Spanish words (`packages/i18n`, `icons.es.json` and `brands.es.json`), or by browsing
+    the whole catalogue.
 - **A notice** (`app.site_notices`) is a line over the header, with a link or none, between two moments; the site shows
   one, the last to start. Publicación writes them, since each is on the site when its time comes; Redacción reads them.
   A visitor may close it, which their browser alone remembers, and it isn't shown on the page it leads to.

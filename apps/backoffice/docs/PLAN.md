@@ -1097,6 +1097,14 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   in Ajustes for their own AI assistant, which lists the pages, reads one and saves drafts in their name. **Never:**
   publishing, moving or withdrawing, the menu, the notices, articles, bylines, or anything about anyone, which the
   database refuses through its channel. It replaces the import script of C6, and leaves D10 as it was for personal data.
+- **R110. Menú y pie is edited on the site's own header and footer** (Dani, 2026-12-27, of the form it had: "it is very
+  ux shitty"; of the mock-up: "i really like this"). The form and its preview are one thing: press, drag, "+" (content
+  spec §3b). **Highlighted** is a property of any link or group, several at once and with no colour in its name; the
+  footer's own button is gone, since a highlighted link in a column is one. **Channels are icons**, any of Font
+  Awesome's free catalogue with a name of its own ("it would be ideal if we can browse the whole catalogue"). The
+  header, the footer, the logo and the colours are in the root's `packages/site-ui`, for the site and the staff app.
+  Earlier versions are read as one is now. **To do in the release after:** the API stops answering `footer.button` and
+  `channels`, which only the site released before it reads.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

@@ -99,8 +99,8 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   `audit_log`, exports and erasure `admin` only; staff and invitations are managed by `admin`. The books (M6) are
   read by `tesoreria` or `admin` and written by `tesoreria` alone. The site's content (M7) is read and written by
   `redaccion` or `publicacion`, and what the site shows (`content_publications`) is written by `publicacion` alone,
-  as are moving a page and the redirects (`redirects`, read by `redaccion` too). The menu, the footer and the
-  channels follow the pages: both write versions, `publicacion` alone decides which is shown; the notices are
+  as are moving a page and the redirects (`redirects`, read by `redaccion` too). The menu, the footer and its
+  icons follow the pages: both write versions, `publicacion` alone decides which is shown; the notices are
   `publicacion`'s, read by both, since one is on the site when its time comes. An admin has none of it without one
   of the two (amended 2026-12-26, PLAN R105).
   Every staff member sees the team (`staff`, `staff_roles`), tesorería, redacción

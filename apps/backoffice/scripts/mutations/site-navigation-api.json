@@ -82,8 +82,32 @@
   {
     "name": "the site gets a menu's ids",
     "file": "apps/api/src/site/site.ts",
-    "old": "return published && resolveNavigation(published.document, published.pages);",
-    "new": "return published && (published.document as unknown as ShownNavigation);",
+    "old": "const shown = resolveNavigation(document, published.pages);",
+    "new": "const shown = document as unknown as ShownNavigation;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an earlier menu is given as it was saved",
+    "file": "apps/api/src/content/surroundings.ts",
+    "old": "return found && { ...found, document: currentNavigation(found.document, channelName) };",
+    "new": "return found as unknown as NavigationRevision;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site gets an earlier menu as it was saved",
+    "file": "apps/api/src/site/site.ts",
+    "old": "const document = currentNavigation(published.document, channelName);",
+    "new": "const document = published.document as unknown as SiteNavigation;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site before the icons gets no channels",
+    "file": "apps/api/src/site/site.ts",
+    "old": "channels: channelsOf(document.icons),",
+    "new": "channels: [],",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
   }

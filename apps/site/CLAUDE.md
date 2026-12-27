@@ -11,7 +11,7 @@ It runs next to the current site, on a preview, until the switch; the current si
 - **Nothing third-party loads unasked.** Fonts are self-hosted; a video is a link. Global's join form is the one
   embed (PLAN Q2), named in the Content Security Policy (`next.config.js`).
 - **What a visitor reads or presses is the backoffice's** (its content spec, §3b), and the code keeps the design and
-  the kinds of block: the pages, the menu, the footer, the channels and the notice over the header. Never write an
+  the kinds of block: the pages, the menu, the footer, its icons and the notice over the header. Never write an
   address of a page of the site in the code. The home page's words are still here, until its blocks are decided; its
   links to pages that aren't published aren't drawn.
 - **Every answer from the backoffice is checked** with Zod (`src/backoffice/client.ts`) and cached under its tag names
@@ -20,11 +20,13 @@ It runs next to the current site, on a preview, until the switch; the current si
   probe, reads everything once, so a new process takes no visitors before it can show it all.
 - **Spanish only:** every word in `messages/es.json`.
 - **The look** (Dani, 2026-12-27, from the "Explorar las dudas" prototype): ink on warm paper, white sheets with a thin
-  rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. Tokens in
-  `src/theme/preset.ts`, what pages share in `src/ui/styles.ts`; every colour pairing meets WCAG 2.2 AA
-  (`src/theme/contrast.spec.ts`).
-- **Icons** are Font Awesome's free sets (icons CC BY 4.0), imported one by one and drawn on the server from their path
-  data: no script or style of the package reaches the visitor.
+  rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. What
+  pages share is in `src/ui/styles.ts`.
+- **The colours, the logo, the icons, the header and the footer are `@pauseai-es/site-ui`'s** (`packages/site-ui`),
+  since the backoffice's **Menú y pie** draws them too: a change there changes both. Its styles are its own file, with
+  its own prefix (`sitio`), which each app imports. Every colour pairing meets WCAG 2.2 AA (`contrast.spec.ts`, there).
+- **Icons** are Font Awesome's free sets (icons CC BY 4.0), drawn on the server from their path data: no script or style
+  of the package reaches the visitor. The footer's are any of them, by name (`drawingOf`).
 - **Social cards** (`src/social`): every page states its own through `shared()`, and `/api/social/<path>` draws it from
   the page's title, so nobody makes an image by hand. A risk with an illustration has it in `src/social/art`. The title
   is never cut while it fits (`fit`), and only signs the typefaces have are drawn (`drawable`): for any other the

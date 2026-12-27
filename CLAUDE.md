@@ -26,7 +26,8 @@ PauseAI España's apps in one repository, being assembled.
 
 - `apps/<app>/`: everything one app needs (deployables, chart, docs and decision records, scripts) and a `packages/`
   for libraries only it uses.
-- `packages/`: libraries two or more apps use. A library moves here when a second app needs it, not before.
+- `packages/`: libraries two or more apps use (`site-ui`: the site's look, which the backoffice's menu editor shares).
+  A library moves here when a second app needs it, not before.
 - The root: the workspace and the tooling every app shares, and the release scripts
   ([ADR-0002](docs/adr/0002-release-and-deploy.md)).
 

@@ -1,0 +1,202 @@
+[
+  {
+    "name": "a link leads to what a browser would run",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "const url = isUrl(value.url, HTTPS) && value.page === undefined;",
+    "new": "const url = typeof value.url === 'string' && value.page === undefined;",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "an icon leads to what a browser would run",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "if (!isUrl(icon.url, HTTPS, MAILTO, TEL)) {",
+    "new": "if (typeof icon.url !== 'string') {",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "an icon is any name",
+    "file": "packages/domain/src/navigation.ts",
+    "old": " ||\n      !ICON.test(icon.icon)\n",
+    "new": "\n",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a column is highlighted",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "group(column, `footer.columns.${index}`)",
+    "new": "group(column, `footer.columns.${index}`, ['highlighted'])",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "highlighted is anything",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "const isHighlight = (value: unknown) => value === undefined || typeof value === 'boolean';",
+    "new": "const isHighlight = (_value: unknown) => true;",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the footer has any number of icons",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "  if (document.icons.length > NAVIGATION_LIMITS.icons) {\n    report('icons', 'tooMany');\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "an earlier menu loses the footer's button",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "        button === null\n",
+    "new": "        button !== undefined\n",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the footer's button stops standing out",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "{ ...button, highlighted: true }",
+    "new": "{ ...button }",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the site before the icons gets a channel twice",
+    "file": "packages/domain/src/navigation.ts",
+    "old": " && !channels.has(channel)",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the site before the icons gets a telephone",
+    "file": "packages/domain/src/navigation.ts",
+    "old": " && !TEL.test(url)",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the site shows a link to a page it doesn't have",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "return href === undefined ? [] : [{ label, href, highlighted }];",
+    "new": "return [{ label, href: href ?? '', highlighted }];",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the site shows a group with no links",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "return shown.length === 0 ? [] : [{ label, links: shown }];",
+    "new": "return [{ label, links: shown }];",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a highlighted group doesn't stand out",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "highlighted: entry.highlighted === true",
+    "new": "highlighted: false",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a group goes into a group",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "from.item.kind === 'link' && list !== 'columns'",
+    "new": "list !== 'columns'",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a link becomes a column",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": " && list !== 'columns' && list",
+    "new": " && list",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a full list takes one more",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": " && list !== 'icons' && hasRoom(draft, list)",
+    "new": " && list !== 'icons'",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a thing moved down goes one too far",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "from.list === list && from.index < index ? index - 1 : index",
+    "new": "index",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a link can't go beside a group",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "const EDGE = 0.25;",
+    "new": "const EDGE = 0;",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a link can't go into a group",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "const EDGE = 0.25;",
+    "new": "const EDGE = 0.5;",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "what the site won't show isn't told",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "page.id === item.target && !page.published",
+    "new": "page.id === item.target && page.published",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "an email address is saved without its scheme",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "? `mailto:${url}`",
+    "new": "? url",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a footer without the legal notice passes unsaid",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "    ...lacking('legal', /legal/u),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a footer without the privacy policy passes unsaid",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "    ...lacking('privacy', /priva/u),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the page runs off as soon as a drag nears the edge",
+    "file": "apps/web/src/content/scroll-step.ts",
+    "old": " ** 2);",
+    "new": " ** 0);",
+    "cmd": "pnpm exec vitest run src/content/scroll-step.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the page goes the other way",
+    "file": "apps/web/src/content/scroll-step.ts",
+    "old": "return near(height - y) || -near(y);",
+    "new": "return -near(height - y) || near(y);",
+    "cmd": "pnpm exec vitest run src/content/scroll-step.spec.ts",
+    "cwd": "apps/web"
+  }
+]
