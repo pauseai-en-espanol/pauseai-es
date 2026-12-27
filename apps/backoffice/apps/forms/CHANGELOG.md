@@ -1,5 +1,12 @@
 # @backoffice/forms
 
+## 0.3.11
+
+### Patch Changes
+
+- f6df978: The site's menu, footer and channels are only the backoffice's: the list the code kept for before the first version is
+  gone, now that there is one (PLAN R108).
+
 ## 0.3.10
 
 ### Patch Changes
