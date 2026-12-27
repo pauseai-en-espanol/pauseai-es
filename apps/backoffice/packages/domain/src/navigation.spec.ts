@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  DEFAULT_NAVIGATION,
+  EMPTY_NAVIGATION,
   navigationProblems,
   resolveNavigation,
   type SiteNavigation,
@@ -21,8 +21,8 @@ const kinds = (document: unknown) =>
   navigationProblems(document).map(({ at, kind }) => `${at}: ${kind}`);
 
 describe('navigationProblems', () => {
-  it('accepts what the site starts with', () => {
-    expect(navigationProblems(DEFAULT_NAVIGATION)).toEqual([]);
+  it('accepts one with nothing in it', () => {
+    expect(navigationProblems(EMPTY_NAVIGATION)).toEqual([]);
   });
 
   it('wants a link to lead to a page or to another site, never both, neither, or anything a browser would run', () => {

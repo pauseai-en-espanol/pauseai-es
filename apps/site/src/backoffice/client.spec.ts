@@ -111,19 +111,22 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       await expect(publishedContent('/otra')).rejects.toThrow('fetch failed');
     });
 
-    it('draws a page with the default menu and no notice rather than none at all', async () => {
+    it('draws a page with no menu and no notice rather than none at all', async () => {
       down();
-      expect((await siteNavigation()).menu.at(-1)).toMatchObject({ label: 'Actúa' });
+      expect(await siteNavigation()).toEqual({
+        menu: [],
+        footer: { button: null, columns: [] },
+        channels: [],
+      });
       expect(await siteNotice()).toBeUndefined();
       expect((await publishedPaths()).size).toBe(0);
       expect(askedAgainSoon).toHaveBeenCalledTimes(3);
     });
   });
 
-  it('reads the published menu, leaving out a channel it has no icon for; the default before the first', async () => {
+  it('reads the published menu, leaving out a channel it has no icon for; none before the first', async () => {
     vi.stubGlobal('fetch', answer(200, { navigation: null }));
-    const before = await siteNavigation();
-    expect(before.menu.map(({ label }) => label)).toEqual(['Noticias', 'Más info', 'Actúa']);
+    expect((await siteNavigation()).menu).toEqual([]);
     const shown = {
       menu: [
         { label: 'La pausa', href: '/pausa', highlighted: false },

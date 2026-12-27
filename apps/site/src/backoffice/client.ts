@@ -1,7 +1,7 @@
 import {
   type Channel,
   CHANNELS,
-  DEFAULT_NAVIGATION,
+  EMPTY_NAVIGATION,
   resolveNavigation,
   type ShownNavigation,
 } from '@backoffice/domain/navigation';
@@ -207,11 +207,11 @@ export const publishedPaths = async (): Promise<ReadonlySet<string>> => {
 };
 
 /**
- * The menu, the footer and the channels as published; before the first is, or if nothing answers, the default's, which
- * leads to other sites only.
+ * The menu, the footer and the channels as published; none before the first is, or if the backoffice has never answered
+ * this instance.
  */
 export const siteNavigation = async (): Promise<ShownNavigation> => {
-  const fallback = resolveNavigation(DEFAULT_NAVIGATION, {});
+  const fallback = resolveNavigation(EMPTY_NAVIGATION, {});
   try {
     return (
       (await read('/site/navigation', [siteTags.navigation], navigation))?.navigation ?? fallback

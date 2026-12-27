@@ -138,8 +138,8 @@ the design and the kinds of block. In the staff app, the Web group is **Páginas
   (`app.site_navigation_revisions`, append-only; `app.site_navigation_publication`, one row, Publicación's). A link
   names one of the pages by its id, or another site by its `https://` address. The site gets the published version with
   the pages' addresses in the ids' place: a page that moves keeps its links, and **a link to a page the site doesn't
-  show isn't shown either**, nor a group left with none, so the menu can't lead nowhere. Until the first is published
-  the site shows the default (`DEFAULT_NAVIGATION`, `@backoffice/domain/navigation`), which the editor starts from.
+  show isn't shown either**, nor a group left with none, so the menu can't lead nowhere. The first version
+  is a migration's (`navigation_first_version`, PLAN R108), so none of these links is in the code.
   The editor warns, without refusing, when the footer has no link to the legal notice and the privacy policy, and when
   the menu is too long for a laptop's line.
 - **A notice** (`app.site_notices`) is a line over the header, with a link or none, between two moments; the site shows

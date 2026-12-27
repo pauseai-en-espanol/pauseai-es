@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { DEFAULT_NAVIGATION } from '@backoffice/domain/navigation';
+import { EMPTY_NAVIGATION } from '@backoffice/domain/navigation';
 import { getTranslator } from '@backoffice/i18n/messages';
 import Link from 'next/link';
 
@@ -89,7 +89,7 @@ const NavigationPage = async () => {
             <p className={styles.text}>{t('content.navigation.firstDraft')}</p>
           ) : null}
           <NavigationEditor
-            start={draft?.document ?? DEFAULT_NAVIGATION}
+            start={draft?.document ?? EMPTY_NAVIGATION}
             pages={pageOptions(items)}
             text={text}
           />

@@ -1,4 +1,4 @@
-import { DEFAULT_NAVIGATION, navigationProblems } from '@backoffice/domain/navigation';
+import { navigationProblems, type SiteNavigation } from '@backoffice/domain/navigation';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -32,20 +32,37 @@ const footer = {
     },
   ],
 };
+/** A link, a group, the orange button and two channels; nothing in its footer. */
+const NAVIGATION: SiteNavigation = {
+  menu: [
+    { label: 'Noticias', url: 'https://noticias.example.org' },
+    { label: 'Más info', links: [{ label: 'Podcast', url: 'https://podcast.example.org' }] },
+    {
+      label: 'Actúa',
+      highlighted: true,
+      links: [{ label: 'Eventos', url: 'https://eventos.example.org' }],
+    },
+  ],
+  footer: { button: null, columns: [] },
+  channels: [
+    { channel: 'email', url: 'mailto:contacto@ejemplo.test' },
+    { channel: 'mastodon', url: 'https://social.example.org/@ejemplo' },
+  ],
+};
 const kinds = (warnings: NavigationWarning[]) => warnings.map(({ kind }) => kind);
 
 describe('the menu while it is edited (content spec §3b)', () => {
   it('goes to the editor and back unchanged', () => {
     const document = {
-      ...DEFAULT_NAVIGATION,
-      menu: [...DEFAULT_NAVIGATION.menu, { label: 'La pausa', page: HIDDEN.id }],
+      ...NAVIGATION,
+      menu: [...NAVIGATION.menu, { label: 'La pausa', page: HIDDEN.id }],
       footer: { ...footer, button: { label: 'Únete', page: HIDDEN.id } },
     };
     expect(documentOf(draftOf(document))).toEqual(document);
   });
 
   it('gives each thing a key of its own', () => {
-    const { menu, columns, channels } = draftOf({ ...DEFAULT_NAVIGATION, footer });
+    const { menu, columns, channels } = draftOf({ ...NAVIGATION, footer });
     const keys = [...menu, ...columns, ...channels].flatMap((one) => [
       one.key,
       ...('links' in one ? one.links.map((link) => link.key) : []),
@@ -54,13 +71,13 @@ describe('the menu while it is edited (content spec §3b)', () => {
   });
 
   it('shows an email address without its mailto, and saves it with it', () => {
-    const draft = draftOf(DEFAULT_NAVIGATION);
-    expect(draft.channels[0]?.url).toBe('contacto@pauseai.es');
-    expect(documentOf(draft).channels[0]?.url).toBe('mailto:contacto@pauseai.es');
+    const draft = draftOf(NAVIGATION);
+    expect(draft.channels[0]?.url).toBe('contacto@ejemplo.test');
+    expect(documentOf(draft).channels[0]?.url).toBe('mailto:contacto@ejemplo.test');
   });
 
   it('keeps the orange button on its entry as it moves', () => {
-    const draft = draftOf(DEFAULT_NAVIGATION);
+    const draft = draftOf(NAVIGATION);
     const last = draft.menu.length - 1;
     const { menu } = documentOf({ ...draft, menu: moved(draft.menu, last, -1) });
     expect(menu[last - 1]).toMatchObject({ label: 'Actúa', highlighted: true });
@@ -68,7 +85,7 @@ describe('the menu while it is edited (content spec §3b)', () => {
   });
 
   it('saves a link whose target isn’t chosen as one with a problem', () => {
-    const draft = draftOf({ ...DEFAULT_NAVIGATION, menu: [] });
+    const draft = draftOf({ ...NAVIGATION, menu: [] });
     const document = documentOf({
       ...draft,
       menu: [{ kind: 'link', key: 'nuevo-1', label: ' Nada ', target: '', url: '' }],
@@ -87,12 +104,12 @@ describe('the menu while it is edited (content spec §3b)', () => {
 
 describe('what to look at before publishing a menu', () => {
   it('says nothing of a short menu with the pages the law asks for', () => {
-    expect(navigationWarnings({ ...DEFAULT_NAVIGATION, footer }, PAGES)).toEqual([]);
+    expect(navigationWarnings({ ...NAVIGATION, footer }, PAGES)).toEqual([]);
   });
 
   it('names each link to a page that isn’t published', () => {
     const document = {
-      ...DEFAULT_NAVIGATION,
+      ...NAVIGATION,
       menu: [{ label: 'Más', links: [{ label: 'La pausa', page: HIDDEN.id }] }],
       footer,
     };
@@ -106,9 +123,7 @@ describe('what to look at before publishing a menu', () => {
       label: `Una sección ${index}`,
       url: 'https://example.org',
     }));
-    expect(kinds(navigationWarnings({ ...DEFAULT_NAVIGATION, menu, footer }, PAGES))).toEqual([
-      'long',
-    ]);
-    expect(kinds(navigationWarnings(DEFAULT_NAVIGATION, PAGES))).toEqual(['legal', 'privacy']);
+    expect(kinds(navigationWarnings({ ...NAVIGATION, menu, footer }, PAGES))).toEqual(['long']);
+    expect(kinds(navigationWarnings(NAVIGATION, PAGES))).toEqual(['legal', 'privacy']);
   });
 });

@@ -50,7 +50,7 @@ export const NavigationEditor = ({
   pages,
   text,
 }: {
-  /** The draft, or what the site shows while there's none. */
+  /** The draft; empty while there's none. */
   start: SiteNavigation;
   pages: readonly PageOption[];
   text: NavigationText;

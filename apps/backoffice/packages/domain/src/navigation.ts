@@ -228,55 +228,11 @@ export const resolveNavigation = (
   };
 };
 
-/**
- * What the site shows until a version is published, and what the editor starts from: the current site's, without its
- * links to pages, which are the editor's to add as they are written.
- */
-export const DEFAULT_NAVIGATION: SiteNavigation = {
-  menu: [
-    { label: 'Noticias', url: 'https://pauseaispanish.substack.com' },
-    {
-      label: 'Más info',
-      links: [
-        { label: 'Presentaciones', url: 'https://pauseai.es/presentaciones/' },
-        { label: 'Podcast', url: 'https://www.youtube.com/@pauseai-es' },
-      ],
-    },
-    {
-      label: 'Actúa',
-      highlighted: true,
-      links: [
-        { label: 'Eventos', url: 'https://lu.ma/pauseai-es' },
-        { label: '¡Haz tu camiseta!', url: 'https://merchandise.pauseai.es/' },
-        { label: 'Dona', url: 'https://pauseai.info/donate' },
-      ],
-    },
-  ],
-  footer: {
-    button: null,
-    columns: [
-      {
-        label: 'Actúa',
-        links: [
-          { label: 'Dona', url: 'https://pauseai.info/donate' },
-          { label: '¡Haz tu camiseta!', url: 'https://merchandise.pauseai.es/' },
-        ],
-      },
-    ],
-  },
-  channels: [
-    { channel: 'email', url: 'mailto:contacto@pauseai.es' },
-    { channel: 'whatsapp', url: 'https://chat.whatsapp.com/KEgD22LEo6xEVvjH4fD8br' },
-    { channel: 'discord', url: 'https://discord.gg/2XXWXvErfA' },
-    { channel: 'x', url: 'https://x.com/pauseai_es' },
-    { channel: 'linkedin', url: 'https://www.linkedin.com/company/pauseai-en-espa%C3%B1ol/' },
-    { channel: 'tiktok', url: 'https://www.tiktok.com/@pauseai_es' },
-    { channel: 'instagram', url: 'https://www.instagram.com/pauseai_es/' },
-    { channel: 'youtube', url: 'https://www.youtube.com/@pauseai-es' },
-    { channel: 'substack', url: 'https://pauseaispanish.substack.com/' },
-    { channel: 'mastodon', url: 'https://mastodon.social/@pauseai_es' },
-    { channel: 'spotify', url: 'https://open.spotify.com/show/59tP3Q3B4MS70s58IKnvVe' },
-  ],
+/** Nothing around the pages: what the site has until a version is published, and what the editor starts from then. */
+export const EMPTY_NAVIGATION: SiteNavigation = {
+  menu: [],
+  footer: { button: null, columns: [] },
+  channels: [],
 };
 
 /**

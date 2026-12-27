@@ -2553,7 +2553,7 @@
       "title": "Menú y pie",
       "intro": "Los enlaces de arriba y de abajo de la web, y las redes. Redacción prepara una versión; Publicación la publica. Si una página cambia de dirección, su enlace la sigue; si se retira, el enlace desaparece hasta que vuelva.",
       "state": {
-        "never": "La web muestra todavía el menú con el que se hizo. Lo cambia la primera versión que se publique.",
+        "never": "La web no tiene menú, pie ni redes hasta que se publique una versión.",
         "draftShown": "La web muestra la última versión, desde el {date}.",
         "earlierShown": "La web muestra una versión anterior, desde el {date}. La última no está publicada."
       },
@@ -2636,7 +2636,7 @@
       "of": "Versión del {date}",
       "back": "← Menú y pie",
       "publishThis": "Publicar esta versión",
-      "firstDraft": "Todavía no hay ninguna versión guardada: el editor empieza con lo que muestra la web.",
+      "firstDraft": "Todavía no hay ninguna versión guardada.",
       "stale": "Una de las páginas ya no existe. Vuelve a cargar la página."
     },
     "channels": {
