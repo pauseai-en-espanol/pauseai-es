@@ -19,7 +19,7 @@
   - a staff UI and an API, used by a handful of volunteers;
   - a Telegram webhook reachable from the internet (M1);
   - a public census form (M2), a few submissions a day;
-  - short periodic jobs: session clean-up, the Airtable sync, the daily digest, dialog clean-up.
+  - short periodic jobs: session clean-up, the daily digest, dialog clean-up.
 - **Backups** are Dani's, planned in the gitops repository, separately from this ADR.
 
 ## Options considered
@@ -29,8 +29,6 @@
      thing to keep alive and to secure.
    - (b) **Kubernetes CronJobs** run from the API's image, each with only its own role's credentials. Nothing
      runs between runs; Kubernetes handles schedules, missed runs and overlap (`concurrencyPolicy: Forbid`).
-     On-demand runs (the Airtable sync from the bot or the web) happen in the API, behind a Postgres advisory lock
-     so they never overlap a scheduled run.
 2. **Replicas.**
    - (a) Two for web and API, as for a public site that must survive traffic spikes.
    - (b) **One each.** An internal tool for a handful of volunteers: a short restart during a rollout is
@@ -50,7 +48,7 @@ Dani chose 4b (D4). The rest are Claude's recommendations, taken as decided unle
 | -------------------- | ----------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------- |
 | `apps/web`           | Next.js staff UI                                                              | The staff host                              | None; calls the API           |
 | `apps/api`           | Fastify: all data access, Better Auth, staff, bot, public and internal routes | Same host, `/api/*` and `/telegram/webhook` | `app`, `auth`, `public` roles |
-| CronJobs (API image) | Airtable sync, digest, session and dialog cleanup                             | —                                           | `ingest`, `app`, `auth`       |
+| CronJobs (API image) | Digest, session and dialog cleanup, emails to members                         | —                                           | `app`, `auth`                 |
 | `apps/forms` (M2)    | Next.js public census form                                                    | The forms host                              | None; calls the API           |
 | Migration Job        | dbmate, as `owner`                                                            | —                                           | `owner`                       |
 
@@ -62,13 +60,12 @@ Hostnames are configuration, not code (D4). The roles are in
 Kubernetes CronJobs with `timeZone: Europe/Madrid`, `concurrencyPolicy: Forbid`, each with its own role's
 credentials only (there is no retention job: D9 decided no automatic erasure):
 
-| Job                      | Schedule                                    | Role                                                 | Milestone              |
-| ------------------------ | ------------------------------------------- | ---------------------------------------------------- | ---------------------- |
-| Session and link cleanup | Daily 03:00                                 | `auth`                                               | M0                     |
-| Airtable sync            | Hourly (and on demand from the API)         | `ingest`                                             | M1, if the spike works |
-| Daily digest             | Daily 09:00                                 | `app` (system actor, read-only)                      | M1                     |
-| Dialog cleanup           | Hourly                                      | `app` (system actor)                                 | M1                     |
-| Emails to members        | Hourly (and after each press, from the API) | `app` (no actor: delivery's two functions, ADR-0007) | M8                     |
+| Job                      | Schedule                                    | Role                                                 | Milestone |
+| ------------------------ | ------------------------------------------- | ---------------------------------------------------- | --------- |
+| Session and link cleanup | Daily 03:00                                 | `auth`                                               | M0        |
+| Daily digest             | Daily 09:00                                 | `app` (system actor, read-only)                      | M1        |
+| Dialog cleanup           | Hourly                                      | `app` (system actor)                                 | M1        |
+| Emails to members        | Hourly (and after each press, from the API) | `app` (no actor: delivery's two functions, ADR-0007) | M8        |
 
 ### 3. Gitops entries
 
@@ -104,8 +101,8 @@ In the private gitops repository, following its onboarding conventions:
 - **NetworkPolicies:** web and forms accept only the gateway, and reach only the API, DNS and GlitchTip. The API
   accepts the gateway and the web pods on its staff port (3001), the forms pods on its forms port (3003) alone, and the
   site's pods, from their namespace when set, on its site port (3004) alone (ADR-0002 §7); it reaches Postgres,
-  GlitchTip, the mail server, DNS, the site's refresh route when set, and the internet on 443 for Telegram and
-  Airtable. `scripts/check-network-policies.mjs` checks in CI that each side's rules match the other's.
+  GlitchTip, the mail server, DNS, the site's refresh route when set, and the internet on 443 for
+  Telegram. `scripts/check-network-policies.mjs` checks in CI that each side's rules match the other's.
 
 ### 6. Routes and mail
 

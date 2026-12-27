@@ -8,7 +8,6 @@ import { isUnavailable } from '@/data';
 import { MAPPING_FIELDS } from '@/onboarding/csv-mapping';
 import { getImports } from '@/onboarding/data';
 import { formatInstant } from '@/onboarding/format';
-import { AirtableSync } from '@/onboarding/imports/AirtableSync';
 import { Counts } from '@/onboarding/imports/Counts';
 import { CsvImport } from '@/onboarding/imports/CsvImport';
 import { OnboardingOnly } from '@/onboarding/OnboardingOnly';
@@ -42,8 +41,8 @@ const COUNTS = [
 ] as const;
 
 /**
- * Importar (onboarding spec, intake sources): Global's Airtable view, synced hourly and on demand while an admin has it
- * on in Ajustes (ADR-0005), and the CSV import, which is also the fallback whenever the view can't be read. Every import is idempotent, and listed.
+ * Importar (onboarding spec, intake sources): the CSV import. Every import is idempotent, and listed: those of Global's
+ * Airtable view too, which brought its signups until 2026-12-05 (ADR-0005).
  */
 const ImportsPage = async () => {
   const me = await requireStaff();
@@ -79,49 +78,6 @@ const ImportsPage = async () => {
         <p className={styles.notice}>{t('web.unavailable.body')}</p>
       ) : (
         <Announcer>
-          <section className={onboarding.section} aria-labelledby="airtable">
-            <h2 id="airtable" className={styles.h3}>
-              {t('imports.airtable')}
-            </h2>
-            {!imports.airtable.configured ? (
-              <p className={styles.notice}>{t('imports.airtableNotConfigured')}</p>
-            ) : !imports.airtable.enabled ? (
-              <p className={styles.notice}>{t('imports.airtableOff')}</p>
-            ) : (
-              <>
-                <p className={styles.hint}>{t('imports.airtableIntro')}</p>
-                <p>
-                  {imports.airtable.lastRun
-                    ? t('imports.lastRun', {
-                        date: formatInstant(
-                          imports.airtable.lastRun.finishedAt ?? imports.airtable.lastRun.startedAt,
-                        ),
-                      })
-                    : t('imports.neverRun')}
-                </p>
-                {imports.airtable.lastRun ? (
-                  <Counts counts={imports.airtable.lastRun.counts} labels={counts} />
-                ) : null}
-                <AirtableSync
-                  text={{
-                    sync: t('imports.sync'),
-                    synced: t('imports.synced'),
-                    running: t('imports.running'),
-                    failed: t('imports.airtableFailed'),
-                    reasons: {
-                      link: t('imports.airtableReasons.link'),
-                      page: t('imports.airtableReasons.page'),
-                      data: t('imports.airtableReasons.data'),
-                      columns: t('imports.airtableReasons.columns'),
-                      key: t('imports.airtableReasons.key'),
-                    },
-                    counts,
-                    errors: { ...errors, off: t('imports.airtableOff') },
-                  }}
-                />
-              </>
-            )}
-          </section>
           <section className={onboarding.section} aria-labelledby="csv">
             <h2 id="csv" className={styles.h3}>
               {t('imports.csv')}

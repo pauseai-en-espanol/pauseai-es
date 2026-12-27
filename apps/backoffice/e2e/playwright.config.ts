@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  AIRTABLE_LINK_KEY,
   API_FORMS_URL,
   API_URL,
   AUTH,
@@ -98,8 +97,6 @@ export default defineConfig({
         PUBLIC_DATABASE_URL,
         FORMS_TOKEN,
         CENSUS_URL: FORMS_URL,
-        // Admins can set Global's Airtable link in Ajustes (ADR-0005); without the ingest role, nothing syncs here.
-        AIRTABLE_LINK_KEY,
         // Receipts, encrypted on a folder standing in for the API's volume (ADR-0006).
         RECEIPTS_ROOT,
         RECEIPTS_KEY,

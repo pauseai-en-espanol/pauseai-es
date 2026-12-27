@@ -143,8 +143,6 @@ export const decide = (
   decision: { decision: 'attach' | 'new' | 'discard' | 'apply' | 'keep'; target?: string },
 ) => send('POST', `/api/bandeja/${encodeURIComponent(itemId)}`, decision);
 
-export const syncAirtable = () => send('POST', '/api/imports/airtable');
-
 export const importCsv = (request: {
   csv: string;
   mapping?: Record<string, string>;
@@ -166,11 +164,6 @@ export const orderArrivalChannels = (ids: readonly string[]) =>
   send('PUT', '/api/arrival-channels/order', { ids });
 
 /** Global's view link, sealed by the API (ADR-0005): set once, never shown again; removing it turns the sync off. */
-export const setAirtableLink = (link: string) => send('PUT', '/api/airtable/link', { link });
-
-export const removeAirtableLink = () => send('DELETE', '/api/airtable/link');
-
-export const setAirtableEnabled = (enabled: boolean) => send('PATCH', '/api/airtable', { enabled });
 
 export const linkTelegram = () => send('POST', '/api/telegram/link');
 

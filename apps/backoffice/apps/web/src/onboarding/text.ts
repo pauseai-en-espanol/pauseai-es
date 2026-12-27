@@ -102,8 +102,6 @@ export const onboardingErrors = (t: Translator): Record<string, string> => ({
   personTaken: t('errors.personTaken'),
   bothInTeam: t('errors.bothInTeam'),
   unavailable: t('web.unavailable.body'),
-  running: t('imports.running'),
-  airtable: t('imports.airtableFailed'),
   email: t('intake.emailInvalid'),
   phone: t('intake.phoneInvalid'),
   name: t('intake.nameMissing'),

@@ -13,7 +13,6 @@ export const COMMANDS = [
   'mine',
   'unassigned',
   'search',
-  'sync',
   'help',
   'cancel',
 ] as const;
@@ -26,7 +25,6 @@ export const SPANISH_NAMES: Readonly<Record<Exclude<Command, 'start'>, string>> 
   mine: 'mios',
   unassigned: 'libres',
   search: 'buscar',
-  sync: 'sincronizar',
   help: 'ayuda',
   cancel: 'cancelar',
 };

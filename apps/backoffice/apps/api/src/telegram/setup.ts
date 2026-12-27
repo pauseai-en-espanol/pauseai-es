@@ -5,7 +5,6 @@ import type { TelegramConfig } from './config.js';
 import type { TelegramLinking } from './linking.js';
 import type { WebhookOptions } from './webhook.js';
 
-import { createRateLimiter } from '../rate-limit.js';
 import { type BotDeps, forgetExpiredDialogs } from './bot.js';
 import { createTelegramClient, type TelegramClient } from './client.js';
 import { createTeamNotifier, noopNotifier, type TeamNotifier } from './notify.js';
@@ -28,22 +27,19 @@ export interface Bot {
 
 /**
  * The bot as the API runs it (ADR-0004): its client, store, team group and webhook, from its configuration, the
- * staff origin, and the app and auth pools. `sync` runs the Airtable sync for /sync (/sincronizar), when it is
- * configured.
+ * staff origin, and the app and auth pools.
  */
 export const createBot = ({
   config,
   staffOrigin,
   app,
   auth,
-  sync,
   onError,
 }: {
   config: TelegramConfig;
   staffOrigin: string;
   app: Database;
   auth: ReturnType<typeof createAuthPool>;
-  sync?: BotDeps['sync'];
   onError: (error: unknown) => void;
 }): Bot => {
   const client = createTelegramClient(config);
@@ -57,9 +53,6 @@ export const createBot = ({
     client,
     staffOrigin,
     notifier: team ?? noopNotifier,
-    sync,
-    // As the staff app's button: enough for a person, too few to hammer Airtable with the shared view's link.
-    allowSync: createRateLimiter({ limit: 10, windowMs: 60 * 60_000 }),
     onError,
   };
   return {

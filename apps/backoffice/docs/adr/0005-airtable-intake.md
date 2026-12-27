@@ -1,6 +1,11 @@
 # ADR-0005: Airtable signups through the shared view link
 
-- **Status:** Accepted (Dani, 2026-10-15: D2, "the shared link is all I have; I think it should be configuration";
+- **Status:** **Withdrawn 2026-12-27** (Dani: "airtable support is no longer the way (if we still have it, drop it)";
+  PLAN R107). Global's join form has written only to its own CRM since 2026-12-01, and the shared view stopped working
+  on 2026-12-05, so the sync, its settings and its database functions are gone. The people it brought stay, with where
+  they came from. What follows is the history. Reading Global's CRM, once it opens to the chapters, is a decision of its
+  own: its conditions (opt-outs honoured, a daily refresh) aren't this one's.
+  Was accepted (Dani, 2026-10-15: D2, "the shared link is all I have; I think it should be configuration";
   D3, the Airtable view carries the same data as the emails). Reading the view is gated on M1's first spike.
   **Amended 2026-10-17** (Dani: "i think this should be a configuration or something in the web (maybe only for
   admins)", then "yes, change ADR-0005 accordingly"; PLAN R49): the link moves from a sealed secret in gitops to the

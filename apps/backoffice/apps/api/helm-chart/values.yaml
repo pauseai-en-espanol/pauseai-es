@@ -107,33 +107,6 @@ telegram:
   # The onboarding team's group chat id (D11): optional; empty, nothing is posted to a group.
   teamChatId: ''
 
-# The Airtable sync (M1, ADR-0005): off by default. On, an hourly CronJob reads Global's shared view as
-# pauseai_backoffice_ingest, and the API can run it on demand (the bot's /sincronizar, the Importar page). The view's
-# link is set by admins in Ajustes and stored encrypted in the database, with AIRTABLE_LINK_KEY, from its sealed secret
-# (scripts/seal-airtable-key.sh): the key is all this chart passes. Turned on here once, the sync then runs only while an
-# admin has it on, with a link, in Ajustes.
-airtableSync:
-  enabled: false
-  schedule: '5 * * * *'
-  # Every row of the view by default: it is what Global shares with the chapter (PLAN R14, Dani). true would import
-  # only the rows with Global's "GDPR chapter share permission" ticked.
-  requireChapterPermission: false
-  ingestDatabaseUrlSecret:
-    name: ''
-    key: DATABASE_URL
-  linkKeySecret:
-    name: ''
-    key: AIRTABLE_LINK_KEY
-  # Its own extra environment: e.g. the secret with SENTRY_DSN.
-  envFrom: []
-  resources:
-    requests:
-      cpu: 20m
-      memory: 128Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-
 # The daily digest (M1, onboarding spec, notifications): a CronJob at 09:00 Madrid time, by Telegram (or mail, for staff
 # without it). It reads who gets one as pauseai_backoffice_auth, and each digest as its staff member through the bot's
 # narrow functions (apps/api/src/jobs/digest.ts). Needs appDatabaseUrlSecret, auth.databaseUrlSecret, and telegram or
@@ -253,8 +226,8 @@ receipts:
 # Who may reach the API's pods, and what they and the jobs' pods may reach (ADR-0001, network policies). Off by
 # default; gitops turns it on with its environment's selectors. On, the API admits only the gateways' Envoy pods, the
 # web app's pods and the forms app's pods, and reaches only the database, DNS, error tracking and mail when set, and
-# the internet on 443 while the bot or the Airtable sync is on. The jobs admit nothing, and reach the database, DNS
-# and error tracking; the sync and the digest also the internet on 443, and the digest mail.
+# the internet on 443 while the bot is on. The jobs admit nothing, and reach the database, DNS and error tracking; the
+# digest also the internet on 443, and mail.
 networkPolicy:
   enabled: false
   # Each gateway whose Envoy pods bring requests to /api and /telegram/webhook: their namespace and pods' labels, e.g.

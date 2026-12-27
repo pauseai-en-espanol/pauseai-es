@@ -25,8 +25,8 @@ export const noopNotifier: Notifier = {
 
 export interface TeamNotifier extends Notifier {
   /**
-   * Posts every arrival of the last 48 hours not posted yet, from any source: the hourly Airtable sync and CSV
-   * imports, which have no bot behind them, included. The API runs it every few minutes. How many it posted.
+   * Posts every arrival of the last 48 hours not posted yet, from any source: CSV imports,
+   * which have no bot behind them, included. The API runs it every few minutes. How many it posted.
    */
   sweep(): Promise<number>;
   /** Says something to the team group, as it is: an email to members that went out (member emails spec §6). */

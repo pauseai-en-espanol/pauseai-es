@@ -22,21 +22,11 @@ import { captureException } from '@sentry/node';
 import { sql } from 'kysely';
 import { createHash, randomUUID } from 'node:crypto';
 
-import type { SyncCounts } from '../imports/airtable-sync.js';
-
 import { RECENT_SECOND_FACTOR } from '../auth/step-up.js';
 import { censusOfPerson } from '../census/census.js';
 import { csvCell } from '../csv-export.js';
 import { databaseRefusal } from '../database-errors.js';
 import { fromAnotherSite } from '../fetch-site.js';
-import { sealLink } from '../imports/airtable-link.js';
-import {
-  airtableEnabled,
-  readAirtableSettings,
-  setAirtableEnabled,
-  setAirtableLink,
-} from '../imports/airtable-settings.js';
-import { AirtableError, isSharedViewUrl } from '../imports/airtable.js';
 import {
   CSV_FIELDS,
   CsvError,
@@ -109,10 +99,6 @@ export interface PeopleRoutesOptions {
   app: Database | undefined;
   staffOrigin: string;
   actorFor: (request: FastifyRequest) => Promise<Actor | undefined>;
-  /** The Airtable sync, run now (ADR-0005); undefined when the key or the ingest role isn't configured. */
-  syncAirtable?: (() => Promise<SyncCounts>) | undefined;
-  /** AIRTABLE_LINK_KEY, which seals the link admins set in Ajustes (ADR-0005); undefined: none can be set here. */
-  airtableKey?: Buffer | undefined;
   /** Told about every new person from the staff app (the bot's team group, ADR-0004); never awaited for long. */
   onArrival?: ((personId: string) => Promise<void>) | undefined;
   /** Told when someone is claimed here, so the team group's post says who. */
@@ -226,15 +212,7 @@ const FILTER_QUERY = {
 } as const;
 
 export const peopleRoutes =
-  ({
-    app,
-    staffOrigin,
-    actorFor,
-    syncAirtable,
-    airtableKey,
-    onArrival,
-    onClaim,
-  }: PeopleRoutesOptions) =>
+  ({ app, staffOrigin, actorFor, onArrival, onClaim }: PeopleRoutesOptions) =>
   async (scope: FastifyInstance): Promise<void> => {
     scope.setErrorHandler(async (error, _request, reply) => {
       const refusal = schemaRefusal(error);
@@ -246,8 +224,7 @@ export const peopleRoutes =
 
     // A CSV import's body: the file's text, up to 1 MB.
     const CSV_BODY_LIMIT = 1024 * 1024 + 64 * 1024;
-    // On-demand syncs and imports per staff member and hour: enough for a person, too few to hammer Airtable.
-    const allowSync = createRateLimiter({ limit: 10, windowMs: 60 * 60_000 });
+    // Imports per staff member and hour.
     const allowImport = createRateLimiter({ limit: 30, windowMs: 60 * 60_000 });
 
     /** As staff/routes.ts: the signed-in actor, the staff origin for writes, refusals in words, faults reported. */
@@ -962,49 +939,8 @@ export const peopleRoutes =
 
     scope.get('/imports', async (request, reply) =>
       signedIn(request, reply, async (db, actor) =>
-        onboarding(db, actor, async (trx) => {
-          const imports = await listImports(trx);
-          return {
-            imports,
-            airtable: {
-              configured: syncAirtable !== undefined,
-              // Whether an admin has turned it on, with a link, in Ajustes (ADR-0005).
-              enabled: await airtableEnabled(trx),
-              lastRun: imports.find((run) => run.kind === 'airtable') ?? null,
-            },
-          };
-        }),
+        onboarding(db, actor, async (trx) => ({ imports: await listImports(trx) })),
       ),
-    );
-
-    scope.post('/imports/airtable', async (request, reply) =>
-      signedIn(request, reply, async (db, actor) => {
-        await withActor(db, actor, (trx) => require(trx, ONBOARDING));
-        if (!syncAirtable) {
-          throw new Refusal(503, 'unavailable');
-        }
-        if (!allowSync(actor.userId)) {
-          throw new Refusal(429, 'limit');
-        }
-        try {
-          const counts = await syncAirtable();
-          if (counts.skipped === true) {
-            throw new Refusal(409, 'running');
-          }
-          return { counts };
-        } catch (error) {
-          // Off, or without a link: an admin's choice in Ajustes, not a failure.
-          if (error instanceof AirtableError && error.reason === 'off') {
-            throw new Refusal(409, 'off');
-          }
-          if (error instanceof AirtableError) {
-            request.log.error(error.message);
-            captureException(error);
-            throw new Refusal(502, 'airtable', { reason: error.reason });
-          }
-          throw error;
-        }
-      }),
     );
 
     scope.post<{ Body: { csv: string; mapping?: Record<string, string>; apply?: boolean } }>(
@@ -1318,83 +1254,6 @@ export const peopleRoutes =
           await withActor(db, actor, async (trx) => {
             await require(trx, ADMIN);
             await updateSettings(trx, request.body);
-          });
-          return reply.code(204).send();
-        }),
-    );
-
-    // The Airtable sync's settings (ADR-0005): admins only. The link is write-only: no answer here carries it, nor its
-    // ciphertext; the API seals it with the deployment's key before it reaches the database.
-
-    scope.get('/airtable', async (request, reply) =>
-      signedIn(request, reply, async (db, actor) =>
-        withActor(db, actor, async (trx) => {
-          await require(trx, ADMIN);
-          return { available: airtableKey !== undefined, ...(await readAirtableSettings(trx)) };
-        }),
-      ),
-    );
-
-    scope.put<{ Body: { link: string } }>(
-      '/airtable/link',
-      {
-        config: RECENT_SECOND_FACTOR,
-        schema: {
-          body: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['link'],
-            properties: { link: { type: 'string', minLength: 1, maxLength: 500 } },
-          },
-        },
-      },
-      async (request, reply) =>
-        signedIn(request, reply, async (db, actor) => {
-          await withActor(db, actor, async (trx) => {
-            await require(trx, ADMIN);
-            if (!airtableKey) {
-              throw new Refusal(503, 'unavailable');
-            }
-            const link = request.body.link.trim();
-            if (!isSharedViewUrl(link)) {
-              throw new Refusal(400, 'invalid', { field: 'link' });
-            }
-            await setAirtableLink(trx, sealLink(link, airtableKey));
-          });
-          return reply.code(204).send();
-        }),
-    );
-
-    scope.delete('/airtable/link', { config: RECENT_SECOND_FACTOR }, async (request, reply) =>
-      signedIn(request, reply, async (db, actor) => {
-        await withActor(db, actor, async (trx) => {
-          await require(trx, ADMIN);
-          await setAirtableLink(trx, null);
-        });
-        return reply.code(204).send();
-      }),
-    );
-
-    scope.patch<{ Body: { enabled: boolean } }>(
-      '/airtable',
-      {
-        config: RECENT_SECOND_FACTOR,
-        schema: {
-          body: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['enabled'],
-            properties: { enabled: { type: 'boolean' } },
-          },
-        },
-      },
-      async (request, reply) =>
-        signedIn(request, reply, async (db, actor) => {
-          await withActor(db, actor, async (trx) => {
-            await require(trx, ADMIN);
-            if ((await setAirtableEnabled(trx, request.body.enabled)) === 'no_link') {
-              throw new Refusal(409, 'no_link');
-            }
           });
           return reply.code(204).send();
         }),

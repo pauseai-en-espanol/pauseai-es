@@ -22,11 +22,6 @@ backoffice-api:
     secret: { name: backoffice-telegram }
     botUsername: ejemplo_backoffice_bot
     teamChatId: '-1001234567890'
-  airtableSync:
-    enabled: true
-    ingestDatabaseUrlSecret: { name: backoffice-ingest-db }
-    linkKeySecret: { name: backoffice-airtable-key }
-    envFrom: [{ secretRef: { name: backoffice-api-glitchtip } }]
   digest:
     enabled: true
     envFrom: [{ secretRef: { name: backoffice-api-glitchtip } }]

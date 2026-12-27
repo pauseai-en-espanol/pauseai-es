@@ -122,9 +122,6 @@ const RISKIEST: readonly [method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', p
   ['GET', '/api/audit'],
   // What admins change in Ajustes.
   ['PATCH', '/api/settings'],
-  ['PUT', '/api/airtable/link'],
-  ['DELETE', '/api/airtable/link'],
-  ['PATCH', '/api/airtable'],
   ['POST', '/api/arrival-channels'],
   ['PUT', '/api/arrival-channels/order'],
   ['PATCH', `/api/arrival-channels/${ID}`],

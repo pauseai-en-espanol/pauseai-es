@@ -96,30 +96,6 @@
     "cwd": "apps/api"
   },
   {
-    "name": "PUT /airtable/link runs on an old second factor",
-    "file": "apps/api/src/people/routes.ts",
-    "old": "      '/airtable/link',\n      {\n        config: RECENT_SECOND_FACTOR,",
-    "new": "      '/airtable/link',\n      {",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/step-up.spec.ts tests/passkeys.spec.ts",
-    "cwd": "apps/api"
-  },
-  {
-    "name": "DELETE /airtable/link runs on an old second factor",
-    "file": "apps/api/src/people/routes.ts",
-    "old": "    scope.delete('/airtable/link', { config: RECENT_SECOND_FACTOR }, async (request, reply) =>",
-    "new": "    scope.delete('/airtable/link', {}, async (request, reply) =>",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/step-up.spec.ts tests/passkeys.spec.ts",
-    "cwd": "apps/api"
-  },
-  {
-    "name": "PATCH /airtable runs on an old second factor",
-    "file": "apps/api/src/people/routes.ts",
-    "old": "      '/airtable',\n      {\n        config: RECENT_SECOND_FACTOR,",
-    "new": "      '/airtable',\n      {",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/step-up.spec.ts tests/passkeys.spec.ts",
-    "cwd": "apps/api"
-  },
-  {
     "name": "GET /export/people.csv runs on an old second factor",
     "file": "apps/api/src/people/routes.ts",
     "old": "      '/export/people.csv',\n      { config: RECENT_SECOND_FACTOR, schema: { querystring: FILTER_QUERY } },",

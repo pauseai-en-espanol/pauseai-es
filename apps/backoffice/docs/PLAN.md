@@ -21,9 +21,7 @@ Before any code, and not blocked by it:
 2. **If the community allows it, require approval to join**, so every arrival passes through an admin who can
    report it.
 3. **Create the bot** with BotFather and keep its token for the gitops secret.
-4. **When convenient, ask Global** for a read-only API token, or to protect the shared view with a password. The
-   shared link works meanwhile ([ADR-0005](adr/0005-airtable-intake.md)), so nothing waits on this. An admin pastes
-   the link in Ajustes (PLAN R49).
+4. ~~**Ask Global** for a read-only API token to its Airtable~~: closed in 2026-12 (R107).
 
 ## Specs, written just in time
 
@@ -1079,6 +1077,13 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   from), Menú y pie and Avisos ([content spec](spec/content.md), §3b); the site's code keeps the design and the kinds of
   block. Articles are no longer offered, since news stays on Substack; the kind stays in the database, unused.
   Redirecciones, seldom needed, is a link in Páginas, as Registro is in Equipo.
+- **R107. The Airtable sync goes** (Dani, 2026-12-27: "airtable support is no longer the way (if we still have it, drop
+  it)"). Global's join form has written only to its CRM since 2026-12-01, and the shared view stopped working on
+  2026-12-05. **Removed:** the hourly job, the link and its switch in Ajustes, the button in Importar, the bot's `/sync`,
+  the key, and then, in a release of its own (expand and contract), the table with the link and the sync's functions.
+  **Kept:** the people it brought, their Airtable record ids and "Formulario de PauseAI Global" as a "Canal de alta";
+  the CSV import; and the `ingest` role, which can do nothing. It replaces D2, R14, R49 and R98, and ADR-0005 is
+  withdrawn. Until Global's CRM opens to the chapters, its signups are added by hand from its emails.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

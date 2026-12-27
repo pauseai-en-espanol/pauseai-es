@@ -58,7 +58,7 @@ export const reasonsLabel = (reasons: readonly AttentionReason[]): string =>
 const ownerLabel = (ownerName: string | null): string => ownerName ?? t('bot.unassigned');
 
 /**
- * Text that came from outside (a name or a place from a form, Airtable or a CSV) as the bot posts it. Telegram
+ * Text that came from outside (a name or a place from a form or a CSV) as the bot posts it. Telegram
  * makes links of web addresses, domains, emails, @handles and /commands even in plain text, so a sign-up could post a
  * link to the team group: a dot between letters, an @, a `://` and a leading slash become look-alikes that link
  * nowhere (security review, 2026-10-16).
@@ -232,17 +232,6 @@ export const teamPost = (
       ],
     ],
   };
-};
-
-export const syncDone = (counts: Record<string, unknown>): string => {
-  const count = (key: string) => (typeof counts[key] === 'number' ? counts[key] : 0);
-  return counts.skipped === true
-    ? t('bot.sync.running')
-    : t('bot.sync.done', {
-        created: count('created'),
-        attached: count('attached') + count('conflict') + count('unchanged') + count('updated'),
-        review: count('review'),
-      });
 };
 
 export const digest = (

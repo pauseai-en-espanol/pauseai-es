@@ -112,14 +112,6 @@
     "cwd": "apps/api"
   },
   {
-    "name": "the Airtable sync drops Global's country",
-    "file": "apps/api/src/imports/airtable.ts",
-    "old": "        ...(country ? { country } : {}),\n",
-    "new": "",
-    "cmd": "pnpm exec vitest run src/imports",
-    "cwd": "apps/api"
-  },
-  {
     "name": "someone abroad is asked for a province",
     "file": "packages/domain/src/missing.ts",
     "old": " ||\n      (person.country !== null && person.country !== SPAIN),",

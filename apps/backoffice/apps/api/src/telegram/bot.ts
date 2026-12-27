@@ -13,7 +13,6 @@ import type { Notifier } from './notify.js';
 import type { BotStore, PersonLine } from './store.js';
 import type { TelegramCallbackQuery, TelegramMessage, TelegramUpdate } from './updates.js';
 
-import { AirtableError } from '../imports/airtable.js';
 import {
   askContact,
   confirmArrival,
@@ -27,7 +26,6 @@ import {
   personLink,
   searchList,
   stageLabel,
-  syncDone,
   botText as t,
 } from './replies.js';
 
@@ -38,10 +36,6 @@ export interface BotDeps {
   staffOrigin: string;
   /** The team group, told of arrivals and claims (D11); a no-op without one. */
   notifier: Notifier;
-  /** Runs the Airtable sync now (ADR-0005), for /sync (/sincronizar); without it, the bot says it isn't configured. */
-  sync?: (() => Promise<Record<string, unknown>>) | undefined;
-  /** Whether this staff member may run the sync now (a few times an hour, as the staff app's button); all, without. */
-  allowSync?: ((userId: string) => boolean) | undefined;
   /** Where a failure is reported: never with what anyone wrote. */
   onError?: ((error: unknown) => void) | undefined;
 }
@@ -298,7 +292,7 @@ const searchLeave = async (dialog: BajaDialog, text: string, ctx: Context): Prom
 // Commands ---------------------------------------------------------------------------------------------------------
 
 const runCommand = async (command: ParsedCommand, ctx: Context): Promise<void> => {
-  const { store, staffOrigin, sync } = ctx.deps;
+  const { store, staffOrigin } = ctx.deps;
   switch (command.command) {
     case 'start':
     case 'help':
@@ -350,31 +344,6 @@ const runCommand = async (command: ParsedCommand, ctx: Context): Promise<void> =
           return false;
         });
       }
-      return;
-    }
-    case 'sync': {
-      if (!sync) {
-        await ctx.say(t('bot.sync.notConfigured'));
-        return;
-      }
-      if (ctx.deps.allowSync && !ctx.deps.allowSync(ctx.userId)) {
-        await ctx.say(t('bot.sync.limit'));
-        return;
-      }
-      let counts: Record<string, unknown>;
-      try {
-        counts = await sync();
-      } catch (error) {
-        // Off, or without a link: an admin's choice in Ajustes, not a failure (ADR-0005).
-        if (error instanceof AirtableError && error.reason === 'off') {
-          await ctx.say(t('bot.sync.off'));
-          return;
-        }
-        report(ctx.deps, error);
-        await ctx.say(t('bot.sync.failed'));
-        return;
-      }
-      await ctx.say(syncDone(counts));
       return;
     }
   }

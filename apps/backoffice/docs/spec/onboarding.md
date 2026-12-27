@@ -2,11 +2,11 @@
 
 - **Status:** Drafted from the specification (v3); reviewed by Dani before M1 starts.
 - **Relates to:** [BRIEF](../BRIEF.md) G1–G3; [ADR-0004](../adr/0004-telegram-bot.md) (the bot),
-  [ADR-0005](../adr/0005-airtable-intake.md) (Airtable); [data model](data-model.md);
+  [data model](data-model.md);
   [personal data](personal-data.md)
 
-How a person moves from arriving to contributing, and what the team sees and does along the way. The bot's and
-Airtable's mechanics and security are in their ADRs; this spec says what they do for onboarding.
+How a person moves from arriving to contributing, and what the team sees and does along the way. The bot's
+mechanics and security are in its ADR; this spec says what it does for onboarding.
 
 ## 1. Concepts
 
@@ -15,9 +15,10 @@ Airtable's mechanics and security are in their ADRs; this spec says what they do
   from a CSV, may have no name yet, only a phone or an email (PLAN R37, R56); a later report, the census or a merge
   fills it, and a name, once known, is never emptied.
 - **Identity.** A way to recognise a person: an email, a phone number (E.164), a Discord username (2 to 32 lowercase
-  letters, digits, `_` and `.`, never `..`; PLAN M5), an Airtable record ID. A normalised identity belongs to at most
+  letters, digits, `_` and `.`, never `..`; PLAN M5), an Airtable record ID (those Global's view
+  brought, until 2026-12). A normalised identity belongs to at most
   one person, which is what prevents duplicates.
-- **Source.** How a record came into the backoffice: `airtable`, `telegram` (reported to the bot), `census`,
+- **Source.** How a record came into the backoffice: `airtable` (until 2026-12), `telegram` (reported to the bot), `census`,
   `manual` (the web app), `csv`. A person keeps all of them, each with a date and who reported it, for the history
   ("Añadido desde …"); since PLAN R58 it is neither shown as a field nor filtered on: the channel is.
 - **Sign-up** (PLAN M5, R58; D17). "Fecha de alta": the one day someone joined us, whatever the way in (Global's
@@ -141,14 +142,10 @@ deactivated account keeps it without the badge.
   a green "igual" where they agree and an amber "distinto" where both say something different, each a chip with its
   icon (PLAN R68); when the one it is isn't among them, it is searched for and attached to whoever is found
   (a census answer, only to its candidates; PLAN R60).
-- **Importar:** "Sincronizar Airtable ahora" with the last run's result, while an admin has the sync on in Ajustes;
-  upload a CSV, preview, dry-run diff, apply ([§5.3](#53-web-and-csv-m1)).
+- **Importar:** upload a CSV, preview, dry-run diff, apply ([§5.3](#53-web-and-csv-m1)).
 - **Censo:** progress of the census, and the queue of personal links still to send ([§7](#7-the-census)), oldest
   first, 50 at a time, searchable as Personas is (PLAN R47).
 - **Ajustes → Telegram:** link or unlink my Telegram account.
-- **Ajustes → Formulario de PauseAI Global (Airtable)**, admins only: paste Global's view link, which is never shown
-  again ("Configurado el … por …"), replace or remove it, turn the sync on or off, and see how its last run went
-  ([§5.1](#51-airtable-m1)).
 - **Panel:** counts by stage, each stage in its pill with a bar in its colour drawn to scale before its number
   (PLAN R66), where people live by country (Spain, then Latin America and the rest of the world with their totals,
   then "Sin indicar", each a link to Personas filtered by it; PLAN R84), sign-ups per week (by "Fecha de alta") by
@@ -159,21 +156,14 @@ deactivated account keeps it without the badge.
 
 Every source produces **intake records**. Matching ([§6](#6-matching-and-merging)) turns each one into a new
 person, an update to an existing person, or an item in the Bandeja. Every import is **idempotent**: re-importing
-the same file or re-running a sync changes nothing.
+the same file changes nothing.
 
-### 5.1 Airtable (M1)
+### 5.1 Global's join form
 
-Spain's signups are in an Airtable view that Global shares with us by link. Global's notification emails carry
-the same data, so the app reads no mail (D3). How the view is read, and why the link is a credential, is in
-[ADR-0005](../adr/0005-airtable-intake.md). For onboarding:
-
-- **Who turns it on:** an admin, in Ajustes, by pasting the view's link and switching the sync on; off, or without
-  a link, nothing syncs (PLAN R49).
-- **When:** hourly, plus on demand from `/sync` (`/sincronizar`) in the bot or a button in Importar.
-- **Idempotent:** the Airtable record ID is the identity.
-- **Fails loudly:** a run that can't read the view, or finds the columns changed, imports nothing and tells the
-  admins through the bot. The CSV import ([§5.3](#53-web-and-csv-m1)) is the fallback.
-- Only mapped fields are copied, never the rest of Global's record.
+Global's form writes to its CRM, and Global emails the chapter each signup of someone who agreed to be connected with it.
+Until the CRM opens to the chapters, someone on the team adds those people by hand, with "Formulario de PauseAI Global"
+as their "Canal de alta" (PLAN R107). Until 2026-12 an hourly sync read them from an Airtable view
+([ADR-0005](../adr/0005-airtable-intake.md), withdrawn).
 
 ### 5.2 The Telegram bot (M1)
 
@@ -191,7 +181,6 @@ to everyone else. Replies are in Spanish, and name a command by both names, Engl
 | `/mine` (`/mios`)              | My people needing attention: name, reason, link to the web app                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `/unassigned` (`/libres`)      | The unassigned queue, with a "Me lo quedo" button on each                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `/search` (`/buscar`) `<text>` | Name, stage and owner of the matches, with links; a phone matches by 6 of its digits (PLAN R82). No contact details                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/sync` (`/sincronizar`)       | Runs the Airtable sync now and reports how many people came in                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `/help` (`/ayuda`)             | The commands, by both names                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 - `/cancel` (`/cancelar`) drops the conversation in progress.
@@ -208,8 +197,8 @@ to everyone else. Replies are in Spanish, and name a command by both names, Engl
 - **CSV columns for older members** (PLAN M5): "Fecha de alta" (dd/mm/yyyy or yyyy-mm-dd; an empty cell in a mapped
   column means nobody knows), "Canal de alta" (matched to the list by name) and Discord, with the stage, so they can be
   retrofilled in bulk.
-- **CSV import** with a column mapping, a preview, a dry run and an apply step. It covers any one-off list, and
-  Airtable whenever the shared-view sync breaks. A row needs a name, or a phone, an email or a Discord username to
+- **CSV import** with a column mapping, a preview, a dry run and an apply step. It covers any one-off list.
+  A row needs a name, or a phone, an email or a Discord username to
   find them by (PLAN R56: most of the group's numbers are in nobody's contacts).
 - **A stay in the group per row** (PLAN R56): "Entrada al grupo" (empty, when the column is there: in since before
   anyone knows) and "Salida del grupo" (empty: still in), and the stage Baja for someone who left. Someone who came
@@ -241,7 +230,7 @@ How the 106 are recovered (G3), and how every new member is profiled afterwards.
 
 There is no list of the community's members to import, so they come in four ways:
 
-1. **Airtable:** those who signed up through Global are already there after the first import.
+1. **Global's form:** those who signed up through it until 2026-12 are already there, from its Airtable view.
 2. **Admins and volunteers** add the people they know, through the bot or the web app, as `new`, or straight to
    `active` or `welcomed`, with "Fecha de alta" empty when nobody knows when they joined (PLAN M5).
 3. **The census itself:** a submission from someone not yet in the system creates them in `new`.

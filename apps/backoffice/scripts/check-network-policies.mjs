@@ -284,8 +284,8 @@ for (const [what, deployment] of [
   }
 }
 const cronJobs = documents.filter((doc) => /kind: CronJob\n/.test(doc));
-if (cronJobs.length !== 4) {
-  fail(`the CI values render ${cronJobs.length} CronJobs, not the 4 they turn on`);
+if (cronJobs.length !== 3) {
+  fail(`the CI values render ${cronJobs.length} CronJobs, not the 3 they turn on`);
 }
 for (const job of cronJobs) {
   const template = job.slice(job.indexOf('jobTemplate:'));

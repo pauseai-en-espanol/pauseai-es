@@ -64,8 +64,8 @@ Dani chose 1d (D1) and 4b (D11). 2b and 3b are Claude's, as that bot. Dani chose
 
 ### 2. What the bot does
 
-The commands (`/joined`, `/left`, `/mine`, `/unassigned`, `/search`, `/sync`, `/help`, `/cancel`, each also by its
-Spanish name: `/alta`, `/baja`, `/mios`, `/libres`, `/buscar`, `/sincronizar`, `/ayuda`, `/cancelar`; PLAN R38) and
+The commands (`/joined`, `/left`, `/mine`, `/unassigned`, `/search`, `/help`, `/cancel`, each also by its
+Spanish name: `/alta`, `/baja`, `/mios`, `/libres`, `/buscar`, `/ayuda`, `/cancelar`; PLAN R38) and
 their replies are in the [onboarding spec §5.2](../spec/onboarding.md#52-the-telegram-bot-m1). They work in a
 private chat with the bot; replies are in Spanish, and name a command by both names, English first: "/joined
 (/alta)". The API sets Telegram's command menu on every start (`setMyCommands`): the Spanish names by default, so
@@ -93,11 +93,11 @@ Catalan, Galician or Basque Telegram sees them too, and the English ones for peo
 - An update from a linked Telegram user runs through `withActor` as that staff member, with `app.channel = 'bot'`.
   It counts as second-factor level, because the link was made from a session that had the second factor, and
   holding the Telegram account is the factor after that.
-- **What the database allows through the bot** (as an earlier project's `private.needs_a_person` does for its
-  tokens): reporting an arrival (intake record), reporting a leave (presence), claiming a person for oneself, and
-  the reads the bot's commands need. Everything else is refused when `app.channel = 'bot'`, whatever the member's
-  roles: no edits to profiles, no stage changes beyond claiming, no exports, no erasure. A new table is closed to
-  the bot until listed on purpose ([ADR-0002 §4](0002-authorization-and-data-protection.md#4-row-level-security-by-module-and-channel)).
+- **What the database allows through the bot** (as an earlier project's `private.needs_a_person` does for its tokens):
+  reporting an arrival (intake record), reporting a leave (presence), claiming a person for oneself, and the reads the
+  bot's commands need. Everything else is refused when `app.channel = 'bot'`, whatever the member's roles: no edits to
+  profiles, no stage changes beyond claiming, no exports, no erasure. A new table is closed to the bot until listed on
+  purpose ([ADR-0002 §4](0002-authorization-and-data-protection.md#4-row-level-security-by-module-and-channel)).
 - **What the bot shows** is names, stages, owners and reasons, never contact details. Most reports carry only a
   phone number: the person is saved without a name and shown as "Sin nombre" until staff name them (PLAN R37).
 
@@ -145,22 +145,19 @@ Agree the reporting rule with the community's admins: whoever approves or sees a
   its digits (PLAN R82), deletes its message too. So does a conversation that ends without saving (`/cancel`,
   "Cancelar", "No", or another command), and one that expires: the API forgets expired conversations every ten minutes
   and deletes their messages, within Telegram's 48 hours (security review, 2026-10-16).
-- **`/sync`** runs at most ten times an hour per person, as the staff app's button, and one sync at a time: a request
-  while one runs gets its result instead of reading Global's view again.
-- **Text from outside links nowhere:** names and provinces come from forms, Airtable and CSVs, and Telegram makes
+- **Text from outside links nowhere:** names and provinces come from forms and CSVs, and Telegram makes
   links of addresses, domains, emails, @handles and /commands even in plain text. The bot posts them with look-alike
   characters for the dot, the @, `://` and a leading slash (`unlinked` in `replies.ts`), so a sign-up can't put a
   link in the team group.
-- **The team group:** posts are claimed by inserting their row first (`private.telegram_posts`, message id empty
-  until sent), so two senders never post one arrival twice. Arrivals the bot or the staff app made are posted at
-  once; the API sweeps the last 48 hours' arrivals every five minutes for the rest (the hourly Airtable sync, CSV
-  imports), through `private.team_card` and `private.team_unposted`, the two functions that run without an actor
-  ([ADR-0002 §4](0002-authorization-and-data-protection.md#4-row-level-security-by-module-and-channel)). Only
-  someone who arrived within the window admins set in Ajustes, a week by default ("Llegó el", PLAN M5; Dani,
-  2026-10-16), is an arrival: a member entered after the fact, someone whose arrival day nobody knows, or an old
-  Global sign-up a sync brings with its date, is not posted. Both ways obey it, the instant post and the sweep: a
-  reserved row whose message id is still empty doesn't count as a post already made. A post already sent keeps
-  being updated, whatever the arrival day.
+- **The team group:** posts are claimed by inserting their row first (`private.telegram_posts`, message id empty until
+  sent), so two senders never post one arrival twice. Arrivals the bot or the staff app made are posted at once; the API
+  sweeps the last 48 hours' arrivals every five minutes for the rest (CSV imports), through `private.team_card` and
+  `private.team_unposted`, the two functions that run without an actor ([ADR-0002
+  §4](0002-authorization-and-data-protection.md#4-row-level-security-by-module-and-channel)). Only someone who arrived
+  within the window admins set in Ajustes, a week by default ("Llegó el", PLAN M5; Dani, 2026-10-16), is an arrival: a
+  member entered after the fact, someone whose arrival day nobody knows, or an old Global sign-up a sync brings with its
+  date, is not posted. Both ways obey it, the instant post and the sweep: a reserved row whose message id is still empty
+  doesn't count as a post already made. A post already sent keeps being updated, whatever the arrival day.
 - **The digest** reads who gets one as the auth role, and each digest as that staff member through the bot's
   functions, so it holds exactly what their own `/mine` would; it goes by Telegram if they linked it, else by mail.
 

@@ -40,14 +40,6 @@
     "cwd": "apps/api"
   },
   {
-    "name": "Global’s sign-up day is read in UTC",
-    "file": "apps/api/src/imports/airtable.ts",
-    "old": "    timeZone: 'Europe/Madrid',",
-    "new": "    timeZone: 'UTC',",
-    "cmd": "pnpm exec vitest run src/imports",
-    "cwd": "apps/api"
-  },
-  {
     "name": "the bot’s arrivals don’t say WhatsApp",
     "file": "apps/api/src/telegram/store.ts",
     "old": "  arrival: 'whatsapp',\n",

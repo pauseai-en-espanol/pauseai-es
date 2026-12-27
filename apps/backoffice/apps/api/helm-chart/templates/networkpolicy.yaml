@@ -23,13 +23,13 @@
 {{- if and $site.namespace (not $site.podLabels) }}
 {{- fail "networkPolicy.site.podLabels is required with its namespace: without them every pod there reaches the site port" }}
 {{- end }}
-{{- $internet := or .Values.telegram.enabled .Values.airtableSync.enabled }}
+{{- $internet := .Values.telegram.enabled }}
 # The API's pods (ADR-0001, network policies): requests to the staff port only from the gateways' Envoy pods (the staff
 # host's /api and /telegram/webhook) and the web app's pods (its server-side calls), to the forms port only from the
 # forms app's pods (the census, ADR-0002 §7), and to the site port only from the site's pods when set (content spec
 # §6), so a forms or site pod taken over reaches neither sign-in nor the staff routes; out only to the database, DNS,
-# error tracking, mail and the site's refresh route when set, and the internet on 443 while the bot or the Airtable
-# sync is on (Telegram, Airtable). The kubelet's probes come from the node, which Cilium always admits.
+# error tracking, mail and the site's refresh route when set, and the internet on 443 while the bot is
+# on (Telegram). The kubelet's probes come from the node, which Cilium always admits.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -113,15 +113,14 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/component
         operator: In
-        values: [session-cleanup, airtable-sync, daily-digest, dialog-cleanup, mailings]
+        values: [session-cleanup, daily-digest, dialog-cleanup, mailings]
   policyTypes: [Ingress, Egress]
   ingress: []
   egress:
     {{- include "backoffice-api.egress" (dict "policy" $policy "mail" false "internet" false) | nindent 4 }}
-{{- if or .Values.airtableSync.enabled .Values.digest.enabled }}
+{{- if .Values.digest.enabled }}
 ---
-# The Airtable sync reads Airtable, and the digest sends through Telegram: the internet on 443. Policies add up, so
-# this widens only these two jobs' egress.
+# The digest sends through Telegram: the internet on 443. Policies add up, so this widens only this job's egress.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -136,7 +135,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/component
         operator: In
-        values: [airtable-sync, daily-digest]
+        values: [daily-digest]
   policyTypes: [Egress]
   egress:
     {{- include "backoffice-api.internetEgress" . | nindent 4 }}

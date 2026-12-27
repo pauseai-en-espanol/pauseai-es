@@ -16,7 +16,7 @@
 
 - **What is at stake** (BRIEF §5, in priority order): members' personal data, which reveals who supports an
   AI-pause organisation; staff accounts, each of which opens it; linked Telegram accounts, the bot token and the
-  webhook secret; the Airtable shared view link; outreach notes.
+  webhook secret; outreach notes.
 - **Who uses it:** a handful of volunteers with roles that combine (`admin`, `onboarding`, `outreach`, from M6
   `tesoreria`, D20, and from M7 `redaccion` and `publicacion`, the site's content), on a public host (D4), from their
   phones, plus a Telegram bot acting for them (ADR-0004).
@@ -154,8 +154,8 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
 - **Two exceptions without an actor**, for the team group's posts (ADR-0004 §8): `private.team_card(person)` returns
   only what a post in the group shows (name, province, country since 2026-10-24, sources, stage, owner), and only for
   someone added in the last 48 hours who arrived within the settings' window (ADR-0004), or who already has a sent
-  post; `private.team_unposted(chat)` returns ids. The bot posts arrivals from every source, the hourly Airtable
-  sync's included, which has no person behind it.
+  post; `private.team_unposted(chat)` returns ids. The bot posts arrivals from every source, a CSV
+  import's included.
 - **Erasure** (M2 and M3, [personal data](../spec/personal-data.md)): `private.anonymise_person` and
   `private.anonymise_contact`, each `SECURITY DEFINER` to blank append-only timeline text (the owner's `app.redact`),
   each for admins through the staff app alone, checked first.
@@ -223,9 +223,9 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
 
 ### 5. Rules in the database and the audit log
 
-- The data rules are triggers, not UI checks ([data model §5](../spec/data-model.md#5-rules-in-the-database-not-the-ui)):
-  append-only timelines and audit log, one person per normalised identity, timeline events written with stage
-  and owner changes, an invitation decided once.
+- The data rules are triggers, not UI checks ([data model
+  §5](../spec/data-model.md#5-rules-in-the-database-not-the-ui)): append-only timelines and audit log, one person per
+  normalised identity, timeline events written with stage and owner changes, an invitation decided once.
 - Actor and time columns are stamped from the session (`private.stamp`), so nobody acts in someone else's name.
 - **Audit log** (PLAN R2): every write to an `app` table, with its actor, channel, table, row and what changed.
   Columns commented `personal data` are never copied; an update to one is logged with the column's name only.
@@ -283,7 +283,7 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   are redacted too (`apps/api/src/app.ts`). An error no route caught answers `{"error":"internal"}`, never its words.
 - Nothing typed in a form the page sends goes in an address (PLAN R88): every form says its method, POST for those,
   so one sent before React has hydrated the page goes as a body, not as a query string in the browser's history and
-  every access log on the way (a password, a person's phone, the Airtable link). GET only for searches and filters,
+  every access log on the way (a password, a person's phone). GET only for searches and filters,
   whose addresses are meant to be kept and shared. A test fails any form without one.
 - OpenTelemetry instrumentation from day one, export off until the cluster has a backend.
 

@@ -14,7 +14,6 @@ import { createPasswordMail } from './auth/password-mail.js';
 import { loadConfig } from './config.js';
 import { logsInAs } from './database-roles.js';
 import { initErrorTracking } from './error-tracking.js';
-import { runAirtableSync } from './imports/airtable-sync.js';
 import { createMailer, mailFailure } from './mail/mailer.js';
 import { deliverAll } from './mail/mailings.js';
 import { singleFlight } from './single-flight.js';
@@ -41,14 +40,6 @@ const app = config.appDatabaseUrl
   ? createDatabase({
       connectionString: config.appDatabaseUrl,
       applicationName: 'backoffice-api-app',
-    })
-  : undefined;
-// The Airtable sync, on demand (ADR-0005): its own pool, as the ingest role, which may only run the sync's functions.
-const ingest = config.airtable?.ingestDatabaseUrl
-  ? createDatabase({
-      connectionString: config.airtable.ingestDatabaseUrl,
-      maxConnections: 1,
-      applicationName: 'backoffice-api-ingest',
     })
   : undefined;
 // The forms app's and the site's routes (ADR-0002 §7): their own pool, as the public role, which may only run the
@@ -98,7 +89,6 @@ const checkLogin = async (db: Database, role: string, variable: string): Promise
 };
 const loginChecks = [
   ...(app ? [checkLogin(app, 'pauseai_backoffice_app', 'APP_DATABASE_URL')] : []),
-  ...(ingest ? [checkLogin(ingest, 'pauseai_backoffice_ingest', 'INGEST_DATABASE_URL')] : []),
   ...(publicDb ? [checkLogin(publicDb, 'pauseai_backoffice_public', 'PUBLIC_DATABASE_URL')] : []),
 ];
 
@@ -109,19 +99,6 @@ const reportBotFailure = (error: unknown): void => {
   console.error(failure.message);
   captureException(failure);
 };
-// The Airtable sync on demand, from Importar and /sync (/sincronizar) (ADR-0005), as the ingest role, with the link
-// admins set in Ajustes. One at a time: a request while one runs gets its result, rather than reading the view again.
-const airtable = config.airtable;
-const syncAirtable =
-  airtable && ingest
-    ? singleFlight(() =>
-        runAirtableSync({
-          ingest,
-          key: airtable.key,
-          requirePermission: airtable.requirePermission,
-        }),
-      )
-    : undefined;
 const bot =
   config.telegram && config.auth && authPool && app
     ? createBot({
@@ -129,7 +106,6 @@ const bot =
         staffOrigin: config.auth.staffOrigin,
         app,
         auth: authPool,
-        sync: syncAirtable,
         onError: reportBotFailure,
       })
     : undefined;
@@ -203,9 +179,6 @@ const server = buildApp({
         ? createPasswordLinks({ ...config.auth, pool: authPool, passwordMail })
         : undefined,
     endSessions: authPool ? (userId) => endSessions(authPool, userId) : undefined,
-    syncAirtable,
-    // Seals the link admins set in Ajustes (ADR-0005); without it, no link can be set here.
-    airtableKey: airtable?.key,
     // New people and claims from the staff app reach the team group at once (ADR-0004, D11).
     onArrival: team ? (personId) => team.arrival(personId) : undefined,
     onClaim: team ? (personId) => team.claimed(personId) : undefined,
@@ -282,7 +255,6 @@ const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
   server.log.info({ signal }, 'Shutting down');
   await Promise.all([server.close(), formsServer.close(), siteServer.close()]);
   await app?.destroy();
-  await ingest?.destroy();
   await publicDb?.destroy();
   await authPool?.end();
   process.exit(0);
@@ -343,7 +315,7 @@ if (bot && config.telegram && config.auth) {
     reportBotFailure,
   );
   // Arrivals from every source reach the team group (D11): those the bot or the staff app made at once, the rest
-  // (the hourly Airtable sync, CSV imports) within five minutes.
+  // (CSV imports) within five minutes.
   const sweep = (): void => {
     bot.team?.sweep().catch(reportBotFailure);
   };

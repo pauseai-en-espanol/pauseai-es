@@ -204,7 +204,7 @@ spec:
 {{- end }}
 {{- end }}
 
-{{- /* The public internet on 443 only (Telegram's Bot API, Airtable), never the cluster's or other private ranges. */}}
+{{- /* The public internet on 443 only (Telegram's Bot API), never the cluster's or other private ranges. */}}
 {{- define "backoffice-api.internetEgress" -}}
 - to:
     - ipBlock:

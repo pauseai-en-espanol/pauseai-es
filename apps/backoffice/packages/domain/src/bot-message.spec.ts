@@ -25,7 +25,6 @@ describe('parseCommand', () => {
     ['mios', 'mine'],
     ['libres', 'unassigned'],
     ['buscar', 'search'],
-    ['sincronizar', 'sync'],
     ['ayuda', 'help'],
     ['cancelar', 'cancel'],
   ])('reads the Spanish /%s as /%s, exactly the same (PLAN R38)', (spanish, english) => {

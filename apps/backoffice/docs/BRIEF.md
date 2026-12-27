@@ -15,8 +15,8 @@
 ## 1. Problem
 
 1. **Nobody can see the whole onboarding pipeline.** New people arrive in two ways:
-   - **Global's join form.** Spain's signups are in an Airtable view. Global's notification emails carry the same
-     data, so the view is enough.
+   - **Global's join form.** Spain's signups go to Global's CRM (until 2026-12-01, to an Airtable view the
+     backoffice read). Global emails the chapter each one.
    - **Joining the WhatsApp community directly**, through any of its tens of chats. Only admins see people join and
      leave.
 
@@ -39,9 +39,9 @@
 ### Goals
 
 - **G1. One place that answers "who needs to act, on whom, by when"** for every person in onboarding.
-- **G2. Every arrival is captured and starts the process.** Airtable signups come in automatically. Whoever sees
-  someone join or leave the community tells a Telegram bot in a few seconds. Either way the arrival becomes one
-  person (no duplicates across sources) and the team is told.
+- **G2. Every arrival is captured and starts the process.** Signups through Global are added from its emails until its
+  CRM opens to the chapters (PLAN R107). Whoever sees someone join or leave the community tells a Telegram bot in a few
+  seconds. Either way the arrival becomes one person (no duplicates across sources) and the team is told.
 - **G3. The 106 existing members are recovered** through a short census form.
 - **G4. An outreach pipeline** for organisations and relevant people: add them and how to reach them, assign
   them, contact them, record what happened.
@@ -66,7 +66,7 @@
   notices to its own people, in plain text, with nothing tracked.
 - **Not a task manager.** Vikunja (`vikunja-pauseai`) keeps general tasks. The backoffice only tracks the next
   action on a person.
-- **No writing back to Global's Airtable.** We read from it.
+- **No writing back to Global's systems.**
 - **No events or fundraising, and the app never moves money.** It keeps the books (G7), but makes no payment,
   has no donation page and no access to the bank beyond the statements someone imports.
 
@@ -74,7 +74,7 @@
 
 | Measure                                | Target                                |
 | -------------------------------------- | ------------------------------------- |
-| Airtable signups in the system         | All of them, within a day of arriving |
+| Global's signups in the system         | All of them, within a day of arriving |
 | Community arrivals reported to the bot | The same day they join                |
 | New arrival assigned to an onboarder   | Within 48 hours                       |
 | First contact attempt                  | Within 72 hours of arrival            |
@@ -116,16 +116,15 @@
   them and a person sends them (D8). An email to members goes only when an admin presses send (G8).
 - **The app never moves money.** It records what the bank did; payments are made at the bank, by the people the
   statutes empower.
-- **We only read from Global.** Global's Airtable is read through the shared view link, which is configuration
-  and a credential ([ADR-0005](adr/0005-airtable-intake.md)).
+- **We never write to Global's systems.** Nothing reads them either since its Airtable view closed
+  ([ADR-0005](adr/0005-airtable-intake.md), withdrawn).
 - **No hardcoded names, domains or dates.** The product name, hostnames, bot name and sender address come from
   config. Database role and database names are the one exception: fixed in the migrations (D5).
 - **Same stack and conventions as an earlier project of Dani's**, reassessed for security and quality
   ([ADR-0003](adr/0003-application-stack.md)).
 - **Personal data is handled as the GDPR and Spain's LOPDGDD require**
   ([personal data spec](spec/personal-data.md)). Legal and privacy calls are Dani's, for the association.
-- **Seeds and fixtures are obviously fictional.** No real member, export, contact or Airtable link is ever
-  committed.
+- **Seeds and fixtures are obviously fictional.** No real member, export or contact is ever committed.
 
 ## 5. What we protect
 
@@ -136,12 +135,11 @@ In priority order:
    association's address (G8).
 3. **Linked Telegram accounts, the bot token and the webhook secret**, since through them someone can act as a
    staff member within the bot's limits.
-4. **The Airtable shared view link**, which reads every Spain signup.
-5. **The books:** who gave money and who was paid, their tax IDs and IBANs, and the receipts.
-6. **Outreach notes.** They are not secret, but they would be embarrassing if leaked.
+4. **The books:** who gave money and who was paid, their tax IDs and IBANs, and the receipts.
+5. **Outreach notes.** They are not secret, but they would be embarrassing if leaked.
 
 How each is protected is in [ADR-0002](adr/0002-authorization-and-data-protection.md),
-[ADR-0004](adr/0004-telegram-bot.md), [ADR-0005](adr/0005-airtable-intake.md) and [ADR-0006](adr/0006-accounting.md).
+[ADR-0004](adr/0004-telegram-bot.md) and [ADR-0006](adr/0006-accounting.md).
 
 ## 6. Scope by milestone
 
@@ -164,8 +162,8 @@ Backups are Dani's, in gitops, separately from this plan ([personal data spec](s
 
 - **Reading WhatsApp automatically.** Dropped in favour of the bot (D1); see
   [ADR-0004](adr/0004-telegram-bot.md#options-considered).
-- **Reading the notification emails.** Not needed: the Airtable view has the same data (D3); see
-  [ADR-0005](adr/0005-airtable-intake.md#options-considered).
+- **Reading Global's notification emails** from a mailbox (D3); see
+  [ADR-0005](adr/0005-airtable-intake.md#options-considered). They are read by a person.
 - **A spreadsheet shared by the team:** fastest to start, but it can't capture sources automatically, has no
   per-row access control or history, and phone numbers end up in one more place.
 - **A mailing service or a list manager for emails to members:** a second copy of the member list, with its own

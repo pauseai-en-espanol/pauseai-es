@@ -17,9 +17,10 @@ in [adr/](adr/); once an app has moved in, its own plan stays in its folder.
 
 1. **Signups after Airtable.** Since 2026-12-01 Global's join form writes only to Global's CRM, and the shared
    Airtable view the backoffice reads stops working on 2026-12-05.
-   - Now: turn the backoffice's sync off, and enter by hand the signups Global's alert emails bring.
-   - Then: ask Global for its CRM's API for Spain. It replaces the Airtable reader behind the same interface (the
-     backoffice's ADR-0005 §6), with an update for its conditions: opt-outs honoured, a daily refresh.
+   - Now: enter by hand the signups Global's alert emails bring. The Airtable sync is removed (Dani, 2026-12-27; the
+     backoffice's PLAN, R107).
+   - Then: ask Global for its CRM's API for Spain, with a decision record of its own for its conditions: opt-outs
+     honoured, a daily refresh.
    - Backoffice work: in its repository until phase 2, here after.
 2. **The current website** gets security updates only until the new site replaces it (Q1).
 3. ~~**The backoffice's main was red** after its dependency update of 2026-12-05~~: fixed and released the same day.

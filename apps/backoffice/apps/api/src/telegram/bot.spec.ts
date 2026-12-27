@@ -6,7 +6,6 @@ import type { Notifier } from './notify.js';
 import type { Arrival, BotAccess, BotStore, Candidate, PersonLine, Submitted } from './store.js';
 import type { TelegramUpdate } from './updates.js';
 
-import { createRateLimiter } from '../rate-limit.js';
 import { type BotDeps, forgetExpiredDialogs, handleUpdate } from './bot.js';
 
 /** Fictional people and contact details only. */
@@ -393,12 +392,10 @@ describe('lists', () => {
     expect(bot.answered.at(-1)?.text).toBe('Ya se encarga otra persona.');
   });
 
-  it('searches, says the sync is not configured, and explains itself', async () => {
+  it('searches, and explains itself', async () => {
     const bot = setup();
     await bot.say('/search ana');
     expect(bot.sent.at(-1)?.text).toContain('• Ana Ejemplo: Nuevo, sin asignar');
-    await bot.say('/sync');
-    expect(bot.sent.at(-1)?.text).toMatch(/no está configurada/u);
     await bot.say('/help');
     const help = bot.sent.at(-1)?.text ?? '';
     expect(help).toContain('/joined (/alta) — Alguien ha entrado en la comunidad');
@@ -422,7 +419,6 @@ describe('both names (PLAN R38)', () => {
     ['mine', 'mios'],
     ['unassigned', 'libres'],
     ['search', 'buscar'],
-    ['sync', 'sincronizar'],
     ['help', 'ayuda'],
     ['cancel', 'cancelar'],
   ])('answers /%s and /%s the same', async (english, spanish) => {
@@ -472,25 +468,6 @@ describe('a conversation that ends without saving (security review)', () => {
       { chatId: TG, messageId: 42 },
     ]);
     expect(await forgetExpiredDialogs(bot.deps)).toBe(0);
-  });
-});
-
-describe('/sync (/sincronizar)', () => {
-  it('runs a few times an hour per person, as the staff app’s button (security review)', async () => {
-    let runs = 0;
-    const bot = setup([], {
-      sync: async () => {
-        runs += 1;
-        return { created: 0, attached: 0, review: 0 };
-      },
-      allowSync: createRateLimiter({ limit: 2, windowMs: 60 * 60_000 }),
-    });
-    await bot.say('/sync');
-    await bot.say('/sincronizar');
-    expect(bot.sent.at(-1)?.text).toMatch(/^Sincronizado/u);
-    await bot.say('/sync');
-    expect(runs).toBe(2);
-    expect(bot.sent.at(-1)?.text).toMatch(/muchas veces/u);
   });
 });
 

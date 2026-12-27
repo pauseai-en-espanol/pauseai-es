@@ -65,7 +65,7 @@ Do these in order. Each step says how to check it.
    (`kubectl --context "$KUBE_CONTEXT" -n <its namespace> get pods --show-labels`), commit and push. Check: invite
    yourself a second account from **Equipo**; the email arrives.
 
-## M1: the bot and the Airtable sync
+## M1: the bot
 
 1. **The bot:** create it with BotFather (BRIEF, this week), then run `scripts/seal-telegram-secret.sh "$GITOPS"`.
    It checks the token and prints the values to add (the API sets the command menu itself on start, by the Spanish
@@ -83,15 +83,6 @@ Do these in order. Each step says how to check it.
    kubectl --context "$KUBE_CONTEXT" exec -n pauseai-es-backoffice deploy/backoffice-api -- \
      node dist/telegram-webhook.js
    ```
-
-2. **The Airtable sync** (ADR-0005), once: `scripts/seal-airtable-key.sh "$GITOPS"`, which generates and seals the
-   key the link is stored with (nothing to type, nothing printed), then turn on `airtableSync` with
-   `ingestDatabaseUrlSecret: { name: backoffice-ingest-db }` and `linkKeySecret: { name: backoffice-airtable-key }`,
-   and add the API's GlitchTip secret to its `envFrom`. Leave it on: from then on an admin pastes Global's view link
-   in **Ajustes → Formulario de PauseAI Global (Airtable)** and turns the sync on or off there; nothing syncs until
-   they do. The link is never shown again, and never goes in gitops. A new key (rotation: delete the sealed file, run
-   the script again, deploy) can't open the stored link, so the next run fails with "no se abre con la clave" until
-   an admin pastes the link again.
 
 ## M2: the census form
 
@@ -183,6 +174,3 @@ Correos needs mail (M0, step 6) and the census form's origin (M2), which each em
   push; then restart the API and the form together, since each refuses the other's calls until both have it.
 - **The bot's token, mail:** delete the sealed file and run its script again.
 - **The receipts' key:** never: a new key opens none of the stored receipts ([receipts](receipts.md), a lost key).
-- **The Airtable link:** when Global changes it, an admin pastes the new one in Ajustes; nothing in gitops changes.
-  **Its key:** delete `backoffice-airtable-key.yaml`, run `scripts/seal-airtable-key.sh` again and push; the stored
-  link doesn't open with the new key, so an admin pastes it again in Ajustes.

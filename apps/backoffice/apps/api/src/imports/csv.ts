@@ -5,9 +5,8 @@ import { parse } from 'csv-parse/sync';
 import type { IntakePayload } from '../people/intake.js';
 
 /**
- * CSV imports (onboarding spec, web and CSV): any one-off list, and Airtable whenever the shared-view sync breaks (its
- * CSV download). The staff app uploads the text; the API reads it, suggests a mapping, previews it and, on apply,
- * hands the mapped rows to the database. Nothing here keeps the file.
+ * CSV imports (onboarding spec, web and CSV): any one-off list. The staff app uploads the text; the API reads it,
+ * suggests a mapping, previews it and, on apply, hands the mapped rows to the database. Nothing here keeps the file.
  */
 
 export const CSV_FIELDS = [
@@ -80,7 +79,7 @@ const fold = (text: string): string =>
     .replaceAll(/[^a-z0-9]+/gu, ' ')
     .trim();
 
-/** Header words for each field, folded, in Spanish and English (Airtable's and Global's own included). */
+/** Header words for each field, folded, in Spanish and English (Global's own included). */
 const SYNONYMS: Readonly<Record<CsvField, readonly string[]>> = {
   name: ['nombre', 'nombre completo', 'nombre y apellidos', 'name', 'full name'],
   preferredName: [

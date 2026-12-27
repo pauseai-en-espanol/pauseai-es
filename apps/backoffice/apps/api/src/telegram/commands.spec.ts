@@ -30,7 +30,6 @@ describe('the command menu (PLAN R38)', () => {
       'mios',
       'libres',
       'buscar',
-      'sincronizar',
       'ayuda',
       'cancelar',
     ]);
@@ -41,7 +40,6 @@ describe('the command menu (PLAN R38)', () => {
       'mine',
       'unassigned',
       'search',
-      'sync',
       'help',
       'cancel',
     ]);

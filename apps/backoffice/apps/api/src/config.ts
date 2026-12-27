@@ -1,7 +1,6 @@
 import { type Dsn, readDsn } from '@backoffice/observability/dsn';
 
 import { readReceiptsKey } from './accounting/receipt-store.js';
-import { readLinkKey } from './imports/airtable-link.js';
 import { readTelegram, type TelegramConfig } from './telegram/config.js';
 
 export interface ApiConfig {
@@ -33,11 +32,6 @@ export interface ApiConfig {
   mail: MailConfig | undefined;
   /** Emails to members (member emails spec §11): their sender and budget. Undefined: no mail at all. */
   mailing: MailingConfig | undefined;
-  /**
-   * The Airtable sync (ADR-0005): the key that seals the link admins set in Ajustes, and the ingest role's connection
-   * that runs it on demand from Importar or the bot. Undefined: no link can be set, and nothing syncs here.
-   */
-  airtable: AirtableConfig | undefined;
   /** The Telegram bot (ADR-0004). Undefined: no webhook, no linking, no team group. */
   telegram: TelegramConfig | undefined;
   /** The census (M2): where personal links point. Undefined: no personal link can be made. */
@@ -89,21 +83,6 @@ export interface FormsConfig {
   databaseUrl: string;
   /** The secret the forms app sends with every call (FORMS_TOKEN): 32 characters or more. */
   token: string;
-}
-
-export interface AirtableConfig {
-  /**
-   * AIRTABLE_LINK_KEY: 32 random bytes, from a sealed secret, that seal and open the link admins set (the link itself
-   * lives in the database, encrypted). Never logged, never in an error.
-   */
-  key: Buffer;
-  /**
-   * pauseai_backoffice_ingest, which may only execute the sync's functions. Undefined: admins can set the link, but
-   * only the CronJob syncs ("Sincronizar Airtable ahora" answers that it isn't available).
-   */
-  ingestDatabaseUrl: string | undefined;
-  /** Only rows with Global's chapter-share permission: AIRTABLE_REQUIRE_CHAPTER_PERMISSION=true (PLAN R14). */
-  requirePermission: boolean;
 }
 
 export interface MailConfig {
@@ -288,33 +267,6 @@ export const readMailing = (
   return sender ? { mail: sender, dailyLimit, perRun, pauseMs, fromName } : undefined;
 };
 
-/**
- * The sync needs the key, and the ingest role's connection to run on demand: the key alone lets admins set the link,
- * the connection alone is an error. Errors never echo either. The link is no longer an environment variable: admins set
- * it in Ajustes (ADR-0005).
- */
-export const readAirtable = (env: NodeJS.ProcessEnv): AirtableConfig | undefined => {
-  const ingestDatabaseUrl = env.INGEST_DATABASE_URL || undefined;
-  const keyText = env.AIRTABLE_LINK_KEY || undefined;
-  if (!ingestDatabaseUrl && !keyText) {
-    return undefined;
-  }
-  if (!keyText) {
-    throw new Error('The Airtable sync is half configured: AIRTABLE_LINK_KEY not set');
-  }
-  const key = readLinkKey(keyText);
-  if (!key) {
-    throw new Error(
-      'AIRTABLE_LINK_KEY must be 32 random bytes in base64 (scripts/seal-airtable-key.sh)',
-    );
-  }
-  return {
-    key,
-    ingestDatabaseUrl,
-    requirePermission: env.AIRTABLE_REQUIRE_CHAPTER_PERMISSION === 'true',
-  };
-};
-
 /** The census's settings: the forms app's origin, if set, the wording version, and whether it is open. */
 export const readCensus = (env: NodeJS.ProcessEnv): CensusConfig | undefined => {
   const origin = env.CENSUS_URL || undefined;
@@ -448,7 +400,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
     appDatabaseUrl: env.APP_DATABASE_URL || undefined,
     mail: readMail(env),
     mailing: readMailing(env, readMail(env)),
-    airtable: readAirtable(env),
     telegram: readTelegram(env),
     census: readCensus(env),
     forms: readForms(env),

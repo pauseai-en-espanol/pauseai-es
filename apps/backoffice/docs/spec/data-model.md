@@ -229,7 +229,7 @@ privileges the bot uses (a catalog test lists them), and they hold the bot's wor
   ([ADR-0002 §4](../adr/0002-authorization-and-data-protection.md#4-row-level-security-by-module-and-channel),
   [ADR-0004](../adr/0004-telegram-bot.md)).
 - A person's `full_name` may be missing (NULL, never blank) only for someone the bot, quick-add or the CSV import
-  saved with a phone, an email or a Discord username (PLAN R37, R56); Airtable and the census always name them. A
+  saved with a phone, an email or a Discord username (PLAN R37, R56); the census always names them. A
   later report or a merge fills it, it is never matched on, and once known it is never emptied (`person_rules`).
 - An intake's stay in the community is recorded once: a later one closes the open stay it ended, an older one never
   reopens a closed stay, and nobody leaves before joining (PLAN R56).

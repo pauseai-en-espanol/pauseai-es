@@ -6,7 +6,6 @@ import { getAuthenticatorName } from '@better-auth/passkey';
 
 import type { ReceiptStore } from '../accounting/receipt-store.js';
 import type { CensusConfig } from '../config.js';
-import type { SyncCounts } from '../imports/airtable-sync.js';
 import type { PasswordLinks } from './password-links.js';
 
 import { accountingRoutes } from '../accounting/routes.js';
@@ -143,10 +142,6 @@ export interface StaffApiOptions {
   passwordLinks?: PasswordLinks;
   /** Ends every session of an account, as Better Auth's role: a deactivated staff member's. */
   endSessions?: (userId: string) => Promise<number>;
-  /** The Airtable sync, run now from Importar (ADR-0005); undefined when not configured. */
-  syncAirtable?: (() => Promise<SyncCounts>) | undefined;
-  /** AIRTABLE_LINK_KEY, which seals the link admins set in Ajustes (ADR-0005); without it, none can be set. */
-  airtableKey?: Buffer | undefined;
   /** Told about every new person from the staff app (the bot's team group, ADR-0004). */
   onArrival?: ((personId: string) => Promise<void>) | undefined;
   /** Told when someone is claimed from the staff app, so the team group's post says who. */
@@ -177,8 +172,6 @@ export const staffApiRoutes =
     invitations,
     passwordLinks,
     endSessions,
-    syncAirtable,
-    airtableKey,
     onArrival,
     onClaim,
     onErase,
@@ -447,8 +440,6 @@ export const staffApiRoutes =
         app,
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),
-        syncAirtable,
-        airtableKey,
         onArrival,
         onClaim,
       }),

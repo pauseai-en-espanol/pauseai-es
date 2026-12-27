@@ -1,7 +1,7 @@
 # Backoffice
 
-PauseAI España's internal tool for its two pipelines: **onboarding**, which captures every new person (Global's
-Airtable signups and arrivals in the WhatsApp community, reported through a Telegram bot), shows who needs to act
+PauseAI España's internal tool for its two pipelines: **onboarding**, which captures every new person (signups
+through Global and arrivals in the WhatsApp community, reported through a Telegram bot), shows who needs to act
 on whom and by when, and recovers what we know about existing members; and **outreach**, which tracks the
 organisations and people we want a relationship with, and who contacts them. "Backoffice" is a working name; it
 lives in config.
@@ -10,8 +10,8 @@ lives in config.
 
 - [Product brief](docs/BRIEF.md): scope and constraints (source of truth)
 - [Plan](docs/PLAN.md): milestones, decisions, open questions
-- [Architecture decisions](docs/adr/): hosting, authorization and data protection, stack, the Telegram bot, the
-  Airtable intake
+- [Architecture decisions](docs/adr/): hosting, authorization and data protection, stack, the Telegram bot,
+  accounting, emails to members
 - [Specs](docs/spec/): onboarding, outreach, data model, personal data
 - [Runbooks](docs/runbooks/): deploying, the first admin, a lost authenticator, the bot's token, importing an
   outreach campaign
@@ -39,5 +39,5 @@ release workflow, through the registry ([ADR-0001](docs/adr/0001-hosting-and-del
 
 ## Personal data
 
-This repository never holds members' data, exports, Airtable files or the link to Global's shared view. Fixtures and
+This repository never holds members' data or exports. Fixtures and
 seeds are obviously fictional.

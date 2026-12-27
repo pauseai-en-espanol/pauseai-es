@@ -8,23 +8,6 @@ API's env or envFrom. The script paths are apps/api's build output (dist/jobs/*.
 {{- $env := include "backoffice-api.secretEnv" (dict "name" "AUTH_DATABASE_URL" "secret" .Values.auth.databaseUrlSecret) }}
 {{ include "backoffice-api.cronjob" (dict "root" . "component" "session-cleanup" "script" "dist/jobs/session-cleanup.js" "schedule" .Values.auth.cleanup.schedule "env" $env "envFrom" .Values.auth.cleanup.envFrom "resources" .Values.auth.cleanup.resources) }}
 {{- end }}
-{{- if .Values.airtableSync.enabled }}
----
-# The Airtable sync (M1, ADR-0005): reads Global's shared view and inserts intake records, as pauseai_backoffice_ingest,
-# with the link admins set in Ajustes, opened with the key; off in Ajustes, it does nothing. A Postgres advisory lock
-# keeps it and an on-demand run from overlapping.
-{{- $env := printf "%s\n%s\n- name: AIRTABLE_REQUIRE_CHAPTER_PERMISSION\n  value: %s"
-      (include "backoffice-api.secretEnv" (dict "name" "INGEST_DATABASE_URL" "secret" .Values.airtableSync.ingestDatabaseUrlSecret))
-      (include "backoffice-api.secretEnv" (dict "name" "AIRTABLE_LINK_KEY" "secret" .Values.airtableSync.linkKeySecret))
-      (.Values.airtableSync.requireChapterPermission | toString | quote) }}
-{{- if not .Values.airtableSync.ingestDatabaseUrlSecret.name }}
-{{- fail "airtableSync.ingestDatabaseUrlSecret.name is required with the sync" }}
-{{- end }}
-{{- if not .Values.airtableSync.linkKeySecret.name }}
-{{- fail "airtableSync.linkKeySecret.name is required with the sync" }}
-{{- end }}
-{{ include "backoffice-api.cronjob" (dict "root" . "component" "airtable-sync" "script" "dist/jobs/airtable-sync.js" "schedule" .Values.airtableSync.schedule "env" $env "envFrom" .Values.airtableSync.envFrom "resources" .Values.airtableSync.resources "activeDeadlineSeconds" 900) }}
-{{- end }}
 {{- if .Values.digest.enabled }}
 ---
 # The daily digest (M1): each onboarder's people needing attention, by Telegram, or by mail for those without it.
