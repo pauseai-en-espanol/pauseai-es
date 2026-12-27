@@ -2,7 +2,10 @@ import { SITE_TOKEN_HEADER } from '@backoffice/domain/site';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const askedAgainSoon = vi.hoisted(() => vi.fn(async () => null));
-vi.mock('next/cache', () => ({ unstable_cache: () => askedAgainSoon }));
+vi.mock('next/cache', () => ({
+  unstable_cache: (run: () => Promise<unknown>, [key]: string[]) =>
+    key === 'ask-again-soon' ? askedAgainSoon : run,
+}));
 
 const {
   BackofficeError,
@@ -150,6 +153,26 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       }),
     );
     expect(await siteNavigation()).toEqual(shown);
+  });
+
+  it('asks past the cache for an answer it can’t read, which an older backoffice gave', async () => {
+    const icons = [{ icon: 'solid/phone', label: 'Teléfono', url: 'tel:+34900000000' }];
+    const old = { menu: [], footer: { columns: [], button: null }, channels: [] };
+    // Next.js goes on giving what it cached, unless told not to.
+    const fetch = vi.fn(async (_: URL, init: RequestInit) =>
+      Response.json({ navigation: init.cache === 'no-store' ? { ...old, icons } : old }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    expect((await siteNavigation()).icons).toEqual(icons);
+    expect(fetch.mock.calls.map(([, { cache }]) => cache)).toEqual([undefined, 'no-store']);
+    expect(askedAgainSoon).not.toHaveBeenCalled();
+  });
+
+  it('asks only once when the backoffice errs', async () => {
+    const fetch = answer(500, { error: 'unexpected' });
+    vi.stubGlobal('fetch', fetch);
+    await expect(publishedIndex('page')).rejects.toThrow('answered 500');
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it('takes no menu whose links aren’t addresses', async () => {

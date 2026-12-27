@@ -78,11 +78,13 @@ export type SiteNotice = NonNullable<z.infer<typeof notice>['notice']>;
 /** A read the backoffice couldn't answer: the page shows what it had, or its error page. */
 export class BackofficeError extends Error {}
 
-const ask = async <T>(
+/** The backoffice answered, and not what the site reads: another version of it, before or after this site's. */
+class UnreadableAnswer extends BackofficeError {}
+
+const request = async <T>(
   path: string,
-  tags: string[],
   schema: z.ZodType<T>,
-  seconds: number,
+  caching: Pick<RequestInit, 'cache' | 'next'>,
 ): Promise<T | undefined> => {
   const base = process.env.BACKOFFICE_URL;
   const token = process.env.SITE_TOKEN;
@@ -95,7 +97,7 @@ const ask = async <T>(
     headers: { accept: 'application/json', [SITE_TOKEN_HEADER]: token },
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    next: { tags, revalidate: seconds },
+    ...caching,
   });
   if (response.status === 404) {
     return undefined;
@@ -107,11 +109,35 @@ const ask = async <T>(
   }
   const parsed = schema.safeParse(await response.json());
   if (!parsed.success) {
-    throw new BackofficeError(
+    throw new UnreadableAnswer(
       `The backoffice's answer for ${path.split('?')[0]} isn't what the site reads`,
     );
   }
   return parsed.data;
+};
+
+/**
+ * A read of the backoffice's, cached. Next.js caches an answer before it's checked, one the site can't read for as
+ * long as a good one: in a release this site may start before the new backoffice does, and would go on reading the old
+ * one's answer long after. So such an answer is asked for again past that cache, and only a good one is then kept.
+ */
+const ask = async <T>(
+  path: string,
+  tags: string[],
+  schema: z.ZodType<T>,
+  seconds: number,
+): Promise<T | undefined> => {
+  try {
+    return await request(path, schema, { next: { tags, revalidate: seconds } });
+  } catch (error) {
+    if (!(error instanceof UnreadableAnswer)) {
+      throw error;
+    }
+    return unstable_cache(() => request(path, schema, { cache: 'no-store' }), ['again', path], {
+      tags,
+      revalidate: RETRY_SECONDS,
+    })();
+  }
 };
 
 /** One store for the whole process: Next.js gives a page and a route each a copy of this module. */
