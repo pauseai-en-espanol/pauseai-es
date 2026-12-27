@@ -18,6 +18,31 @@ const THRESHOLD = 6;
 const along = (box: DOMRect, { x, y }: Point, across: boolean): number =>
   across ? (x - box.left) / box.width : (y - box.top) / box.height;
 
+/** What ended a drag is not a click on whatever it ended over: the next one, right after, goes nowhere. */
+const swallowClick = () => {
+  const stop = (click: Event) => {
+    click.stopPropagation();
+    click.preventDefault();
+  };
+  window.addEventListener('click', stop, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', stop, { capture: true }));
+};
+/** The same for a press given up while the button is still down, whenever that is let go. */
+const swallowRelease = () => {
+  const control = new AbortController();
+  const { signal } = control;
+  window.addEventListener(
+    'pointerup',
+    () => {
+      control.abort();
+      swallowClick();
+    },
+    { signal },
+  );
+  window.addEventListener('pointerdown', () => control.abort(), { signal });
+  window.addEventListener('pointercancel', () => control.abort(), { signal });
+};
+
 /**
  * Dragging a thing of the menu's or the footer's with a mouse or a pen, from one list to another (content spec §3b). A
  * finger scrolls the page instead: there, and for a keyboard, the panel moves things. With pointer events and not the
@@ -106,13 +131,6 @@ export const useItemDrag = ({
       }
       setDragged(undefined);
       setDrop(undefined);
-      // The press that ended the drag is not a click on whatever it ended over.
-      const stop = (click: Event) => {
-        click.stopPropagation();
-        click.preventDefault();
-      };
-      window.addEventListener('click', stop, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', stop, { capture: true }));
       if (isDropped && last) {
         onDrop(key, last);
       }
@@ -136,6 +154,7 @@ export const useItemDrag = ({
         // Where it's let go, which the last frame may not have seen.
         if (isLive) {
           last = dropAt(key, { x: up.clientX, y: up.clientY });
+          swallowClick();
         }
         end(true);
       },
@@ -145,9 +164,11 @@ export const useItemDrag = ({
     window.addEventListener(
       'keydown',
       (press) => {
-        if (isLive && press.key === 'Escape') {
+        // Before the first move too: a slow browser may tell of the key before the moves that came first.
+        if (press.key === 'Escape') {
           press.stopPropagation();
           end(false);
+          swallowRelease();
         }
       },
       { signal, capture: true },

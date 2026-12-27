@@ -276,6 +276,32 @@ test('a link is dragged within a group, to another, out to the menu and into the
   await page.mouse.up();
   expect(await linksOf(page, one)).toEqual(['Beta', 'Alfa', loose]);
 
+  // Nor does it close the group before the drag has begun, or press the link once the button is let go.
+  const press = async (isBegun: boolean) => {
+    const place = await button('Beta').boundingBox();
+    const [x, y] = [(place?.x ?? 0) + 20, (place?.y ?? 0) + 15];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    if (isBegun) {
+      await page.mouse.move(x + 12, y + 8, { steps: 3 });
+      await expect(page.locator('[data-dragged]')).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-dragged]')).toHaveCount(0);
+    await page.mouse.move(x + 16, y + 10, { steps: 2 });
+    // As long as a hand takes to let go.
+    await page.evaluate('new Promise((done) => setTimeout(done, 100))');
+    await page.mouse.up();
+    expect(await linksOf(page, one)).toEqual(['Beta', 'Alfa', loose]);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await press(false);
+  await press(true);
+  // The next press is one again.
+  await button('Beta').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+
   // Into the footer, a new column's: anywhere in the column.
   await footerOf(page).getByRole('button', { name: 'Añadir una columna' }).click();
   await page.keyboard.type(`Pie ${mine}`);
