@@ -3,6 +3,7 @@ image: { tag: '0.1.0.ci' }
 backofficeUrl: http://backoffice-api.example-backoffice.svc:3004
 siteTokenSecret: { name: site-token }
 noindex: true
+analytics: { url: https://analytics.example.org, domain: preview.example.org }
 route:
   enabled: true
   parentRefs: [{ name: public-gateway, namespace: example-gateways }]

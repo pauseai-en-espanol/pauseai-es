@@ -23,6 +23,7 @@
     "@fontsource/saira-condensed": "5.3.1",
     "@fortawesome/free-solid-svg-icons": "7.3.1",
     "@pauseai-es/site-ui": "workspace:*",
+    "@plausible-analytics/tracker": "0.4.7",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

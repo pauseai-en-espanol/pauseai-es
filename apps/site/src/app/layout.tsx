@@ -4,12 +4,14 @@ import type { PropsWithChildren } from 'react';
 import { siteColors } from '@pauseai-es/site-ui/colors';
 import { css } from '@styled-system/css';
 
+import { analytics } from '@/analytics';
 import { siteNavigation, siteNotice } from '@/backoffice/client';
 import { t } from '@/i18n';
 import { LIVE, shared } from '@/social/metadata';
 import { Footer } from '@/ui/Footer';
 import { Header } from '@/ui/Header';
 import { Notice } from '@/ui/Notice';
+import { VisitCounter } from '@/ui/VisitCounter';
 
 import { body, heading } from './fonts';
 import './globals.css';
@@ -57,6 +59,7 @@ const skip = css({
  */
 const RootLayout = async ({ children }: Readonly<PropsWithChildren>) => {
   const [navigation, notice] = await Promise.all([siteNavigation(), siteNotice()]);
+  const counted = analytics();
   return (
     <html lang="es" className={`${body.variable} ${heading.variable}`}>
       <body className={page}>
@@ -69,6 +72,7 @@ const RootLayout = async ({ children }: Readonly<PropsWithChildren>) => {
           {children}
         </main>
         <Footer footer={navigation.footer} icons={navigation.icons} />
+        {counted && <VisitCounter {...counted} />}
       </body>
     </html>
   );

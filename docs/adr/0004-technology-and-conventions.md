@@ -65,7 +65,8 @@ Auth, Zod, use-intl, GlitchTip through the Sentry SDKs. Nothing changes with the
 - **Search engines:** Next.js's metadata, a sitemap, schema.org data as JSON-LD and social cards. Kept pages keep
   their addresses; dropped ones answer 404 (PLAN D10).
 - **Privacy:** no third-party trackers or cookies the site doesn't need. Errors go to GlitchTip with the
-  backoffice's privacy options (its `observability` package). Analytics: PLAN Q5.
+  backoffice's privacy options (its `observability` package). Visits are counted by PauseAI España's own Plausible,
+  without cookies; its code is served by the site, and the page sends to it (PLAN Q5).
 
 ### 4. Conventions
 

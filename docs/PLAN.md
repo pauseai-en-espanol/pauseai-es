@@ -152,8 +152,9 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    longer says it's based on Global's (Dani, 2026-12-13), so its footer doesn't.
 7. **Staging** on a host of its own, compared page by page against the inventory's kept pages.
 8. **Switch.** The website's Application takes the site's chart from here; dropped pages answer 404 (D10);
-   `/presentaciones` keeps its route. The old website's repository is archived, and its last image stays available
-   for a rollback.
+   `/presentaciones` keeps its route; the chart's `analytics` is set, under the live site's own name in Plausible, so
+   its figures go on (Q5). The old website's repository is archived, and its last image stays available for a
+   rollback.
 
 **Follow-ups:** `@backoffice/domain`, whose content parsing the site renders from, moves to the root `packages/`
 (ADR-0001) when the backoffice is quiet; until then the site depends on it where it is.
@@ -265,8 +266,9 @@ repository, where the list of apps would live (Dani, 2026-12-06).
   no longer get those signups unless they're passed on. To agree with Global first.
 - **Q3. A licence for the repository.** Decided 2026-12-06: D9.
 - **Q4. Who edits content.** A new staff role, or a capability of the existing ones (the content spec).
-- **Q5. Analytics on the new site.** None, or a cookie-less, self-hosted one; either way no third-party trackers
-  ([ADR-0004 §3](adr/0004-technology-and-conventions.md#3-the-site)). Before the site goes to staging.
+- **Q5. Analytics on the new site.** Decided 2026-12-27 (Dani): the self-hosted, cookie-less Plausible the current site
+  uses, counting the same: pages, links to other sites, downloads and forms. The privacy page says so without naming it.
+  Off on the preview, whose visits nobody needs (Dani); on at the switch (phase 4, step 8).
 - **Q6. PauseAI España's own donations.** The site links to Global's donation page until PauseAI España can take
   donations itself, wanted as soon as possible (Dani, 2026-12-07).
 

@@ -54,6 +54,15 @@ spec:
             - name: SITE_NOINDEX
               value: "true"
             {{- end }}
+            {{- with .Values.analytics }}
+            {{- if .url }}
+            # Visits are counted by a self-hosted Plausible, which the visitor's browser speaks to.
+            - name: ANALYTICS_URL
+              value: {{ .url | quote }}
+            - name: ANALYTICS_DOMAIN
+              value: {{ required "analytics.domain is required with analytics.url: the site's name in Plausible" .domain | quote }}
+            {{- end }}
+            {{- end }}
             {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

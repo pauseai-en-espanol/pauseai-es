@@ -3,29 +3,8 @@ import { fileURLToPath } from 'node:url';
 
 const appDir = dirname(fileURLToPath(import.meta.url));
 
-/**
- * The Content Security Policy, the same for every page: pages are rendered once and kept (ADR-0003), so they can't
- * carry a nonce of their own, and Next.js's inline scripts need 'unsafe-inline'. What protects the site is that it
- * renders content as React elements, never as HTML (ADR-0004), and that nothing but its own origin and Global's join
- * form loads. Development adds 'unsafe-eval' for React's refresh.
- */
-const contentSecurityPolicy = (development) =>
-  [
-    "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ''}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
-    "font-src 'self'",
-    "connect-src 'self'",
-    'frame-src https://pauseai.info',
-    "object-src 'none'",
-    "base-uri 'none'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join('; ');
-
-const securityHeaders = (development) => [
-  { key: 'Content-Security-Policy', value: contentSecurityPolicy(development) },
+/** The headers every answer carries, whatever the instance; the Content Security Policy is in src/proxy.ts. */
+const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -51,9 +30,7 @@ const nextConfig = {
     isrFlushToDisk: false,
   },
   reactStrictMode: true,
-  headers: async () => [
-    { source: '/:path*', headers: securityHeaders(process.env.NODE_ENV === 'development') },
-  ],
+  headers: async () => [{ source: '/:path*', headers: securityHeaders }],
 };
 
 export default nextConfig;

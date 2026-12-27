@@ -9,7 +9,10 @@ It runs next to the current site, on a preview, until the switch; the current si
 - **Content is data, never code.** A body is rendered from the backoffice's own parsing (`@backoffice/domain/content`)
   as React elements (`src/content/Body.tsx`): no HTML passed through, only the named blocks become anything but text.
 - **Nothing third-party loads unasked.** Fonts are self-hosted; a video is a link. Global's join form is the one
-  embed (PLAN Q2), named in the Content Security Policy (`next.config.js`).
+  embed (PLAN Q2), named in the Content Security Policy (`src/content-security-policy.ts`, set by `src/proxy.ts`).
+- **Visits are counted by PauseAI España's own Plausible** (PLAN Q5), without cookies: `src/ui/VisitCounter.tsx`, whose
+  code is bundled here, so a page only sends to it. No other analytics; anything more it's told about a visitor needs
+  the privacy page to say so first.
 - **What a visitor reads or presses is the backoffice's** (its content spec, §3b), and the code keeps the design and
   the kinds of block: the pages, the menu, the footer, its icons and the notice over the header. Never write an
   address of a page of the site in the code. The home page's words are still here, until its blocks are decided; its
@@ -44,6 +47,8 @@ root filesystem is read-only, so rendered pages are kept in memory only (`next.c
 - `backofficeUrl` and `siteTokenSecret`: the backoffice API's site port and the shared secret, sealed for the site's
   namespace (the backoffice's runbook, M7, has the API's side);
 - `route`: the hosts, the first of them the address in a shared link's card; `noindex: true` on a preview;
+- `analytics`: the Plausible's public address and this site's name in it, a preview's apart from the live site's;
+  without them no visit is counted;
 - `networkPolicy`: the gateways, and the backoffice API's namespace, pod labels and site port. The API's own policy
   names this site's namespace and labels in turn (`networkPolicy.site`), for both directions.
 
@@ -51,9 +56,11 @@ root filesystem is read-only, so rendered pages are kept in memory only (`next.c
 
 `pnpm dev` (port 3005) · `pnpm build` · `pnpm start` · `pnpm test` · `pnpm lint` · `pnpm build:check`, from here.
 
-| Setting          | What                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `BACKOFFICE_URL` | The backoffice API's site port, inside the cluster                                         |
-| `SITE_TOKEN`     | The secret the site and the backoffice share: sent with each read, checked on each refresh |
-| `SITE_NOINDEX`   | `true` on a preview: search engines are told to stay out                                   |
-| `SITE_ORIGIN`    | This instance's address, which its social cards are served from; the live site's if unset  |
+| Setting            | What                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `BACKOFFICE_URL`   | The backoffice API's site port, inside the cluster                                                      |
+| `SITE_TOKEN`       | The secret the site and the backoffice share: sent with each read, checked on each refresh              |
+| `SITE_NOINDEX`     | `true` on a preview: search engines are told to stay out                                                |
+| `SITE_ORIGIN`      | This instance's address, which its social cards are served from; the live site's if unset               |
+| `ANALYTICS_URL`    | The self-hosted Plausible's address, which visitors' browsers send each visit to; none counted if unset |
+| `ANALYTICS_DOMAIN` | This site's name in Plausible's settings                                                                |
