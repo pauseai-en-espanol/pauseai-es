@@ -11,7 +11,7 @@ export interface AuditEntry {
   id: string;
   at: string;
   actor: { userId: string; displayName: string } | null;
-  channel: 'web' | 'bot' | null;
+  channel: 'web' | 'bot' | 'assistant' | null;
   action: string;
   table: string;
   rowId: string;
@@ -40,7 +40,10 @@ const isEntry = (value: unknown): value is AuditEntry =>
   isString(value.at) &&
   (value.actor === null ||
     (isRecord(value.actor) && isString(value.actor.userId) && isString(value.actor.displayName))) &&
-  (value.channel === null || value.channel === 'web' || value.channel === 'bot') &&
+  (value.channel === null ||
+    value.channel === 'web' ||
+    value.channel === 'bot' ||
+    value.channel === 'assistant') &&
   isString(value.action) &&
   isString(value.table) &&
   isString(value.rowId) &&

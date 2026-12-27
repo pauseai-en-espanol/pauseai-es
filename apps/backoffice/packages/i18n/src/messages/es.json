@@ -389,6 +389,7 @@
     "channels": {
       "web": "Web",
       "bot": "Bot",
+      "assistant": "Asistente",
       "none": "—"
     },
     "actions": {
@@ -1238,6 +1239,35 @@
     "removeLabel": "Quitar la llave «{name}»",
     "confirmRemove": "¿Quitar esta llave? Ya no podrás entrar con ella. La contraseña y el código siguen sirviendo.",
     "removed": "Llave de acceso quitada."
+  },
+  "assistantKeys": {
+    "title": "Asistente de escritura",
+    "intro": "Conecta un asistente de IA, como Claude, para que te ayude con las páginas de la web. Con tu clave puede leerlas y guardar borradores en tu nombre, y nada más: no publica, y no ve los datos de ninguna persona.",
+    "none": "Aún no has conectado ningún asistente.",
+    "listLabel": "Tus claves",
+    "addedOn": "Creada el {date}",
+    "usedOn": "usada por última vez el {date}",
+    "unused": "sin usar todavía",
+    "expiresOn": "caduca el {date}",
+    "expiredOn": "caducó el {date} y ya no funciona",
+    "name": "Nombre de la clave",
+    "nameHint": "Para reconocerla en esta lista, por ejemplo «Claude en el portátil».",
+    "add": "Crear una clave",
+    "copyNow": "Copia la clave ahora: no se vuelve a mostrar",
+    "keepSafe": "Guárdala como una contraseña y no la pegues en ningún chat, tampoco en el del asistente. Dura 90 días.",
+    "command": "Para Claude Code: pega esto en tu terminal",
+    "copyCommand": "Copiar la orden",
+    "key": "La clave sola, para otro programa",
+    "copyKey": "Copiar la clave",
+    "others": "La dirección del servidor MCP es {url}, y la clave va en la cabecera «Authorization: Bearer».",
+    "close": "Ya la he copiado",
+    "copied": "Copiado",
+    "copyFailed": "No se ha podido copiar. Selecciona el texto y cópialo a mano.",
+    "revoke": "Revocar",
+    "revokeLabel": "Revocar la clave «{name}»",
+    "confirmRevoke": "¿Revocar esta clave? El asistente que la usa dejará de funcionar al momento. Los borradores que guardó se quedan.",
+    "revoked": "Clave revocada.",
+    "tooMany": "Ya tienes cinco claves. Revoca una que no uses antes de crear otra."
   },
   "censusLink": {
     "whatsapp": "Hola, {name}: soy {me}, de PauseAI España. ¿Nos ayudas a conocerte mejor? Son unos minutos, y el enlace es solo para ti (vale 30 días): {url}",
@@ -2507,7 +2537,8 @@
       "draft": "Borrador",
       "view": "Ver",
       "publishThis": "Publicar esta versión",
-      "of": "Versión del {date}"
+      "of": "Versión del {date}",
+      "byAssistant": "con su asistente"
     },
     "publish": {
       "title": "En la web",

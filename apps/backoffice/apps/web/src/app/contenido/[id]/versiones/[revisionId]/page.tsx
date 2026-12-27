@@ -68,7 +68,9 @@ const RevisionPage = async ({
           {fill(raw('content.revisions.of'), { date: formatInstant(revision.savedAt) })}
         </h1>
         <p className={styles.text}>
-          {revision.savedBy ?? ''} · <code>{item.path}</code>
+          {revision.savedBy ?? ''}
+          {revision.byAssistant ? ` ${t('content.revisions.byAssistant')}` : null} ·{' '}
+          <code>{item.path}</code>
           {shown ? ` · ${t('content.revisions.shown')}` : null}
         </p>
         {canPublish(me) && !shown ? (

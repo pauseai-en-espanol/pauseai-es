@@ -33,6 +33,8 @@ export interface Revision {
   byline: string | null;
   savedAt: string;
   savedBy: string | null;
+  /** Whether their writing assistant wrote it (ADR-0008). */
+  byAssistant: boolean;
 }
 
 export interface RevisionSummary {
@@ -40,6 +42,7 @@ export interface RevisionSummary {
   title: string;
   savedAt: string;
   savedBy: string | null;
+  byAssistant: boolean;
   shown: boolean;
   scheduled: boolean;
 }
@@ -112,7 +115,8 @@ export const parseRevision = (value: unknown): Revision | undefined =>
   isNullableString(value.happenedOn) &&
   isNullableString(value.byline) &&
   isString(value.savedAt) &&
-  isNullableString(value.savedBy)
+  isNullableString(value.savedBy) &&
+  isBoolean(value.byAssistant)
     ? {
         id: value.id,
         title: value.title,
@@ -122,6 +126,7 @@ export const parseRevision = (value: unknown): Revision | undefined =>
         byline: value.byline,
         savedAt: value.savedAt,
         savedBy: value.savedBy,
+        byAssistant: value.byAssistant,
       }
     : undefined;
 
@@ -131,6 +136,7 @@ const parseRevisionSummary = (value: unknown): RevisionSummary | undefined =>
   isString(value.title) &&
   isString(value.savedAt) &&
   isNullableString(value.savedBy) &&
+  isBoolean(value.byAssistant) &&
   isBoolean(value.shown) &&
   isBoolean(value.scheduled)
     ? {
@@ -138,6 +144,7 @@ const parseRevisionSummary = (value: unknown): RevisionSummary | undefined =>
         title: value.title,
         savedAt: value.savedAt,
         savedBy: value.savedBy,
+        byAssistant: value.byAssistant,
         shown: value.shown,
         scheduled: value.scheduled,
       }

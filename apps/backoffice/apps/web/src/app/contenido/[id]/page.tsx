@@ -128,7 +128,9 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
                 >
                   {fill(raw('content.revisions.of'), { date: formatInstant(revision.savedAt) })}
                 </Link>
-                {revision.savedBy === null ? null : ` · ${revision.savedBy}`} · {revision.title}
+                {revision.savedBy === null ? null : ` · ${revision.savedBy}`}
+                {revision.byAssistant ? ` ${t('content.revisions.byAssistant')}` : null} ·{' '}
+                {revision.title}
                 {index === 0 ? ` · ${t('content.revisions.draft')}` : null}
                 {revision.shown ? ` · ${t('content.revisions.shown')}` : null}
                 {revision.scheduled ? ` · ${t('content.revisions.scheduled')}` : null}

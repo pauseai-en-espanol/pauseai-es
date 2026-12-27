@@ -2,10 +2,14 @@ import type { Metadata } from 'next';
 
 import { getTranslator } from '@backoffice/i18n/messages';
 
+import { AssistantKeys } from '@/assistant/AssistantKeys';
+import { getAssistantKeys } from '@/assistant/data';
 import { getPasskeys } from '@/auth/passkey-data';
 import { Passkeys } from '@/auth/Passkeys';
 import { authErrors } from '@/auth/text';
+import { canWriteContent } from '@/content/roles';
 import { isUnavailable } from '@/data';
+import { fill } from '@/fill';
 import { getCensusOptions } from '@/onboarding/census/data';
 import { sortOptions } from '@/onboarding/census/format';
 import { OptionsEditor, type OptionsEditorText } from '@/onboarding/census/OptionsEditor';
@@ -28,7 +32,7 @@ const t = getTranslator();
 export const metadata: Metadata = { title: t('settings.title') };
 
 /**
- * Ajustes: everyone adds or removes their own passkeys (PLAN D22); onboarding staff link (or unlink) their Telegram account to the bot, which is theirs alone (ADR-0004);
+ * Ajustes: everyone adds or removes their own passkeys (PLAN D22); onboarding staff link (or unlink) their Telegram account to the bot, which is theirs alone (ADR-0004); who writes the site's pages connects their writing assistant (ADR-0008);
  * onboarding staff and admins see the onboarding settings and "Llegó por"'s list (PLAN M5), which admins change;
  * everyone sees the census's lists, which admins edit.
  */
@@ -37,9 +41,10 @@ const SettingsPage = async () => {
   const admin = isAdmin(me);
   const onboarder = canOnboard(me);
   const botUser = usesTelegramBot(me.staff.roles);
-  const [passkeys, telegram, settings, options, arrivals] = await Promise.all([
+  const [passkeys, telegram, assistant, settings, options, arrivals] = await Promise.all([
     getPasskeys(),
     botUser ? getTelegramLink() : Promise.resolve(undefined),
+    canWriteContent(me) ? getAssistantKeys() : Promise.resolve(undefined),
     onboarder ? getSettings() : Promise.resolve(undefined),
     getCensusOptions(),
     onboarder ? getArrivalChannels() : Promise.resolve(undefined),
@@ -159,6 +164,62 @@ const SettingsPage = async () => {
             </>
           )}
         </section>
+        {assistant === undefined ? null : (
+          <section className={onboarding.section} aria-labelledby="asistente">
+            <h2 id="asistente" className={styles.h3}>
+              {t('assistantKeys.title')}
+            </h2>
+            <p className={styles.hint}>{t('assistantKeys.intro')}</p>
+            {isUnavailable(assistant) ? (
+              <p className={styles.notice}>{t('web.unavailable.body')}</p>
+            ) : (
+              <AssistantKeys
+                keys={assistant}
+                details={Object.fromEntries(
+                  assistant.map((key) => [
+                    key.id,
+                    [
+                      fill(raw('assistantKeys.addedOn'), { date: formatInstantDay(key.createdAt) }),
+                      key.lastUsedAt === null
+                        ? t('assistantKeys.unused')
+                        : fill(raw('assistantKeys.usedOn'), {
+                            date: formatInstantDay(key.lastUsedAt),
+                          }),
+                      fill(
+                        raw(key.expired ? 'assistantKeys.expiredOn' : 'assistantKeys.expiresOn'),
+                        { date: formatInstantDay(key.expiresAt) },
+                      ),
+                    ].join(' · '),
+                  ]),
+                )}
+                text={{
+                  listLabel: t('assistantKeys.listLabel'),
+                  none: t('assistantKeys.none'),
+                  name: t('assistantKeys.name'),
+                  nameHint: t('assistantKeys.nameHint'),
+                  add: t('assistantKeys.add'),
+                  copyNow: t('assistantKeys.copyNow'),
+                  keepSafe: t('assistantKeys.keepSafe'),
+                  key: t('assistantKeys.key'),
+                  copyKey: t('assistantKeys.copyKey'),
+                  command: t('assistantKeys.command'),
+                  copyCommand: t('assistantKeys.copyCommand'),
+                  others: raw('assistantKeys.others'),
+                  close: t('assistantKeys.close'),
+                  copied: t('assistantKeys.copied'),
+                  copyFailed: t('assistantKeys.copyFailed'),
+                  revoke: t('assistantKeys.revoke'),
+                  revokeLabel: raw('assistantKeys.revokeLabel'),
+                  confirmRevoke: t('assistantKeys.confirmRevoke'),
+                  revoked: t('assistantKeys.revoked'),
+                  confirm: t('team.confirm'),
+                  cancel: t('person.cancel'),
+                  errors: { ...errors, tooManyKeys: t('assistantKeys.tooMany') },
+                }}
+              />
+            )}
+          </section>
+        )}
         {settings === undefined ? null : (
           <section className={onboarding.section} aria-labelledby="onboarding">
             <h2 id="onboarding" className={styles.h3}>
