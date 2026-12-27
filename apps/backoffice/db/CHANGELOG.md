@@ -1,5 +1,11 @@
 # @backoffice/migrations
 
+## 0.18.1
+
+### Patch Changes
+
+- 8744575: Dependencies bump
+
 ## 0.18.0
 
 ### Minor Changes

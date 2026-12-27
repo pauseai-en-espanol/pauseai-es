@@ -1,5 +1,11 @@
 # @pauseai-es/merch-preview
 
+## 1.0.8
+
+### Patch Changes
+
+- 8744575: Dependencies bump
+
 ## 1.0.7
 
 ### Patch Changes

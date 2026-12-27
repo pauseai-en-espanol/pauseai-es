@@ -1,5 +1,12 @@
 # @backoffice/api
 
+## 0.22.1
+
+### Patch Changes
+
+- f4ee714: The images no longer have npm, which they never ran: 23 of the 24 high vulnerabilities a scan found in each were npm's
+- 8744575: Dependencies bump
+
 ## 0.22.0
 
 ### Minor Changes
