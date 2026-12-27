@@ -18,7 +18,7 @@
   "devDependencies": {
     "@slidev/cli": "53.5.2",
     "@slidev/theme-default": "0.25.0",
-    "docx": "9.19.0",
+    "docx": "9.20.0",
     "marked": "18.4.4",
     "slidev-addon-pauseai": "workspace:*",
     "uqr": "0.1.3"
