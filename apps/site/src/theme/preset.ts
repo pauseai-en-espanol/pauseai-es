@@ -42,8 +42,8 @@ export const sitePreset = definePreset({
           label: { value: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' },
         },
         sizes: {
-          /** A text's column, about 75 characters. */
-          prose: { value: '43rem' },
+          /** A text's sheet: with its margins (ui/styles.ts), its lines are about 80 characters. */
+          sheet: { value: '50rem' },
           /** The page and the header. */
           wide: { value: '70rem' },
         },

@@ -44,7 +44,7 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
 };
 
 const styles = {
-  lead: css({ mt: '3', maxW: 'prose' }),
+  lead: css({ mt: '3' }),
   meta: css({ mt: '3', fontSize: '0.9rem' }),
   section: css({ color: 'brand', _hover: { color: 'surface' } }),
 };

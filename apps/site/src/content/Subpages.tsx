@@ -9,9 +9,11 @@ const styles = {
   list: css({
     listStyle: 'none',
     display: 'grid',
-    gridTemplateColumns: { base: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
+    gridTemplateColumns: { base: '1fr', sm: 'repeat(2, 1fr)' },
     gap: '4',
     my: '8',
+    // The last of an odd number fills its row.
+    '& > :last-child:nth-child(odd)': { gridColumn: '1 / -1' },
   }),
   card: css({
     position: 'relative',

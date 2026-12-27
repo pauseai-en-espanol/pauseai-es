@@ -41,8 +41,10 @@ const button = {
 export const primaryButton = css({ ...button, bg: 'brand', borderColor: 'brandEdge' });
 export const secondaryButton = css({ ...button, bg: 'surface', borderColor: 'border' });
 
-/** A white sheet with a thin rule: a text's page. */
+/** A white sheet with a thin rule, as wide as a line that reads well: a text's page, which fills it. */
 export const sheet = css({
+  maxW: 'sheet',
+  mx: 'auto',
   bg: 'surface',
   border: '1px solid',
   borderColor: 'border',
@@ -54,12 +56,12 @@ export const sheet = css({
 export const band = css({
   bg: 'text',
   color: 'surface',
-  px: { base: '5', md: '9' },
-  py: { base: '6', md: '8' },
-  '& h1': { mt: '2', maxW: '48rem', fontSize: 'clamp(1.9rem, 4.6vw, 3.2rem)', lineHeight: '1.08' },
+  px: { base: '5', md: '14' },
+  py: { base: '6', md: '10' },
+  '& h1': { mt: '2', fontSize: 'clamp(1.9rem, 4.6vw, 3.2rem)', lineHeight: '1.08' },
 });
 
 export const sheetBody = css({
-  px: { base: '5', md: '9' },
-  py: { base: '6', md: '8' },
+  px: { base: '5', md: '14' },
+  py: { base: '6', md: '10' },
 });

@@ -42,11 +42,10 @@ type Heading = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 const HEADINGS: readonly Heading[] = ['h2', 'h3', 'h4', 'h5', 'h6'];
 
 const prose = css({
-  // A text's column; a block of cards takes the whole sheet.
-  '& > :not([data-block])': { maxW: 'prose' },
   '& > * + *': { mt: '4' },
   // Its own headings and lists, not those of a block in it.
   '& > :is(h2, h3, h4, h5, h6)': { mt: '8', mb: '2' },
+  '& > :first-child': { mt: '0' },
   '& :is(ul, ol):not([data-block] *, [data-block])': { pl: '8' },
   '& ul:not([data-block])': { listStyleType: 'disc' },
   '& ol': { listStyleType: 'decimal' },
