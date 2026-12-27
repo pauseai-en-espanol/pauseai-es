@@ -11,7 +11,7 @@ export interface AuditEntry {
   at: string;
   /** Who did it, by their staff name; null for the owner or a job. */
   actor: { userId: string; displayName: string | null } | null;
-  channel: 'web' | 'bot' | null;
+  channel: 'web' | 'bot' | 'assistant' | null;
   action: string;
   table: string;
   rowId: string;

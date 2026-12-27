@@ -30,9 +30,9 @@ afterAll(async () => {
 
 /**
  * Our own tables in `auth`, beside Better Auth's: the bot's links and their codes (ADR-0004), and sessions confirmed
- * again (PLAN D23), tested in packages/db.
+ * again (PLAN D23), and the writing assistant's keys (ADR-0008), tested in packages/db.
  */
-const OURS = ['telegram_links', 'telegram_link_codes', 'session_step_ups'];
+const OURS = ['telegram_links', 'telegram_link_codes', 'session_step_ups', 'assistant_keys'];
 
 /**
  * A schema's tables as Postgres sees them, with the schema's name taken out so two schemas compare, and without ours

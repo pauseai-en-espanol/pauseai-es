@@ -71,6 +71,8 @@ export interface Revision extends RevisionInput {
   id: string;
   savedAt: string;
   savedBy: string | null;
+  /** Whether their writing assistant wrote it (ADR-0008), rather than them in the staff app. */
+  byAssistant: boolean;
 }
 
 export interface RevisionSummary {
@@ -78,6 +80,7 @@ export interface RevisionSummary {
   title: string;
   savedAt: string;
   savedBy: string | null;
+  byAssistant: boolean;
   /** What the site shows, or will at publishAt. */
   shown: boolean;
   scheduled: boolean;
@@ -99,7 +102,8 @@ export interface ContentItem {
 }
 
 const REVISION_COLUMNS = sql`v.id, v.title, v.description, v.body, to_json(v.happened_on)#>>'{}' AS "happenedOn",
-  v.byline, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy"`;
+  v.byline, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
+  v.channel = 'assistant' AS "byAssistant"`;
 
 /** An item with its draft and its revisions, or undefined when there's none (or the actor may not see it). */
 export const getContent = async (
@@ -119,7 +123,8 @@ export const getContent = async (
     return undefined;
   }
   const { rows: revisions } = await sql<Omit<RevisionSummary, 'shown' | 'scheduled'>>`
-    SELECT v.id, v.title, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy"
+    SELECT v.id, v.title, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
+           v.channel = 'assistant' AS "byAssistant"
       FROM app.content_revisions v
       LEFT JOIN app.staff s ON s.user_id = v.created_by
      WHERE v.item_id = ${id}

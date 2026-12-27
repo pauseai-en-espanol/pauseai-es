@@ -118,6 +118,8 @@ const RISKIEST: readonly [method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', p
   ['POST', '/api/invitations'],
   ['POST', `/api/invitations/${ID}/revoke`],
   ['DELETE', `/api/invitations/${ID}`],
+  // A key for a writing assistant, which signs in without it (ADR-0008).
+  ['POST', '/api/assistant/keys'],
   // The audit log.
   ['GET', '/api/audit'],
   // What admins change in Ajustes.

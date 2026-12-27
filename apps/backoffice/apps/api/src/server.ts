@@ -186,6 +186,7 @@ const server = buildApp({
     // A closed census makes no personal link, as one with no forms app (CENSUS_OPEN).
     census: config.census?.open === false ? undefined : config.census,
     telegram: bot?.linking,
+    assistantKeys: authPool,
     receipts,
     // What the site shows changed: the site drops those pages from its cache (content spec §6).
     refreshSite: config.site?.refreshUrl

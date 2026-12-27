@@ -1,3 +1,4 @@
+import type { createAuthPool } from '@backoffice/db/auth-pool';
 import type { Database } from '@backoffice/db/client';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
@@ -9,6 +10,7 @@ import type { CensusConfig } from '../config.js';
 import type { PasswordLinks } from './password-links.js';
 
 import { accountingRoutes } from '../accounting/routes.js';
+import { assistantRoutes } from '../assistant/routes.js';
 import { censusRoutes } from '../census/routes.js';
 import { contentRoutes } from '../content/routes.js';
 import { mailingsRoutes, type MailingsRoutesOptions } from '../mailings/routes.js';
@@ -152,6 +154,8 @@ export interface StaffApiOptions {
   census?: CensusConfig | undefined;
   /** Linking Telegram accounts (ADR-0004); without the bot, the link routes say it isn't configured. */
   telegram?: TelegramLinking | undefined;
+  /** The writing assistant's keys (ADR-0008), in `auth`; without them, nobody has one and its way in answers 503. */
+  assistantKeys?: ReturnType<typeof createAuthPool> | undefined;
   /** Receipts' files on the API's volume (ADR-0006); without them, none can be stored or read. */
   receipts?: ReceiptStore | undefined;
   /** Tells the site what it shows has changed (content spec §6); without it, its cache runs out on its own. */
@@ -177,6 +181,7 @@ export const staffApiRoutes =
     onErase,
     census,
     telegram,
+    assistantKeys,
     receipts,
     refreshSite,
     mailings,
@@ -482,6 +487,16 @@ export const staffApiRoutes =
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),
         refreshSite,
+      }),
+    );
+
+    // The writing assistant (assistant/routes.ts): its keys, for who writes the pages, and its way in, by key alone.
+    await scope.register(
+      assistantRoutes({
+        app,
+        keys: assistantKeys,
+        staffOrigin,
+        actorFor: async (request) => actorOf(await findSession(request)),
       }),
     );
 

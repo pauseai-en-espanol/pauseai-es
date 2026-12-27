@@ -25,6 +25,7 @@
     "@backoffice/i18n": "workspace:*",
     "@backoffice/observability": "workspace:*",
     "@better-auth/passkey": "1.7.32",
+    "@modelcontextprotocol/server": "2.6.0",
     "@sentry/node": "11.29.0",
     "@simplewebauthn/server": "14.2.1",
     "better-auth": "1.7.32",
@@ -35,6 +36,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@sentry/core": "11.29.0",
     "@slango.configs/lint-staged": "2.0.11",
     "@slango.configs/oxlint": "0.1.16",
