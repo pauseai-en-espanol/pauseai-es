@@ -58,8 +58,8 @@
   {
     "name": "the site's index isn't refreshed",
     "file": "apps/api/src/content/routes.ts",
-    "old": "  siteTags.content(item.path),\n  siteTags.index(item.kind),\n];",
-    "new": "  siteTags.content(item.path),\n];",
+    "old": "  siteTags.content(item.path),\n  siteTags.index(item.kind),\n",
+    "new": "  siteTags.content(item.path),\n",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
   },

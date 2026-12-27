@@ -83,8 +83,8 @@
   {
     "name": "the site isn't told of the redirects a move leaves",
     "file": "apps/api/src/content/routes.ts",
-    "old": "              siteTags.index(moved.kind),\n              siteTags.redirects,\n            ]);",
-    "new": "              siteTags.index(moved.kind),\n            ]);",
+    "old": "              siteTags.index(moved.kind),\n              siteTags.redirects,\n",
+    "new": "              siteTags.index(moved.kind),\n",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
   },
