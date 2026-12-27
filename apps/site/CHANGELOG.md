@@ -1,5 +1,11 @@
 # site
 
+## 0.5.3
+
+### Patch Changes
+
+- 691d6fc: Rebuilt with the build settings every app shares, which lose a test's variable. Nothing changes on the site.
+
 ## 0.5.2
 
 ### Patch Changes

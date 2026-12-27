@@ -1,5 +1,12 @@
 # @backoffice/api
 
+## 0.24.1
+
+### Patch Changes
+
+- fa019a3: The Airtable sync's table, with Global's link, and its functions are dropped, and the `ingest` role is granted nothing
+  (PLAN R107). The release before this one stopped using them.
+
 ## 0.24.0
 
 ### Minor Changes

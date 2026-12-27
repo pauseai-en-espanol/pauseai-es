@@ -1,5 +1,17 @@
 # @backoffice/migrations
 
+## 0.20.0
+
+### Minor Changes
+
+- fa019a3: The Airtable sync's table, with Global's link, and its functions are dropped, and the `ingest` role is granted nothing
+  (PLAN R107). The release before this one stopped using them.
+
+### Patch Changes
+
+- 91b957c: The site's menu, footer and channels as they are today become the first published version, so the backoffice shows and
+  decides what the site has (PLAN R108).
+
 ## 0.19.0
 
 ### Minor Changes
