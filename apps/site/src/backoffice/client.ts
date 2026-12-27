@@ -1,6 +1,4 @@
 import {
-  type Channel,
-  CHANNELS,
   EMPTY_NAVIGATION,
   resolveNavigation,
   type ShownNavigation,
@@ -52,30 +50,20 @@ const redirects = z.object({
 
 /** Where a link of the menu's leads: an address of the site's, or another site's. */
 const href = z.union([z.string().regex(SITE_PATH), z.string().regex(/^https:\/\/\S+$/u)]);
-const link = z.object({ label: z.string(), href });
+const link = z.object({ label: z.string(), href, highlighted: z.boolean() });
 const group = z.object({ label: z.string(), links: z.array(link) });
-const isChannel = (name: string): name is Channel => (CHANNELS as readonly string[]).includes(name);
 const navigation = z.object({
   navigation: z
     .object({
-      menu: z.array(
-        z.union([
-          group.extend({ highlighted: z.boolean() }),
-          link.extend({ highlighted: z.boolean() }),
-        ]),
+      menu: z.array(z.union([group.extend({ highlighted: z.boolean() }), link])),
+      footer: z.object({ columns: z.array(group) }),
+      icons: z.array(
+        z.object({
+          icon: z.string(),
+          label: z.string(),
+          url: z.string().regex(/^(?:https:\/\/|mailto:|tel:)\S+$/u),
+        }),
       ),
-      footer: z.object({ button: link.nullable(), columns: z.array(group) }),
-      // A channel this version has no icon for is left out, not a reason to refuse the menu.
-      channels: z
-        .array(
-          z.object({
-            channel: z.string(),
-            url: z.string().regex(/^(?:https:\/\/|mailto:)\S+$/u),
-          }),
-        )
-        .transform((channels) =>
-          channels.flatMap(({ channel, url }) => (isChannel(channel) ? [{ channel, url }] : [])),
-        ),
     })
     .nullable(),
 });
@@ -207,7 +195,7 @@ export const publishedPaths = async (): Promise<ReadonlySet<string>> => {
 };
 
 /**
- * The menu, the footer and the channels as published; none before the first is, or if the backoffice has never answered
+ * The menu, the footer and its icons as published; none before the first is, or if the backoffice has never answered
  * this instance.
  */
 export const siteNavigation = async (): Promise<ShownNavigation> => {

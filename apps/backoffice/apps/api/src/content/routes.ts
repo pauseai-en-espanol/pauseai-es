@@ -124,7 +124,6 @@ const pagesOf = ({ menu, footer }: SiteNavigation): string[] => {
   const links = [
     ...menu.flatMap((entry) => ('links' in entry ? entry.links : [entry])),
     ...footer.columns.flatMap((column) => column.links),
-    ...(footer.button === null ? [] : [footer.button]),
   ];
   return [...new Set(links.flatMap(({ page }) => (page === undefined ? [] : [page])))];
 };

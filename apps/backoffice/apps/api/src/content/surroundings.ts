@@ -1,12 +1,18 @@
 import type { DB } from '@backoffice/db/generated/db';
-import type { SiteNavigation } from '@backoffice/domain/navigation';
 import type { Transaction } from 'kysely';
 
+import {
+  currentNavigation,
+  type SiteNavigation,
+  type StoredNavigation,
+} from '@backoffice/domain/navigation';
 import { sql } from 'kysely';
+
+import { channelName } from './channel-names.js';
 
 /**
  * What surrounds the site's pages, as the staff app writes and reads it (content spec §3b): the menu, the footer and
- * the channels, one document in versions; and the notices. Who may do what is the database's (migration
+ * its icons, one document in versions; and the notices. Who may do what is the database's (migration
  * site_navigation_and_notices): these queries run in the actor's transaction.
  */
 
@@ -31,12 +37,17 @@ const revisions = sql`SELECT v.id, v.document, ${instant('v.created_at')} AS "sa
   FROM app.site_navigation_revisions v
   LEFT JOIN app.staff s ON s.user_id = v.created_by`;
 
-/** One version in full, or undefined when there's none. */
+/** One version in full, whenever it was saved, or undefined when there's none. */
 export const getNavigationRevision = async (
   trx: Transaction<DB>,
   id: string,
-): Promise<NavigationRevision | undefined> =>
-  (await sql<NavigationRevision>`${revisions} WHERE v.id = ${id}`.execute(trx)).rows[0];
+): Promise<NavigationRevision | undefined> => {
+  const { rows } = await sql<
+    Omit<NavigationRevision, 'document'> & { document: StoredNavigation }
+  >`${revisions} WHERE v.id = ${id}`.execute(trx);
+  const [found] = rows;
+  return found && { ...found, document: currentNavigation(found.document, channelName) };
+};
 
 /** The draft in full, what the site shows, and every version. */
 export const getNavigation = async (trx: Transaction<DB>): Promise<NavigationState> => {

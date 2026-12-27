@@ -1,97 +1,112 @@
+'use client';
+
+import type { MenuDraw } from '@pauseai-es/site-ui/Header';
+
 import {
   resolveNavigation,
-  type ShownEntry,
   type ShownLink,
   type SiteNavigation,
 } from '@backoffice/domain/navigation';
+import { type FooterDraw } from '@pauseai-es/site-ui/Footer';
+import { useState } from 'react';
 
-import * as ui from '@/ui/styles';
-
-import type { PageOption } from './navigation-draft';
 import type { NavigationText } from './navigation-text';
 
-import * as styles from './styles';
+import { type PageOption, publishedPaths } from './navigation-draft';
+import { type Drawings, SiteFrame, SiteSize } from './SiteFrame';
+import { useSiteSize } from './use-site-size';
 
-/** A link's name and where it leads, as text: the preview is read, not followed. */
-const Shown = ({ link, tag }: { link: ShownLink; tag?: string | undefined }) => (
-  <>
-    <strong>{link.label}</strong>
-    {tag === undefined ? null : ` (${tag})`}{' '}
-    <span className={ui.muted}>{link.href.replace(/^(?:https:\/\/|mailto:)/u, '')}</span>
-  </>
-);
-
-const Links = ({ links }: { links: readonly ShownLink[] }) => (
-  <ul className={styles.shownList}>
-    {links.map((link, index) => (
-      <li key={index}>
-        <Shown link={link} />
-      </li>
-    ))}
-  </ul>
-);
-
-const Entry = ({ entry, isButton }: { entry: ShownEntry; isButton: string }) => {
-  const tag = entry.highlighted ? isButton : undefined;
-  return 'links' in entry ? (
-    <>
-      <strong>{entry.label}</strong>
-      {tag === undefined ? null : ` (${tag})`}
-      <Links links={entry.links} />
-    </>
+/** A link as a visitor finds it. One to the site's own pages leads nowhere from here, so it only says where it would. */
+const link = ({ label, href }: ShownLink, className: string) =>
+  href.startsWith('/') ? (
+    <span className={className} title={href}>
+      {label}
+    </span>
   ) : (
-    <Shown link={entry} tag={tag} />
+    <a href={href} className={className} target="_blank" rel="noreferrer">
+      {label}
+    </a>
   );
+
+const footer: FooterDraw = {
+  link,
+  icon: ({ label, url }, className, picture) => (
+    <a
+      href={url}
+      className={className}
+      aria-label={label}
+      title={label}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {picture}
+    </a>
+  ),
+  title: ({ label }, className, id) => (
+    <h3 id={id} className={className}>
+      {label}
+    </h3>
+  ),
 };
 
 /**
- * The menu, the footer and the channels as the site would show them (content spec §3b), by the site's own rule: links
- * to pages that aren't published are left out, and so is a group left with none.
+ * The header and the footer as a visitor would find them (content spec §3b), by the site's own rule: links to pages that
+ * aren't published are left out, and so is a group left with none.
  */
 export const NavigationPreview = ({
   document,
   pages,
+  drawings,
+  narrow,
   text,
 }: {
   document: SiteNavigation;
   pages: readonly PageOption[];
+  drawings: Drawings;
+  narrow: boolean;
   text: NavigationText;
 }) => {
-  const { menu, footer, channels } = resolveNavigation(
-    document,
-    Object.fromEntries(pages.filter((page) => page.published).map(({ id, path }) => [id, path])),
-  );
+  const [open, setOpen] = useState<string>();
+  const menu: MenuDraw = {
+    link,
+    group: ({ label }, className, links, at) => (
+      <>
+        <button
+          type="button"
+          className={className}
+          aria-expanded={open === at}
+          onClick={() => setOpen(open === at ? undefined : at)}
+        >
+          {label}
+        </button>
+        {open === at ? links : null}
+      </>
+    ),
+    title: ({ label }, className) => <p className={className}>{label}</p>,
+  };
   return (
-    <div className={styles.preview}>
-      <h3>{text.previewMenu}</h3>
-      {menu.length === 0 ? (
-        <p>{text.previewEmpty}</p>
-      ) : (
-        <ul className={styles.shownList}>
-          {menu.map((entry, index) => (
-            <li key={index}>
-              <Entry entry={entry} isButton={text.isButton} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <h3>{text.previewFooter}</h3>
-      {footer.button === null ? null : (
-        <p>
-          <Shown link={footer.button} tag={text.isButton} />
-        </p>
-      )}
-      {footer.columns.map((column, index) => (
-        <div key={index}>
-          <strong>{column.label}</strong>
-          <Links links={column.links} />
-        </div>
-      ))}
+    <SiteFrame
+      shown={resolveNavigation(document, publishedPaths(pages))}
+      drawings={drawings}
+      narrow={narrow}
+      menu={menu}
+      footer={footer}
+      text={text.site}
+    />
+  );
+};
+
+/** A saved version, to look at in either size. */
+export const NavigationVersion = (
+  props: Omit<Parameters<typeof NavigationPreview>[0], 'narrow'>,
+) => {
+  const { narrow, setNarrow } = useSiteSize();
+  return (
+    <>
       <p>
-        {channels.length === 0
-          ? text.previewEmpty
-          : channels.map(({ channel }) => text.channelNames[channel]).join(' · ')}
+        <SiteSize narrow={narrow} onChange={setNarrow} text={props.text} />
       </p>
-    </div>
+      <NavigationPreview {...props} narrow={narrow} />
+    </>
   );
 };

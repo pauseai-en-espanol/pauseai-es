@@ -50,22 +50,6 @@
   "social": {
     "home": "PauseAI en Español"
   },
-  "channels": {
-    "email": "Correo",
-    "whatsapp": "WhatsApp",
-    "telegram": "Telegram",
-    "discord": "Discord",
-    "x": "X",
-    "bluesky": "Bluesky",
-    "linkedin": "LinkedIn",
-    "tiktok": "TikTok",
-    "instagram": "Instagram",
-    "youtube": "YouTube",
-    "facebook": "Facebook",
-    "substack": "Substack",
-    "mastodon": "Mastodon",
-    "spotify": "Spotify"
-  },
   "notice": {
     "label": "Aviso",
     "close": "Cerrar el aviso"

@@ -93,7 +93,7 @@ export const siteRoutes =
 
     scope.get('/redirects', async () => ({ redirects: await contentRedirects(db) }));
 
-    // Null when there's none: the site then has no menu, footer links or channels, and no notice.
+    // Null when there's none: the site then has no menu, footer links or icons, and no notice.
     scope.get('/navigation', async () => ({ navigation: (await publishedNavigation(db)) ?? null }));
 
     scope.get('/notice', async () => ({ notice: (await currentNotice(db)) ?? null }));

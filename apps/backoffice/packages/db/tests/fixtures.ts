@@ -579,10 +579,11 @@ const loadContent = async (client: pg.Client): Promise<void> => {
   );
   await client.query(
     `INSERT INTO app.site_navigation_revisions (id, document)
-     VALUES ($1, jsonb_build_object('menu', jsonb_build_array(
-              jsonb_build_object('label', 'Ejemplo', 'page', $3::text),
-              jsonb_build_object('label', 'Sin publicar', 'page', $4::text)))),
-            ($2, '{"menu": []}')`,
+     VALUES ($1, jsonb_build_object('footer', '{"columns": []}'::jsonb, 'icons', '[]'::jsonb,
+              'menu', jsonb_build_array(
+                jsonb_build_object('label', 'Ejemplo', 'page', $3::text),
+                jsonb_build_object('label', 'Sin publicar', 'page', $4::text)))),
+            ($2, '{"menu": [], "footer": {"columns": []}, "icons": []}')`,
     [C.navigation, C.navigationDraft, C.page, C.article],
   );
   // In the place of the first version, which a migration published (navigation_first_version).

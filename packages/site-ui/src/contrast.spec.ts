@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { siteColors as c } from './preset';
+import { siteColors as c } from './colors.js';
 
 /** WCAG 2.2's contrast ratio between two #rrggbb colours. */
 const contrast = (a: string, b: string): number => {

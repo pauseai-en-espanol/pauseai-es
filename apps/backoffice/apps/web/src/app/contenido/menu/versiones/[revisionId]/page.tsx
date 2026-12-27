@@ -3,11 +3,15 @@ import type { Metadata } from 'next';
 import { getTranslator } from '@backoffice/i18n/messages';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Fragment } from 'react';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
 import { getContentList, getNavigation, getNavigationRevision, pageOptions } from '@/content/data';
+import { drawingsOf } from '@/content/drawings';
+import { navigationTargets } from '@/content/navigation-draft';
+import { targets } from '@/content/navigation-styles';
 import { navigationText } from '@/content/navigation-text';
-import { NavigationPreview } from '@/content/NavigationPreview';
+import { NavigationVersion } from '@/content/NavigationPreview';
 import { PublishNavigation } from '@/content/PublishNavigation';
 import { canPublish, canWriteContent } from '@/content/roles';
 import { isUnavailable } from '@/data';
@@ -24,7 +28,7 @@ export const metadata: Metadata = { title: t('content.navigation.title') };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
-/** A version of the menu, the footer and the channels: to read and, for Publicación, to publish again. */
+/** A version of the menu, the footer and its icons: to look at, with where each link leads, and, for Publicación, to publish again. */
 const NavigationRevisionPage = async ({ params }: { params: Promise<{ revisionId: string }> }) => {
   const me = await requireStaff();
   if (!canWriteContent(me)) {
@@ -51,6 +55,8 @@ const NavigationRevisionPage = async ({ params }: { params: Promise<{ revisionId
     );
   }
   const text = navigationText(t);
+  const pages = pageOptions(items);
+  const links = navigationTargets(revision.document, pages);
   const shown = navigation.revisions.some((one) => one.id === revision.id && one.shown);
   return (
     <AppShell me={me}>
@@ -74,11 +80,28 @@ const NavigationRevisionPage = async ({ params }: { params: Promise<{ revisionId
             text={text}
           />
         ) : null}
-        <section aria-labelledby="vista-previa">
-          <h2 id="vista-previa" className={styles.h2}>
-            {t('content.navigation.preview')}
+        <NavigationVersion
+          document={revision.document}
+          pages={pages}
+          drawings={drawingsOf(revision.document)}
+          text={text}
+        />
+        <section aria-labelledby="destinos">
+          <h2 id="destinos" className={styles.h2}>
+            {t('content.navigation.targets')}
           </h2>
-          <NavigationPreview document={revision.document} pages={pageOptions(items)} text={text} />
+          {links.length === 0 ? (
+            <p>{t('content.navigation.empty')}</p>
+          ) : (
+            <dl className={targets}>
+              {links.map(({ label, href }, index) => (
+                <Fragment key={index}>
+                  <dt>{label}</dt>
+                  <dd>{href}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
         </section>
       </Announcer>
     </AppShell>

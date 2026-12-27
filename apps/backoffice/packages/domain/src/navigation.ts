@@ -1,14 +1,18 @@
 /**
- * What surrounds the site's pages (content spec §3b): the menu, the footer and the association's channels, one document
- * written in the backoffice, saved in versions and published. It names the site's pages by id; what the site gets has
- * their addresses instead (`resolveNavigation`), without the links to pages it doesn't show.
+ * What surrounds the site's pages (content spec §3b): the menu, the footer and its icons, one document written in the
+ * backoffice, saved in versions and published. It names the site's pages by id; what the site gets has their addresses
+ * instead (`resolveNavigation`), without the links to pages it doesn't show.
  */
 
-/** A link, to one of the site's pages (`page`, its id) or to another site (`url`): one of the two. */
+/**
+ * A link, to one of the site's pages (`page`, its id) or to another site (`url`): one of the two. `highlighted`, it
+ * looks like a button; as many as wanted.
+ */
 export interface NavigationLink {
   label: string;
   page?: string;
   url?: string;
+  highlighted?: boolean;
 }
 
 /** Links under a name: a menu's group, or a column of the footer. One level deep. */
@@ -17,38 +21,32 @@ export interface NavigationGroup {
   links: NavigationLink[];
 }
 
-/** An entry of the menu; `highlighted`, the orange button: one at most. */
-export type MenuEntry = (NavigationLink | NavigationGroup) & { highlighted?: boolean };
+/** An entry of the menu; a group may be highlighted too, a column may not. */
+export type MenuEntry = NavigationLink | (NavigationGroup & { highlighted?: boolean });
 
-/** The channels the site has an icon for. A new one is a change to this list and to the site's icons. */
-export const CHANNELS = [
-  'email',
-  'whatsapp',
-  'telegram',
-  'discord',
-  'x',
-  'bluesky',
-  'linkedin',
-  'tiktok',
-  'instagram',
-  'youtube',
-  'facebook',
-  'substack',
-  'mastodon',
-  'spotify',
-] as const;
-export type Channel = (typeof CHANNELS)[number];
+/**
+ * An icon of the footer's: a drawing of the catalogue's (`brands/whatsapp`, `solid/envelope`: Font Awesome's style and
+ * name, @pauseai-es/site-ui), its name, which a screen reader says and a pointer shows, and where it leads: another
+ * site, an email address or a telephone.
+ */
+export interface NavigationIcon {
+  icon: string;
+  label: string;
+  url: string;
+}
 
 export interface SiteNavigation {
   menu: MenuEntry[];
-  footer: { button: NavigationLink | null; columns: NavigationGroup[] };
-  channels: { channel: Channel; url: string }[];
+  footer: { columns: NavigationGroup[] };
+  icons: NavigationIcon[];
 }
 
 export const NAVIGATION_LIMITS = {
   entries: 10,
   links: 15,
   columns: 4,
+  icons: 30,
+  icon: 80,
   label: 60,
   url: 500,
 } as const;
@@ -56,12 +54,14 @@ export const NAVIGATION_LIMITS = {
 /** Where in the document a problem is (`menu.2.links.0`), and what it is. */
 export interface NavigationProblem {
   at: string;
-  kind: 'shape' | 'label' | 'target' | 'empty' | 'tooMany' | 'highlighted' | 'repeated';
+  kind: 'shape' | 'label' | 'target' | 'empty' | 'tooMany';
 }
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 const HTTPS = /^https:\/\/[^\s/.]+\.\S+$/u;
 const MAILTO = /^mailto:[^\s@?]+@[^\s@?.]+\.[^\s@?]+$/u;
+const TEL = /^tel:\+?\d{3,15}$/u;
+const ICON = /^(?:brands|solid|regular)\/[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -69,8 +69,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const onlyKeys = (value: Record<string, unknown>, keys: readonly string[]): boolean =>
   Object.keys(value).every((key) => keys.includes(key));
 
-const isUrl = (value: unknown, pattern: RegExp): boolean =>
-  typeof value === 'string' && value.length <= NAVIGATION_LIMITS.url && pattern.test(value);
+const isUrl = (value: unknown, ...patterns: RegExp[]): boolean =>
+  typeof value === 'string' &&
+  value.length <= NAVIGATION_LIMITS.url &&
+  patterns.some((pattern) => pattern.test(value));
 
 /** What is wrong with a document, in its order; none when it is a `SiteNavigation`. */
 export const navigationProblems = (document: unknown): NavigationProblem[] => {
@@ -87,8 +89,13 @@ export const navigationProblems = (document: unknown): NavigationProblem[] => {
       report(at, 'label');
     }
   };
-  const link = (value: unknown, at: string, extra: readonly string[] = []) => {
-    if (!isRecord(value) || !onlyKeys(value, ['label', 'page', 'url', ...extra])) {
+  const isHighlight = (value: unknown) => value === undefined || typeof value === 'boolean';
+  const link = (value: unknown, at: string) => {
+    if (
+      !isRecord(value) ||
+      !onlyKeys(value, ['label', 'page', 'url', 'highlighted']) ||
+      !isHighlight(value.highlighted)
+    ) {
       report(at, 'shape');
       return;
     }
@@ -103,6 +110,7 @@ export const navigationProblems = (document: unknown): NavigationProblem[] => {
     if (
       !isRecord(value) ||
       !onlyKeys(value, ['label', 'links', ...extra]) ||
+      !isHighlight(value.highlighted) ||
       !Array.isArray(value.links)
     ) {
       report(at, 'shape');
@@ -120,13 +128,12 @@ export const navigationProblems = (document: unknown): NavigationProblem[] => {
 
   if (
     !isRecord(document) ||
-    !onlyKeys(document, ['menu', 'footer', 'channels']) ||
+    !onlyKeys(document, ['menu', 'footer', 'icons']) ||
     !Array.isArray(document.menu) ||
     !isRecord(document.footer) ||
-    !onlyKeys(document.footer, ['button', 'columns']) ||
-    document.footer.button === undefined ||
+    !onlyKeys(document.footer, ['columns']) ||
     !Array.isArray(document.footer.columns) ||
-    !Array.isArray(document.channels)
+    !Array.isArray(document.icons)
   ) {
     return [{ at: '', kind: 'shape' }];
   }
@@ -134,67 +141,133 @@ export const navigationProblems = (document: unknown): NavigationProblem[] => {
   if (document.menu.length > NAVIGATION_LIMITS.entries) {
     report('menu', 'tooMany');
   }
-  let highlighted = 0;
   document.menu.forEach((entry: unknown, index) => {
-    const at = `menu.${index}`;
-    if (isRecord(entry) && entry.highlighted !== undefined) {
-      if (typeof entry.highlighted !== 'boolean') {
-        report(at, 'shape');
-      } else if (entry.highlighted && ++highlighted > 1) {
-        report(at, 'highlighted');
-      }
-    }
     if (isRecord(entry) && 'links' in entry) {
-      group(entry, at, ['highlighted']);
+      group(entry, `menu.${index}`, ['highlighted']);
     } else {
-      link(entry, at, ['highlighted']);
+      link(entry, `menu.${index}`);
     }
   });
 
-  if (document.footer.button !== null) {
-    link(document.footer.button, 'footer.button');
-  }
   if (document.footer.columns.length > NAVIGATION_LIMITS.columns) {
     report('footer.columns', 'tooMany');
   }
   document.footer.columns.forEach((column, index) => group(column, `footer.columns.${index}`));
 
-  const seen = new Set<unknown>();
-  document.channels.forEach((channel: unknown, index) => {
-    const at = `channels.${index}`;
+  if (document.icons.length > NAVIGATION_LIMITS.icons) {
+    report('icons', 'tooMany');
+  }
+  document.icons.forEach((icon: unknown, index) => {
+    const at = `icons.${index}`;
     if (
-      !isRecord(channel) ||
-      !onlyKeys(channel, ['channel', 'url']) ||
-      !(CHANNELS as readonly unknown[]).includes(channel.channel)
+      !isRecord(icon) ||
+      !onlyKeys(icon, ['icon', 'label', 'url']) ||
+      typeof icon.icon !== 'string' ||
+      icon.icon.length > NAVIGATION_LIMITS.icon ||
+      !ICON.test(icon.icon)
     ) {
       report(at, 'shape');
       return;
     }
-    if (!isUrl(channel.url, channel.channel === 'email' ? MAILTO : HTTPS)) {
+    label(icon.label, at);
+    if (!isUrl(icon.url, HTTPS, MAILTO, TEL)) {
       report(at, 'target');
     }
-    if (seen.has(channel.channel)) {
-      report(at, 'repeated');
-    }
-    seen.add(channel.channel);
   });
   return problems;
 };
 
-export type ShownEntry = (ShownLink | ShownGroup) & { highlighted: boolean };
-export interface ShownGroup {
+/** How the versions saved until 2026-12-28 named the footer's icons, and the drawing each has. */
+const CHANNEL_ICONS = {
+  email: 'solid/envelope',
+  whatsapp: 'brands/whatsapp',
+  telegram: 'brands/telegram',
+  discord: 'brands/discord',
+  x: 'brands/x-twitter',
+  bluesky: 'brands/bluesky',
+  linkedin: 'brands/linkedin-in',
+  tiktok: 'brands/tiktok',
+  instagram: 'brands/instagram',
+  youtube: 'brands/youtube',
+  facebook: 'brands/facebook-f',
+  substack: 'brands/substack',
+  mastodon: 'brands/mastodon',
+  spotify: 'brands/spotify',
+} as const;
+export type Channel = keyof typeof CHANNEL_ICONS;
+
+export type StoredNavigation = SiteNavigation | EarlierNavigation;
+/**
+ * A version as it was saved until 2026-12-28 (PLAN R110): one highlighted entry of the menu, a button of the footer's
+ * own, and channels, each at most once, with no name. Versions are never changed, so these are read for good.
+ */
+interface EarlierNavigation {
+  menu: MenuEntry[];
+  footer: { button: NavigationLink | null; columns: NavigationGroup[] };
+  channels: { channel: Channel; url: string }[];
+}
+
+/**
+ * A saved version as one is now, `nameOf` giving each channel's name. The footer's button becomes the first link of its
+ * first column, highlighted; or a column of its own, where there was none.
+ */
+export const currentNavigation = (
+  stored: StoredNavigation,
+  nameOf: (channel: Channel) => string,
+): SiteNavigation => {
+  if ('icons' in stored) {
+    return stored;
+  }
+  const { button, columns } = stored.footer;
+  const [first = { label: button?.label ?? '', links: [] }, ...rest] = columns;
+  return {
+    menu: stored.menu,
+    footer: {
+      columns:
+        button === null
+          ? columns
+          : [{ ...first, links: [{ ...button, highlighted: true }, ...first.links] }, ...rest],
+    },
+    icons: stored.channels.map(({ channel, url }) => ({
+      icon: CHANNEL_ICONS[channel],
+      label: nameOf(channel),
+      url,
+    })),
+  };
+};
+
+const CHANNEL_OF = new Map<string, Channel>(
+  (Object.keys(CHANNEL_ICONS) as Channel[]).map((channel) => [CHANNEL_ICONS[channel], channel]),
+);
+
+/** The icons that were channels, as those, once each: for a site that hasn't been released with the icons yet. */
+export const channelsOf = (icons: readonly NavigationIcon[]): EarlierNavigation['channels'] => {
+  const channels = new Map<Channel, string>();
+  for (const { icon, url } of icons) {
+    const channel = CHANNEL_OF.get(icon);
+    if (channel !== undefined && !channels.has(channel) && !TEL.test(url)) {
+      channels.set(channel, url);
+    }
+  }
+  return [...channels].map(([channel, url]) => ({ channel, url }));
+};
+
+export interface ShownColumn {
   label: string;
   links: ShownLink[];
 }
+export type ShownEntry = ShownLink | ShownGroup;
+export type ShownGroup = ShownColumn & { highlighted: boolean };
 /** A link as the site shows it: an address of its own (`/pausa`) or another site's. */
 export interface ShownLink {
   label: string;
   href: string;
+  highlighted: boolean;
 }
 export interface ShownNavigation {
   menu: ShownEntry[];
-  footer: { button: ShownLink | null; columns: ShownGroup[] };
-  channels: { channel: Channel; url: string }[];
+  footer: { columns: ShownColumn[] };
+  icons: NavigationIcon[];
 }
 
 /**
@@ -202,38 +275,30 @@ export interface ShownNavigation {
  * link to a page that isn't there goes, and so does a group left with none: nothing leads to a page that doesn't exist.
  */
 export const resolveNavigation = (
-  { menu, footer, channels }: SiteNavigation,
+  { menu, footer, icons }: SiteNavigation,
   pages: Readonly<Record<string, string>>,
 ): ShownNavigation => {
-  const link = ({ label, page, url }: NavigationLink): ShownLink[] => {
+  const link = ({ label, page, url, highlighted = false }: NavigationLink): ShownLink[] => {
     const href = page === undefined ? url : Object.hasOwn(pages, page) ? pages[page] : undefined;
-    return href === undefined ? [] : [{ label, href }];
+    return href === undefined ? [] : [{ label, href, highlighted }];
   };
-  const group = ({ label, links }: NavigationGroup): ShownGroup[] => {
+  const column = ({ label, links }: NavigationGroup): ShownColumn[] => {
     const shown = links.flatMap(link);
     return shown.length === 0 ? [] : [{ label, links: shown }];
   };
   return {
     menu: menu.flatMap((entry): ShownEntry[] =>
-      ('links' in entry ? group(entry) : link(entry)).map((shown) => ({
-        ...shown,
-        highlighted: entry.highlighted === true,
-      })),
+      'links' in entry
+        ? column(entry).map((shown) => ({ ...shown, highlighted: entry.highlighted === true }))
+        : link(entry),
     ),
-    footer: {
-      button: footer.button === null ? null : (link(footer.button)[0] ?? null),
-      columns: footer.columns.flatMap(group),
-    },
-    channels,
+    footer: { columns: footer.columns.flatMap(column) },
+    icons,
   };
 };
 
 /** Nothing around the pages: what the site has until a version is published, and what the editor starts from then. */
-export const EMPTY_NAVIGATION: SiteNavigation = {
-  menu: [],
-  footer: { button: null, columns: [] },
-  channels: [],
-};
+export const EMPTY_NAVIGATION: SiteNavigation = { menu: [], footer: { columns: [] }, icons: [] };
 
 /**
  * About how wide a menu is on the site, in pixels: each name's letters (0.9rem and bold), with the space around it and

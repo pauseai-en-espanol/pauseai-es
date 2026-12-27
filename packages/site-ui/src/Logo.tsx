@@ -1,8 +1,7 @@
 import { useId } from 'react';
 
-import { siteColors } from '@/theme/preset';
-
-import { LOGO } from './logo-size';
+import { siteColors } from './colors.js';
+import { LOGO } from './logo-size.js';
 
 const ORANGE = siteColors.brand;
 

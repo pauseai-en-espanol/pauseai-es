@@ -115,8 +115,8 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       down();
       expect(await siteNavigation()).toEqual({
         menu: [],
-        footer: { button: null, columns: [] },
-        channels: [],
+        footer: { columns: [] },
+        icons: [],
       });
       expect(await siteNotice()).toBeUndefined();
       expect((await publishedPaths()).size).toBe(0);
@@ -132,17 +132,22 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         { label: 'La pausa', href: '/pausa', highlighted: false },
         {
           label: 'Actúa',
-          links: [{ label: 'Dona', href: 'https://example.org/dona' }],
+          links: [{ label: 'Dona', href: 'https://example.org/dona', highlighted: false }],
           highlighted: true,
         },
       ],
-      footer: { button: null, columns: [] },
-      channels: [{ channel: 'x', url: 'https://example.org/x' }],
+      footer: { columns: [] },
+      icons: [
+        { icon: 'brands/x-twitter', label: 'X', url: 'https://example.org/x' },
+        { icon: 'solid/phone', label: 'Teléfono', url: 'tel:+34900000000' },
+      ],
     };
-    const added = { channel: 'red-nueva', url: 'https://example.org/nueva' };
     vi.stubGlobal(
       'fetch',
-      answer(200, { navigation: { ...shown, channels: [added, ...shown.channels] } }),
+      // What a site of before the icons reads goes with it, unread.
+      answer(200, {
+        navigation: { ...shown, footer: { ...shown.footer, button: null }, channels: [] },
+      }),
     );
     expect(await siteNavigation()).toEqual(shown);
   });
@@ -152,7 +157,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     vi.stubGlobal(
       'fetch',
       answer(200, {
-        navigation: { menu: [link], footer: { button: null, columns: [] }, channels: [] },
+        navigation: { menu: [link], footer: { columns: [] }, icons: [] },
       }),
     );
     expect(JSON.stringify(await siteNavigation())).not.toContain('javascript:');

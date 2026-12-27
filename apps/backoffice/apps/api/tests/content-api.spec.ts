@@ -738,7 +738,7 @@ describe('moving a page and the redirects (content spec §3, step C3c)', () => {
 });
 
 describe('what surrounds the pages (content spec §3b)', () => {
-  const NAVIGATION = { menu: [], footer: { button: null, columns: [] }, channels: [] };
+  const NAVIGATION = { menu: [], footer: { columns: [] }, icons: [] };
   const save = (who: typeof writer, document: unknown) =>
     who.who.send('POST', '/api/navigation/revisions', { document });
   const publish = (who: typeof writer, revisionId: string) =>
@@ -774,6 +774,38 @@ describe('what surrounds the pages (content spec §3b)', () => {
     expect(state.draft).toMatchObject({ id: revisionId, document: NAVIGATION });
     expect(state.revisions.filter(({ shown }) => shown).map(({ id }) => id)).toEqual([revisionId]);
     expect((await publish(publisher, '0190f8c4-0000-7000-8000-00000000ffff')).statusCode).toBe(404);
+  });
+
+  it('reads a version saved while the footer had a button and channels, and gives the site both ways to read it', async () => {
+    const link = { label: 'Dona', url: 'https://example.org/dona' };
+    const { rows } = await superuser.query<{ id: string }>(
+      `INSERT INTO app.site_navigation_revisions (document, created_by) VALUES ($1, $2) RETURNING id`,
+      [
+        {
+          menu: [{ label: 'Actúa', links: [link], highlighted: true }],
+          footer: { button: { ...link, label: 'Únete' }, columns: [] },
+          channels: [{ channel: 'email', url: 'mailto:hola@ejemplo.test' }],
+        },
+        writer.id,
+      ],
+    );
+    const id = rows[0]?.id ?? '';
+    const icons = [{ icon: 'solid/envelope', label: 'Correo', url: 'mailto:hola@ejemplo.test' }];
+    const read = await writer.who.send('GET', `/api/navigation/revisions/${id}`);
+    expect(read.json()).toMatchObject({
+      document: {
+        footer: { columns: [{ label: 'Únete', links: [{ label: 'Únete', highlighted: true }] }] },
+        icons,
+      },
+    });
+    expect((await publish(publisher, id)).statusCode).toBe(204);
+    const shown = (await site('/navigation')).json<{ navigation: Record<string, unknown> }>();
+    expect(shown.navigation).toMatchObject({
+      menu: [{ label: 'Actúa', highlighted: true }],
+      footer: { button: null, columns: [{ label: 'Únete' }] },
+      icons,
+      channels: [{ channel: 'email', url: 'mailto:hola@ejemplo.test' }],
+    });
   });
 
   it('refuses a menu that isn’t one, saying where, and a link to a page that doesn’t exist', async () => {

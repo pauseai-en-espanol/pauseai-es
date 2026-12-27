@@ -25,7 +25,7 @@ describe('the menu and the footer, as the backoffice has them', () => {
       { label: 'La pausa', href: '/pausa', highlighted: false },
       {
         label: 'Actúa',
-        links: [{ label: 'Dona', href: 'https://example.org/dona' }],
+        links: [{ label: 'Dona', href: 'https://example.org/dona', highlighted: false }],
         highlighted: true,
       },
     ]);
@@ -41,21 +41,52 @@ describe('the menu and the footer, as the backoffice has them', () => {
     expect(header([])).not.toContain('<nav');
   });
 
-  it('draws the footer’s button only when there’s one', () => {
-    const footer = (button: { label: string; href: string } | null) =>
+  it('makes a button of each highlighted link and group, in a line, in a list and in the footer', () => {
+    const link = (label: string, highlighted: boolean) => ({ label, href: '/pausa', highlighted });
+    const plain = [
+      link('Una', false),
+      { label: 'Grupo', links: [link('Dos', false)], highlighted: false },
+    ];
+    const buttons = (html: string) => html.match(/sitio-bg_brand/gu)?.length ?? 0;
+    expect(buttons(header(plain))).toBe(0);
+    // Each is drawn twice, for a wide screen and for a narrow one.
+    const highlighted = plain.map((entry) => ({ ...entry, highlighted: true }));
+    expect(buttons(header(highlighted))).toBe(4);
+    const footer = (one: boolean) =>
       renderToStaticMarkup(
         createElement(Footer, {
-          footer: {
-            button,
-            columns: [{ label: 'Legal', links: [{ label: 'Aviso legal', href: '/legal' }] }],
-          },
-          channels: [{ channel: 'bluesky', url: 'https://example.org/azul' }],
+          footer: { columns: [{ label: 'Actúa', links: [link('Dona', one)] }] },
+          icons: [],
         }),
       );
-    expect(footer({ label: 'Únete', href: '/inscripcion' })).toContain('href="/inscripcion"');
-    expect(footer(null)).not.toContain('Únete');
-    expect(footer(null)).toContain('aria-label="Bluesky"');
-    expect(footer(null)).toContain('href="/legal"');
+    expect(buttons(footer(true)) - buttons(footer(false))).toBe(1);
+  });
+
+  it('draws each icon with its name, any number of times, and leaves out one the catalogue doesn’t have', () => {
+    const html = renderToStaticMarkup(
+      createElement(Footer, {
+        footer: {
+          columns: [
+            {
+              label: 'Legal',
+              links: [{ label: 'Aviso legal', href: '/legal', highlighted: false }],
+            },
+          ],
+        },
+        icons: [
+          { icon: 'brands/bluesky', label: 'Bluesky', url: 'https://example.org/azul' },
+          { icon: 'solid/shirt', label: 'Camisetas', url: 'https://example.org/tienda' },
+          { icon: 'solid/shirt', label: 'Sudaderas', url: 'https://example.org/sudaderas' },
+          { icon: 'brands/no-hay-tal', label: 'Nada', url: 'https://example.org/nada' },
+        ],
+      }),
+    );
+    for (const name of ['Bluesky', 'Camisetas', 'Sudaderas']) {
+      expect(html).toContain(`aria-label="${name}"`);
+    }
+    expect(html).not.toContain('Nada');
+    expect(html.match(/<svg/gu)).toHaveLength(3);
+    expect(html).toContain('href="/legal"');
   });
 });
 

@@ -1,18 +1,19 @@
 import type { Metadata, Viewport } from 'next';
 import type { PropsWithChildren } from 'react';
 
+import { siteColors } from '@pauseai-es/site-ui/colors';
 import { css } from '@styled-system/css';
 
 import { siteNavigation, siteNotice } from '@/backoffice/client';
 import { t } from '@/i18n';
 import { LIVE, shared } from '@/social/metadata';
-import { siteColors } from '@/theme/preset';
 import { Footer } from '@/ui/Footer';
 import { Header } from '@/ui/Header';
 import { Notice } from '@/ui/Notice';
 
 import { body, heading } from './fonts';
 import './globals.css';
+import '@pauseai-es/site-ui/styles.css';
 
 // A page that says nothing of its own is shared as the home page.
 export const generateMetadata = (): Metadata => ({
@@ -67,7 +68,7 @@ const RootLayout = async ({ children }: Readonly<PropsWithChildren>) => {
         <main id="contenido" className={main}>
           {children}
         </main>
-        <Footer footer={navigation.footer} channels={navigation.channels} />
+        <Footer footer={navigation.footer} icons={navigation.icons} />
       </body>
     </html>
   );

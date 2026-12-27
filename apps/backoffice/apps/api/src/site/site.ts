@@ -2,11 +2,15 @@ import type { Database } from '@backoffice/db/client';
 import type { SiteKind } from '@backoffice/domain/site';
 
 import {
+  channelsOf,
+  currentNavigation,
   resolveNavigation,
   type ShownNavigation,
-  type SiteNavigation,
+  type StoredNavigation,
 } from '@backoffice/domain/navigation';
 import { sql } from 'kysely';
+
+import { channelName } from '../content/channel-names.js';
 
 /**
  * The site's reads (content spec §6), as pauseai_backoffice_public through the five functions made for them: only what
@@ -71,14 +75,35 @@ export const contentRedirects = async (db: Database): Promise<Redirect[]> => {
 };
 
 /**
- * The published menu, footer and channels as the site shows them, each page by its address and none it doesn't show;
- * undefined before the first is published, when the site shows its default.
+ * The published menu, footer and icons, and what a site of before them reads instead: a button of the footer's, never
+ * any, and channels. The site takes this version once it's released, minutes from the API either way; the release after
+ * drops both (PLAN R110).
  */
-export const publishedNavigation = async (db: Database): Promise<ShownNavigation | undefined> => {
-  const { rows } = await sql<{ document: SiteNavigation; pages: Record<string, string> }>`
+export type PublishedNavigation = ShownNavigation & {
+  footer: { button: null };
+  channels: ReturnType<typeof channelsOf>;
+};
+
+/**
+ * The published menu, footer and icons as the site shows them, each page by its address and none it doesn't show;
+ * undefined before the first is published, when the site has none.
+ */
+export const publishedNavigation = async (
+  db: Database,
+): Promise<PublishedNavigation | undefined> => {
+  const { rows } = await sql<{ document: StoredNavigation; pages: Record<string, string> }>`
     SELECT n.document, n.pages FROM private.published_navigation() AS n`.execute(db);
   const [published] = rows;
-  return published && resolveNavigation(published.document, published.pages);
+  if (published === undefined) {
+    return undefined;
+  }
+  const document = currentNavigation(published.document, channelName);
+  const shown = resolveNavigation(document, published.pages);
+  return {
+    ...shown,
+    footer: { ...shown.footer, button: null },
+    channels: channelsOf(document.icons),
+  };
 };
 
 /** The line over the header at this moment; `href`, where it leads, if anywhere. */

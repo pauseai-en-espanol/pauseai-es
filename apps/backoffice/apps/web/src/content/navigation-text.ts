@@ -1,94 +1,116 @@
+import type { NavigationProblem } from '@backoffice/domain/navigation';
 import type { Translator } from '@backoffice/i18n/messages';
 
-import {
-  CHANNELS,
-  type NavigationProblem,
-  type SiteNavigation,
-} from '@backoffice/domain/navigation';
-
-import { fill } from '@/fill';
 import { onboardingErrors } from '@/onboarding/text';
 
-import type { NavigationWarning } from './navigation-draft';
+import type { ItemDraft, NavigationWarning, Place } from './navigation-draft';
 
 /** Every word of Menú y pie's client components, built once by the server page (as contentText is). */
 export const navigationText = (t: Translator) => {
   const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
   const n = <K extends string>(key: K) => `content.navigation.${key}` as const;
   return {
-    menu: t(n('menu')),
-    menuHint: t(n('menuHint')),
-    footer: t(n('footer')),
-    channels: t(n('channels')),
-    channelsHint: t(n('channelsHint')),
-    label: t(n('label')),
-    target: t(n('target')),
-    choose: t(n('choose')),
-    otherSite: t(n('otherSite')),
-    url: t(n('url')),
-    option: raw(n('option')),
-    optionHidden: raw(n('optionHidden')),
-    highlighted: t(n('highlighted')),
-    highlightedNone: t(n('highlightedNone')),
-    highlightedHint: t(n('highlightedHint')),
-    group: t(n('group')),
-    column: t(n('column')),
-    channel: t(n('channel')),
-    button: t(n('button')),
-    unnamed: t(n('unnamed')),
-    addLink: t(n('addLink')),
-    addGroup: t(n('addGroup')),
-    addColumn: t(n('addColumn')),
-    addChannel: t(n('addChannel')),
-    addButton: t(n('addButton')),
-    addLinkTo: raw(n('addLinkTo')),
-    up: t(n('up')),
-    down: t(n('down')),
-    remove: t(n('remove')),
-    upLabel: raw(n('upLabel')),
-    downLabel: raw(n('downLabel')),
-    removeLabel: raw(n('removeLabel')),
-    movedTo: raw(n('movedTo')),
-    removed: raw(n('removed')),
+    size: t(n('size')),
+    computer: t(n('computer')),
+    phone: t(n('phone')),
+    visitor: t(n('visitor')),
+    undo: t(n('undo')),
+    undone: t(n('undone')),
     save: t(n('save')),
     saved: t(n('saved')),
-    unsaved: t(n('unsaved')),
-    problems: t(n('problems')),
-    problem: {
-      label: raw(n('problem.label')),
-      target: raw(n('problem.target')),
-      empty: raw(n('problem.empty')),
-      tooMany: raw(n('problem.tooMany')),
-      repeated: raw(n('problem.repeated')),
-      shape: raw(n('problem.shape')),
-      highlighted: raw(n('problem.highlighted')),
-    } satisfies Record<NavigationProblem['kind'], string>,
-    place: {
-      menu: t(n('place.menu')),
-      entry: raw(n('place.entry')),
-      footer: t(n('place.footer')),
-      button: t(n('place.button')),
-      column: raw(n('place.column')),
-      channel: raw(n('place.channel')),
-      link: raw(n('place.link')),
+    unsaved: t(n('state.unsaved')),
+    published: t(n('published')),
+    incomplete: t(n('incomplete')),
+    site: {
+      canvas: t(n('site.canvas')),
+      home: t(n('site.home')),
+      menu: t(n('site.menu')),
+      open: t(n('site.open')),
+      icons: t(n('site.icons')),
     },
-    warnings: t(n('warnings')),
+    kind: {
+      link: t(n('kind.link')),
+      group: t(n('kind.group')),
+      column: t(n('kind.column')),
+      icon: t(n('kind.icon')),
+    },
+    panelOf: raw(n('panelOf')),
+    unnamed: t(n('unnamed')),
+    tag: { incomplete: t(n('tag.incomplete')), hidden: t(n('tag.hidden')) },
+    add: {
+      menu: t(n('add.menu')),
+      link: t(n('add.link')),
+      linkHint: t(n('add.linkHint')),
+      group: t(n('add.group')),
+      groupHint: t(n('add.groupHint')),
+      linkTo: raw(n('add.linkTo')),
+      column: t(n('add.column')),
+      icon: t(n('add.icon')),
+      shortMenu: t(n('add.shortMenu')),
+      shortLink: t(n('add.shortLink')),
+      shortColumn: t(n('add.shortColumn')),
+    },
+    close: t(n('close')),
+    label: t(n('label')),
+    labelIconHint: t(n('labelIconHint')),
+    linkTarget: {
+      target: t(n('target')),
+      choose: t(n('choose')),
+      otherSite: t(n('otherSite')),
+      url: t(n('url')),
+      urlHint: t(n('urlHint')),
+      option: raw(n('option')),
+      optionHidden: raw(n('optionHidden')),
+    },
+    urlIconHint: t(n('urlIconHint')),
+    highlighted: t(n('highlighted')),
+    highlightedHint: t(n('highlightedHint')),
+    within: t(n('within')),
+    withinMenu: t(n('withinMenu')),
+    withinGroup: raw(n('withinGroup')),
+    withinColumn: raw(n('withinColumn')),
+    move: t(n('move')),
+    before: t(n('before')),
+    after: t(n('after')),
+    remove: t(n('remove')),
+    movedTo: raw(n('movedTo')),
+    movedInto: raw(n('movedInto')),
+    removed: raw(n('removed')),
+    added: raw(n('added')),
+    hidden: { link: t(n('hidden.link')), group: t(n('hidden.group')) },
+    problem: {
+      label: t(n('problem.label')),
+      target: t(n('problem.target')),
+      empty: t(n('problem.empty')),
+      tooMany: t(n('problem.tooMany')),
+      shape: t(n('problem.shape')),
+    } satisfies Record<NavigationProblem['kind'], string>,
+    problemTargetIcon: t(n('problem.targetIcon')),
     warning: {
-      unpublished: raw(n('warning.unpublished')),
       long: t(n('warning.long')),
       legal: t(n('warning.legal')),
       privacy: t(n('warning.privacy')),
     } satisfies Record<NavigationWarning['kind'], string>,
-    preview: t(n('preview')),
-    previewHint: t(n('previewHint')),
-    previewMenu: t(n('previewMenu')),
-    previewFooter: t(n('previewFooter')),
-    previewEmpty: t(n('previewEmpty')),
-    isButton: t(n('isButton')),
-    published: t(n('published')),
-    channelNames: Object.fromEntries(
-      CHANNELS.map((channel) => [channel, t(`content.channels.${channel}`)]),
-    ),
+    warningAdd: raw(n('warning.add')),
+    warningColumn: t(n('warning.column')),
+    icons: {
+      search: t(n('icons.search')),
+      searchHint: t(n('icons.searchHint')),
+      style: t(n('icons.style')),
+      all: t(n('icons.all')),
+      brands: t(n('icons.brands')),
+      solid: t(n('icons.solid')),
+      regular: t(n('icons.regular')),
+      outline: raw(n('icons.outline')),
+      square: raw(n('icons.square')),
+      choose: t(n('icons.choose')),
+      count: raw(n('icons.count')),
+      none: t(n('icons.none')),
+      loading: t(n('icons.loading')),
+      failed: t(n('icons.failed')),
+      retry: t(n('icons.retry')),
+    },
+    empty: t(n('empty')),
     errors: {
       ...onboardingErrors(t),
       noPage: t(n('stale')),
@@ -99,46 +121,20 @@ export const navigationText = (t: Translator) => {
 
 export type NavigationText = ReturnType<typeof navigationText>;
 
-/** Where a problem is, in words: "Menú, puesto 3, enlace 1", or the group's own name once it has one. */
-const placeOf = (
-  at: string,
-  { menu, footer }: SiteNavigation,
-  words: NavigationText['place'],
-): string => {
-  const [list, second, third, fourth, fifth] = at.split('.');
-  const named = (label: string | undefined, else_: string) =>
-    label === undefined || label === '' ? else_ : `«${label}»`;
-  const nth = (template: string, index: string | undefined) =>
-    fill(template, { n: String(Number(index) + 1) });
-  const linkIn = (group: string, index: string | undefined) =>
-    index === undefined ? group : fill(words.link, { group, n: String(Number(index) + 1) });
-  if (list === 'menu' && second !== undefined) {
-    const entry = nth(words.entry, second);
-    return linkIn(fourth === undefined ? entry : named(menu[Number(second)]?.label, entry), fourth);
-  }
-  if (list === 'channels' && second !== undefined) {
-    return nth(words.channel, second);
-  }
-  if (list === 'footer' && second === 'button') {
-    return words.button;
-  }
-  if (list === 'footer' && third !== undefined) {
-    const column = nth(words.column, third);
-    return linkIn(
-      fifth === undefined ? column : named(footer.columns[Number(third)]?.label, column),
-      fifth,
-    );
-  }
-  return list === 'menu' ? words.menu : words.footer;
-};
+/** What a thing is, by its place: a group of the menu's and a column of the footer's are the same thing within. */
+export const kindOf = ({ item, list }: Place): keyof NavigationText['kind'] =>
+  item.kind === 'group' && list === 'columns' ? 'column' : item.kind;
 
-export const navigationProblemText = (
-  problem: NavigationProblem,
-  document: SiteNavigation,
-  text: NavigationText,
-): string => fill(text.problem[problem.kind], { place: placeOf(problem.at, document, text.place) });
+/** What an item is called, where it has to be called something. */
+export const nameOf = (item: ItemDraft, text: Pick<NavigationText, 'unnamed'>): string =>
+  item.label.trim() || text.unnamed;
 
-export const navigationWarningText = (warning: NavigationWarning, text: NavigationText): string =>
-  warning.kind === 'unpublished'
-    ? fill(text.warning.unpublished, { label: warning.label, path: warning.path })
-    : text.warning[warning.kind];
+/** What an item lacks, a line for each thing. */
+export const problemTexts = (
+  item: ItemDraft,
+  kinds: readonly NavigationProblem['kind'][],
+  text: Pick<NavigationText, 'problem' | 'problemTargetIcon'>,
+): string[] =>
+  kinds.map((kind) =>
+    kind === 'target' && item.kind === 'icon' ? text.problemTargetIcon : text.problem[kind],
+  );

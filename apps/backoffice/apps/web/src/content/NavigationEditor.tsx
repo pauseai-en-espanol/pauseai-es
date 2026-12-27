@@ -1,501 +1,710 @@
 'use client';
 
+import type { FooterDraw } from '@pauseai-es/site-ui/Footer';
+import type { MenuDraw } from '@pauseai-es/site-ui/Header';
+
 import {
-  type Channel,
-  CHANNELS,
   navigationProblems,
+  type ShownLink,
+  type ShownNavigation,
   type SiteNavigation,
 } from '@backoffice/domain/navigation';
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { cx } from '@styled-system/css';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { describedBy } from '@/auth/client';
 import { fill } from '@/fill';
-import { useAnnounce } from '@/ui/announce';
 import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
 import { useWrite } from '@/ui/useWrite';
 
 import { saveNavigation } from './actions';
-import { LinkTarget } from './LinkTarget';
 import {
-  type ChannelDraft,
+  added,
+  changed,
   documentOf,
   draftOf,
-  type EntryDraft,
+  type Drop,
+  dropOn,
+  fits,
   type GroupDraft,
+  hasRoom,
+  hiddenIn,
+  type IconDraft,
   type LinkDraft,
+  type List,
   moved,
   type NavigationDraft,
   navigationWarnings,
+  NEW_ICON,
   type PageOption,
+  type Place,
+  placeOf,
+  placesIn,
+  problemsIn,
+  removed,
 } from './navigation-draft';
-import {
-  navigationProblemText,
-  type NavigationText,
-  navigationWarningText,
-} from './navigation-text';
+import * as styles from './navigation-styles';
+import { nameOf, type NavigationText } from './navigation-text';
+import { NavigationPanel, Panel } from './NavigationPanel';
 import { NavigationPreview } from './NavigationPreview';
-import * as styles from './styles';
+import { placeBeside } from './place-beside';
+import { PublishNavigation } from './PublishNavigation';
+import { type Drawings, SiteFrame, SiteSize } from './SiteFrame';
+import { useDraftHistory } from './use-draft-history';
+import { type Target, useItemDrag } from './use-item-drag';
+import { useSiteSize } from './use-site-size';
 
-const PROBLEMS = 'menu-problemas';
+/** The panel that asks what to add to the menu, a link or a group, in the place of a thing's key. */
+const ADDING = '+menu';
+const STATE = 'menu-estado';
+
+const newLink = (key: string, part: Partial<LinkDraft> = {}): LinkDraft => ({
+  kind: 'link',
+  key,
+  label: '',
+  target: '',
+  url: '',
+  highlighted: false,
+  ...part,
+});
+const newGroup = (key: string, part: Partial<GroupDraft> = {}): GroupDraft => ({
+  kind: 'group',
+  key,
+  label: '',
+  highlighted: false,
+  links: [],
+  ...part,
+});
+const newIcon = (key: string): IconDraft => ({
+  kind: 'icon',
+  key,
+  label: '',
+  icon: NEW_ICON,
+  url: '',
+});
+
+/** Everything in the draft as the site's drawing takes it, finished or not, each thing in its own place. */
+const asShown = (draft: NavigationDraft, text: NavigationText): ShownNavigation => {
+  const link = (one: LinkDraft): ShownLink => ({
+    label: nameOf(one, text),
+    href: '',
+    highlighted: one.highlighted,
+  });
+  const group = (one: GroupDraft) => ({
+    label: nameOf(one, text),
+    links: one.links.map(link),
+    highlighted: one.highlighted,
+  });
+  return {
+    menu: draft.menu.map((one) => (one.kind === 'group' ? group(one) : link(one))),
+    footer: { columns: draft.columns.map(group) },
+    icons: draft.icons.map((one) => ({ icon: one.icon, label: nameOf(one, text), url: one.url })),
+  };
+};
+
+/** The group of the menu a thing is in, or is: the one to have open to see it. */
+const groupAround = (place: Place | undefined): string | undefined =>
+  place === undefined || !place.at.startsWith('menu.')
+    ? undefined
+    : place.item.kind === 'group'
+      ? place.item.key
+      : place.list === 'menu'
+        ? undefined
+        : place.list;
 
 /**
- * Menú y pie (content spec §3b): the menu, the footer and the channels in one form, each list's things added, removed
- * and moved with buttons, so a keyboard and a screen reader do all a pointer does, and said as they happen. Beside it,
- * what the site would show and what to look at before publishing. Saving is a new version, the draft; publishing is
- * separate.
+ * Menú y pie (content spec §3b): the site's own header and footer, edited where they are. A thing is pressed to change
+ * it in a panel beside it, dragged to move it, or added with a «+». Everything a pointer does by dragging, the panel does
+ * with buttons and a list, for a keyboard, a screen reader or a finger, and says as it happens. What isn't finished, and
+ * what the site won't show yet, is marked on the thing itself. Saving is a new version, the draft; publishing it is
+ * separate, and Publicación's.
  */
 export const NavigationEditor = ({
   start,
   pages,
+  drawings: brought,
+  savedState,
+  publish,
   text,
 }: {
-  /** The draft; empty while there's none. */
+  /** The latest version; empty while there's none. */
   start: SiteNavigation;
   pages: readonly PageOption[];
+  /** The drawings of its icons, and a new icon's. */
+  drawings: Drawings;
+  /** What the site shows, for when nothing is unsaved. */
+  savedState: string;
+  /** For Publicación: the version to publish, or none when the site shows the latest. */
+  publish: { label: string; revisionId: string | undefined } | undefined;
   text: NavigationText;
 }) => {
-  const [draft, setDraft] = useState(() => draftOf(start));
-  // Problems are said once a save was tried, so a link just added isn't wrong before it's written.
-  const [tried, setTried] = useState(false);
+  const { draft, canUndo, change, undo } = useDraftHistory(() => draftOf(start));
   const [saved, setSaved] = useState(() => JSON.stringify(documentOf(draftOf(start))));
+  const [drawings, setDrawings] = useState(brought);
+  const [selected, setSelected] = useState<string>();
+  const [open, setOpen] = useState<string>();
+  // A thing just added isn't wrong before it's written: only once it's left, or a save was tried.
+  const [fresh, setFresh] = useState<string>();
+  const [hasTried, setTried] = useState(false);
+  const [isVisitor, setVisitor] = useState(false);
+  const [said, setSaid] = useState<string>();
+  const { narrow, isSmall, setNarrow } = useSiteSize();
   const write = useWrite(text.errors);
-  const announce = useAnnounce();
   const count = useRef(0);
+  const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string>(undefined);
 
-  // A thing just added, moved or removed: the focus goes with it, wherever the list put it.
+  const document_ = documentOf(draft);
+  const hasProblems = navigationProblems(document_).length > 0;
+  const problems = problemsIn(draft);
+  const hidden = hiddenIn(draft, pages);
+  const isDirty = JSON.stringify(document_) !== saved;
+  const places = placesIn(draft);
+  const byPlace = new Map(places.map((place) => [place.at, place]));
+  const place = selected === undefined ? undefined : placeOf(draft, selected);
+  const problemsOf = (key: string) => (key === fresh && !hasTried ? [] : (problems.get(key) ?? []));
+
+  /** Said to a screen reader; cleared first, so the same words are said again. */
+  const say = useCallback((words: string) => {
+    setSaid(undefined);
+    requestAnimationFrame(() => setSaid(words));
+  }, []);
+  const find = (selector: string) => stage.current?.querySelector<HTMLElement>(selector);
+  const elementOf = (key: string) =>
+    find(key.startsWith('+') ? `[data-add="${key.slice(1)}"]` : `[data-key="${key}"]`);
+
+  const isAcross = (key: string): boolean => {
+    const list = placeOf(draft, key)?.list;
+    return list === 'icons' || (!narrow && (list === 'menu' || list === 'columns'));
+  };
+
+  // What was asked to have the focus, once it's drawn.
   useEffect(() => {
     if (focusNext.current !== undefined) {
-      window.document.getElementById(focusNext.current)?.focus();
+      elementOf(focusNext.current)?.focus();
       focusNext.current = undefined;
     }
   });
 
-  const document = documentOf(draft);
-  const problems = navigationProblems(document);
-  const shown = tried ? problems : [];
-  const wrong = (at: string, kind: 'label' | 'target') =>
-    shown.some((problem) => problem.at === at && problem.kind === kind);
-  const warnings = navigationWarnings(document, pages);
-  const change = (part: Partial<NavigationDraft>) => setDraft((now) => ({ ...now, ...part }));
+  // The panel takes the focus as it opens on something, unless the name of a new thing has.
+  useEffect(() => {
+    if (selected !== undefined && !panel.current?.contains(window.document.activeElement)) {
+      panel.current?.focus({ preventScroll: true });
+    }
+  }, [selected]);
 
-  const newKey = (focus: 'nombre' | 'red'): string => {
-    const key = `nuevo-${(count.current += 1)}`;
-    focusNext.current = `${key}-${focus}`;
-    return key;
-  };
-  const newLink = (): LinkDraft => ({ key: newKey('nombre'), label: '', target: '', url: '' });
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setTried(true);
-    if (problems.length > 0) {
-      write.clear();
-      // Already on the page after a second try, or drawn by the first one.
-      focusNext.current = PROBLEMS;
-      window.document.getElementById(PROBLEMS)?.focus();
+  /** Puts the panel beside its thing: beside the whole of an open list, or of the phone. */
+  const settle = useCallback(() => {
+    const box = panel.current;
+    const around = stage.current;
+    if (box === null || around === null || selected === undefined) {
       return;
     }
-    const answer = await write.run(() => saveNavigation(document), { done: text.saved });
-    if (answer?.ok) {
-      setTried(false);
-      setSaved(JSON.stringify(document));
+    if (isSmall) {
+      box.style.removeProperty('left');
+      box.style.removeProperty('top');
+      return;
+    }
+    const thing = around.querySelector(
+      selected.startsWith('+') ? `[data-add="${selected.slice(1)}"]` : `[data-key="${selected}"]`,
+    );
+    if (thing === null) {
+      return;
+    }
+    const own = thing.getBoundingClientRect();
+    const list = narrow
+      ? around.querySelector('[data-narrow]')
+      : open === undefined
+        ? null
+        : around.querySelector(`[data-key="${open}"] + ul`);
+    const beside = list?.getBoundingClientRect();
+    const at = placeBeside(
+      beside === undefined
+        ? own
+        : {
+            left: Math.min(own.left, beside.left),
+            right: Math.max(own.right, beside.right),
+            // Clear of the menu's line, for the rest of it to be seen.
+            top: narrow ? own.top : Math.max(own.top, beside.top),
+            bottom: own.bottom,
+          },
+      { width: box.offsetWidth, height: box.offsetHeight },
+      { width: window.innerWidth, height: window.innerHeight },
+      beside !== undefined,
+    );
+    const origin = around.getBoundingClientRect();
+    box.style.left = `${at.left - origin.left}px`;
+    box.style.top = `${at.top - origin.top}px`;
+  }, [selected, open, narrow, isSmall]);
+
+  // Where its thing is depends on everything drawn, so after each drawing; and as the window or the panel changes size.
+  useLayoutEffect(settle);
+  useEffect(() => {
+    const box = panel.current;
+    if (box === null) {
+      return undefined;
+    }
+    const observer = new ResizeObserver(settle);
+    observer.observe(box);
+    window.addEventListener('resize', settle);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', settle);
+    };
+  }, [settle]);
+
+  // On a phone the panel covers the window's foot: what it's about goes above it.
+  useEffect(() => {
+    if (isSmall && selected !== undefined) {
+      elementOf(selected)?.scrollIntoView({ block: 'start' });
+    }
+    // Only as the panel opens: the page is left where it is while something is typed.
+  }, [selected, isSmall]);
+
+  const select = (key: string | undefined, isNew = false) => {
+    setSelected(key);
+    setFresh(isNew ? key : undefined);
+    if (key !== undefined && key !== ADDING) {
+      const at = placeOf(draft, key);
+      if (at !== undefined) {
+        setOpen(groupAround(at));
+      }
+    }
+  };
+  const close = () => {
+    focusNext.current = selected;
+    select(undefined);
+  };
+
+  const add = (list: List, make: (key: string) => LinkDraft | GroupDraft | IconDraft) => {
+    const key = `nuevo-${(count.current += 1)}`;
+    change((now) => added(now, list, make(key)));
+    select(key, true);
+    if (draft.menu.some((one) => one.key === list)) {
+      setOpen(list);
+    } else if (list === 'menu') {
+      setOpen(key);
     }
   };
 
-  /** A list's things in order, each with its buttons; `render` draws the fields of one. */
-  const list = <T extends { key: string }>({
-    items,
-    nameOf,
-    onChange,
-    after,
-    render,
-  }: {
-    items: readonly T[];
-    nameOf: (item: T) => string;
-    onChange: (items: T[]) => void;
-    /** The id of what takes the focus once the last thing is removed: the button that adds one. */
-    after: string;
-    render: (item: T, index: number, set: (part: Partial<T>) => void) => ReactNode;
-  }) =>
-    items.length === 0 ? null : (
-      <ol className={styles.editList}>
-        {items.map((item, index) => {
-          const name = nameOf(item).trim() || text.unnamed;
-          const set = (part: Partial<T>) =>
-            onChange(items.map((one) => (one.key === item.key ? { ...one, ...part } : one)));
-          const move = (by: -1 | 1) => {
-            if (index + by < 0 || index + by >= items.length) {
-              return;
-            }
-            focusNext.current = `${item.key}-${by === -1 ? 'subir' : 'bajar'}`;
-            onChange(moved(items, index, by));
-            announce(
-              fill(text.movedTo, {
-                name,
-                place: String(index + by + 1),
-                count: String(items.length),
-              }),
-            );
-          };
-          const remove = () => {
-            const neighbour = items[index + 1] ?? items[index - 1];
-            focusNext.current = neighbour ? `${neighbour.key}-quitar` : after;
-            onChange(items.filter((one) => one.key !== item.key));
-            announce(fill(text.removed, { name }));
-          };
-          return (
-            <li key={item.key} className={styles.editItem}>
-              {render(item, index, set)}
-              <div className={ui.rowActions}>
-                <button
-                  type="button"
-                  id={`${item.key}-subir`}
-                  className={ui.textButton}
-                  aria-label={fill(text.upLabel, { name })}
-                  aria-disabled={index === 0}
-                  onClick={() => move(-1)}
-                >
-                  {text.up}
-                </button>
-                <button
-                  type="button"
-                  id={`${item.key}-bajar`}
-                  className={ui.textButton}
-                  aria-label={fill(text.downLabel, { name })}
-                  aria-disabled={index === items.length - 1}
-                  onClick={() => move(1)}
-                >
-                  {text.down}
-                </button>
-                <button
-                  type="button"
-                  id={`${item.key}-quitar`}
-                  className={ui.textButton}
-                  aria-label={fill(text.removeLabel, { name })}
-                  onClick={remove}
-                >
-                  {text.remove}
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+  const listName = (list: List): string => {
+    const at = placeOf(draft, list);
+    return at === undefined
+      ? text.withinMenu
+      : fill(at.list === 'columns' ? text.withinColumn : text.withinGroup, {
+          name: nameOf(at.item, text),
+        });
+  };
+  const move = (key: string, list: List, index: number) => {
+    const from = placeOf(draft, key);
+    const next = moved(draft, key, list, index);
+    const to = placeOf(next, key);
+    if (from === undefined || to === undefined) {
+      return;
+    }
+    change(() => next);
+    setOpen(groupAround(to) ?? (to.item.kind === 'group' ? open : undefined));
+    say(
+      fill(from.list === to.list ? text.movedTo : text.movedInto, {
+        name: nameOf(to.item, text),
+        place: String(to.index + 1),
+        count: String(to.count),
+        list: listName(list),
+      }),
     );
+  };
 
-  const labelField = (key: string, label: string, at: string, set: (label: string) => void) => (
-    <div className={ui.field}>
-      <label className={ui.label} htmlFor={`${key}-nombre`}>
-        {text.label}
-      </label>
-      <input
-        id={`${key}-nombre`}
-        className={ui.input}
-        value={label}
-        onChange={(event) => set(event.target.value)}
-        maxLength={60}
-        aria-invalid={wrong(at, 'label')}
-        aria-describedby={describedBy(wrong(at, 'label') && PROBLEMS)}
-      />
-    </div>
-  );
+  const remove = ({ item, list, index }: Place) => {
+    const siblings = places.filter((one) => one.list === list);
+    const neighbour = siblings[index + 1] ?? siblings[index - 1];
+    change((now) => removed(now, item.key));
+    select(undefined);
+    focusNext.current = neighbour?.item.key ?? `+${list}`;
+    say(fill(text.removed, { name: nameOf(item, text) }));
+  };
 
-  const linkFields = (link: LinkDraft, at: string, set: (part: Partial<LinkDraft>) => void) => (
-    <div className={styles.editFields}>
-      {labelField(link.key, link.label, at, (label) => set({ label }))}
-      <LinkTarget
-        id={link.key}
-        target={link.target}
-        url={link.url}
-        pages={pages}
-        invalid={wrong(at, 'target')}
-        errorId={wrong(at, 'target') ? PROBLEMS : undefined}
-        text={text}
-        onChange={set}
-      />
-    </div>
-  );
+  const goBack = () => {
+    undo();
+    write.clear();
+    say(text.undone);
+  };
 
-  /** A group's name and its links: a menu's group, or a column of the footer. */
-  const groupFields = (
-    group: GroupDraft,
+  const save = async () => {
+    if (hasProblems) {
+      write.clear();
+      setTried(true);
+      const wrong = places.find(({ item }) => problems.has(item.key));
+      setVisitor(false);
+      select(wrong?.item.key);
+      return;
+    }
+    const answer = await write.run(() => saveNavigation(document_), { done: text.saved });
+    if (answer?.ok) {
+      setTried(false);
+      setSaved(JSON.stringify(document_));
+    }
+  };
+
+  const drag = useItemDrag({
+    dropOn: (key: string, target: Target, ratio: number): Drop | undefined => {
+      const dragged = placeOf(draft, key);
+      const over = 'item' in target ? placeOf(draft, target.item) : undefined;
+      // On a phone the menu's groups come after its links whatever their order, so beside one isn't a place to see.
+      const isInto = narrow && dragged?.item.kind === 'link' && over?.item.kind === 'group';
+      return dropOn(draft, key, target, isInto ? 0.5 : ratio);
+    },
+    isAcross,
+    onStart: () => select(undefined),
+    onOver: ({ list, mark }) => {
+      // A group opens as a link is held over it, for a place among its own to be chosen.
+      if (mark.side === 'inside' && draft.menu.some((one) => one.key === list)) {
+        setOpen(list);
+      }
+    },
+    onDrop: (key, { list, index }) => {
+      move(key, list, index);
+      focusNext.current = key;
+    },
+  });
+  const markOf = (on: string) => (drag.drop?.mark.on === on ? drag.drop.mark.side : undefined);
+
+  const item = (
     at: string,
-    title: string,
-    set: (part: Partial<GroupDraft>) => void,
-  ) => (
-    <fieldset className={ui.fieldset}>
-      <legend>{title}</legend>
-      {labelField(group.key, group.label, at, (label) => set({ label }))}
-      {list<LinkDraft>({
-        items: group.links,
-        nameOf: (link) => link.label,
-        onChange: (links) => set({ links }),
-        after: `${group.key}-enlace`,
-        render: (link, index, setLink) => linkFields(link, `${at}.links.${index}`, setLink),
-      })}
-      <div>
-        <button
-          type="button"
-          id={`${group.key}-enlace`}
-          className={ui.secondaryButton}
-          aria-label={fill(text.addLinkTo, { name: group.label.trim() || text.unnamed })}
-          onClick={() => set({ links: [...group.links, newLink()] })}
-        >
-          {text.addLink}
-        </button>
-      </div>
-    </fieldset>
-  );
+    className: string,
+    { isIcon = false, children }: { isIcon?: boolean; children?: ReactNode } = {},
+  ) => {
+    const one = byPlace.get(at);
+    if (one === undefined) {
+      return null;
+    }
+    const { key } = one.item;
+    const name = nameOf(one.item, text);
+    const isWrong = problemsOf(key).length > 0;
+    const isHidden = hidden.has(key);
+    const isMenuGroup = one.item.kind === 'group' && one.list === 'menu' && !narrow;
+    const tag = isWrong ? text.tag.incomplete : isHidden ? text.tag.hidden : undefined;
+    return (
+      <button
+        type="button"
+        className={cx(
+          className,
+          styles.item,
+          at.startsWith('menu.') && !(narrow && one.item.kind === 'group') && styles.itemInMenu,
+        )}
+        data-key={key}
+        data-on={selected === key || undefined}
+        data-unnamed={one.item.label.trim() === '' || undefined}
+        data-dragged={drag.dragged === key || undefined}
+        data-drop={markOf(key)}
+        data-across={isAcross(key) || undefined}
+        aria-haspopup="dialog"
+        aria-expanded={isMenuGroup ? open === key : selected === key}
+        aria-label={isIcon ? [name, tag].filter(Boolean).join(', ') : undefined}
+        title={isIcon ? name : undefined}
+        onPointerDown={drag.start(key)}
+        onClick={() => {
+          if (selected === key) {
+            close();
+            setOpen(undefined);
+          } else {
+            select(key);
+          }
+        }}
+      >
+        {isIcon ? children : <span>{name}</span>}
+        {tag === undefined ? null : (
+          <span
+            className={styles.tag}
+            data-problem={isWrong || undefined}
+            data-corner={isIcon || undefined}
+            aria-hidden={isIcon || undefined}
+          >
+            {isIcon ? '!' : tag}
+          </span>
+        )}
+      </button>
+    );
+  };
 
-  const freeChannel = CHANNELS.find(
-    (channel) => !draft.channels.some((one) => one.channel === channel),
-  );
+  const plus = (list: List, label: string, short: string, onAdd: () => void) =>
+    hasRoom(draft, list) ? (
+      <button
+        type="button"
+        className={styles.plus}
+        data-add={list}
+        data-drop={markOf(`+${list}`)}
+        aria-label={label}
+        title={label}
+        onClick={onAdd}
+      >
+        {short}
+      </button>
+    ) : null;
+  const plusLink = (at: string) => {
+    const group = byPlace.get(at)?.item;
+    return group?.kind === 'group'
+      ? plus(
+          group.key,
+          fill(text.add.linkTo, { name: nameOf(group, text) }),
+          text.add.shortLink,
+          () => add(group.key, newLink),
+        )
+      : null;
+  };
+
+  const menu: MenuDraw = {
+    link: (_link, className, at) => item(at, className),
+    group: (_group, className, links, at) => (
+      <>
+        {item(at, className)}
+        {open !== undefined && byPlace.get(at)?.item.key === open ? links : null}
+      </>
+    ),
+    title: (_group, className, at) => item(at, cx(className, styles.itemTitle)),
+    after: (at) =>
+      at === 'menu'
+        ? plus('menu', text.add.menu, narrow ? text.add.shortMenu : '+', () => select(ADDING))
+        : plusLink(at),
+  };
+  const footer: FooterDraw = {
+    link: (_link, className, at) => item(at, className),
+    icon: (_icon, className, picture, at) =>
+      item(at, className, { isIcon: true, children: picture }),
+    title: (_column, className, id, at) => (
+      <h3 id={id}>{item(at, cx(className, styles.itemTitle))}</h3>
+    ),
+    after: (at) =>
+      at === 'icons'
+        ? plus('icons', text.add.icon, '+', () => add('icons', newIcon))
+        : at === 'footer.columns'
+          ? plus('columns', text.add.column, text.add.shortColumn, () => add('columns', newGroup))
+          : plusLink(at),
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && (selected !== undefined || open !== undefined)) {
+      event.preventDefault();
+      if (selected !== undefined) {
+        close();
+      } else {
+        focusNext.current = open;
+        setOpen(undefined);
+      }
+    }
+    const isTyping = event.target instanceof HTMLInputElement && event.target.type !== 'checkbox';
+    if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key === 'z' && !isTyping) {
+      event.preventDefault();
+      if (canUndo) {
+        goBack();
+      }
+    }
+  };
+
+  // The keys work wherever the focus is within: on a thing, or in its panel.
+  useEffect(() => {
+    const all = root.current;
+    all?.addEventListener('keydown', onKeyDown);
+    return () => all?.removeEventListener('keydown', onKeyDown);
+  });
+
+  /** The page's link into the footer: its last column, or one of its own where there's none with room. */
+  const addToFooter = (page: PageOption) => {
+    const key = `nuevo-${(count.current += 1)}`;
+    const link = newLink(key, { label: page.title, target: page.id });
+    const column = draft.columns.findLast((one) => hasRoom(draft, one.key));
+    change((now) =>
+      column === undefined
+        ? added(
+            now,
+            'columns',
+            newGroup(`${key}-columna`, { label: text.warningColumn, links: [link] }),
+          )
+        : added(now, column.key, link),
+    );
+    focusNext.current = key;
+    say(fill(text.added, { name: page.title }));
+  };
+
+  const warnings = navigationWarnings(document_, pages);
+  const lists = [
+    { list: 'menu', name: text.withinMenu },
+    ...[...draft.menu, ...draft.columns]
+      .filter((one) => one.kind === 'group')
+      .map(({ key }) => ({ list: key, name: listName(key) })),
+  ];
+  const draggedPlace = drag.dragged === undefined ? undefined : placeOf(draft, drag.dragged);
 
   return (
-    <form method="post" className={styles.editorLayout} onSubmit={submit} noValidate>
-      <div className={ui.form}>
-        <section aria-labelledby="menu-entradas" className={ui.disclosure}>
-          <h3 id="menu-entradas" className={ui.h3}>
-            {text.menu}
-          </h3>
-          <p className={ui.hint}>{text.menuHint}</p>
-          {list<EntryDraft>({
-            items: draft.menu,
-            nameOf: (entry) => entry.label,
-            onChange: (menu) => change({ menu }),
-            after: 'menu-anadir',
-            render: (entry, index, set) =>
-              entry.kind === 'group'
-                ? groupFields(entry, `menu.${index}`, text.group, set)
-                : linkFields(entry, `menu.${index}`, set),
-          })}
-          <div className={ui.rowActions}>
-            <button
-              type="button"
-              id="menu-anadir"
-              className={ui.secondaryButton}
-              onClick={() => change({ menu: [...draft.menu, { kind: 'link', ...newLink() }] })}
-            >
-              {text.addLink}
-            </button>
-            <button
-              type="button"
-              className={ui.secondaryButton}
-              onClick={() =>
-                change({
-                  menu: [
-                    ...draft.menu,
-                    { kind: 'group', key: newKey('nombre'), label: '', links: [] },
-                  ],
-                })
-              }
-            >
-              {text.addGroup}
-            </button>
-          </div>
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor="menu-naranja">
-              {text.highlighted}
-            </label>
-            <select
-              id="menu-naranja"
-              className={ui.input}
-              value={
-                draft.menu.some((entry) => entry.key === draft.highlighted) ? draft.highlighted : ''
-              }
-              onChange={(event) => change({ highlighted: event.target.value })}
-              aria-describedby="menu-naranja-pista"
-            >
-              <option value="">{text.highlightedNone}</option>
-              {draft.menu.map((entry) => (
-                <option key={entry.key} value={entry.key}>
-                  {entry.label.trim() || text.unnamed}
-                </option>
-              ))}
-            </select>
-            <span id="menu-naranja-pista" className={ui.hint}>
-              {text.highlightedHint}
-            </span>
-          </div>
-        </section>
-
-        <section aria-labelledby="menu-pie" className={ui.disclosure}>
-          <h3 id="menu-pie" className={ui.h3}>
-            {text.footer}
-          </h3>
-          {draft.button === null ? (
-            <div>
-              <button
-                type="button"
-                id="pie-boton"
-                className={ui.secondaryButton}
-                onClick={() => change({ button: newLink() })}
-              >
-                {text.addButton}
-              </button>
-            </div>
-          ) : (
-            <fieldset className={`${ui.fieldset} ${styles.editItem}`}>
-              <legend>{text.button}</legend>
-              {linkFields(draft.button, 'footer.button', (part) =>
-                change({ button: draft.button && { ...draft.button, ...part } }),
-              )}
-              <div>
-                <button
-                  type="button"
-                  className={ui.textButton}
-                  aria-label={fill(text.removeLabel, { name: text.button })}
-                  onClick={() => {
-                    focusNext.current = 'pie-boton';
-                    change({ button: null });
-                    announce(fill(text.removed, { name: text.button }));
-                  }}
-                >
-                  {text.remove}
-                </button>
-              </div>
-            </fieldset>
-          )}
-          {list<GroupDraft>({
-            items: draft.columns,
-            nameOf: (column) => column.label,
-            onChange: (columns) => change({ columns }),
-            after: 'pie-columna',
-            render: (column, index, set) =>
-              groupFields(column, `footer.columns.${index}`, text.column, set),
-          })}
-          <div>
-            <button
-              type="button"
-              id="pie-columna"
-              className={ui.secondaryButton}
-              onClick={() =>
-                change({
-                  columns: [...draft.columns, { key: newKey('nombre'), label: '', links: [] }],
-                })
-              }
-            >
-              {text.addColumn}
-            </button>
-          </div>
-        </section>
-
-        <section aria-labelledby="menu-redes" className={ui.disclosure}>
-          <h3 id="menu-redes" className={ui.h3}>
-            {text.channels}
-          </h3>
-          <p className={ui.hint}>{text.channelsHint}</p>
-          {list<ChannelDraft>({
-            items: draft.channels,
-            nameOf: ({ channel }) => text.channelNames[channel] ?? channel,
-            onChange: (channels) => change({ channels }),
-            after: 'redes-anadir',
-            render: (item, index, set) => (
-              <div className={styles.editFields}>
-                <div className={ui.field}>
-                  <label className={ui.label} htmlFor={`${item.key}-red`}>
-                    {text.channel}
-                  </label>
-                  <select
-                    id={`${item.key}-red`}
-                    className={ui.input}
-                    value={item.channel}
-                    onChange={(event) => set({ channel: event.target.value as Channel })}
-                  >
-                    {CHANNELS.map((channel) => (
-                      <option key={channel} value={channel}>
-                        {text.channelNames[channel]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className={ui.field}>
-                  <label className={ui.label} htmlFor={`${item.key}-url`}>
-                    {text.url}
-                  </label>
-                  <input
-                    id={`${item.key}-url`}
-                    className={ui.input}
-                    value={item.url}
-                    onChange={(event) => set({ url: event.target.value })}
-                    maxLength={500}
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    aria-invalid={wrong(`channels.${index}`, 'target')}
-                    aria-describedby={describedBy(wrong(`channels.${index}`, 'target') && PROBLEMS)}
-                  />
-                </div>
-              </div>
-            ),
-          })}
-          {freeChannel ? (
-            <div>
-              <button
-                type="button"
-                id="redes-anadir"
-                className={ui.secondaryButton}
-                onClick={() =>
-                  change({
-                    channels: [
-                      ...draft.channels,
-                      { key: newKey('red'), channel: freeChannel, url: '' },
-                    ],
-                  })
-                }
-              >
-                {text.addChannel}
-              </button>
-            </div>
-          ) : null}
-        </section>
-      </div>
-
-      <div className={styles.beside}>
-        <section aria-labelledby="menu-vista-previa">
-          <h3 id="menu-vista-previa" className={ui.h3}>
-            {text.preview}
-          </h3>
-          <p className={ui.hint}>{text.previewHint}</p>
-          <NavigationPreview document={document} pages={pages} text={text} />
-        </section>
-        {warnings.length > 0 ? (
-          <div className={ui.notice}>
-            <p className={ui.label}>{text.warnings}</p>
-            <ul className={styles.problems}>
-              {warnings.map((warning, index) => (
-                <li key={index}>{navigationWarningText(warning, text)}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {shown.length > 0 ? (
-          <div
-            id={PROBLEMS}
-            tabIndex={-1}
-            role="group"
-            aria-label={text.problems}
-            className={ui.alert}
+    <div ref={root} className={isSmall && selected ? styles.roomForSheet : undefined}>
+      <div className={styles.toolbar}>
+        <SiteSize
+          narrow={narrow}
+          onChange={(isNarrow) => {
+            select(undefined);
+            setOpen(undefined);
+            setNarrow(isNarrow);
+          }}
+          text={text}
+        />
+        <div className={ui.checkbox}>
+          <input
+            type="checkbox"
+            id="menu-visitante"
+            checked={isVisitor}
+            onChange={(event) => {
+              select(undefined);
+              setOpen(undefined);
+              setVisitor(event.target.checked);
+            }}
+          />
+          <label htmlFor="menu-visitante">{text.visitor}</label>
+        </div>
+        <div className={styles.toolbarEnd}>
+          <button
+            type="button"
+            className={ui.secondaryButton}
+            aria-disabled={!canUndo}
+            onClick={() => canUndo && goBack()}
           >
-            <p className={ui.label}>{text.problems}</p>
-            <ul className={styles.problems}>
-              {shown.map((problem) => (
-                <li key={`${problem.at}-${problem.kind}`}>
-                  {navigationProblemText(problem, document, text)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        <FormError message={write.error} />
-        <div className={ui.rowActions}>
-          <button type="submit" className={ui.button} aria-disabled={write.pending}>
+            {text.undo}
+          </button>
+          <button
+            type="button"
+            className={publish === undefined || isDirty ? ui.button : ui.secondaryButton}
+            aria-disabled={!isDirty || write.pending}
+            aria-describedby={STATE}
+            onClick={() => isDirty && void save()}
+          >
             {text.save}
           </button>
-          {JSON.stringify(document) === saved ? null : <p className={ui.hint}>{text.unsaved}</p>}
+          {publish === undefined ? null : (
+            <PublishNavigation
+              label={publish.label}
+              revisionId={isDirty ? undefined : publish.revisionId}
+              reasonId={STATE}
+              text={text}
+            />
+          )}
         </div>
+        <p id={STATE} className={styles.state}>
+          {isDirty ? text.unsaved : savedState}
+        </p>
       </div>
-    </form>
+      <FormError message={hasTried && hasProblems ? text.incomplete : write.error} />
+      <p role="status" className={ui.srOnly}>
+        {said}
+      </p>
+
+      <div ref={stage} className={styles.stage}>
+        {isVisitor ? (
+          <NavigationPreview
+            // What isn't finished can't be shown to anyone: it is left out, as it would be from a save.
+            document={documentOf([...problems.keys()].reduce(removed, draft))}
+            pages={pages}
+            drawings={drawings}
+            narrow={narrow}
+            text={text}
+          />
+        ) : (
+          <SiteFrame
+            shown={asShown(draft, text)}
+            drawings={drawings}
+            narrow={narrow}
+            menu={menu}
+            footer={footer}
+            text={text.site}
+            data-editing=""
+            data-dragging={drag.dragged === undefined ? undefined : ''}
+            onClick={(event) => {
+              // On nothing in particular: what was open closes.
+              if (!(event.target as Element).closest('button')) {
+                select(undefined);
+                setOpen(undefined);
+              }
+            }}
+          />
+        )}
+        {selected === ADDING ? (
+          <Panel
+            ref={panel}
+            name={text.add.menu}
+            title={text.add.menu}
+            sheet={isSmall}
+            text={text}
+            onClose={close}
+          >
+            <div className={styles.addChoices}>
+              <button type="button" onClick={() => add('menu', newLink)}>
+                <strong>{text.add.link}</strong>
+                <small>{text.add.linkHint}</small>
+              </button>
+              <button type="button" onClick={() => add('menu', newGroup)}>
+                <strong>{text.add.group}</strong>
+                <small>{text.add.groupHint}</small>
+              </button>
+            </div>
+          </Panel>
+        ) : place === undefined ? null : (
+          <NavigationPanel
+            key={place.item.key}
+            ref={panel}
+            place={place}
+            problems={problemsOf(place.item.key)}
+            isHidden={hidden.has(place.item.key)}
+            isNew={fresh === place.item.key}
+            isAcross={isAcross(place.item.key)}
+            sheet={isSmall}
+            pages={pages}
+            lists={
+              place.item.kind === 'link'
+                ? lists.filter(({ list }) => fits(draft, place.item.key, list))
+                : []
+            }
+            text={text}
+            onChange={(part, field) =>
+              change(
+                (now) => changed(now, place.item.key, part),
+                field === undefined ? undefined : `${field} ${place.item.key}`,
+              )
+            }
+            onMove={(list, index) => move(place.item.key, list, index)}
+            onAddLink={
+              place.item.kind === 'group' && hasRoom(draft, place.item.key)
+                ? () => add(place.item.key, newLink)
+                : undefined
+            }
+            onDrawing={(more) => setDrawings((now) => ({ ...now, ...more }))}
+            onRemove={() => remove(place)}
+            onClose={close}
+          />
+        )}
+      </div>
+
+      {warnings.length === 0 ? null : (
+        <ul className={styles.warnings}>
+          {warnings.map(({ kind, page }) => (
+            <li key={kind}>
+              <span>{text.warning[kind]}</span>
+              {page === undefined ? null : (
+                <button
+                  type="button"
+                  className={ui.secondaryButton}
+                  onClick={() => addToFooter(page)}
+                >
+                  {fill(text.warningAdd, { title: page.title })}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {draggedPlace === undefined ? null : (
+        <div ref={drag.ghost} className={styles.ghost} aria-hidden="true">
+          {nameOf(draggedPlace.item, text)}
+        </div>
+      )}
+    </div>
   );
 };

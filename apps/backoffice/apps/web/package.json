@@ -22,6 +22,8 @@
     "@backoffice/domain": "workspace:*",
     "@backoffice/i18n": "workspace:*",
     "@backoffice/observability": "workspace:*",
+    "@fontsource/roboto-slab": "5.3.1",
+    "@pauseai-es/site-ui": "workspace:*",
     "@sentry/nextjs": "11.29.0",
     "@simplewebauthn/browser": "14.2.0",
     "lucide-react": "1.96.0",

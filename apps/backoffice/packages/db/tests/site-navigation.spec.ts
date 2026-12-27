@@ -1,6 +1,10 @@
 import type pg from 'pg';
 
-import { navigationProblems } from '@backoffice/domain/navigation';
+import {
+  currentNavigation,
+  navigationProblems,
+  type StoredNavigation,
+} from '@backoffice/domain/navigation';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -161,10 +165,14 @@ describe('the first version, the links the site had in its code (PLAN R108)', ()
       await before(client, 0);
       await client.query(migration);
       expect(await versions(client)).toEqual([seeded]);
-      const { rows } = await client.query<{ document: unknown }>(
+      const { rows } = await client.query<{ document: StoredNavigation }>(
         'SELECT document FROM private.published_navigation()',
       );
-      expect(navigationProblems(rows[0]?.document)).toEqual([]);
+      // Saved as versions were then, with channels: read as one is now.
+      const [{ document } = { document: { menu: [], footer: { columns: [] }, icons: [] } }] = rows;
+      const read = currentNavigation(document, (channel) => channel);
+      expect(navigationProblems(read)).toEqual([]);
+      expect(read.icons.length).toBeGreaterThan(0);
     });
   });
 

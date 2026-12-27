@@ -1,6 +1,6 @@
-import { siteColors as c } from '@/theme/preset';
-import { LogoDrawing } from '@/ui/Logo';
-import { LOGO } from '@/ui/logo-size';
+import { siteColors as c } from '@pauseai-es/site-ui/colors';
+import { LogoDrawing } from '@pauseai-es/site-ui/Logo';
+import { LOGO } from '@pauseai-es/site-ui/logo-size';
 
 import { CARD, fit, LINE_HEIGHT, ROOMS } from './size';
 

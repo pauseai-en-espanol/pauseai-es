@@ -33,6 +33,10 @@ const config: KnipConfig = {
       // next/font/local reads their files by path (src/app/fonts.ts), never by import.
       ignoreDependencies: ['@fontsource/roboto-slab', '@fontsource/saira-condensed'],
     },
+    'packages/site-ui': {
+      // Its exports are its modules, one by one, as built in dist/ (package.json, "./*").
+      entry: ['src/*.{ts,tsx}'],
+    },
     '.': {
       // Run by the workflows, the git hooks and `pnpm verify`, not imported.
       entry: ['scripts/*.mjs'],
