@@ -1,6 +1,6 @@
 {
   "name": "@pauseai-es/site-ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The site's look, for the site and for the backoffice's editor: its colours, logo, icons, header and footer",
   "type": "module",
