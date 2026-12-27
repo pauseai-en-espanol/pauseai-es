@@ -1,5 +1,12 @@
 # @backoffice/forms
 
+## 0.3.8
+
+### Patch Changes
+
+- 22c76d2: Web holds everything around the site's pages: the menu, the footer, the channels and the notices, written in the
+  backoffice in versions. Its pages are listed by address, and articles are no longer offered.
+
 ## 0.3.7
 
 ### Patch Changes
