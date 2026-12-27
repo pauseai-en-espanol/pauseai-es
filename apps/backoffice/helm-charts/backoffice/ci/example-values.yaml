@@ -67,7 +67,10 @@ backoffice-web:
     telegramWebhook: true
     # Renders the per-address limits, so lint covers them.
     trafficPolicy:
-      { rateLimit: { auth: 30, invitations: 30, telegramWebhook: 600, errorRelay: 60 } }
+      {
+        rateLimit:
+          { auth: 30, invitations: 30, telegramWebhook: 600, errorRelay: 60, assistant: 300 },
+      }
   networkPolicy:
     enabled: true
     gateways:

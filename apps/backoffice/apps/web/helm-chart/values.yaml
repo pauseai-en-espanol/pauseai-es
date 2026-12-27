@@ -67,6 +67,8 @@ route:
       telegramWebhook: 0
       # POST /_relay/errors: browser error reports (packages/observability).
       errorRelay: 0
+      # POST /api/mcp: the writing assistants (ADR-0008). The API's own limit is 240, so set it above that.
+      assistant: 0
 
 # Who may connect to the web app's pods (ADR-0001, network policies): off by default. On, only the gateways' Envoy pods
 # listed here; nothing else in the cluster. Out, only the API, DNS and error tracking. Gitops turns it on with the

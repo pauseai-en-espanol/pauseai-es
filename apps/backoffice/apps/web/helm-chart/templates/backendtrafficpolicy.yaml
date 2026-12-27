@@ -4,6 +4,7 @@
 {{- $invitations := int ($limits.invitations | default 0) }}
 {{- $telegram := int ($limits.telegramWebhook | default 0) }}
 {{- $errorRelay := int ($limits.errorRelay | default 0) }}
+{{- $assistant := int ($limits.assistant | default 0) }}
 # Envoy Gateway policy for the staff host's HTTPRoute. One policy per route: Envoy Gateway refuses
 # a second one targeting it as conflicting, so the rate limits live here too.
 # - retry connection-level failures only (never 5xx), so a request that may have been processed is never replayed;
@@ -30,7 +31,7 @@ spec:
   timeout:
     http:
       connectionIdleTimeout: 60s
-  {{- if or (gt $auth 0) (gt $invitations 0) (gt $telegram 0) (gt $errorRelay 0) }}
+  {{- if or (gt $auth 0) (gt $invitations 0) (gt $telegram 0) (gt $errorRelay 0) (gt $assistant 0) }}
   # Global limits: only Envoy Gateway's rate-limit service counts each client address apart (Distinct), IPv4 and IPv6
   # alike. It must be on before any number is set: without it Envoy Gateway answers every request of this route with
   # a 500. Counted per address and per rule. The path is matched whole, query included.
@@ -65,6 +66,13 @@ spec:
               methods: [{ value: POST }]
               path: { type: PathPrefix, value: /_relay/errors }
           limit: { requests: {{ $errorRelay }}, unit: Minute }
+        {{- end }}
+        {{- if gt $assistant 0 }}
+        - clientSelectors:
+            - sourceCIDR: { type: Distinct, value: {{ $cidr | quote }} }
+              methods: [{ value: POST }]
+              path: { type: PathPrefix, value: /api/mcp }
+          limit: { requests: {{ $assistant }}, unit: Minute }
         {{- end }}
         {{- end }}
   {{- end }}

@@ -67,9 +67,10 @@ build and run.
    - 90 days at most, which the database enforces, and revoked at any time;
    - gone at once when their person loses both roles, is deactivated, resets their password, or has their authenticator
      reset. A request reads the person's roles afresh every time, so there's no gap in between.
-8. **The door:** the key is checked before the body is read. A request with an `Origin` is refused, so no browser gets in,
-   and cookies are never looked at. 240 requests a minute per address, counted before the key is looked up. Bodies up to
-   1 MB. The key is never logged, nor passed on to the protocol's library.
+8. **The door:** the key is checked before the body is read. A request with an `Origin` is refused, so no browser gets
+   in, and cookies are never looked at. 240 requests a minute per address, counted before the key is looked up, under a
+   ceiling of the gateway's (`rateLimit.assistant`). Bodies up to 1 MB. The key is never logged, nor passed on to the
+   protocol's library.
 
 ## Consequences
 
