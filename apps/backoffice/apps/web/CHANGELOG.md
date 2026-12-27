@@ -1,5 +1,13 @@
 # @backoffice/web
 
+## 0.30.0
+
+### Minor Changes
+
+- 5d2fd7b: Whoever writes the site's pages can connect an AI assistant of their own: with a key made in Ajustes, it lists the
+  pages, reads one and saves drafts in their name, through an MCP server at `/api/mcp`. It never publishes, and it
+  reaches nothing about anyone (ADR-0008, PLAN R109). A page's versions say which ones an assistant wrote.
+
 ## 0.29.2
 
 ### Patch Changes
