@@ -1247,6 +1247,56 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       },
     ],
   },
+  'app.site_navigation_revisions': {
+    rows: [
+      {
+        // Never changed nor deleted, as the pages' revisions.
+        id: 'the menu the site shows',
+        where: `id = ${quote(CONTENT.navigation)}`,
+        select: CONTENT_STAFF,
+        update: { set: `document = '{}'`, rule: NOBODY },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: "the menu's next draft",
+        sql: `INSERT INTO app.site_navigation_revisions (document) VALUES ('{"menu": []}')`,
+        rule: CONTENT_STAFF,
+      },
+    ],
+  },
+  'app.site_navigation_publication': {
+    rows: [
+      {
+        id: "showing the menu's draft",
+        where: 'singleton',
+        select: CONTENT_STAFF,
+        update: { set: `revision_id = ${quote(CONTENT.navigationDraft)}`, rule: PUBLISHERS },
+        delete: NOBODY,
+      },
+    ],
+    // One row, there already: the first publication is site-navigation.spec.ts's.
+    inserts: [],
+  },
+  'app.site_notices': {
+    rows: [
+      {
+        id: 'ending the notice',
+        where: `id = ${quote(CONTENT.notice)}`,
+        select: CONTENT_STAFF,
+        update: { set: 'ends_at = now()', rule: PUBLISHERS },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: 'another notice',
+        sql: `INSERT INTO app.site_notices (text, starts_at) VALUES ('Otro aviso', now())`,
+        rule: PUBLISHERS,
+      },
+    ],
+  },
 };
 
 const APP = 'pauseai_backoffice_app' as const;

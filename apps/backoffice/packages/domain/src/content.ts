@@ -38,6 +38,8 @@ export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
   cita: { form: 'container', attributes: { fuente: ANY_TEXT } },
   /** The join form (Global's embed until pauseai-es PLAN Q2 is decided). */
   'formulario-inscripcion': { form: 'leaf', attributes: {} },
+  /** The published pages right under this one's address, as cards: what makes a page a section (content spec §3b). */
+  subpaginas: { form: 'leaf', attributes: {} },
   /** A YouTube video by its id, loaded only when played. */
   video: { form: 'leaf', attributes: { youtube: { pattern: /^[\w-]{11}$/u, required: true } } },
 };

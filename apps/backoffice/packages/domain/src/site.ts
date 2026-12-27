@@ -14,6 +14,10 @@ export const siteTags = {
   index: (kind: SiteKind): string => `index:${kind}`,
   /** Every redirect. */
   redirects: 'redirects',
+  /** The menu, the footer and the channels, with the addresses of the pages they lead to. */
+  navigation: 'navigation',
+  /** The notice over the header. */
+  notice: 'notice',
 } as const;
 
 /**

@@ -163,6 +163,19 @@ afterAll(async () => {
     'DELETE FROM app.redirects WHERE to_path IN (SELECT path FROM app.content_items WHERE created_by = ANY($1::uuid[]))',
     [accounts],
   );
+  // The site's menu goes back to the fixtures', and the notices made here go.
+  await superuser.query(
+    `UPDATE app.site_navigation_publication SET revision_id =
+       (SELECT id FROM app.site_navigation_revisions WHERE NOT created_by = ANY($1::uuid[]) ORDER BY id LIMIT 1)`,
+    [accounts],
+  );
+  await superuser.query(
+    'DELETE FROM app.site_navigation_revisions WHERE created_by = ANY($1::uuid[])',
+    [accounts],
+  );
+  await superuser.query('DELETE FROM app.site_notices WHERE created_by = ANY($1::uuid[])', [
+    accounts,
+  ]);
   await superuser.query(`DELETE FROM app.content_publications WHERE item_id IN ${made}`, [
     accounts,
   ]);
@@ -556,7 +569,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
       byline: null,
       publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u),
     });
-    expect(refreshed).toEqual([[`content:${path}`, 'index:page']]);
+    expect(refreshed).toEqual([[`content:${path}`, 'index:page', 'navigation', 'notice']]);
 
     expect((await publish(id, first)).statusCode).toBe(204);
     expect((await read()).json<{ title: string }>().title).toBe('Página de prueba');
@@ -564,7 +577,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
     expect((await publisher.who.send('POST', `/api/content/${id}/withdraw`)).statusCode).toBe(204);
     expect((await read()).statusCode).toBe(404);
     expect(refreshed).toHaveLength(3);
-    expect(refreshed[2]).toEqual([`content:${path}`, 'index:page']);
+    expect(refreshed[2]).toEqual([`content:${path}`, 'index:page', 'navigation', 'notice']);
   });
 
   it("tells the site nothing when nothing changed: a refusal, or a revision that isn't the item's", async () => {
@@ -651,7 +664,9 @@ describe('moving a page and the redirects (content spec §3, step C3c)', () => {
     expect(await redirects()).toContainEqual(expect.objectContaining({ from: path, to }));
     expect((await site(`/content?path=${encodeURIComponent(to)}`)).statusCode).toBe(200);
     expect((await site(`/content?path=${encodeURIComponent(path)}`)).statusCode).toBe(404);
-    expect(refreshed).toEqual([[`content:${path}`, `content:${to}`, 'index:page', 'redirects']]);
+    expect(refreshed).toEqual([
+      [`content:${path}`, `content:${to}`, 'index:page', 'redirects', 'navigation', 'notice'],
+    ]);
   });
 
   it("refuses Redacción, another page's address and one not of the site's form; moving it where it is tells no one", async () => {
@@ -719,5 +734,150 @@ describe('moving a page and the redirects (content spec §3, step C3c)', () => {
     expect(answer.statusCode).toBe(409);
     expect(answer.json()).toMatchObject({ error: 'redirected' });
     expect((await onboarder.who.send('GET', '/api/redirects')).statusCode).toBe(403);
+  });
+});
+
+describe('what surrounds the pages (content spec §3b)', () => {
+  const NAVIGATION = { menu: [], footer: { button: null, columns: [] }, channels: [] };
+  const save = (who: typeof writer, document: unknown) =>
+    who.who.send('POST', '/api/navigation/revisions', { document });
+  const publish = (who: typeof writer, revisionId: string) =>
+    who.who.send('POST', '/api/navigation/publish', { revisionId });
+  /** A page of the publisher's, published: its id and address. */
+  const publishedPage = async () => {
+    const fields = page();
+    const { id, revisionId } = (await publisher.who.send('POST', '/api/content', fields)).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
+    return { id, path: fields.path };
+  };
+  const shownMenu = async () =>
+    (await site('/navigation')).json<{
+      navigation: { menu: { label: string; href?: string }[] } | null;
+    }>().navigation?.menu;
+
+  it('lets Redacción save a menu and Publicación alone publish it, telling the site', async () => {
+    const saved = await save(writer, NAVIGATION);
+    expect(saved.statusCode).toBe(201);
+    const { revisionId } = saved.json<{ revisionId: string }>();
+    expect((await publish(writer, revisionId)).statusCode).toBe(403);
+    expect((await publish(admin, revisionId)).statusCode).toBe(403);
+    refreshed.length = 0;
+    expect((await publish(publisher, revisionId)).statusCode).toBe(204);
+    expect(refreshed).toEqual([['navigation']]);
+    const state = (await writer.who.send('GET', '/api/navigation')).json<{
+      draft: { id: string; document: unknown };
+      revisions: { id: string; shown: boolean }[];
+    }>();
+    expect(state.draft).toMatchObject({ id: revisionId, document: NAVIGATION });
+    expect(state.revisions.filter(({ shown }) => shown).map(({ id }) => id)).toEqual([revisionId]);
+    expect((await publish(publisher, '0190f8c4-0000-7000-8000-00000000ffff')).statusCode).toBe(404);
+  });
+
+  it('refuses a menu that isn’t one, saying where, and a link to a page that doesn’t exist', async () => {
+    const bad = await save(writer, {
+      ...NAVIGATION,
+      menu: [{ label: 'Mal', url: 'javascript:alert(1)' }],
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json()).toEqual({
+      error: 'invalidNavigation',
+      problems: [{ at: 'menu.0', kind: 'target' }],
+    });
+    const missing = '0190f8c4-0000-7000-8000-00000000fffe';
+    const gone = await save(writer, { ...NAVIGATION, menu: [{ label: 'Nada', page: missing }] });
+    expect(gone.statusCode).toBe(400);
+    expect(gone.json()).toEqual({ error: 'noPage', pages: [missing] });
+  });
+
+  it('gives the site each page’s address, follows it when it moves, and drops the link once it’s withdrawn', async () => {
+    const { id, path } = await publishedPage();
+    const { revisionId } = (
+      await save(publisher, { ...NAVIGATION, menu: [{ label: 'Prueba', page: id }] })
+    ).json<{ revisionId: string }>();
+    await publish(publisher, revisionId);
+    expect(await shownMenu()).toEqual([{ label: 'Prueba', href: path, highlighted: false }]);
+    const moved = freshPath();
+    refreshed.length = 0;
+    await publisher.who.send('POST', `/api/content/${id}/move`, { path: moved });
+    expect(refreshed.flat()).toContain('navigation');
+    expect(await shownMenu()).toEqual([{ label: 'Prueba', href: moved, highlighted: false }]);
+    refreshed.length = 0;
+    await publisher.who.send('POST', `/api/content/${id}/withdraw`);
+    expect(refreshed.flat()).toEqual(expect.arrayContaining(['navigation', 'notice']));
+    expect(await shownMenu()).toEqual([]);
+  });
+
+  it('puts a notice on the site from its start to its end, by Publicación alone', async () => {
+    const { id: pageId, path } = await publishedPage();
+    const notice = {
+      text: ' Aviso de prueba ',
+      pageId,
+      startsAt: new Date(Date.now() - 60_000).toISOString(),
+      endsAt: new Date(Date.now() + 3_600_000).toISOString(),
+    };
+    for (const who of [writer, admin]) {
+      expect((await who.who.send('POST', '/api/notices', notice)).statusCode).toBe(403);
+    }
+    refreshed.length = 0;
+    const added = await publisher.who.send('POST', '/api/notices', notice);
+    expect(added.statusCode).toBe(201);
+    expect(refreshed).toEqual([['notice']]);
+    const { id } = added.json<{ id: string }>();
+    const shown = async () => (await site('/notice')).json<{ notice: unknown }>().notice;
+    expect(await shown()).toEqual({ id, text: 'Aviso de prueba', href: path });
+
+    const change = { text: 'Cambiado', url: 'https://example.org/a', startsAt: notice.startsAt };
+    expect((await publisher.who.send('PUT', `/api/notices/${id}`, change)).statusCode).toBe(204);
+    expect(await shown()).toEqual({ id, text: 'Cambiado', href: 'https://example.org/a' });
+    const listed = (await writer.who.send('GET', '/api/notices')).json<{
+      notices: { id: string; state: string }[];
+    }>().notices;
+    expect(listed.find((one) => one.id === id)?.state).toBe('shown');
+
+    expect((await writer.who.send('POST', `/api/notices/${id}/end`)).statusCode).toBe(403);
+    expect((await publisher.who.send('POST', `/api/notices/${id}/end`)).statusCode).toBe(204);
+    expect(await shown()).not.toMatchObject({ id });
+    expect((await publisher.who.send('POST', `/api/notices/${id}/end`)).statusCode).toBe(404);
+  });
+
+  it('never shows a notice ended before it started', async () => {
+    const startsAt = new Date(Date.now() + 86_400_000).toISOString();
+    const { id } = (
+      await publisher.who.send('POST', '/api/notices', { text: 'Por venir', startsAt })
+    ).json<{ id: string }>();
+    expect((await publisher.who.send('POST', `/api/notices/${id}/end`)).statusCode).toBe(204);
+    const { rows } = await superuser.query<{ never: boolean }>(
+      'SELECT ends_at = starts_at AS never FROM app.site_notices WHERE id = $1',
+      [id],
+    );
+    expect(rows[0]?.never).toBe(true);
+  });
+
+  it('refuses a notice with two links, one that ends before it starts, or one that isn’t https', async () => {
+    const startsAt = new Date().toISOString();
+    for (const [body, field] of [
+      [{ pageId: '0190f8c4-0000-7000-8000-0000000007a1', url: 'https://example.org' }, 'url'],
+      [{ endsAt: new Date(Date.now() - 60_000).toISOString() }, 'endsAt'],
+    ] as const) {
+      const refused = await publisher.who.send('POST', '/api/notices', {
+        text: 'Aviso',
+        startsAt,
+        ...body,
+      });
+      expect(refused.statusCode).toBe(400);
+      expect(refused.json()).toMatchObject({ error: 'invalid', field });
+    }
+    expect(
+      (
+        await publisher.who.send('POST', '/api/notices', {
+          text: 'Aviso',
+          startsAt,
+          url: 'http://example.org',
+        })
+      ).statusCode,
+    ).toBe(400);
   });
 });

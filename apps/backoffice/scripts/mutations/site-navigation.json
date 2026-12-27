@@ -1,0 +1,154 @@
+[
+  {
+    "name": "a menu is any JSON",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "jsonb_typeof(document) = 'object' AND ",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a menu has no bound",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": " AND length(document::text) <= 50000",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "two menus are shown at once",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "singleton    boolean PRIMARY KEY DEFAULT true CHECK (singleton)",
+    "new": "singleton    boolean DEFAULT true",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a menu's version changes",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "CREATE TRIGGER forbid_mutation BEFORE UPDATE OR DELETE ON app.site_navigation_revisions",
+    "new": "CREATE TRIGGER forbid_mutation BEFORE DELETE ON app.site_navigation_revisions",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a menu is saved in another's name",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at');",
+    "new": "FOR EACH ROW EXECUTE FUNCTION private.stamp('created_at');",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redaccion publishes the first menu",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "publicacion_insert ON app.site_navigation_publication FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('publicacion')))",
+    "new": "publicacion_insert ON app.site_navigation_publication FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redaccion publishes a menu",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "publicacion_update ON app.site_navigation_publication FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('publicacion')))\n  WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "publicacion_update ON app.site_navigation_publication FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('redaccion', 'publicacion')))\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin publishes a menu",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "publicacion_update ON app.site_navigation_publication FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('publicacion')))\n  WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "publicacion_update ON app.site_navigation_publication FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')))\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "redaccion puts a notice on the site",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "publicacion_insert ON app.site_notices FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('publicacion')))",
+    "new": "publicacion_insert ON app.site_notices FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an admin changes the notices",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "publicacion_update ON app.site_notices FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('publicacion')))\n  WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "publicacion_update ON app.site_notices FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('admin', 'publicacion')))\n  WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a notice leads anywhere",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "CHECK (url ~ '^https://[^\\s]+$' AND length(url) <= 500)",
+    "new": "CHECK (length(url) <= 500)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a notice leads to two places",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "  CHECK (page_id IS NULL OR url IS NULL),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a notice ends before it starts",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "  CHECK (page_id IS NULL OR url IS NULL),\n  CHECK (ends_at >= starts_at)\n",
+    "new": "  CHECK (page_id IS NULL OR url IS NULL)\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a notice is of any length",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "btrim(text) <> '' AND length(text) <= 160",
+    "new": "btrim(text) <> ''",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site reads the address of a page it doesn't show",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "\n                      WHERE p.published_revision_id IS NOT NULL",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site reads a notice to come",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "n.starts_at <= now() AND ",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site reads a notice that ended",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": " AND (n.ends_at IS NULL OR n.ends_at > now())",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site shows the first notice to start",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "ORDER BY n.starts_at DESC, n.id DESC",
+    "new": "ORDER BY n.starts_at, n.id",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a notice leads to a page the site doesn't show",
+    "file": "db/migrations/20261227150000_site_navigation_and_notices.sql",
+    "old": "CASE WHEN p.published_revision_id IS NOT NULL THEN i.path END",
+    "new": "i.path",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  }
+]

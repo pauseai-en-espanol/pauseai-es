@@ -1,0 +1,90 @@
+[
+  {
+    "name": "a menu is saved unchecked",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "  if (problems.length > 0) {\n    throw new Refusal(400, 'invalidNavigation', { problems });\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a menu links to a page that doesn't exist",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "            if (pages.length > 0) {\n              throw new Refusal(400, 'noPage', { pages });\n            }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told of a new menu",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "          refreshSite?.([siteTags.navigation]);\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told its menu's page went",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "  siteTags.index(item.kind),\n  siteTags.navigation,\n",
+    "new": "  siteTags.index(item.kind),\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told its menu's page moved",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "              siteTags.redirects,\n              siteTags.navigation,\n",
+    "new": "              siteTags.redirects,\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a menu that isn't there is published",
+    "file": "apps/api/src/content/surroundings.ts",
+    "old": "  if (!(await getNavigationRevision(trx, revisionId))) {\n    return false;\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a notice with two links is sent on",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "  if (pageId !== null && url !== null) {\n    throw new Refusal(400, 'invalid', { field: 'url' });\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a notice's text keeps its spaces",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "return { text: body.text.trim(), pageId, url, startsAt, endsAt };",
+    "new": "return { text: body.text, pageId, url, startsAt, endsAt };",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a notice ended before it starts still shows",
+    "file": "apps/api/src/content/surroundings.ts",
+    "old": "SET ends_at = greatest(now(), starts_at)",
+    "new": "SET ends_at = starts_at + interval '1 minute'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a notice ends twice",
+    "file": "apps/api/src/content/surroundings.ts",
+    "old": " AND (ends_at IS NULL OR ends_at > greatest(now(), starts_at))",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site gets a menu's ids",
+    "file": "apps/api/src/site/site.ts",
+    "old": "return published && resolveNavigation(published.document, published.pages);",
+    "new": "return published && (published.document as unknown as ShownNavigation);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  }
+]

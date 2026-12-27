@@ -7,6 +7,11 @@ import type { Transaction } from 'kysely';
 import { withActor } from '@backoffice/db/actor';
 import { contentProblems } from '@backoffice/domain/content';
 import { madridToday } from '@backoffice/domain/days';
+import {
+  type NavigationProblem,
+  navigationProblems,
+  type SiteNavigation,
+} from '@backoffice/domain/navigation';
 import { siteTags } from '@backoffice/domain/site';
 import { captureException } from '@sentry/node';
 
@@ -33,6 +38,18 @@ import {
   type SiteItem,
   withdrawContent,
 } from './content.js';
+import {
+  addNotice,
+  changeNotice,
+  endNotice,
+  getNavigation,
+  getNavigationRevision,
+  listNotices,
+  type NoticeInput,
+  publishNavigation,
+  saveNavigation,
+  unknownPages,
+} from './surroundings.js';
 
 /**
  * The site's content through the staff app (content spec, step C1): Redacción, Publicación and admins list, create and
@@ -70,10 +87,15 @@ const contentRefusal = (error: unknown): Refusal | undefined => {
   return undefined;
 };
 
-/** What the site reads of an item whose publication changed: its page, and its kind's index. */
+/**
+ * What the site reads of an item whose publication changed: its page, its kind's index, and what may link to it, the
+ * menu and the notice, whose link comes and goes with it.
+ */
 const shownBy = (item: SiteItem): string[] => [
   siteTags.content(item.path),
   siteTags.index(item.kind),
+  siteTags.navigation,
+  siteTags.notice,
 ];
 
 const UUID = { type: 'string', format: 'uuid' } as const;
@@ -96,6 +118,52 @@ interface RevisionBody {
   happenedOn?: string | null;
   byline?: string | null;
 }
+
+/** Every page a menu links to, once each. */
+const pagesOf = ({ menu, footer }: SiteNavigation): string[] => {
+  const links = [
+    ...menu.flatMap((entry) => ('links' in entry ? entry.links : [entry])),
+    ...footer.columns.flatMap((column) => column.links),
+    ...(footer.button === null ? [] : [footer.button]),
+  ];
+  return [...new Set(links.flatMap(({ page }) => (page === undefined ? [] : [page])))];
+};
+
+/** The document to save, once its shape passes; refused otherwise, before the database is reached. */
+const navigationOf = (document: unknown): SiteNavigation => {
+  const problems: NavigationProblem[] = navigationProblems(document);
+  if (problems.length > 0) {
+    throw new Refusal(400, 'invalidNavigation', { problems });
+  }
+  return document as SiteNavigation;
+};
+
+const INSTANT = { type: 'string', format: 'date-time' } as const;
+const NOTICE_BODY = {
+  type: 'object',
+  properties: {
+    text: { type: 'string', minLength: 1, maxLength: 160, pattern: '\\S' },
+    pageId: { type: ['string', 'null'], format: 'uuid' },
+    url: { type: ['string', 'null'], maxLength: 500, pattern: '^https://\\S+$' },
+    startsAt: INSTANT,
+    endsAt: { ...INSTANT, type: ['string', 'null'] },
+  },
+  required: ['text', 'startsAt'],
+  additionalProperties: false,
+} as const;
+
+type NoticeBody = Pick<NoticeInput, 'text' | 'startsAt'> & Partial<NoticeInput>;
+
+const noticeOf = (body: NoticeBody): NoticeInput => {
+  const { pageId = null, url = null, startsAt, endsAt = null } = body;
+  if (pageId !== null && url !== null) {
+    throw new Refusal(400, 'invalid', { field: 'url' });
+  }
+  if (endsAt !== null && Date.parse(endsAt) <= Date.parse(startsAt)) {
+    throw new Refusal(400, 'invalid', { field: 'endsAt' });
+  }
+  return { text: body.text.trim(), pageId, url, startsAt, endsAt };
+};
 
 const optional = (value: string | null | undefined): string | null => {
   const trimmed = value?.trim() ?? '';
@@ -385,6 +453,8 @@ export const contentRoutes =
               siteTags.content(moved.to),
               siteTags.index(moved.kind),
               siteTags.redirects,
+              siteTags.navigation,
+              siteTags.notice,
             ]);
           }
           return { path: moved.to };
@@ -433,6 +503,119 @@ export const contentRoutes =
             throw new Refusal(404, 'notFound');
           }
           refreshSite?.([siteTags.redirects]);
+          return reply.code(204).send();
+        }),
+    );
+
+    // What surrounds the pages (content spec §3b): both roles write versions of the menu, Publicación publishes one.
+    scope.get('/navigation', async (request, reply) =>
+      signedIn(request, reply, async (db, actor) =>
+        content(db, actor, (trx) => getNavigation(trx)),
+      ),
+    );
+
+    scope.post<{ Body: { document: unknown } }>(
+      '/navigation/revisions',
+      {
+        schema: {
+          body: {
+            type: 'object',
+            properties: { document: { type: 'object' } },
+            required: ['document'],
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const document = navigationOf(request.body.document);
+          const revisionId = await content(db, actor, async (trx) => {
+            const pages = await unknownPages(trx, pagesOf(document));
+            if (pages.length > 0) {
+              throw new Refusal(400, 'noPage', { pages });
+            }
+            return saveNavigation(trx, document);
+          });
+          return reply.code(201).send({ revisionId });
+        }),
+    );
+
+    scope.get<{ Params: { id: string } }>(
+      '/navigation/revisions/:id',
+      { schema: { params: ID_PARAMS } },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) =>
+          found(await content(db, actor, (trx) => getNavigationRevision(trx, request.params.id))),
+        ),
+    );
+
+    scope.post<{ Body: { revisionId: string } }>(
+      '/navigation/publish',
+      {
+        schema: {
+          body: {
+            type: 'object',
+            properties: { revisionId: UUID },
+            required: ['revisionId'],
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const { revisionId } = request.body;
+          if (!(await content(db, actor, (trx) => publishNavigation(trx, revisionId), PUBLISH))) {
+            throw new Refusal(404, 'notFound');
+          }
+          refreshSite?.([siteTags.navigation]);
+          return reply.code(204).send();
+        }),
+    );
+
+    // The notices: Publicación's, since one is on the site when its time comes; Redacción reads them.
+    scope.get('/notices', async (request, reply) =>
+      signedIn(request, reply, async (db, actor) => ({
+        notices: await content(db, actor, (trx) => listNotices(trx)),
+      })),
+    );
+
+    scope.post<{ Body: NoticeBody }>(
+      '/notices',
+      { schema: { body: NOTICE_BODY } },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const notice = noticeOf(request.body);
+          const id = await content(db, actor, (trx) => addNotice(trx, notice), PUBLISH);
+          refreshSite?.([siteTags.notice]);
+          return reply.code(201).send({ id });
+        }),
+    );
+
+    scope.put<{ Params: { id: string }; Body: NoticeBody }>(
+      '/notices/:id',
+      { schema: { params: ID_PARAMS, body: NOTICE_BODY } },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const notice = noticeOf(request.body);
+          const { id } = request.params;
+          if (!(await content(db, actor, (trx) => changeNotice(trx, id, notice), PUBLISH))) {
+            throw new Refusal(404, 'notFound');
+          }
+          refreshSite?.([siteTags.notice]);
+          return reply.code(204).send();
+        }),
+    );
+
+    scope.post<{ Params: { id: string } }>(
+      '/notices/:id/end',
+      { schema: { params: ID_PARAMS } },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const { id } = request.params;
+          if (!(await content(db, actor, (trx) => endNotice(trx, id), PUBLISH))) {
+            throw new Refusal(404, 'notFound');
+          }
+          refreshSite?.([siteTags.notice]);
           return reply.code(204).send();
         }),
     );

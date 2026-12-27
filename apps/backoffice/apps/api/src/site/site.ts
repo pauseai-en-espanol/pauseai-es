@@ -1,10 +1,15 @@
 import type { Database } from '@backoffice/db/client';
 import type { SiteKind } from '@backoffice/domain/site';
 
+import {
+  resolveNavigation,
+  type ShownNavigation,
+  type SiteNavigation,
+} from '@backoffice/domain/navigation';
 import { sql } from 'kysely';
 
 /**
- * The site's reads (content spec §6), as pauseai_backoffice_public through the three functions made for them: only what
+ * The site's reads (content spec §6), as pauseai_backoffice_public through the five functions made for them: only what
  * is published, never a draft, a schedule or who wrote or published what. Days and instants as the API gives them
  * everywhere: `2026-12-08` and ISO 8601.
  */
@@ -63,4 +68,30 @@ export const contentRedirects = async (db: Database): Promise<Redirect[]> => {
       FROM private.content_redirects() WITH ORDINALITY AS r
      ORDER BY r.ordinality`.execute(db);
   return rows;
+};
+
+/**
+ * The published menu, footer and channels as the site shows them, each page by its address and none it doesn't show;
+ * undefined before the first is published, when the site shows its default.
+ */
+export const publishedNavigation = async (db: Database): Promise<ShownNavigation | undefined> => {
+  const { rows } = await sql<{ document: SiteNavigation; pages: Record<string, string> }>`
+    SELECT n.document, n.pages FROM private.published_navigation() AS n`.execute(db);
+  const [published] = rows;
+  return published && resolveNavigation(published.document, published.pages);
+};
+
+/** The line over the header at this moment; `href`, where it leads, if anywhere. */
+export interface CurrentNotice {
+  id: string;
+  text: string;
+  href: string | null;
+}
+
+export const currentNotice = async (db: Database): Promise<CurrentNotice | undefined> => {
+  const { rows } = await sql<CurrentNotice>`
+    SELECT n.id, n.text, coalesce(n.path, n.url) AS href FROM private.current_notice() AS n`.execute(
+    db,
+  );
+  return rows[0];
 };

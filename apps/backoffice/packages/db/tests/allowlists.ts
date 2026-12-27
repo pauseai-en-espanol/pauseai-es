@@ -48,10 +48,12 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   // The census form's (ADR-0002 §7): its lists and greeting, and one answer at a time; nothing else.
   'pauseai_backoffice_public private.census_form(token_hash text)',
   'pauseai_backoffice_public private.submit_census(token_hash text, answer jsonb)',
-  // What the site reads (content spec §6, ADR-0002 §7): what is published and the redirects; nothing else.
+  // What the site reads (content spec §6, ADR-0002 §7): what is published, the redirects, the menu, the notice.
   'pauseai_backoffice_public private.content_redirects()',
+  'pauseai_backoffice_public private.current_notice()',
   'pauseai_backoffice_public private.published_content(content_path text)',
   'pauseai_backoffice_public private.published_index(content_kind app.content_kind)',
+  'pauseai_backoffice_public private.published_navigation()',
   // The link at the end of an email to members (ADR-0007): its token says no to email, nothing else.
   'pauseai_backoffice_public private.unsubscribe(token_hash text)',
 ];
@@ -74,8 +76,10 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   // The census form's two (ADR-0002 §7), for the public role alone.
   'private.census_form',
   'private.claim_person',
-  // What the site reads (content spec §6), for the public role alone: published pages and the redirects.
+  // What the site reads (content spec §3b, §6), for the public role alone: published pages, the redirects, the menu
+  // with those pages' addresses and the notice of the moment.
   'private.content_redirects',
+  'private.current_notice',
   // Outreach's private records (PLAN M5, step 6), past the policies that hide them: for admins, a rights request's
   // export (recorded) and lookup by an exact email, phone or name, and a departed member's records, counted (never
   // shown) and handed to someone in outreach; for a private contact's own person, its merge into a team contact.
@@ -94,6 +98,7 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.private_records',
   'private.published_content',
   'private.published_index',
+  'private.published_navigation',
   'private.queue_mailing',
   // Which receipt files on the API's volume have no row (ADR-0006 decision 7): ids among those given, nothing else,
   // for the API's start, which has no actor to see the rows with.

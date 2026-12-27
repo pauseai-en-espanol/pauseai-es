@@ -180,7 +180,7 @@ describe('catalog: closed by default', () => {
     }
   });
 
-  it('keeps the ingest role to the sync’s three functions (ADR-0005), and the public role to the census form’s two, the site’s three and the unsubscribe link’s one (ADR-0002 §7)', async () => {
+  it('keeps the ingest role to the sync’s three functions (ADR-0005), and the public role to the census form’s two, the site’s five and the unsubscribe link’s one (ADR-0002 §7)', async () => {
     expect(await reachable('pauseai_backoffice_ingest', SCHEMAS)).toEqual([
       'private USAGE',
       'private.airtable_link EXECUTE',
@@ -191,8 +191,10 @@ describe('catalog: closed by default', () => {
       'private USAGE',
       'private.census_form EXECUTE',
       'private.content_redirects EXECUTE',
+      'private.current_notice EXECUTE',
       'private.published_content EXECUTE',
       'private.published_index EXECUTE',
+      'private.published_navigation EXECUTE',
       'private.submit_census EXECUTE',
       'private.unsubscribe EXECUTE',
     ]);
@@ -478,6 +480,7 @@ const APPEND_ONLY = [
   'content_revisions',
   'organisation_notes',
   'person_events',
+  'site_navigation_revisions',
 ];
 
 /** Columns commented `personal data` (data model spec, conventions), as `table.column`: never copied to the log. */

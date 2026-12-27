@@ -810,6 +810,33 @@ export interface AppSettings {
   updated_by: string | null;
 }
 
+export interface AppSiteNavigationPublication {
+  revision_id: string;
+  singleton: Generated<boolean>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface AppSiteNavigationRevisions {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  document: Json;
+  id: Generated<string>;
+}
+
+export interface AppSiteNotices {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  ends_at: Timestamp | null;
+  id: Generated<string>;
+  page_id: string | null;
+  starts_at: Timestamp;
+  text: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  url: string | null;
+}
+
 export interface AppStaff {
   active: Generated<boolean>;
   created_at: Generated<Timestamp>;
@@ -877,6 +904,9 @@ export interface DB {
   'app.receipts': AppReceipts;
   'app.redirects': AppRedirects;
   'app.settings': AppSettings;
+  'app.site_navigation_publication': AppSiteNavigationPublication;
+  'app.site_navigation_revisions': AppSiteNavigationRevisions;
+  'app.site_notices': AppSiteNotices;
   'app.staff': AppStaff;
   'app.staff_roles': AppStaffRoles;
 }

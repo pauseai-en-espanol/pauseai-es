@@ -164,6 +164,14 @@ export const CONTENT = {
   articleRevision: '0190f8c4-0000-7000-8000-0000000007b3',
   /** The page's old address, sent on to it. */
   redirect: '0190f8c4-0000-7000-8000-0000000007c1',
+  /** The menu the site shows, which leads to the page and to the article, never shown. */
+  navigation: '0190f8c4-0000-7000-8000-0000000007d1',
+  /** Saved after it, so the menu's draft; not shown. */
+  navigationDraft: '0190f8c4-0000-7000-8000-0000000007d2',
+  /** On the site now, leading to the page. */
+  notice: '0190f8c4-0000-7000-8000-0000000007e1',
+  /** Not yet on the site: it starts tomorrow. */
+  noticeToCome: '0190f8c4-0000-7000-8000-0000000007e2',
 } as const;
 
 /**
@@ -568,6 +576,23 @@ const loadContent = async (client: pg.Client): Promise<void> => {
   await client.query(
     `INSERT INTO app.redirects (id, from_path, to_path) VALUES ($1, '/pagina-antigua', '/pagina-de-ejemplo')`,
     [C.redirect],
+  );
+  await client.query(
+    `INSERT INTO app.site_navigation_revisions (id, document)
+     VALUES ($1, jsonb_build_object('menu', jsonb_build_array(
+              jsonb_build_object('label', 'Ejemplo', 'page', $3::text),
+              jsonb_build_object('label', 'Sin publicar', 'page', $4::text)))),
+            ($2, '{"menu": []}')`,
+    [C.navigation, C.navigationDraft, C.page, C.article],
+  );
+  await client.query('INSERT INTO app.site_navigation_publication (revision_id) VALUES ($1)', [
+    C.navigation,
+  ]);
+  await client.query(
+    `INSERT INTO app.site_notices (id, text, page_id, starts_at, ends_at)
+     VALUES ($1, 'Aviso de ejemplo', $3, now() - interval '1 day', now() + interval '1 day'),
+            ($2, 'Aviso por venir', NULL, now() + interval '1 day', NULL)`,
+    [C.notice, C.noticeToCome, C.page],
   );
 };
 

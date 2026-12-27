@@ -1571,6 +1571,26 @@ CREATE FUNCTION private.current_channel() RETURNS text
 ALTER FUNCTION private.current_channel() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: current_notice(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.current_notice() RETURNS TABLE(id uuid, text text, path text, url text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT n.id, n.text, CASE WHEN p.published_revision_id IS NOT NULL THEN i.path END, n.url
+      FROM app.site_notices n
+      LEFT JOIN app.content_items i ON i.id = n.page_id
+      LEFT JOIN app.content_publications p ON p.item_id = i.id
+     WHERE n.starts_at <= now() AND (n.ends_at IS NULL OR n.ends_at > now())
+     ORDER BY n.starts_at DESC, n.id DESC
+     LIMIT 1
+  $$;
+
+
+ALTER FUNCTION private.current_notice() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: current_user_id(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -3177,6 +3197,26 @@ CREATE FUNCTION private.published_index(content_kind app.content_kind) RETURNS T
 
 
 ALTER FUNCTION private.published_index(content_kind app.content_kind) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: published_navigation(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.published_navigation() RETURNS TABLE(document jsonb, pages jsonb)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT v.document,
+           coalesce((SELECT jsonb_object_agg(i.id, i.path)
+                       FROM app.content_items i
+                       JOIN app.content_publications p ON p.item_id = i.id
+                      WHERE p.published_revision_id IS NOT NULL), '{}'::jsonb)
+      FROM app.site_navigation_publication n
+      JOIN app.site_navigation_revisions v ON v.id = n.revision_id
+  $$;
+
+
+ALTER FUNCTION private.published_navigation() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: queue_mailing(uuid, uuid[]); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -5451,6 +5491,60 @@ CREATE TABLE app.redirects (
 ALTER TABLE app.redirects OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: site_navigation_publication; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_navigation_publication (
+    singleton boolean DEFAULT true NOT NULL,
+    revision_id uuid NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT site_navigation_publication_singleton_check CHECK (singleton)
+);
+
+
+ALTER TABLE app.site_navigation_publication OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: site_navigation_revisions; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_navigation_revisions (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    document jsonb NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT site_navigation_revisions_document_check CHECK (((jsonb_typeof(document) = 'object'::text) AND (length((document)::text) <= 50000)))
+);
+
+
+ALTER TABLE app.site_navigation_revisions OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: site_notices; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_notices (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    text text NOT NULL,
+    page_id uuid,
+    url text,
+    starts_at timestamp with time zone NOT NULL,
+    ends_at timestamp with time zone,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT site_notices_check CHECK (((page_id IS NULL) OR (url IS NULL))),
+    CONSTRAINT site_notices_check1 CHECK ((ends_at >= starts_at)),
+    CONSTRAINT site_notices_text_check CHECK (((btrim(text) <> ''::text) AND (length(text) <= 160))),
+    CONSTRAINT site_notices_url_check CHECK (((url ~ '^https://[^\s]+$'::text) AND (length(url) <= 500)))
+);
+
+
+ALTER TABLE app.site_notices OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: staff; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6324,6 +6418,30 @@ ALTER TABLE ONLY app.settings
 
 
 --
+-- Name: site_navigation_publication site_navigation_publication_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_navigation_publication
+    ADD CONSTRAINT site_navigation_publication_pkey PRIMARY KEY (singleton);
+
+
+--
+-- Name: site_navigation_revisions site_navigation_revisions_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_navigation_revisions
+    ADD CONSTRAINT site_navigation_revisions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: site_notices site_notices_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_notices
+    ADD CONSTRAINT site_notices_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: staff staff_person_id_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6765,6 +6883,13 @@ CREATE INDEX receipts_entry_idx ON app.receipts USING btree (entry_id);
 
 
 --
+-- Name: site_notices_page_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE INDEX site_notices_page_idx ON app.site_notices USING btree (page_id);
+
+
+--
 -- Name: accounts_user_id_idx; Type: INDEX; Schema: auth; Owner: pauseai_backoffice_owner
 --
 
@@ -7129,6 +7254,27 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.settings FOR EACH R
 
 
 --
+-- Name: site_navigation_publication audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_navigation_publication FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: site_navigation_revisions audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_navigation_revisions FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: site_notices audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_notices FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
 -- Name: staff audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7255,6 +7401,13 @@ CREATE TRIGGER forbid_mutation BEFORE DELETE OR UPDATE ON app.person_events FOR 
 
 
 --
+-- Name: site_navigation_revisions forbid_mutation; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER forbid_mutation BEFORE DELETE OR UPDATE ON app.site_navigation_revisions FOR EACH ROW EXECUTE FUNCTION private.forbid_mutation();
+
+
+--
 -- Name: audit_log forbid_truncate; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7294,6 +7447,13 @@ CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.organisation_notes FOR EAC
 --
 
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.person_events FOR EACH STATEMENT EXECUTE FUNCTION private.forbid_mutation();
+
+
+--
+-- Name: site_navigation_revisions forbid_truncate; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.site_navigation_revisions FOR EACH STATEMENT EXECUTE FUNCTION private.forbid_mutation();
 
 
 --
@@ -7791,6 +7951,27 @@ CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.redirects FOR EACH ROW EXECU
 --
 
 CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.settings FOR EACH ROW EXECUTE FUNCTION private.stamp('updated_by', 'updated_at');
+
+
+--
+-- Name: site_navigation_publication stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.site_navigation_publication FOR EACH ROW EXECUTE FUNCTION private.stamp('updated_by', 'updated_at');
+
+
+--
+-- Name: site_navigation_revisions stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT ON app.site_navigation_revisions FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at');
+
+
+--
+-- Name: site_notices stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.site_notices FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
 
 
 --
@@ -8419,6 +8600,22 @@ ALTER TABLE ONLY app.receipts
 
 
 --
+-- Name: site_navigation_publication site_navigation_publication_revision_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_navigation_publication
+    ADD CONSTRAINT site_navigation_publication_revision_id_fkey FOREIGN KEY (revision_id) REFERENCES app.site_navigation_revisions(id);
+
+
+--
+-- Name: site_notices site_notices_page_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_notices
+    ADD CONSTRAINT site_notices_page_id_fkey FOREIGN KEY (page_id) REFERENCES app.content_items(id);
+
+
+--
 -- Name: staff staff_invited_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8844,6 +9041,13 @@ CREATE POLICY content_insert ON app.content_revisions FOR INSERT TO pauseai_back
 
 
 --
+-- Name: site_navigation_revisions content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_insert ON app.site_navigation_revisions FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: content_items; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8881,6 +9085,27 @@ CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backof
 --
 
 CREATE POLICY content_read ON app.redirects FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_navigation_publication content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.site_navigation_publication FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_navigation_revisions content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.site_navigation_revisions FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_notices content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.site_notices FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
@@ -9354,6 +9579,20 @@ CREATE POLICY publicacion_insert ON app.redirects FOR INSERT TO pauseai_backoffi
 
 
 --
+-- Name: site_navigation_publication publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_insert ON app.site_navigation_publication FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_notices publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_insert ON app.site_notices FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: content_items publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9375,6 +9614,20 @@ CREATE POLICY publicacion_update ON app.redirects FOR UPDATE TO pauseai_backoffi
 
 
 --
+-- Name: site_navigation_publication publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_update ON app.site_navigation_publication FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_notices publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_update ON app.site_notices FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: receipts; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9391,6 +9644,24 @@ ALTER TABLE app.redirects ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE app.settings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_navigation_publication; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_navigation_publication ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_navigation_revisions; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_navigation_revisions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_notices; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_notices ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: staff; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
@@ -9932,6 +10203,14 @@ GRANT ALL ON FUNCTION private.current_channel() TO pauseai_backoffice_app;
 
 
 --
+-- Name: FUNCTION current_notice(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.current_notice() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.current_notice() TO pauseai_backoffice_public;
+
+
+--
 -- Name: FUNCTION current_user_id(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -10245,6 +10524,14 @@ GRANT ALL ON FUNCTION private.published_content(content_path text) TO pauseai_ba
 
 REVOKE ALL ON FUNCTION private.published_index(content_kind app.content_kind) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.published_index(content_kind app.content_kind) TO pauseai_backoffice_public;
+
+
+--
+-- Name: FUNCTION published_navigation(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.published_navigation() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.published_navigation() TO pauseai_backoffice_public;
 
 
 --
@@ -12308,6 +12595,76 @@ GRANT INSERT(from_path) ON TABLE app.redirects TO pauseai_backoffice_app;
 --
 
 GRANT INSERT(to_path),UPDATE(to_path) ON TABLE app.redirects TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_navigation_publication; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.site_navigation_publication TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_navigation_publication.revision_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(revision_id),UPDATE(revision_id) ON TABLE app.site_navigation_publication TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_navigation_revisions; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.site_navigation_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_navigation_revisions.document; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(document) ON TABLE app.site_navigation_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_notices; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.site_notices TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_notices.text; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(text),UPDATE(text) ON TABLE app.site_notices TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_notices.page_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(page_id),UPDATE(page_id) ON TABLE app.site_notices TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_notices.url; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(url),UPDATE(url) ON TABLE app.site_notices TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_notices.starts_at; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(starts_at),UPDATE(starts_at) ON TABLE app.site_notices TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_notices.ends_at; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(ends_at),UPDATE(ends_at) ON TABLE app.site_notices TO pauseai_backoffice_app;
 
 
 --

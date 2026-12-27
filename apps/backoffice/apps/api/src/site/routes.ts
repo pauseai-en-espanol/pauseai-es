@@ -6,10 +6,16 @@ import { captureException } from '@sentry/node';
 
 import { CONTENT_KINDS, CONTENT_PATH, type ContentKind } from '../content/content.js';
 import { sameSecret } from '../shared-secret.js';
-import { contentRedirects, publishedContent, publishedIndex } from './site.js';
+import {
+  contentRedirects,
+  currentNotice,
+  publishedContent,
+  publishedIndex,
+  publishedNavigation,
+} from './site.js';
 
 export interface SiteRoutesOptions {
-  /** As pauseai_backoffice_public, which may run, of the content's, the site's three functions alone. */
+  /** As pauseai_backoffice_public, which may run, of the content's, the site's five functions alone. */
   db: Database;
   /** The secret the site sends with every read. */
   token: string;
@@ -86,4 +92,9 @@ export const siteRoutes =
     );
 
     scope.get('/redirects', async () => ({ redirects: await contentRedirects(db) }));
+
+    // Null when there's none: the site then shows its default menu, and no notice.
+    scope.get('/navigation', async () => ({ navigation: (await publishedNavigation(db)) ?? null }));
+
+    scope.get('/notice', async () => ({ notice: (await currentNotice(db)) ?? null }));
   };

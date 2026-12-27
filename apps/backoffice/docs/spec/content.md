@@ -123,6 +123,30 @@ old address to the new one and sends what led to the old address on to the new o
 redirect started removes that redirect. Redacción reads the redirects; Publicación adds and removes them in
 the staff app (Páginas y artículos › Redirecciones), and move a page from its own screen.
 
+## 3b. What surrounds the pages: menu, footer, notices
+
+Agreed with Dani on 2026-12-27, once the site's preview showed a menu fixed in its code, seven of its links leading to
+pages nobody had written: whatever a visitor reads or presses is written in the backoffice, and the site's code keeps
+the design and the kinds of block. In the staff app, the Web group is **Páginas**, **Menú y pie**, **Avisos** and
+**Redirecciones**.
+
+- **One kind of thing to write: a page.** News stays on Substack, so nobody creates an article any more; the kind stays
+  in the database, unused. A **section** is a page with others under its address (`/riesgos`, `/riesgos/empleo`), and
+  the block `subpaginas` (§4) lists them, so `/riesgos` is a page like any other.
+- **The menu, the footer and the channels** are one document, saved in versions and published like a page
+  (`app.site_navigation_revisions`, append-only; `app.site_navigation_publication`, one row, Publicación's). A link
+  names one of the pages by its id, or another site by its `https://` address. The site gets the published version with
+  the pages' addresses in the ids' place: a page that moves keeps its links, and **a link to a page the site doesn't
+  show isn't shown either**, nor a group left with none, so the menu can't lead nowhere. Until the first is published
+  the site shows the default (`DEFAULT_NAVIGATION`, `@backoffice/domain/navigation`), which the editor starts from.
+  The editor warns, without refusing, when the footer has no link to the legal notice and the privacy policy, and when
+  the menu is too long for a laptop's line.
+- **A notice** (`app.site_notices`) is a line over the header, with a link or none, between two moments; the site shows
+  one, the last to start. Publicación writes them, since each is on the site when its time comes; Redacción reads them.
+  A visitor may close it, which their browser alone remembers, and it isn't shown on the page it leads to.
+
+The home page's words and blocks come later, decided with Dani first (pauseai-es PLAN, phase 4, step 2).
+
 ## 4. Writing: Markdown and named blocks
 
 The body is Markdown (CommonMark and GFM tables), the format the current pages are in, plus a fixed set of named
@@ -142,6 +166,7 @@ Texto del recuadro, en Markdown.
 | ------------------------- | ------------------------------------------------------------------------ |
 | `recuadro`                | The info box of the current risk articles                                |
 | `formulario-inscripcion`  | The join form (Global's embed until pauseai-es PLAN Q2 is decided)       |
+| `subpaginas`              | The published pages right under this one's address, as cards (§3b)       |
 | `video`                   | A YouTube video, loaded only when played (no third-party request before) |
 | `cita`                    | A quote with its source                                                  |
 | `imagen:<id>` in an image | An uploaded image, with its variants and its `alt`                       |

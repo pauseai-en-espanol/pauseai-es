@@ -4,7 +4,8 @@
   review). Amended 2026-10-30 for M6: the `tesoreria` role and the books' policies, and
   `private.receipts_without_row` ([ADR-0006](0006-accounting.md)). Amended 2026-12-07 for M7: the `redaccion` and
   `publicacion` roles and the content's policies ([content spec](../spec/content.md)). Amended 2026-12-08 for M7:
-  what the site reads, three functions for `public` on a port of its own (§7), redirects and moving a page (§4)
+  what the site reads, three functions for `public` on a port of its own (§7), redirects and moving a page (§4).
+  Amended 2026-12-27: the site's menu, footer and notices (§4), and the two functions the site reads them with (§7)
 - **Date:** 2026-10-15
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) G5, §3, §5; [ADR-0001](0001-hosting-and-delivery.md),
@@ -61,13 +62,13 @@ name and hostnames still come from config.
 
 ### 2. Database roles
 
-| Role (prefix `pauseai_backoffice_`) | Used by                                                                    | May                                                                                                                                                                                                 |
-| ----------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`                             | The migration Job only                                                     | Own the schemas. Never used at run time                                                                                                                                                             |
-| `app`                               | The API's staff and bot routes, via `withActor`                            | Read and write `app` under RLS                                                                                                                                                                      |
-| `auth`                              | Better Auth and the Telegram links, in the API                             | Only the `auth` schema                                                                                                                                                                              |
-| `ingest`                            | The Airtable sync (CronJob, and on demand in the API)                      | Read the sealed link while the sync is on; insert intake records and import runs; execute the matcher; record a run; nothing else                                                                   |
-| `public`                            | The API's census form routes, the site's routes and the unsubscribe link's | Execute `private.census_form` and `private.submit_census`; `private.published_content`, `private.published_index` and `private.content_redirects` (M7); `private.unsubscribe` (M8); no table grants |
+| Role (prefix `pauseai_backoffice_`) | Used by                                                                    | May                                                                                                                                                                                                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`                             | The migration Job only                                                     | Own the schemas. Never used at run time                                                                                                                                                                                                                       |
+| `app`                               | The API's staff and bot routes, via `withActor`                            | Read and write `app` under RLS                                                                                                                                                                                                                                |
+| `auth`                              | Better Auth and the Telegram links, in the API                             | Only the `auth` schema                                                                                                                                                                                                                                        |
+| `ingest`                            | The Airtable sync (CronJob, and on demand in the API)                      | Read the sealed link while the sync is on; insert intake records and import runs; execute the matcher; record a run; nothing else                                                                                                                             |
+| `public`                            | The API's census form routes, the site's routes and the unsubscribe link's | Execute `private.census_form` and `private.submit_census`; `private.published_content`, `private.published_index`, `private.content_redirects`, `private.published_navigation` and `private.current_notice` (M7); `private.unsubscribe` (M8); no table grants |
 
 - Every runtime role is `NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB` and owns nothing. A catalog test keeps it
   that way.
@@ -97,7 +98,9 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   `audit_log`, exports and erasure `admin` only; staff and invitations are managed by `admin`. The books (M6) are
   read by `tesoreria` or `admin` and written by `tesoreria` alone. The site's content (M7) is read and written by
   `redaccion` or `publicacion`, and what the site shows (`content_publications`) is written by `publicacion` alone,
-  as are moving a page and the redirects (`redirects`, read by `redaccion` too). An admin has none of it without one
+  as are moving a page and the redirects (`redirects`, read by `redaccion` too). The menu, the footer and the
+  channels follow the pages: both write versions, `publicacion` alone decides which is shown; the notices are
+  `publicacion`'s, read by both, since one is on the site when its time comes. An admin has none of it without one
   of the two (amended 2026-12-26, PLAN R105).
   Every staff member sees the team (`staff`, `staff_roles`), tesorería, redacción
   and publicación included, and nothing else outside their modules.
@@ -253,7 +256,8 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   forms pod taken over reaches neither sign-in nor the staff routes, where it could write any `X-Forwarded-For` and
   dodge the per-address limits (security review, 2026-10-16; `scripts/check-network-policies.mjs` keeps it so).
 - **The site (M7)** reads what is published, and nothing else, through the API's routes for it, as `public`: the
-  page at an address, the index of a kind (without bodies), the redirects; never a draft, a schedule or the staff
+  page at an address, the index of a kind (without bodies), the redirects, the published menu with the addresses of
+  published pages, and the notice of the moment (never one to come); never a draft, a schedule or the staff
   ids of the stamps (a byline is published with its page). They are served on a port of their own (`SITE_PORT`),
   the only one the site's pods are admitted to, as the forms app's, for the same reasons; the API tells the site
   which pages to refresh, inside the cluster, with a secret shared with it alone
