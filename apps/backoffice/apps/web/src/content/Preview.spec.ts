@@ -10,6 +10,14 @@ const BLOCKS = {
   image: 'Aquí va la imagen «{alt}».',
   quoteSource: '— {source}',
   subpages: 'Aquí van las páginas que cuelgan de esta.',
+  section: {
+    title: 'Páginas de esta sección',
+    hint: 'En este orden.',
+    up: 'Subir «{title}»',
+    down: 'Bajar «{title}»',
+    moved: '«{title}», ahora en el puesto {place} de {count}.',
+    hidden: 'no sale todavía',
+  },
 };
 
 const html = (body: string): string =>
@@ -81,5 +89,24 @@ describe('the preview (content spec §4)', () => {
   it('prints an inline `:name` as it was written', () => {
     expect(html('A las 10:30, Lugar:Madrid.')).toContain('A las 10:30, Lugar:Madrid.');
     expect(html('Un :video{youtube="x"} en línea.')).toContain(':video{youtube=&quot;x&quot;}');
+  });
+
+  it('lists a section’s pages in its order, with buttons only where it’s written', () => {
+    const page = (name: string, title: string, published = true) => ({
+      id: name,
+      path: `/riesgos/${name}`,
+      title,
+      published,
+    });
+    const subpages = [page('empleo', 'Empleo'), page('la-carrera', 'La carrera', false)];
+    const body = '::subpaginas{orden="la-carrera, empleo"}';
+    const read = renderToStaticMarkup(createElement(Preview, { body, subpages, text: BLOCKS }));
+    expect(read).toMatch(/La carrera.*no sale todavía.*Empleo/u);
+    expect(read).not.toContain('<button');
+    const written = renderToStaticMarkup(
+      createElement(Preview, { body, subpages, onBody: () => undefined, text: BLOCKS }),
+    );
+    expect(written).toContain('aria-label="Subir «Empleo»"');
+    expect(html(body)).toContain(BLOCKS.subpages);
   });
 });

@@ -83,4 +83,29 @@ describe('a page’s body (content spec §4)', () => {
     expect(out).toMatch(/Antes\..*href="\/riesgos\/empleo".*Empleo.*Qué cambia\..*Después\./u);
     expect(html('Antes.\n\n::subpaginas')).not.toContain('<ul');
   });
+
+  it('shows them in the order the block gives, numbered as they go', () => {
+    const page = (name: string, title: string) => ({
+      kind: 'page' as const,
+      path: `/riesgos/${name}`,
+      title,
+      description: null,
+      happenedOn: null,
+      byline: null,
+      publishedAt: '2026-12-13T10:00:00+01:00',
+    });
+    const subpages = [page('empleo', 'Empleo'), page('fake-news', 'Fake'), page('la-carrera', 'Z')];
+    const order = (body: string) =>
+      [
+        ...renderToStaticMarkup(createElement(Body, { body, subpages })).matchAll(
+          /(\d\d)<\/p>.*?href="\/riesgos\/([a-z-]+)"/gu,
+        ),
+      ].map(([, number, name]) => `${number} ${name}`);
+    expect(order('::subpaginas{orden="la-carrera, fake-news, empleo"}')).toEqual([
+      '01 la-carrera',
+      '02 fake-news',
+      '03 empleo',
+    ]);
+    expect(order('::subpaginas')).toEqual(['01 empleo', '02 fake-news', '03 la-carrera']);
+  });
 });

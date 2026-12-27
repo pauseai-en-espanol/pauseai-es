@@ -110,6 +110,26 @@ export const editItem = css({
   borderRadius: 'md',
 });
 
+/** A section's pages in the preview, one on each line with its buttons at the end. */
+export const sectionPages = css({
+  padding: '3',
+  borderWidth: '1px',
+  borderStyle: 'dashed',
+  borderColor: 'border.default',
+  borderRadius: 'md',
+  '& > ol': { listStyle: 'decimal', paddingInlineStart: '6', marginBlockStart: '2' },
+  '& > ol > li': { paddingBlock: '1' },
+  // Over the list's own marker, which a grid or a flex line would lose.
+  '& > ol > li > span:first-child': { marginInlineEnd: '3' },
+});
+export const sectionMoves = css({
+  display: 'inline-flex',
+  gap: '1',
+  verticalAlign: 'middle',
+  // At an end of the list there's nothing to wait for.
+  '& > button[aria-disabled="true"]': { cursor: 'default', opacity: 0.4 },
+});
+
 /** A page's title in the list, a step in for each page it hangs from. */
 export const treeTitle = css({
   '&[data-depth="1"]': { paddingInlineStart: '6' },

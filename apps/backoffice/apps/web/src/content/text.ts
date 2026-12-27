@@ -44,6 +44,14 @@ export const contentText = (t: Translator) => {
       image: raw('content.blocks.image'),
       quoteSource: raw('content.blocks.quoteSource'),
       subpages: t('content.blocks.subpages'),
+      section: {
+        title: t('content.blocks.section.title'),
+        hint: t('content.blocks.section.hint'),
+        up: raw('content.blocks.section.up'),
+        down: raw('content.blocks.section.down'),
+        moved: raw('content.blocks.section.moved'),
+        hidden: t('content.blocks.section.hidden'),
+      },
     },
     publish: {
       publishDraft: t('content.publish.publishDraft'),

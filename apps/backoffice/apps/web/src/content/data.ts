@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 
 import { getFromApi } from '@/api';
-import { readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
+import { isUnavailable, readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
 import { forwardedRequest, PAGE_OF } from '@/session';
 
 import type { PageOption } from './navigation-draft';
@@ -77,6 +77,14 @@ export const getNavigationRevision = (id: string) =>
 
 /** Avisos: every one, the last to start first. */
 export const getNotices = () => readFromApi('/api/notices', parseNotices);
+
+/** The pages right under an address, a section's; none while the API doesn't say, which stops nobody from writing. */
+export const getPagesUnder = async (path: string): Promise<PageOption[]> => {
+  const list = await getContentList();
+  return isUnavailable(list)
+    ? []
+    : pageOptions(list).filter((page) => page.path.slice(0, page.path.lastIndexOf('/')) === path);
+};
 
 /** The site's pages as a link may choose one, by their address. */
 export const pageOptions = (items: readonly ContentSummary[]): PageOption[] =>

@@ -35,7 +35,7 @@ const styles = {
   description: css({ mt: '3', color: 'muted' }),
 };
 
-/** The published pages right under this one's address (content spec §4, `subpaginas`), as cards, by their title. */
+/** The published pages right under this one's address (content spec §4, `subpaginas`), as cards, in the order given. */
 export const Subpages = ({ pages }: { pages: readonly IndexEntry[] }) =>
   pages.length === 0 ? null : (
     <ul className={styles.list} data-block>

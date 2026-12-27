@@ -1,10 +1,12 @@
-import { parseContent } from '@backoffice/domain/content';
+import { inSectionOrder, parseContent, sectionBlock } from '@backoffice/domain/content';
 import { Fragment, type ReactNode } from 'react';
 
 import { fill } from '@/fill';
 
+import type { PageOption } from './navigation-draft';
 import type { ContentText } from './text';
 
+import { SectionPages } from './SectionPages';
 import * as styles from './styles';
 
 /**
@@ -37,7 +39,19 @@ const SAFE_LINK = /^(?:https?:|mailto:|tel:|\/|#)/iu;
 type Heading = 'h3' | 'h4' | 'h5' | 'h6';
 const HEADINGS: readonly Heading[] = ['h3', 'h4', 'h5', 'h6'];
 
-export const Preview = ({ body, text }: { body: string; text: ContentText['blocks'] }) => {
+export const Preview = ({
+  body,
+  subpages = [],
+  onBody,
+  text,
+}: {
+  body: string;
+  /** The pages right under this one, published or not, for the block that shows them. */
+  subpages?: readonly PageOption[];
+  /** Gives the body with what was changed in the preview, a section's order; none where it's only read. */
+  onBody?: (body: string) => void;
+  text: ContentText['blocks'];
+}) => {
   const root = parseContent(body) as unknown as MdNode;
 
   const children = (node: MdNode): ReactNode =>
@@ -182,7 +196,21 @@ export const Preview = ({ body, text }: { body: string; text: ContentText['block
       return <p className={styles.placeholder}>{text.joinForm}</p>;
     }
     if (node.name === 'subpaginas') {
-      return <p className={styles.placeholder}>{text.subpages}</p>;
+      const start = node.position?.start.offset;
+      const end = node.position?.end.offset;
+      return subpages.length === 0 ? (
+        <p className={styles.placeholder}>{text.subpages}</p>
+      ) : (
+        <SectionPages
+          pages={inSectionOrder(subpages, node.attributes?.orden)}
+          onOrder={
+            onBody && start !== undefined && end !== undefined
+              ? (pages) => onBody(body.slice(0, start) + sectionBlock(pages) + body.slice(end))
+              : undefined
+          }
+          text={text.section}
+        />
+      );
     }
     if (node.name === 'video') {
       return (

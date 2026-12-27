@@ -137,7 +137,7 @@ the design and the kinds of block. In the staff app, the Web group is **Páginas
 
 - **One kind of thing to write: a page.** News stays on Substack, so nobody creates an article any more; the kind stays
   in the database, unused. A **section** is a page with others under its address (`/riesgos`, `/riesgos/empleo`), and
-  the block `subpaginas` (§4) lists them by their title, so `/riesgos` is a page like any other. The label over a
+  the block `subpaginas` (§4) lists them in the order it gives, so `/riesgos` is a page like any other. The label over a
   page's title is its section's, a link to it.
 - **The menu, the footer and its icons** are one document, saved in versions and published like a page
   (`app.site_navigation_revisions`, append-only; `app.site_navigation_publication`, one row, Publicación's). A link
@@ -189,20 +189,22 @@ Texto del recuadro, en Markdown.
 ![Manifestación en Madrid](imagen:0193b3c2-…)
 ```
 
-| Block                     | What the site renders                                                    |
-| ------------------------- | ------------------------------------------------------------------------ |
-| `recuadro`                | The info box of the current risk articles                                |
-| `formulario-inscripcion`  | The join form (Global's embed until pauseai-es PLAN Q2 is decided)       |
-| `subpaginas`              | The published pages right under this one's address, as cards (§3b)       |
-| `video`                   | A YouTube video, loaded only when played (no third-party request before) |
-| `cita`                    | A quote with its source                                                  |
-| `imagen:<id>` in an image | An uploaded image, with its variants and its `alt`                       |
+| Block                     | What the site renders                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `recuadro`                | The info box of the current risk articles                                                          |
+| `formulario-inscripcion`  | The join form (Global's embed until pauseai-es PLAN Q2 is decided)                                 |
+| `subpaginas`              | The published pages right under this one's address, as cards, in the order its `orden` gives (§3b) |
+| `video`                   | A YouTube video, loaded only when played (no third-party request before)                           |
+| `cita`                    | A quote with its source                                                                            |
+| `imagen:<id>` in an image | An uploaded image, with its variants and its `alt`                                                 |
 
 As built (C1, `packages/domain/src/content.ts`): `recuadro` takes an optional `titulo`, `cita` an optional `fuente`
-(each non-blank, 200 characters at most); `video` needs `youtube`, an 11-character video id;
-`formulario-inscripcion` takes nothing. Only whole lines are blocks (`:::name` and `::name`): an inline `:name`, which
-the directive syntax also reads, is ordinary text (a time such as 10:30), printed as written. An image's address must
-be an uploaded one, `imagen:<uuid>` (step C4); until then a page has none.
+(each non-blank, 200 characters at most); `video` needs `youtube`, an 11-character video id; `formulario-inscripcion`
+takes nothing. `subpaginas` takes an optional `orden`, the last part of each page's address (`la-carrera, fake-news,
+empleo`), which the editor writes when they are moved up or down in its preview; a page it doesn't name goes after
+those it does, by its title (PLAN R111). Only whole lines are blocks (`:::name` and `::name`): an inline `:name`,
+which the directive syntax also reads, is ordinary text (a time such as 10:30), printed as written. An image's address
+must be an uploaded one, `imagen:<uuid>` (step C4); until then a page has none.
 
 Content is data, never code (pauseai-es [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md)): the API
 refuses a body with raw HTML or an unknown block, and the site renders only these. A new block is a change to both,

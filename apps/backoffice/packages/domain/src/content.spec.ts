@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { contentProblems } from './content.js';
+import { contentProblems, inSectionOrder, sectionBlock } from './content.js';
 
 const IMAGE = 'imagen:0193b3c2-0000-7000-8000-000000000001';
 
@@ -111,6 +111,17 @@ describe('contentProblems (content spec §4)', () => {
     ]);
   });
 
+  it('takes a section’s order as the names of its pages, and nothing else', () => {
+    for (const order of ['empleo', 'la-carrera, fake-news, empleo', 'la-carrera,empleo']) {
+      expect(contentProblems(`::subpaginas{orden="${order}"}`), order).toEqual([]);
+    }
+    for (const order of ['', '/riesgos/empleo', 'Empleo', 'empleo,', 'uno dos', 'a, <b>']) {
+      expect(contentProblems(`::subpaginas{orden="${order}"}`), order).toEqual([
+        { kind: 'blockAttribute', line: 1, name: 'subpaginas', attribute: 'orden' },
+      ]);
+    }
+  });
+
   it('refuses names inherited from Object, which are no block', () => {
     expect(contentProblems(':::constructor\nTexto\n:::')).toEqual([
       { kind: 'unknownBlock', line: 1, name: 'constructor' },
@@ -118,5 +129,36 @@ describe('contentProblems (content spec §4)', () => {
     expect(contentProblems(':::recuadro{toString="x"}\nTexto\n:::')).toEqual([
       { kind: 'blockAttribute', line: 1, name: 'recuadro', attribute: 'toString' },
     ]);
+  });
+});
+
+describe('a section’s pages (content spec §3b)', () => {
+  const page = (path: string, title: string) => ({ path, title });
+  const race = page('/riesgos/la-carrera', 'Secretismo');
+  const news = page('/riesgos/fake-news', 'Fake news');
+  const work = page('/riesgos/empleo', 'Ámbito laboral');
+
+  it('go by their title until they are given an order', () => {
+    expect(inSectionOrder([race, news, work], undefined)).toEqual([work, news, race]);
+    expect(inSectionOrder([race, news, work], null)).toEqual([work, news, race]);
+  });
+
+  it('go in their section’s order, and after them those it doesn’t name', () => {
+    expect(inSectionOrder([work, news, race], 'la-carrera, fake-news,empleo')).toEqual([
+      race,
+      news,
+      work,
+    ]);
+    expect(inSectionOrder([race, news, work], 'fake-news, ya-no-existe')).toEqual([
+      news,
+      work,
+      race,
+    ]);
+  });
+
+  it('are written in the block as they are read', () => {
+    const block = sectionBlock([race, news, work]);
+    expect(block).toBe('::subpaginas{orden="la-carrera, fake-news, empleo"}');
+    expect(contentProblems(block)).toEqual([]);
   });
 });

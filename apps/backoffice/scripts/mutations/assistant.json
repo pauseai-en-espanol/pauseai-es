@@ -314,7 +314,7 @@
   {
     "name": "the guide forgets a block",
     "file": "apps/api/src/assistant/guide.ts",
-    "old": "::subpaginas\n",
+    "old": "::subpaginas{orden=\"la-carrera, empleo\"}\n",
     "new": "",
     "cmd": "pnpm exec vitest run src/assistant/guide.spec.ts",
     "cwd": "apps/api"

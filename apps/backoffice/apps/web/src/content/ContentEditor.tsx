@@ -9,6 +9,7 @@ import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
 import { useWrite } from '@/ui/useWrite';
 
+import type { PageOption } from './navigation-draft';
 import type { Revision } from './types';
 
 import { createContent, type RevisionFields, saveRevision } from './actions';
@@ -26,10 +27,13 @@ const optional = (value: string): string | null => (value.trim() === '' ? null :
  */
 export const ContentEditor = ({
   item,
+  subpages = [],
   text,
 }: {
   /** The item edited, with its draft; none for a new one. */
   item: { id: string; draft: Revision } | null;
+  /** The pages right under it, which its preview shows and puts in order. */
+  subpages?: readonly PageOption[];
   text: ContentText;
 }) => {
   const router = useRouter();
@@ -39,6 +43,11 @@ export const ContentEditor = ({
   const [stopped, setStopped] = useState<string>();
   const base = item ? `contenido-${item.id}` : 'contenido-nuevo';
   const words = text.editor;
+
+  const changeBody = (next: string) => {
+    setStopped(undefined);
+    setBody(next);
+  };
 
   const problems = contentProblems(body);
   const problemsId = `${base}-problemas`;
@@ -153,10 +162,7 @@ export const ContentEditor = ({
             id={`${base}-texto`}
             className={styles.bodyInput}
             value={body}
-            onChange={(event) => {
-              setStopped(undefined);
-              setBody(event.target.value);
-            }}
+            onChange={(event) => changeBody(event.target.value)}
             maxLength={200_000}
             spellCheck
             aria-invalid={problems.length > 0}
@@ -188,7 +194,7 @@ export const ContentEditor = ({
           {body.trim() === '' ? (
             <p className={ui.hint}>{words.previewEmpty}</p>
           ) : (
-            <Preview body={body} text={text.blocks} />
+            <Preview body={body} subpages={subpages} onBody={changeBody} text={text.blocks} />
           )}
         </section>
       </div>

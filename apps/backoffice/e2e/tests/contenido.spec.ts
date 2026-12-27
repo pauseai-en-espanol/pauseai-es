@@ -89,6 +89,65 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
 });
 
 /** The content is its roles' alone (PLAN R105): an admin has none of it until they hold one of the two. */
+test('a section’s pages are put in order in its preview, and saved with its text', async ({
+  page,
+}) => {
+  await signedInStaff(page, ['redaccion']);
+  const section = `/seccion-${tag()}`;
+  const create = async (path: string, title: string, body: string) => {
+    const answer = await page.request.post('/api/content', {
+      headers: { origin: new URL(page.url()).origin },
+      data: { kind: 'page', path, title, body, description: null, happenedOn: null, byline: null },
+    });
+    expect(answer.ok(), await answer.text()).toBe(true);
+    return ((await answer.json()) as { id: string }).id;
+  };
+  const id = await create(section, 'Una sección', 'Antes.\n\n::subpaginas\n\nDespués.');
+  await create(`${section}/uno`, 'Ámbito laboral', 'Texto.');
+  await create(`${section}/dos`, 'Fake news', 'Texto.');
+  await create(`${section}/tres`, 'La carrera', 'Texto.');
+
+  await page.goto(`/contenido/${id}`);
+  const body = page.getByLabel('Texto', { exact: true });
+  const pages = page.getByRole('region', { name: 'Páginas de esta sección' });
+  const titles = pages.getByRole('listitem');
+  await expect(titles).toContainText(['Ámbito laboral', 'Fake news', 'La carrera']);
+  await expect(titles.first()).toContainText('no sale todavía');
+  const up = pages.getByRole('button', { name: 'Subir «La carrera»' });
+  await up.focus();
+  await page.keyboard.press('Enter');
+  await expect(titles).toContainText(['Ámbito laboral', 'La carrera', 'Fake news']);
+  await expect(up).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(titles).toContainText(['La carrera', 'Ámbito laboral', 'Fake news']);
+  await expect(up).toBeFocused();
+  await expect(up).toHaveAttribute('aria-disabled', 'true');
+  await expect(pages.getByRole('status')).toHaveText('«La carrera», ahora en el puesto 1 de 3.');
+  // At the top it goes no further.
+  await page.keyboard.press('Enter');
+  const down = pages.getByRole('button', { name: 'Bajar «Ámbito laboral»' });
+  await down.click();
+  await expect(titles).toContainText(['La carrera', 'Fake news', 'Ámbito laboral']);
+  await expect(down).toBeFocused();
+  // The rest of the text stays as it was.
+  await expect(body).toHaveValue('Antes.\n\n::subpaginas{orden="tres, dos, uno"}\n\nDespués.');
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Guardar versión' }).click();
+  await expect(page.getByText('Versión guardada.')).toBeVisible();
+  await page.reload();
+  await expect(titles).toContainText(['La carrera', 'Fake news', 'Ámbito laboral']);
+  // A version already saved is only read.
+  await page
+    .getByRole('region', { name: 'Versiones' })
+    .getByRole('link', { name: /^Versión del/u })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Una sección' })).toBeVisible();
+  await expect(titles).toContainText(['La carrera', 'Fake news', 'Ámbito laboral']);
+  await expect(pages.getByRole('button')).toHaveCount(0);
+});
+
 test('an admin without Redacción or Publicación is told where to get them, and sees no content', async ({
   page,
 }) => {

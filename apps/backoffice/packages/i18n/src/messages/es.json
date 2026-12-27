@@ -2497,7 +2497,7 @@
       "description": "Descripción",
       "descriptionHint": "Lo que muestran los buscadores y las redes sociales. Opcional, hasta 300 caracteres.",
       "body": "Texto",
-      "bodyHint": "En Markdown. Bloques de la web: :::recuadro{titulo=\"…\"} y :::cita{fuente=\"…\"} (cada uno se cierra con :::), ::formulario-inscripcion, ::video{youtube=\"…\"} y ::subpaginas, que muestra las páginas que cuelgan de esta.",
+      "bodyHint": "En Markdown. Bloques de la web: :::recuadro{titulo=\"…\"} y :::cita{fuente=\"…\"} (cada uno se cierra con :::), ::formulario-inscripcion, ::video{youtube=\"…\"} y ::subpaginas, que muestra las páginas que cuelgan de esta, en el orden que elijas en la vista previa.",
       "preview": "Vista previa",
       "previewEmpty": "La vista previa aparece al escribir el texto.",
       "save": "Guardar versión",
@@ -2528,7 +2528,15 @@
       "video": "Aquí va el vídeo de YouTube {id}.",
       "image": "Aquí va la imagen «{alt}».",
       "quoteSource": "— {source}",
-      "subpages": "Aquí van las páginas publicadas que cuelgan de esta."
+      "subpages": "Aquí van las páginas publicadas que cuelgan de esta.",
+      "section": {
+        "title": "Páginas de esta sección",
+        "hint": "La web muestra las publicadas en este orden, que se guarda con el texto.",
+        "up": "Subir «{title}»",
+        "down": "Bajar «{title}»",
+        "moved": "«{title}», ahora en el puesto {place} de {count}.",
+        "hidden": "no sale todavía"
+      }
     },
     "revisions": {
       "title": "Versiones",

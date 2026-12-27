@@ -10,8 +10,6 @@ export const sectionOf = (
 ): Pick<IndexEntry, 'path' | 'title'> | undefined =>
   pages.find((page) => page.path === above(path));
 
-/** The published pages right under an address, by their title. */
+/** The published pages right under an address. Their order is their section's (Body.tsx). */
 export const pagesUnder = (path: string, pages: readonly IndexEntry[]): IndexEntry[] =>
-  pages
-    .filter((page) => above(page.path) === path)
-    .toSorted((a, b) => a.title.localeCompare(b.title, 'es'));
+  pages.filter((page) => above(page.path) === path);

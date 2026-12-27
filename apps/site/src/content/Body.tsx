@@ -1,4 +1,4 @@
-import { parseContent } from '@backoffice/domain/content';
+import { inSectionOrder, parseContent } from '@backoffice/domain/content';
 import { css } from '@styled-system/css';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
@@ -235,7 +235,7 @@ export const Body = ({
       );
     }
     if (node.name === 'subpaginas') {
-      return <Subpages pages={subpages} />;
+      return <Subpages pages={inSectionOrder(subpages, node.attributes?.orden)} />;
     }
     const id = node.attributes?.youtube ?? '';
     if (node.name === 'video' && YOUTUBE_ID.test(id)) {

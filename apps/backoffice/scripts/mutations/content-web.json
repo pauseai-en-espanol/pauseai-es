@@ -70,5 +70,37 @@
     "new": "canWriteContent(me)",
     "cmd": "pnpm exec vitest run src/content/roles.spec.ts",
     "cwd": "apps/web"
+  },
+  {
+    "name": "a section's order is any text",
+    "file": "packages/domain/src/content.ts",
+    "old": "orden: { pattern: SECTION_ORDER }",
+    "new": "orden: ANY_TEXT",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a section's pages ignore its order",
+    "file": "packages/domain/src/content.ts",
+    "old": "return index === -1 ? names.length : index;",
+    "new": "return names.length + 0 * index;",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a page its section's order doesn't name goes first",
+    "file": "packages/domain/src/content.ts",
+    "old": "return index === -1 ? names.length : index;",
+    "new": "return index;",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a section's pages without an order are in none",
+    "file": "packages/domain/src/content.ts",
+    "old": " || a.title.localeCompare(b.title, 'es'));",
+    "new": ");",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
   }
 ]

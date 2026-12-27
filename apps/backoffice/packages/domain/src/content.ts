@@ -29,6 +29,8 @@ interface BlockRule {
 }
 
 const ANY_TEXT: AttributeRule = { pattern: /^\S(?:.{0,198}\S)?$/su };
+/** Names of pages, as an address has them, with a comma between two. */
+const SECTION_ORDER = /^[a-z\d]+(?:-[a-z\d]+)*(?:, ?[a-z\d]+(?:-[a-z\d]+)*)*$/u;
 
 /** The blocks the site renders (content spec §4). A new one is a change to this list and to the site's renderer. */
 export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
@@ -38,8 +40,11 @@ export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
   cita: { form: 'container', attributes: { fuente: ANY_TEXT } },
   /** The join form (Global's embed until pauseai-es PLAN Q2 is decided). */
   'formulario-inscripcion': { form: 'leaf', attributes: {} },
-  /** The published pages right under this one's address, as cards: what makes a page a section (content spec §3b). */
-  subpaginas: { form: 'leaf', attributes: {} },
+  /**
+   * The published pages right under this one's address, as cards: what makes a page a section (content spec §3b).
+   * `orden`, the last part of each one's address (`la-carrera, empleo`), is the order they go in (`inSectionOrder`).
+   */
+  subpaginas: { form: 'leaf', attributes: { orden: { pattern: SECTION_ORDER } } },
   /** A YouTube video by its id, loaded only when played. */
   video: { form: 'leaf', attributes: { youtube: { pattern: /^[\w-]{11}$/u, required: true } } },
 };
@@ -101,3 +106,26 @@ export const contentProblems = (body: string): ContentProblem[] => {
   });
   return problems;
 };
+
+/** The last part of an address, a page's name in its section: `empleo` for `/riesgos/empleo`. */
+const nameIn = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
+
+/**
+ * A section's pages as its block orders them (`orden`). One it doesn't name, such as a page written later, goes after
+ * those it does; and those, or all where there's no order, by their title.
+ */
+export const inSectionOrder = <T extends { path: string; title: string }>(
+  pages: readonly T[],
+  order: string | null | undefined,
+): T[] => {
+  const names = (order ?? '').split(',').map((name) => name.trim());
+  const place = ({ path }: T): number => {
+    const index = names.indexOf(nameIn(path));
+    return index === -1 ? names.length : index;
+  };
+  return [...pages].sort((a, b) => place(a) - place(b) || a.title.localeCompare(b.title, 'es'));
+};
+
+/** The block that shows a section's pages in this order, as it's written in the body. */
+export const sectionBlock = (pages: readonly { path: string }[]): string =>
+  `::subpaginas{orden="${pages.map(({ path }) => nameIn(path)).join(', ')}"}`;

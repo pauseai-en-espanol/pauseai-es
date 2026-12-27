@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentItem, getRevision } from '@/content/data';
+import { getContentItem, getPagesUnder, getRevision } from '@/content/data';
 import { Preview } from '@/content/Preview';
 import { PublishButtons } from '@/content/PublishButtons';
 import { canPublish, canWriteContent } from '@/content/roles';
@@ -54,6 +54,7 @@ const RevisionPage = async ({
       </AppShell>
     );
   }
+  const subpages = await getPagesUnder(item.path);
   const text = contentText(t);
   const shown = item.publishedRevisionId === revision.id;
   return (
@@ -86,7 +87,7 @@ const RevisionPage = async ({
         {revision.description === null ? null : (
           <p className={styles.hint}>{revision.description}</p>
         )}
-        <Preview body={revision.body} text={text.blocks} />
+        <Preview body={revision.body} subpages={subpages} text={text.blocks} />
       </Announcer>
     </AppShell>
   );

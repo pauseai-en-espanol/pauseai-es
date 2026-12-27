@@ -38,8 +38,9 @@ A quote, with where it comes from. The source is optional.
 ::video{youtube="dQw4w9WgXcQ"}
 A link to a YouTube video, by its 11-character id.
 
-::subpaginas
-Cards for the published pages right under this one's path: /riesgos shows /riesgos/empleo. For a section's page.
+::subpaginas{orden="la-carrera, empleo"}
+Cards for the published pages right under this one's path: /riesgos shows /riesgos/empleo. For a section's page. The
+order is the last part of each one's path, and is optional: those it doesn't name go after, by their title.
 
 ::formulario-inscripcion
 The form to join the organisation. For the page about joining, and only there.`;

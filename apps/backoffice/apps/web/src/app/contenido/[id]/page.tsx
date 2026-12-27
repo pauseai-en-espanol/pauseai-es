@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 
 import { ContentEditor } from '@/content/ContentEditor';
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentItem } from '@/content/data';
+import { getContentItem, getPagesUnder } from '@/content/data';
 import { MoveForm } from '@/content/MoveForm';
 import { PublishButtons } from '@/content/PublishButtons';
 import { canPublish, canWriteContent } from '@/content/roles';
@@ -53,6 +53,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
       </AppShell>
     );
   }
+  const subpages = await getPagesUnder(item.path);
   const text = contentText(t);
   const publisher = canPublish(me);
   const draftShown = item.publishedRevisionId === item.draft.id;
@@ -112,7 +113,11 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
           <h2 id="editar" className={styles.h2}>
             {fill(raw('content.editor.editTitle'), { title: item.draft.title })}
           </h2>
-          <ContentEditor item={{ id: item.id, draft: item.draft }} text={text} />
+          <ContentEditor
+            item={{ id: item.id, draft: item.draft }}
+            subpages={subpages}
+            text={text}
+          />
         </section>
 
         <section aria-labelledby="versiones">

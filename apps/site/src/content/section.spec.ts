@@ -28,10 +28,10 @@ describe('a section, a page with others under its address (content spec §3b)', 
     expect(sectionOf('/otra/cosa', PAGES)).toBeUndefined();
   });
 
-  it('lists the pages right under it by their title, and no deeper', () => {
+  it('lists the pages right under it, and no deeper', () => {
     expect(pagesUnder('/riesgos', PAGES).map(({ title }) => title)).toEqual([
-      'Ámbito laboral',
       'La carrera',
+      'Ámbito laboral',
     ]);
     expect(pagesUnder('/pausa', PAGES)).toEqual([]);
   });
