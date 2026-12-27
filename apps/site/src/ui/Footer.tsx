@@ -3,117 +3,117 @@ import Link from 'next/link';
 
 import { t } from '@/i18n';
 
-import { SOCIAL } from './nav';
+import { SocialIcons } from './SocialIcons';
+import { kickerOnInk, primaryButton } from './styles';
 
 const styles = {
   footer: css({
     mt: '16',
-    borderTopWidth: '4px',
-    borderTopStyle: 'solid',
-    borderTopColor: 'brand',
+    bg: 'text',
+    color: 'surface',
+    '& :focus-visible': { outlineColor: 'brand' },
   }),
-  inner: css({
-    maxW: 'header',
-    mx: 'auto',
-    px: '4',
-    py: '8',
+  inner: css({ maxW: 'wide', mx: 'auto', px: { base: '4', md: '9' }, py: '12' }),
+  top: css({
     display: 'flex',
-    flexDirection: 'column',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: '6',
-  }),
-  join: css({
-    alignSelf: 'flex-start',
-    bg: 'brand',
-    color: 'text',
-    fontFamily: 'heading',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    textDecoration: 'none',
-    px: '4',
-    py: '2',
-    borderRadius: 'sm',
-    _hover: { color: 'text', textDecoration: 'underline' },
+    pb: '8',
+    borderBottom: '1px solid',
+    borderColor: 'muted',
   }),
   columns: css({
     display: 'grid',
     gridTemplateColumns: { base: '1fr', sm: 'repeat(2, 1fr)' },
-    gap: '6',
+    gap: '8',
+    pt: '8',
   }),
-  heading: css({ fontSize: '1.2rem', mb: '2' }),
-  list: css({
-    listStyle: 'none',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1',
-    fontSize: '0.9rem',
-  }),
-  social: css({
-    listStyle: 'none',
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '3',
-    fontSize: '0.9rem',
+  list: css({ listStyle: 'none', mt: '3' }),
+  link: css({
+    display: 'inline-block',
+    py: '1',
+    color: 'surface',
+    textDecoration: 'none',
+    _hover: { color: 'brand', textDecoration: 'underline' },
   }),
 };
 
-/** The current site's footer, with the pages kept (inventory: dropped pages aren't linked) and its channels. */
+/** The way in, the association's channels, and the pages kept (inventory: dropped pages aren't linked). */
 export const Footer = () => (
   <footer className={styles.footer}>
     <div className={styles.inner}>
-      <Link href="/inscripcion" className={styles.join}>
-        {t('footer.join')}
-      </Link>
-      <nav aria-label={t('footer.social')}>
-        <ul className={styles.social}>
-          {SOCIAL.map((channel) => (
-            <li key={channel.name}>
-              <a href={channel.href}>{channel.name}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className={styles.top}>
+        <Link href="/inscripcion" className={primaryButton}>
+          {t('footer.join')}
+        </Link>
+        <nav aria-label={t('footer.social')}>
+          <SocialIcons />
+        </nav>
+      </div>
       <div className={styles.columns}>
         <section aria-labelledby="pie-informacion">
-          <h2 id="pie-informacion" className={styles.heading}>
+          <h2 id="pie-informacion" className={kickerOnInk}>
             {t('footer.info')}
           </h2>
           <ul className={styles.list}>
             <li>
-              <Link href="/nosotros">{t('nav.about')}</Link>
+              <Link href="/nosotros" className={styles.link}>
+                {t('nav.about')}
+              </Link>
             </li>
             <li>
-              <Link href="/riesgos">{t('nav.risks')}</Link>
+              <Link href="/riesgos" className={styles.link}>
+                {t('nav.risks')}
+              </Link>
             </li>
             <li>
-              <Link href="/pausa">{t('nav.pause')}</Link>
+              <Link href="/pausa" className={styles.link}>
+                {t('nav.pause')}
+              </Link>
             </li>
             <li>
-              <Link href="/debate">{t('nav.debateEs')}</Link>
+              <Link href="/debate" className={styles.link}>
+                {t('nav.debateEs')}
+              </Link>
             </li>
             <li>
-              <Link href="/privacy">{t('footer.privacy')}</Link>
+              <Link href="/privacy" className={styles.link}>
+                {t('footer.privacy')}
+              </Link>
             </li>
             <li>
-              <Link href="/legal">{t('footer.legal')}</Link>
+              <Link href="/legal" className={styles.link}>
+                {t('footer.legal')}
+              </Link>
             </li>
             <li>
-              <Link href="/terms">{t('footer.terms')}</Link>
+              <Link href="/terms" className={styles.link}>
+                {t('footer.terms')}
+              </Link>
             </li>
           </ul>
         </section>
         <section aria-labelledby="pie-actua">
-          <h2 id="pie-actua" className={styles.heading}>
+          <h2 id="pie-actua" className={kickerOnInk}>
             {t('footer.act')}
           </h2>
           <ul className={styles.list}>
             <li>
-              <Link href="/inscripcion">{t('nav.join')}</Link>
+              <Link href="/inscripcion" className={styles.link}>
+                {t('nav.join')}
+              </Link>
             </li>
             <li>
-              <a href="https://pauseai.info/donate">{t('nav.donate')}</a>
+              <a href="https://pauseai.info/donate" className={styles.link}>
+                {t('nav.donate')}
+              </a>
             </li>
             <li>
-              <a href="https://merchandise.pauseai.es/">{t('nav.merch')}</a>
+              <a href="https://merchandise.pauseai.es/" className={styles.link}>
+                {t('nav.merch')}
+              </a>
             </li>
           </ul>
         </section>

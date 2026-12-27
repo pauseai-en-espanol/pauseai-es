@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { legacyColors as c } from './preset';
+import { siteColors as c } from './preset';
 
 /** WCAG 2.2's contrast ratio between two #rrggbb colours. */
 const contrast = (a: string, b: string): number => {
@@ -15,18 +15,26 @@ const contrast = (a: string, b: string): number => {
   return (light + 0.05) / (dark + 0.05);
 };
 
-describe('the legacy colours, as the site pairs them (WCAG 2.2 AA)', () => {
+describe('the colours, as the site pairs them (WCAG 2.2 AA)', () => {
   it.each([
     ['text on the page', c.text, c.background],
+    ['text on a sheet', c.text, c.surface],
     ['links on the page', c.link, c.background],
+    ['links on a sheet', c.link, c.surface],
+    ['links in an info box', c.link, c.subtle],
+    ['text in an info box', c.text, c.subtle],
     ['secondary text on the page', c.muted, c.background],
-    ['text and links in an info box', c.text, c.subtle],
-    ['a call to action’s words on the orange', c.text, c.brand],
+    ['secondary text on a sheet', c.muted, c.surface],
+    ['a button’s words on the orange', c.text, c.brand],
+    ['words on ink', c.surface, c.text],
+    ['orange words on ink', c.brand, c.text],
   ])('%s reads at 4.5:1 or more', (_, foreground, background) => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('keeps the current site’s link orange off the info box, where it doesn’t', () => {
-    expect(contrast(c.link, c.subtle)).toBeLessThan(4.5);
+  it('shows the focus ring at 3:1 or more on every light surface', () => {
+    for (const surface of [c.background, c.surface, c.subtle]) {
+      expect(contrast(c.link, surface)).toBeGreaterThanOrEqual(3);
+    }
   });
 });

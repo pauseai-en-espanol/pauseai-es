@@ -46,8 +46,9 @@ export const NAV: readonly NavItem[] = [
 ];
 
 /** The association's public channels, as the current site's footer lists them. */
-export const SOCIAL: readonly { name: string; href: string }[] = [
+export const SOCIAL = [
   { name: 'Correo', href: 'mailto:contacto@pauseai.es' },
+  { name: 'WhatsApp', href: 'https://chat.whatsapp.com/KEgD22LEo6xEVvjH4fD8br' },
   { name: 'Discord', href: 'https://discord.gg/2XXWXvErfA' },
   { name: 'X', href: 'https://x.com/pauseai_es' },
   { name: 'LinkedIn', href: 'https://www.linkedin.com/company/pauseai-en-espa%C3%B1ol/' },
@@ -57,4 +58,5 @@ export const SOCIAL: readonly { name: string; href: string }[] = [
   { name: 'Substack', href: 'https://pauseaispanish.substack.com/' },
   { name: 'Mastodon', href: 'https://mastodon.social/@pauseai_es' },
   { name: 'Spotify', href: 'https://open.spotify.com/show/59tP3Q3B4MS70s58IKnvVe' },
-];
+] as const;
+export type SocialName = (typeof SOCIAL)[number]['name'];

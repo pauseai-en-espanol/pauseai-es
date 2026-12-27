@@ -7,6 +7,7 @@
     "home": "PauseAI en Español, inicio",
     "logo": "Logo de PauseAI en Español",
     "menu": "Menú principal",
+    "open": "Menú",
     "skip": "Saltar al contenido"
   },
   "nav": {
@@ -35,8 +36,11 @@
     "act": "Actúa"
   },
   "home": {
+    "kicker": "PauseAI en Español",
     "title": "Súmate al movimiento para pausar la IA",
+    "lead": "Pedimos una pausa internacional en el desarrollo de la IA más potente, hasta que sepamos cómo hacerla segura.",
     "join": "Únete",
+    "donate": "Dona",
     "risksTitle": "Nos arriesgamos a perder el control",
     "risks": "La IA puede tener enormes beneficios, pero también podría erosionar nuestra democracia, desestabilizar nuestra economía y servir para crear potentes ciberarmas.",
     "risksLink": "Conoce los riesgos",
@@ -45,12 +49,16 @@
     "pauseLink": "Lee la propuesta",
     "helpTitle": "Tú puedes ayudar",
     "help": "Demasiada poca gente está bien informada sobre los posibles riesgos de la IA. Informa a otras personas y ayuda a detener esta carrera al abismo.",
-    "helpLink": "Pasa a la acción"
+    "helpLink": "Pasa a la acción",
+    "risksKicker": "01 / El problema",
+    "pauseKicker": "02 / La propuesta",
+    "helpKicker": "03 / Qué puedes hacer"
   },
   "risks": {
     "title": "Riesgos",
     "intro": "Lo que nos jugamos con la carrera por la IA más potente.",
-    "empty": "Todavía no hay artículos sobre riesgos."
+    "empty": "Todavía no hay artículos sobre riesgos.",
+    "kicker": "El debate / Riesgos"
   },
   "content": {
     "byline": "Por {byline}",
@@ -58,7 +66,10 @@
     "joinFallback": "¿No se carga el formulario?",
     "joinFallbackLink": "Ábrelo en pauseai.info",
     "video": "Ver el vídeo en YouTube",
-    "quoteSource": "— {source}"
+    "quoteSource": "— {source}",
+    "page": "PauseAI en Español",
+    "article": "Artículo",
+    "risk": "Riesgos de la IA"
   },
   "notFound": {
     "title": "Esta página no existe",

@@ -21,12 +21,21 @@ export const metadata: Metadata = {
 // Zoom stays enabled: WCAG 2.2 AA requires text to be resizable.
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
-const main = css({ maxW: 'page', mx: 'auto', px: '4', pt: '8' });
+// The footer ends the window on a short page. The 8px are the orange line's (theme/preset.ts).
+const page = css({ display: 'flex', flexDirection: 'column', minH: 'calc(100dvh - 8px)' });
+const main = css({
+  flex: '1',
+  w: 'full',
+  maxW: 'wide',
+  mx: 'auto',
+  px: { base: '4', md: '9' },
+  pt: { base: '7', md: '10' },
+});
 
 // Spanish only (ADR-0004): every page is in Spanish, so screen readers read it so.
 const RootLayout = ({ children }: Readonly<PropsWithChildren>) => (
   <html lang="es" className={`${body.variable} ${heading.variable}`}>
-    <body>
+    <body className={page}>
       <Header />
       <main id="contenido" className={main}>
         {children}

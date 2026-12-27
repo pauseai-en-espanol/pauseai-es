@@ -113,8 +113,9 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
 1. **What survives.** The current site has 91 Markdown pages and 19 page routes; most of the pages are Global's,
    translated. Claude drafts a list and Dani decides (**decided 2026-12-07:** [site/inventory.md](site/inventory.md),
    D10): 17 pages kept, the rest dropped, answering 404; none of the interactive pages.
-2. **Design.** The identity modernised from `packages/brand`. Mock-ups of the home, an article and the join page are
-   shown in a demo before the rest is built.
+2. **Design.** The identity modernised from `packages/brand` (**chosen 2026-12-27,** Dani: the "Explorar las dudas"
+   prototype's look, with the brand's typefaces and logo; on the preview for feedback). Still open: the risks'
+   illustrations that move with the scroll, the home page edited from the backoffice, the social cards.
 3. **Content spec** in the backoffice's `docs/spec/`: tables, role, states, revisions, images, the site's read route
    and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building (**drafted 2026-12-05,** its
    questions decided 2026-12-07: [the backoffice's content spec](../apps/backoffice/docs/spec/content.md), D11).

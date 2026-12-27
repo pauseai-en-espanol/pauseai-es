@@ -6,6 +6,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { publishedContent, redirectFrom, SITE_PATH } from '@/backoffice/client';
 import { Body } from '@/content/Body';
 import { t } from '@/i18n';
+import { band, kickerOnInk, sheet, sheetBody } from '@/ui/styles';
 
 /**
  * A page or article from the backoffice, at its address (content spec §6). Rendered when first asked for and kept
@@ -40,8 +41,9 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
 };
 
 const styles = {
-  header: css({ mb: '8' }),
-  meta: css({ mt: '2', color: 'muted', fontSize: '0.9rem' }),
+  lead: css({ mt: '3', maxW: 'prose' }),
+  meta: css({ mt: '3', fontSize: '0.9rem' }),
+  text: css({ maxW: 'prose' }),
 };
 
 const day = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'Europe/Madrid' });
@@ -60,10 +62,13 @@ const ContentPage = async ({ params }: Props) => {
     notFound();
   }
   const article = content.kind === 'article';
+  const section = article ? 'article' : path.startsWith('/riesgos/') ? 'risk' : 'page';
   return (
-    <article>
-      <header className={styles.header}>
+    <article className={sheet}>
+      <header className={band}>
+        <p className={kickerOnInk}>{t(`content.${section}`)}</p>
         <h1>{content.title}</h1>
+        {content.description ? <p className={styles.lead}>{content.description}</p> : null}
         {article && (content.happenedOn || content.byline) ? (
           <p className={styles.meta}>
             {content.happenedOn ? (
@@ -76,7 +81,11 @@ const ContentPage = async ({ params }: Props) => {
           </p>
         ) : null}
       </header>
-      <Body body={content.body} />
+      <div className={sheetBody}>
+        <div className={styles.text}>
+          <Body body={content.body} />
+        </div>
+      </div>
     </article>
   );
 };

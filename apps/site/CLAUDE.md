@@ -13,8 +13,12 @@ It runs next to the current site, on a preview, until the switch; the current si
 - **Every answer from the backoffice is checked** with Zod (`src/backoffice/client.ts`) and cached under its tag names
   (`@backoffice/domain/site`); its refresh call (`src/app/api/refresh`) expires them.
 - **Spanish only:** every word in `messages/es.json`.
-- **The look is the current site's** (Dani, 2026-12-13), as tokens in `src/theme/preset.ts`, until the new design;
-  every colour pairing meets WCAG 2.2 AA (`src/theme/contrast.spec.ts`).
+- **The look** (Dani, 2026-12-27, from the "Explorar las dudas" prototype): ink on warm paper, white sheets with a thin
+  rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. Tokens in
+  `src/theme/preset.ts`, what pages share in `src/ui/styles.ts`; every colour pairing meets WCAG 2.2 AA
+  (`src/theme/contrast.spec.ts`).
+- **Icons** are Font Awesome's free sets (icons CC BY 4.0), imported one by one and drawn on the server from their path
+  data: no script or style of the package reaches the visitor.
 - `@backoffice/domain` is the backoffice's: it moves to the root `packages/` once the backoffice is quiet
   (ADR-0001: a library moves when a second app needs it).
 

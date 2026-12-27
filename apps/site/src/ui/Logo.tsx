@@ -1,8 +1,8 @@
 import { useId } from 'react';
 
-import { legacyColors } from '@/theme/preset';
+import { siteColors } from '@/theme/preset';
 
-const ORANGE = legacyColors.logo;
+const ORANGE = siteColors.brand;
 
 /**
  * PauseAI en Español's logo, as the current site draws it (pauseai-website-es's logo.svelte): the orange mark and,
@@ -10,7 +10,8 @@ const ORANGE = legacyColors.logo;
  */
 export const Logo = ({ width = 243, title }: { width?: number; title: string }) => {
   const titleId = useId();
-  const height = (width * 22) / 81;
+  // The drawing's own proportions: any other size leaves its edges between pixels, blurred on an ordinary screen.
+  const height = (width * 929) / 3380;
   return (
     <svg
       viewBox="0 0 3380 929"

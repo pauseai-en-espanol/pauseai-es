@@ -64,15 +64,14 @@ const prose = css({
   '& hr': { borderColor: 'border', my: '8' },
 });
 
-/** The current site's info box: links in it are black, since its orange on this background is below AA. */
+/** The info box ("recuadro"). */
 const infoBox = css({
   bg: 'subtle',
   border: '1px solid',
-  borderColor: 'brand',
-  borderRadius: 'md',
+  borderColor: 'subtleEdge',
+  borderRadius: 'xl',
   p: '6',
   my: '8',
-  '& a': { color: 'text' },
   '& > * + *': { mt: '4' },
 });
 const boxTitle = css({ fontFamily: 'heading', fontWeight: '700', fontSize: '1.2rem' });

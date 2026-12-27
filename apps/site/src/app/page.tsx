@@ -2,34 +2,31 @@ import { css } from '@styled-system/css';
 import Link from 'next/link';
 
 import { t } from '@/i18n';
+import { kicker, primaryButton, secondaryButton } from '@/ui/styles';
 
-/**
- * The home page, its words the current site's (pauseai-website-es's Hero and Home) until the new design's mock-up
- * (PLAN, phase 4, step 2). Static: it reads nothing from the backoffice yet.
- */
+/** The home page, its words the current site's. Static: it reads nothing from the backoffice yet. */
 const styles = {
-  hero: css({
-    py: '8',
-    borderBottomWidth: '4px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'brand',
+  hero: css({ pb: { base: '8', md: '12' } }),
+  title: css({ mt: '3', maxW: '56rem' }),
+  lead: css({ mt: '5', maxW: '40rem', fontSize: '1.15rem' }),
+  actions: css({ display: 'flex', flexWrap: 'wrap', gap: '3', mt: '6' }),
+  cards: css({
+    display: 'grid',
+    gridTemplateColumns: { base: '1fr', lg: 'repeat(3, 1fr)' },
+    gap: '4',
   }),
-  join: css({
-    display: 'inline-block',
-    mt: '6',
-    bg: 'brand',
-    color: 'text',
-    fontFamily: 'heading',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    textDecoration: 'none',
-    px: '6',
-    py: '3',
-    borderRadius: 'sm',
-    _hover: { color: 'text', textDecoration: 'underline' },
+  card: css({
+    display: 'flex',
+    flexDirection: 'column',
+    bg: 'surface',
+    border: '1px solid',
+    borderColor: 'border',
+    borderRadius: '2xl',
+    p: '6',
   }),
-  blocks: css({ display: 'flex', flexDirection: 'column', gap: '10', mt: '10' }),
-  text: css({ mt: '2' }),
+  cardTitle: css({ mt: '2' }),
+  text: css({ mt: '3', color: 'muted' }),
+  more: css({ mt: 'auto', pt: '5', fontWeight: '700' }),
 };
 
 const BLOCKS = [
@@ -41,17 +38,27 @@ const BLOCKS = [
 const HomePage = () => (
   <>
     <section className={styles.hero}>
-      <h1>{t('home.title')}</h1>
-      <Link href="/inscripcion" className={styles.join}>
-        {t('home.join')}
-      </Link>
+      <p className={kicker}>{t('home.kicker')}</p>
+      <h1 className={styles.title}>{t('home.title')}</h1>
+      <p className={styles.lead}>{t('home.lead')}</p>
+      <div className={styles.actions}>
+        <Link href="/inscripcion" className={primaryButton}>
+          {t('home.join')}
+        </Link>
+        <a href="https://pauseai.info/donate" className={secondaryButton}>
+          {t('home.donate')}
+        </a>
+      </div>
     </section>
-    <div className={styles.blocks}>
+    <div className={styles.cards}>
       {BLOCKS.map(({ key, href }) => (
-        <section key={key} aria-labelledby={`inicio-${key}`}>
-          <h2 id={`inicio-${key}`}>{t(`home.${key}Title`)}</h2>
+        <section key={key} aria-labelledby={`inicio-${key}`} className={styles.card}>
+          <p className={kicker}>{t(`home.${key}Kicker`)}</p>
+          <h2 id={`inicio-${key}`} className={styles.cardTitle}>
+            {t(`home.${key}Title`)}
+          </h2>
           <p className={styles.text}>{t(`home.${key}`)}</p>
-          <p className={styles.text}>
+          <p className={styles.more}>
             <Link href={href}>{t(`home.${key}Link`)}</Link>
           </p>
         </section>
