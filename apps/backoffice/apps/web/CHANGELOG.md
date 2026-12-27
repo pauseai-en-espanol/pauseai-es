@@ -1,5 +1,12 @@
 # @backoffice/web
 
+## 0.32.0
+
+### Minor Changes
+
+- 4d3a41c: A section's page says in which order the site shows the pages under it: moved up or down in the editor's preview, and
+  kept in its text as `::subpaginas{orden="…"}` (PLAN R111). Without an order they go by their title, as before.
+
 ## 0.31.0
 
 ### Minor Changes

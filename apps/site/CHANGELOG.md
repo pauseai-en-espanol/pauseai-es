@@ -1,5 +1,17 @@
 # site
 
+## 0.7.0
+
+### Minor Changes
+
+- 4d3a41c: A section's page says in which order the site shows the pages under it: moved up or down in the editor's preview, and
+  kept in its text as `::subpaginas{orden="…"}` (PLAN R111). Without an order they go by their title, as before.
+
+### Patch Changes
+
+- c8ea25f: A new version of the site that starts before the new backoffice does no longer keeps the old one's answer for an hour,
+  not ready meanwhile: an answer it can't read is asked for again past the cache.
+
 ## 0.6.0
 
 ### Minor Changes
