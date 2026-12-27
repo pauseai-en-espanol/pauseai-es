@@ -1,7 +1,19 @@
 import { SITE_TOKEN_HEADER } from '@backoffice/domain/site';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BackofficeError, publishedContent, publishedIndex, redirectFrom } from './client';
+const askedAgainSoon = vi.hoisted(() => vi.fn(async () => null));
+vi.mock('next/cache', () => ({ unstable_cache: () => askedAgainSoon }));
+
+const {
+  BackofficeError,
+  publishedContent,
+  publishedIndex,
+  publishedPaths,
+  readEverything,
+  redirectFrom,
+  siteNavigation,
+  siteNotice,
+} = await import('./client');
 
 const TOKEN = 'a-site-token-of-more-than-thirty-two-characters';
 const PAGE = {
@@ -26,6 +38,9 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    askedAgainSoon.mockClear();
+    (globalThis as { siteKeptAnswers?: unknown }).siteKeptAnswers = undefined;
   });
 
   it('reads a page with the shared secret, cached under the backoffice’s tag for its address', async () => {
@@ -62,5 +77,126 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     vi.stubGlobal('fetch', answer(200, { redirects: [{ from: '/antigua', to: '/pausa' }] }));
     expect(await redirectFrom('/antigua')).toBe('/pausa');
     expect(await redirectFrom('/otra')).toBeUndefined();
+  });
+
+  describe('when the backoffice stops answering', () => {
+    const down = () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => {
+          throw new TypeError('fetch failed');
+        }),
+      );
+    };
+
+    it('goes on showing what it read last, and asks again soon', async () => {
+      vi.stubGlobal('fetch', answer(200, PAGE));
+      await publishedContent('/pausa');
+      expect(askedAgainSoon).not.toHaveBeenCalled();
+      down();
+      expect(await publishedContent('/pausa')).toEqual(PAGE);
+      expect(askedAgainSoon).toHaveBeenCalledOnce();
+      vi.stubGlobal('fetch', answer(503));
+      expect(await publishedContent('/pausa')).toEqual(PAGE);
+    });
+
+    it('never brings back what was withdrawn, and fails for what it never read', async () => {
+      vi.stubGlobal('fetch', answer(200, PAGE));
+      await publishedContent('/pausa');
+      vi.stubGlobal('fetch', answer(404, { error: 'notFound' }));
+      expect(await publishedContent('/pausa')).toBeUndefined();
+      down();
+      await expect(publishedContent('/pausa')).rejects.toThrow('fetch failed');
+      await expect(publishedContent('/otra')).rejects.toThrow('fetch failed');
+    });
+
+    it('draws a page with the default menu and no notice rather than none at all', async () => {
+      down();
+      expect((await siteNavigation()).menu.at(-1)).toMatchObject({ label: 'Actúa' });
+      expect(await siteNotice()).toBeUndefined();
+      expect((await publishedPaths()).size).toBe(0);
+      expect(askedAgainSoon).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  it('reads the published menu, leaving out a channel it has no icon for; the default before the first', async () => {
+    vi.stubGlobal('fetch', answer(200, { navigation: null }));
+    const before = await siteNavigation();
+    expect(before.menu.map(({ label }) => label)).toEqual(['Noticias', 'Más info', 'Actúa']);
+    const shown = {
+      menu: [
+        { label: 'La pausa', href: '/pausa', highlighted: false },
+        {
+          label: 'Actúa',
+          links: [{ label: 'Dona', href: 'https://example.org/dona' }],
+          highlighted: true,
+        },
+      ],
+      footer: { button: null, columns: [] },
+      channels: [{ channel: 'x', url: 'https://example.org/x' }],
+    };
+    const added = { channel: 'red-nueva', url: 'https://example.org/nueva' };
+    vi.stubGlobal(
+      'fetch',
+      answer(200, { navigation: { ...shown, channels: [added, ...shown.channels] } }),
+    );
+    expect(await siteNavigation()).toEqual(shown);
+  });
+
+  it('takes no menu whose links aren’t addresses', async () => {
+    const link = { label: 'Mal', href: 'javascript:alert(1)', highlighted: false };
+    vi.stubGlobal(
+      'fetch',
+      answer(200, {
+        navigation: { menu: [link], footer: { button: null, columns: [] }, channels: [] },
+      }),
+    );
+    expect(JSON.stringify(await siteNavigation())).not.toContain('javascript:');
+  });
+
+  it('asks for the notice each minute, since it comes and goes by the clock', async () => {
+    const notice = {
+      id: '0190f8c4-0000-7000-8000-000000000001',
+      text: 'Protesta de ejemplo',
+      href: null,
+    };
+    const fetch = answer(200, { notice });
+    vi.stubGlobal('fetch', fetch);
+    expect(await siteNotice()).toEqual(notice);
+    const [, init] = fetch.mock.calls[0] as unknown as [URL, { next: unknown }];
+    expect(init.next).toEqual({ tags: ['notice'], revalidate: 60 });
+  });
+
+  it('reads all the site shows before its first visitor', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: URL) => {
+        const at = `${url.pathname}${url.search}`;
+        asked.push(at);
+        const { body: _, ...entry } = PAGE;
+        const said: Record<string, unknown> = {
+          '/site/index?kind=page': { items: [entry] },
+          '/site/index?kind=article': { items: [] },
+          '/site/navigation': { navigation: null },
+          '/site/notice': { notice: null },
+          '/site/redirects': { redirects: [] },
+          '/site/content?path=%2Fpausa': PAGE,
+        };
+        return Response.json(said[at]);
+      }),
+    );
+    await readEverything();
+    expect(new Set(asked)).toEqual(
+      new Set([
+        '/site/index?kind=page',
+        '/site/index?kind=article',
+        '/site/navigation',
+        '/site/notice',
+        '/site/redirects',
+        '/site/content?path=%2Fpausa',
+      ]),
+    );
   });
 });

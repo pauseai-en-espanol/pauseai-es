@@ -3,9 +3,12 @@ import { css } from '@styled-system/css';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 
+import type { IndexEntry } from '@/backoffice/client';
+
 import { t } from '@/i18n';
 
 import { JoinForm } from './JoinForm';
+import { Subpages } from './Subpages';
 
 /**
  * A page's body (content spec §4): the backoffice's own parsing (packages/domain), rendered as React elements on the
@@ -39,12 +42,15 @@ type Heading = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 const HEADINGS: readonly Heading[] = ['h2', 'h3', 'h4', 'h5', 'h6'];
 
 const prose = css({
+  // A text's column; a block of cards takes the whole sheet.
+  '& > :not([data-block])': { maxW: 'prose' },
   '& > * + *': { mt: '4' },
-  '& :is(h2, h3, h4, h5, h6)': { mt: '8', mb: '2' },
-  '& :is(ul, ol)': { pl: '8' },
-  '& ul': { listStyleType: 'disc' },
+  // Its own headings and lists, not those of a block in it.
+  '& > :is(h2, h3, h4, h5, h6)': { mt: '8', mb: '2' },
+  '& :is(ul, ol):not([data-block] *, [data-block])': { pl: '8' },
+  '& ul:not([data-block])': { listStyleType: 'disc' },
   '& ol': { listStyleType: 'decimal' },
-  '& li': { my: '1', pl: '2' },
+  '& li:not([data-block] > *)': { my: '1', pl: '2' },
   '& blockquote': {
     borderLeftWidth: '4px',
     borderLeftStyle: 'solid',
@@ -79,7 +85,14 @@ const quote = css({ my: '8', '& figcaption': { mt: '2', color: 'muted', fontSize
 
 const YOUTUBE_ID = /^[\w-]{11}$/u;
 
-export const Body = ({ body }: { body: string }) => {
+export const Body = ({
+  body,
+  subpages = [],
+}: {
+  body: string;
+  /** The published pages right under this one, for the block that shows them. */
+  subpages?: readonly IndexEntry[];
+}) => {
   const root = parseContent(body) as unknown as MdNode;
 
   const children = (node: MdNode): ReactNode =>
@@ -221,6 +234,9 @@ export const Body = ({ body }: { body: string }) => {
           fallbackLink={t('content.joinFallbackLink')}
         />
       );
+    }
+    if (node.name === 'subpaginas') {
+      return <Subpages pages={subpages} />;
     }
     const id = node.attributes?.youtube ?? '';
     if (node.name === 'video' && YOUTUBE_ID.test(id)) {

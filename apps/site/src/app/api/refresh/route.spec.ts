@@ -28,13 +28,15 @@ describe('the refresh call (content spec §6)', () => {
 
   it('expires at once each tag the backoffice names, once', async () => {
     const answer = await refresh({
-      tags: ['content:/pausa', 'index:page', 'redirects', 'content:/pausa'],
+      tags: ['content:/pausa', 'index:page', 'redirects', 'navigation', 'notice', 'content:/pausa'],
     });
     expect(answer.status).toBe(204);
     expect(revalidateTag.mock.calls).toEqual([
       ['content:/pausa', { expire: 0 }],
       ['index:page', { expire: 0 }],
       ['redirects', { expire: 0 }],
+      ['navigation', { expire: 0 }],
+      ['notice', { expire: 0 }],
     ]);
   });
 

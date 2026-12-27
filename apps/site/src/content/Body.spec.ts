@@ -64,4 +64,23 @@ describe('a page’s body (content spec §4)', () => {
     expect(html('::video{youtube="x"}')).not.toContain('youtube');
     expect(html('A las 10:30, Lugar:Madrid.')).toContain('A las 10:30, Lugar:Madrid.');
   });
+
+  it('shows the pages under this one where the block is, and nothing when there are none', () => {
+    const subpages = [
+      {
+        kind: 'page' as const,
+        path: '/riesgos/empleo',
+        title: 'Empleo',
+        description: 'Qué cambia.',
+        happenedOn: null,
+        byline: null,
+        publishedAt: '2026-12-13T10:00:00+01:00',
+      },
+    ];
+    const out = renderToStaticMarkup(
+      createElement(Body, { body: 'Antes.\n\n::subpaginas\n\nDespués.', subpages }),
+    );
+    expect(out).toMatch(/Antes\..*href="\/riesgos\/empleo".*Empleo.*Qué cambia\..*Después\./u);
+    expect(html('Antes.\n\n::subpaginas')).not.toContain('<ul');
+  });
 });

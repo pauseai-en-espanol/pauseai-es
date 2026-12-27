@@ -10,30 +10,8 @@
     "open": "Menú",
     "skip": "Saltar al contenido"
   },
-  "nav": {
-    "about": "Nosotros",
-    "debate": "El debate",
-    "pause": "La pausa",
-    "debateEs": "IA con ñ",
-    "risks": "Riesgos",
-    "news": "Noticias",
-    "more": "Más info",
-    "talks": "Presentaciones",
-    "podcast": "Podcast",
-    "act": "Actúa",
-    "join": "Únete",
-    "events": "Eventos",
-    "merch": "¡Haz tu camiseta!",
-    "donate": "Dona"
-  },
   "footer": {
-    "join": "Únete a PauseAI",
-    "social": "Redes sociales",
-    "info": "Información",
-    "privacy": "Política de privacidad",
-    "legal": "Información legal",
-    "terms": "Términos de servicio",
-    "act": "Actúa"
+    "social": "Redes sociales"
   },
   "home": {
     "kicker": "PauseAI en Español",
@@ -54,13 +32,6 @@
     "pauseKicker": "02 / La propuesta",
     "helpKicker": "03 / Qué puedes hacer"
   },
-  "risks": {
-    "title": "Riesgos",
-    "intro": "Lo que nos jugamos con la carrera por la IA más potente.",
-    "empty": "Todavía no hay artículos sobre riesgos.",
-    "kicker": "El debate / Riesgos",
-    "shared": "Los riesgos de la IA"
-  },
   "content": {
     "byline": "Por {byline}",
     "joinTitle": "Únete a PauseAI",
@@ -69,8 +40,7 @@
     "video": "Ver el vídeo en YouTube",
     "quoteSource": "— {source}",
     "page": "PauseAI en Español",
-    "article": "Artículo",
-    "risk": "Riesgos de la IA"
+    "article": "Artículo"
   },
   "notFound": {
     "title": "Esta página no existe",
@@ -79,5 +49,25 @@
   },
   "social": {
     "home": "PauseAI en Español"
+  },
+  "channels": {
+    "email": "Correo",
+    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
+    "discord": "Discord",
+    "x": "X",
+    "bluesky": "Bluesky",
+    "linkedin": "LinkedIn",
+    "tiktok": "TikTok",
+    "instagram": "Instagram",
+    "youtube": "YouTube",
+    "facebook": "Facebook",
+    "substack": "Substack",
+    "mastodon": "Mastodon",
+    "spotify": "Spotify"
+  },
+  "notice": {
+    "label": "Aviso",
+    "close": "Cerrar el aviso"
   }
 }

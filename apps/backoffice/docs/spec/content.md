@@ -34,7 +34,7 @@ member does, and nothing else outside the content.
 | Admins, others, bot   | no                     | no                              | no             | no          |
 | The site (read route) | published only         | no                              | read           | served      |
 
-In the staff app's menu, the Web group (Páginas y artículos) is for whoever holds `redaccion` or `publicacion`,
+In the staff app's menu, the Web group (Páginas, Menú y pie, Avisos) is for whoever holds `redaccion` or `publicacion`,
 who are also the only ones its pages, the API and the database let in. An admin who opens `/contenido` without either is
 told where to give themselves one: Equipo.
 
@@ -121,18 +121,19 @@ Always permanent (308), and only from an address the site had to where its page 
 address that redirects, so none chains and none leads nowhere (pages are never deleted). Moving a page redirects its
 old address to the new one and sends what led to the old address on to the new one too; moving it back where a
 redirect started removes that redirect. Redacción reads the redirects; Publicación adds and removes them in
-the staff app (Páginas y artículos › Redirecciones), and move a page from its own screen.
+the staff app (Páginas › Redirecciones), and move a page from its own screen.
 
 ## 3b. What surrounds the pages: menu, footer, notices
 
 Agreed with Dani on 2026-12-27, once the site's preview showed a menu fixed in its code, seven of its links leading to
 pages nobody had written: whatever a visitor reads or presses is written in the backoffice, and the site's code keeps
-the design and the kinds of block. In the staff app, the Web group is **Páginas**, **Menú y pie**, **Avisos** and
-**Redirecciones**.
+the design and the kinds of block. In the staff app, the Web group is **Páginas** (with a link to **Redirecciones**),
+**Menú y pie** and **Avisos**.
 
 - **One kind of thing to write: a page.** News stays on Substack, so nobody creates an article any more; the kind stays
   in the database, unused. A **section** is a page with others under its address (`/riesgos`, `/riesgos/empleo`), and
-  the block `subpaginas` (§4) lists them, so `/riesgos` is a page like any other.
+  the block `subpaginas` (§4) lists them by their title, so `/riesgos` is a page like any other. The label over a
+  page's title is its section's, a link to it.
 - **The menu, the footer and the channels** are one document, saved in versions and published like a page
   (`app.site_navigation_revisions`, append-only; `app.site_navigation_publication`, one row, Publicación's). A link
   names one of the pages by its id, or another site by its `https://` address. The site gets the published version with
@@ -144,6 +145,9 @@ the design and the kinds of block. In the staff app, the Web group is **Páginas
 - **A notice** (`app.site_notices`) is a line over the header, with a link or none, between two moments; the site shows
   one, the last to start. Publicación writes them, since each is on the site when its time comes; Redacción reads them.
   A visitor may close it, which their browser alone remembers, and it isn't shown on the page it leads to.
+- **When the backoffice doesn't answer,** the site goes on showing the last good answer of everything it reads, and
+  asks again every 30 seconds; a new process of the site takes no visitors until it has read it all once. What was
+  withdrawn is forgotten as soon as the site reads that it's gone.
 
 The home page's words and blocks come later, decided with Dani first (pauseai-es PLAN, phase 4, step 2).
 
@@ -212,16 +216,17 @@ census form has its own:
 - **As `pauseai_backoffice_public`, through definer functions** that return only what is published, and none of the
   stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)` (without bodies, the latest
   first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
-  `private.image(id, variant)` from C4 and `private.search(query)` from C5. A new grant to a runtime role (C-Q4,
-  decided: the existing role): ADR-0002 and the catalog test's allowlists are updated with it.
+  `private.published_navigation()` and `private.current_notice()` (§3b); `private.image(id, variant)` from C4 and
+  `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role): ADR-0002 and the
+  catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article` and `GET /site/redirects` (C3b, [staff
-  API](staff-api.md)); `GET /site/images/<id>/<variant>` (C4) and `GET /site/search?q=…` (C5). Cached by the site;
-  refreshed when told. The site serves
-  the images under its own address, so its pages load nothing from another (C-Q5).
-- **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache
-  tags to drop (`content:<path>`, `index:<kind>`, `redirects`: `@backoffice/domain/site`), once the change is
-  committed and without waiting for it; the site drops them from its cache (Next.js's cache tags) and serves the new
-  pages on the next request. Its cache also runs out on its own, so a refresh that never arrived is put right.
+  API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/images/<id>/<variant>` (C4) and
+  `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The site serves the images under its own
+  address, so its pages load nothing from another (C-Q5).
+- **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache tags
+  to drop (`content:<path>`, `index:<kind>`, `redirects`, `navigation`, `notice`: `@backoffice/domain/site`), once the
+  change is committed and without waiting for it; the site drops them from its cache (Next.js's cache tags) and serves
+  the new pages on the next request. Its cache also runs out on its own, so a refresh that never arrived is put right.
 - **Search:** Postgres full-text search with the `spanish` configuration over published revisions, ranked, with
   highlighted snippets.
 

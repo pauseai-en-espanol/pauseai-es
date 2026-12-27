@@ -119,7 +119,16 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    The home page will be edited in the backoffice (**agreed 2026-12-27,** Dani), with the content's drafts, revisions
    and publishing, as blocks that can be edited, reordered and hidden, never their colours or layout; other pages may
    use the same blocks later. **Which blocks is to be decided with Dani before building,** in a session of its own,
-   with the upcoming events (Luma, as on the current site) and the news (Substack there, or the backoffice's articles).
+   with the upcoming events (Luma, as on the current site) and the news (which stays on Substack).
+   **Everything a visitor reads or presses is written in the backoffice** (**agreed 2026-12-27,** Dani, on finding a
+   menu in the site's code and nothing in Web), in this order:
+   1. the pages, their sections, the menu, the footer and the notices over the header
+      ([the content spec](../apps/backoffice/docs/spec/content.md), §3b), and the site showing its last good copy when
+      the backoffice doesn't answer (**built 2026-12-27**);
+   2. an MCP server for the content alone, which reads pages and saves drafts, never publishes and never reaches a
+      person's data; and with it the 17 pages kept, loaded as drafts (step 6);
+   3. image upload (the content spec's C4);
+   4. the home page's blocks, the events and the news, once decided with Dani.
 3. **Content spec** in the backoffice's `docs/spec/`: tables, role, states, revisions, images, the site's read route
    and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building (**drafted 2026-12-05,** its
    questions decided 2026-12-07: [the backoffice's content spec](../apps/backoffice/docs/spec/content.md), D11).
@@ -127,7 +136,7 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    spec's steps C1 to C6 (its PLAN, M7). **C1 and C2 released 2026-12-08** (the editor
    screen and publishing); **C3**, what the site reads, 2026-12-11, off until a site has the secret they share.
 5. **`apps/site`** in Next.js (**started 2026-12-13**, in the current site's look meanwhile, Dani: the content pages,
-   the risks' index, redirects, the refresh call, a no-index preview; its image and chart, on `main` 2026-12-26, for a
+   redirects, the refresh call, a no-index preview; its image and chart, on `main` 2026-12-26, for a
    preview at `nuevo.pauseai.es` next to the current site, which stays as it is until the switch; Dani: "first publish
    on a new domain just to test it out"):
    - templates for pages and posts;

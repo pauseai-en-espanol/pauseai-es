@@ -10,8 +10,14 @@ It runs next to the current site, on a preview, until the switch; the current si
   as React elements (`src/content/Body.tsx`): no HTML passed through, only the named blocks become anything but text.
 - **Nothing third-party loads unasked.** Fonts are self-hosted; a video is a link. Global's join form is the one
   embed (PLAN Q2), named in the Content Security Policy (`next.config.js`).
+- **What a visitor reads or presses is the backoffice's** (its content spec, §3b), and the code keeps the design and
+  the kinds of block: the pages, the menu, the footer, the channels and the notice over the header. Never write an
+  address of a page of the site in the code. The home page's words are still here, until its blocks are decided; its
+  links to pages that aren't published aren't drawn.
 - **Every answer from the backoffice is checked** with Zod (`src/backoffice/client.ts`) and cached under its tag names
-  (`@backoffice/domain/site`); its refresh call (`src/app/api/refresh`) expires them.
+  (`@backoffice/domain/site`); its refresh call (`src/app/api/refresh`) expires them. While the backoffice doesn't
+  answer, the last good answer of each read is shown, and asked for again every 30 seconds. `/readyz`, the readiness
+  probe, reads everything once, so a new process takes no visitors before it can show it all.
 - **Spanish only:** every word in `messages/es.json`.
 - **The look** (Dani, 2026-12-27, from the "Explorar las dudas" prototype): ink on warm paper, white sheets with a thin
   rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. Tokens in

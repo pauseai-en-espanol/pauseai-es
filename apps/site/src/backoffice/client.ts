@@ -1,4 +1,13 @@
+import {
+  type Channel,
+  CHANNELS,
+  DEFAULT_NAVIGATION,
+  resolveNavigation,
+  type ShownNavigation,
+} from '@backoffice/domain/navigation';
 import { SITE_TOKEN_HEADER, type SiteKind, siteTags } from '@backoffice/domain/site';
+import { unstable_cache } from 'next/cache';
+import { unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 
 /**
@@ -6,12 +15,21 @@ import { z } from 'zod';
  * the cluster: BACKOFFICE_URL is the API's site port, SITE_TOKEN the secret the two share. Every answer is checked
  * (ADR-0004) and cached under the backoffice's tag names (@backoffice/domain/site), which its refresh call drops
  * (app/api/refresh). Without the call, a read is kept an hour.
+ *
+ * Each good answer is also kept in this process (`kept`), for when the backoffice doesn't answer: a page it has shown
+ * goes on showing, and is asked for again soon.
  */
 
 /** An address of the site, as the backoffice takes it (content spec §3). */
 export const SITE_PATH = /^(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+$/u;
 
 const REVALIDATE_SECONDS = 3600;
+/** A notice comes and goes by the clock, with nobody to say so. */
+const NOTICE_SECONDS = 60;
+/** How long a page drawn from a kept answer is left before asking again. */
+const RETRY_SECONDS = 30;
+/** The answers kept, the ones read longest ago going first: many more than the site has pages. */
+const KEPT = 500;
 const TIMEOUT_MS = 10_000;
 
 const kind = z.enum(['page', 'article']);
@@ -32,16 +50,51 @@ const redirects = z.object({
   ),
 });
 
+/** Where a link of the menu's leads: an address of the site's, or another site's. */
+const href = z.union([z.string().regex(SITE_PATH), z.string().regex(/^https:\/\/\S+$/u)]);
+const link = z.object({ label: z.string(), href });
+const group = z.object({ label: z.string(), links: z.array(link) });
+const isChannel = (name: string): name is Channel => (CHANNELS as readonly string[]).includes(name);
+const navigation = z.object({
+  navigation: z
+    .object({
+      menu: z.array(
+        z.union([
+          group.extend({ highlighted: z.boolean() }),
+          link.extend({ highlighted: z.boolean() }),
+        ]),
+      ),
+      footer: z.object({ button: link.nullable(), columns: z.array(group) }),
+      // A channel this version has no icon for is left out, not a reason to refuse the menu.
+      channels: z
+        .array(
+          z.object({
+            channel: z.string(),
+            url: z.string().regex(/^(?:https:\/\/|mailto:)\S+$/u),
+          }),
+        )
+        .transform((channels) =>
+          channels.flatMap(({ channel, url }) => (isChannel(channel) ? [{ channel, url }] : [])),
+        ),
+    })
+    .nullable(),
+});
+const notice = z.object({
+  notice: z.object({ id: z.uuid(), text: z.string(), href: href.nullable() }).nullable(),
+});
+
 export type IndexEntry = z.infer<typeof entry>;
 export type PublishedContent = z.infer<typeof content>;
+export type SiteNotice = NonNullable<z.infer<typeof notice>['notice']>;
 
 /** A read the backoffice couldn't answer: the page shows what it had, or its error page. */
 export class BackofficeError extends Error {}
 
-const read = async <T>(
+const ask = async <T>(
   path: string,
   tags: string[],
   schema: z.ZodType<T>,
+  seconds: number,
 ): Promise<T | undefined> => {
   const base = process.env.BACKOFFICE_URL;
   const token = process.env.SITE_TOKEN;
@@ -54,7 +107,7 @@ const read = async <T>(
     headers: { accept: 'application/json', [SITE_TOKEN_HEADER]: token },
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    next: { tags, revalidate: REVALIDATE_SECONDS },
+    next: { tags, revalidate: seconds },
   });
   if (response.status === 404) {
     return undefined;
@@ -73,6 +126,56 @@ const read = async <T>(
   return parsed.data;
 };
 
+/** One store for the whole process: Next.js gives a page and a route each a copy of this module. */
+const kept = (): Map<string, unknown> => {
+  const store = globalThis as { siteKeptAnswers?: Map<string, unknown> };
+  return (store.siteKeptAnswers ??= new Map());
+};
+
+const keep = (path: string, answer: unknown): void => {
+  const answers = kept();
+  answers.delete(path);
+  // Nothing there any more: what was withdrawn never comes back.
+  if (answer === undefined) {
+    return;
+  }
+  answers.set(path, answer);
+  const [oldest] = answers.keys();
+  if (answers.size > KEPT && oldest !== undefined) {
+    answers.delete(oldest);
+  }
+};
+
+/** Makes the page being drawn be drawn again in a while: a page lasts as long as the shortest of its reads. */
+const askAgainSoon = unstable_cache(async () => null, ['ask-again-soon'], {
+  revalidate: RETRY_SECONDS,
+});
+
+/**
+ * An answer of the backoffice's or, while it gives none, the last good one. Only what this process has never read
+ * fails.
+ */
+const read = async <T>(
+  path: string,
+  tags: string[],
+  schema: z.ZodType<T>,
+  seconds = REVALIDATE_SECONDS,
+): Promise<T | undefined> => {
+  try {
+    const answer = await ask(path, tags, schema, seconds);
+    keep(path, answer);
+    return answer;
+  } catch (error) {
+    unstable_rethrow(error);
+    if (!kept().has(path)) {
+      throw error;
+    }
+    console.error(`Showing the last answer for ${path.split('?')[0]}: ${String(error)}`);
+    await askAgainSoon();
+    return kept().get(path) as T;
+  }
+};
+
 /** The page or article published at `path`, or undefined when none is. */
 export const publishedContent = (path: string): Promise<PublishedContent | undefined> =>
   read(`/site/content?path=${encodeURIComponent(path)}`, [siteTags.content(path)], content);
@@ -86,3 +189,61 @@ export const redirectFrom = async (path: string): Promise<string | undefined> =>
   (await read('/site/redirects', [siteTags.redirects], redirects))?.redirects.find(
     (redirect) => redirect.from === path,
   )?.to;
+
+/** What surrounds a page never stops it: without an answer, the page is drawn without it, and again soon. */
+const orWithout = async <T>(error: unknown, without: T): Promise<T> => {
+  unstable_rethrow(error);
+  await askAgainSoon();
+  return without;
+};
+
+/** The addresses of the pages the site shows: a link of the home page's to any other isn't drawn. */
+export const publishedPaths = async (): Promise<ReadonlySet<string>> => {
+  try {
+    return new Set((await publishedIndex('page')).map((page) => page.path));
+  } catch (error) {
+    return orWithout(error, new Set<string>());
+  }
+};
+
+/**
+ * The menu, the footer and the channels as published; before the first is, or if nothing answers, the default's, which
+ * leads to other sites only.
+ */
+export const siteNavigation = async (): Promise<ShownNavigation> => {
+  const fallback = resolveNavigation(DEFAULT_NAVIGATION, {});
+  try {
+    return (
+      (await read('/site/navigation', [siteTags.navigation], navigation))?.navigation ?? fallback
+    );
+  } catch (error) {
+    return orWithout(error, fallback);
+  }
+};
+
+/** The line over the header at this moment, or undefined. */
+export const siteNotice = async (): Promise<SiteNotice | undefined> => {
+  try {
+    return (
+      (await read('/site/notice', [siteTags.notice], notice, NOTICE_SECONDS))?.notice ?? undefined
+    );
+  } catch (error) {
+    return orWithout(error, undefined);
+  }
+};
+
+/**
+ * Reads everything the site shows, so this process has a good answer of each before its first visitor (app/readyz).
+ */
+export const readEverything = async (): Promise<void> => {
+  const entries = (await Promise.all([publishedIndex('page'), publishedIndex('article')])).flat();
+  await Promise.all([
+    read('/site/navigation', [siteTags.navigation], navigation),
+    read('/site/notice', [siteTags.notice], notice, NOTICE_SECONDS),
+    redirectFrom('/'),
+  ]);
+  // A few at a time: the backoffice serves its staff meanwhile.
+  for (let from = 0; from < entries.length; from += 5) {
+    await Promise.all(entries.slice(from, from + 5).map(({ path }) => publishedContent(path)));
+  }
+};

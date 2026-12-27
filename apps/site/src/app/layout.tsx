@@ -3,11 +3,13 @@ import type { PropsWithChildren } from 'react';
 
 import { css } from '@styled-system/css';
 
+import { siteNavigation, siteNotice } from '@/backoffice/client';
 import { t } from '@/i18n';
 import { LIVE, shared } from '@/social/metadata';
 import { siteColors } from '@/theme/preset';
 import { Footer } from '@/ui/Footer';
 import { Header } from '@/ui/Header';
+import { Notice } from '@/ui/Notice';
 
 import { body, heading } from './fonts';
 import './globals.css';
@@ -42,17 +44,33 @@ const main = css({
   pt: { base: '7', md: '10' },
 });
 
-// Spanish only (ADR-0004): every page is in Spanish, so screen readers read it so.
-const RootLayout = ({ children }: Readonly<PropsWithChildren>) => (
-  <html lang="es" className={`${body.variable} ${heading.variable}`}>
-    <body className={page}>
-      <Header />
-      <main id="contenido" className={main}>
-        {children}
-      </main>
-      <Footer />
-    </body>
-  </html>
-);
+const skip = css({
+  position: 'absolute',
+  left: '-9999px',
+  _focus: { left: '1rem', top: '1rem', bg: 'background', p: '2', zIndex: '10' },
+});
+
+/**
+ * What surrounds every page, all of it the backoffice's (content spec §3b): the notice of the moment, the menu and the
+ * footer. Spanish only (ADR-0004): every page is in Spanish, so screen readers read it so.
+ */
+const RootLayout = async ({ children }: Readonly<PropsWithChildren>) => {
+  const [navigation, notice] = await Promise.all([siteNavigation(), siteNotice()]);
+  return (
+    <html lang="es" className={`${body.variable} ${heading.variable}`}>
+      <body className={page}>
+        <a href="#contenido" className={skip}>
+          {t('header.skip')}
+        </a>
+        <Notice notice={notice} />
+        <Header menu={navigation.menu} />
+        <main id="contenido" className={main}>
+          {children}
+        </main>
+        <Footer footer={navigation.footer} channels={navigation.channels} />
+      </body>
+    </html>
+  );
+};
 
 export default RootLayout;

@@ -1,8 +1,10 @@
+import type { ShownNavigation } from '@backoffice/domain/navigation';
+
 import { css } from '@styled-system/css';
-import Link from 'next/link';
 
 import { t } from '@/i18n';
 
+import { NavLink } from './NavLink';
 import { SocialIcons } from './SocialIcons';
 import { kickerOnInk, primaryButton } from './styles';
 
@@ -26,7 +28,7 @@ const styles = {
   }),
   columns: css({
     display: 'grid',
-    gridTemplateColumns: { base: '1fr', sm: 'repeat(2, 1fr)' },
+    gridTemplateColumns: { base: '1fr', sm: 'repeat(auto-fit, minmax(12rem, 1fr))' },
     gap: '8',
     pt: '8',
   }),
@@ -40,83 +42,33 @@ const styles = {
   }),
 };
 
-/** The way in, the association's channels, and the pages kept (inventory: dropped pages aren't linked). */
-export const Footer = () => (
+/** The footer as the backoffice has it (content spec §3b): its button, the association's channels, and its columns. */
+export const Footer = ({ footer, channels }: Pick<ShownNavigation, 'footer' | 'channels'>) => (
   <footer className={styles.footer}>
     <div className={styles.inner}>
       <div className={styles.top}>
-        <Link href="/inscripcion" className={primaryButton}>
-          {t('footer.join')}
-        </Link>
-        <nav aria-label={t('footer.social')}>
-          <SocialIcons />
-        </nav>
+        {footer.button ? <NavLink link={footer.button} className={primaryButton} /> : null}
+        {channels.length > 0 ? (
+          <nav aria-label={t('footer.social')}>
+            <SocialIcons channels={channels} />
+          </nav>
+        ) : null}
       </div>
       <div className={styles.columns}>
-        <section aria-labelledby="pie-informacion">
-          <h2 id="pie-informacion" className={kickerOnInk}>
-            {t('footer.info')}
-          </h2>
-          <ul className={styles.list}>
-            <li>
-              <Link href="/nosotros" className={styles.link}>
-                {t('nav.about')}
-              </Link>
-            </li>
-            <li>
-              <Link href="/riesgos" className={styles.link}>
-                {t('nav.risks')}
-              </Link>
-            </li>
-            <li>
-              <Link href="/pausa" className={styles.link}>
-                {t('nav.pause')}
-              </Link>
-            </li>
-            <li>
-              <Link href="/debate" className={styles.link}>
-                {t('nav.debateEs')}
-              </Link>
-            </li>
-            <li>
-              <Link href="/privacy" className={styles.link}>
-                {t('footer.privacy')}
-              </Link>
-            </li>
-            <li>
-              <Link href="/legal" className={styles.link}>
-                {t('footer.legal')}
-              </Link>
-            </li>
-            <li>
-              <Link href="/terms" className={styles.link}>
-                {t('footer.terms')}
-              </Link>
-            </li>
-          </ul>
-        </section>
-        <section aria-labelledby="pie-actua">
-          <h2 id="pie-actua" className={kickerOnInk}>
-            {t('footer.act')}
-          </h2>
-          <ul className={styles.list}>
-            <li>
-              <Link href="/inscripcion" className={styles.link}>
-                {t('nav.join')}
-              </Link>
-            </li>
-            <li>
-              <a href="https://pauseai.info/donate" className={styles.link}>
-                {t('nav.donate')}
-              </a>
-            </li>
-            <li>
-              <a href="https://merchandise.pauseai.es/" className={styles.link}>
-                {t('nav.merch')}
-              </a>
-            </li>
-          </ul>
-        </section>
+        {footer.columns.map((column, index) => (
+          <section key={index} aria-labelledby={`pie-${index}`}>
+            <h2 id={`pie-${index}`} className={kickerOnInk}>
+              {column.label}
+            </h2>
+            <ul className={styles.list}>
+              {column.links.map((link, place) => (
+                <li key={place}>
+                  <NavLink link={link} className={styles.link} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </div>
   </footer>

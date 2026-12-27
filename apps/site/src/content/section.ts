@@ -1,9 +1,17 @@
 import type { IndexEntry } from '@/backoffice/client';
 
-/** Which of the site's sections a page is in: the label over its title (messages/es.json's `content`). */
-export const sectionOf = ({ kind, path }: Pick<IndexEntry, 'kind' | 'path'>) => {
-  if (kind === 'article') {
-    return 'article';
-  }
-  return path.startsWith('/riesgos/') ? 'risk' : 'page';
-};
+/** The address a page hangs from: `/riesgos` for `/riesgos/empleo`, none for `/riesgos`. */
+const above = (path: string): string => path.slice(0, path.lastIndexOf('/'));
+
+/** The published page this one hangs from, the section it is in, or undefined (content spec §3b). */
+export const sectionOf = (
+  path: string,
+  pages: readonly IndexEntry[],
+): Pick<IndexEntry, 'path' | 'title'> | undefined =>
+  pages.find((page) => page.path === above(path));
+
+/** The published pages right under an address, by their title. */
+export const pagesUnder = (path: string, pages: readonly IndexEntry[]): IndexEntry[] =>
+  pages
+    .filter((page) => above(page.path) === path)
+    .toSorted((a, b) => a.title.localeCompare(b.title, 'es'));

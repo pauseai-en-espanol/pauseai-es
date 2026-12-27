@@ -6,6 +6,13 @@ import type {
   SiteNavigation,
 } from '@backoffice/domain/navigation';
 
+import { MENU_ROOM, menuWidth } from '@backoffice/domain/navigation';
+
+/**
+ * The menu, footer and channels while they are edited (content spec §3b): the document with a key for each thing in a
+ * list, which stays with it as it moves, and every field as it is typed. A link's `target` is a page's id, `url` for
+ * another site's address, or nothing yet.
+ */
 export interface ChannelDraft {
   key: string;
   channel: Channel;
@@ -17,11 +24,6 @@ export interface GroupDraft {
   label: string;
   links: LinkDraft[];
 }
-/**
- * The menu, footer and channels while they are edited (content spec §3b): the document with a key for each thing in a
- * list, which stays with it as it moves, and every field as it is typed. A link's `target` is a page's id, `url` for
- * another site's address, or nothing yet.
- */
 export interface LinkDraft {
   key: string;
   label: string;
@@ -119,15 +121,6 @@ export interface PageOption {
 export type NavigationWarning =
   { kind: 'unpublished'; label: string; path: string } | { kind: 'long' | 'legal' | 'privacy' };
 
-/**
- * About how wide a menu is, in the site's own letters: each name's characters at 7.6px on average, with 24px around it
- * and 4px between two (apps/site Header.tsx, whose links are 0.9rem and bold). What is left beside the logo on a
- * laptop's 1024px is 690px.
- */
-const LETTER = 7.6;
-const AROUND = 28;
-const ROOM = 690;
-
 const linksOf = ({ menu, footer }: SiteNavigation): NavigationLink[] => [
   ...menu.flatMap((entry) => ('links' in entry ? entry.links : [entry])),
   ...(footer.button === null ? [] : [footer.button]),
@@ -151,8 +144,7 @@ export const navigationWarnings = (
       ? [{ kind: 'unpublished', label: link.label, path: page.path }]
       : [];
   });
-  const width = document.menu.reduce((sum, { label }) => sum + label.length * LETTER + AROUND, 0);
-  if (width > ROOM) {
+  if (menuWidth(document.menu) > MENU_ROOM.laptop) {
     warnings.push({ kind: 'long' });
   }
   const inFooter = document.footer.columns

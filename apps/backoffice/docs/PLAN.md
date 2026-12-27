@@ -1073,6 +1073,12 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   the books do with Tesorería: the database, the API, the pages and the menu all ask for the same roles. An admin can
   still give themselves one, and Equipo's record of changes shows it; `/contenido` tells them so. R95's reason for
   leaving Web out of an admin's menu no longer applies.
+- **R106. Web holds everything around the pages** (Dani, 2026-12-27, on seeing Web empty and a menu on the site's
+  preview: "should not these be sections/pages/articles in the web section?"). The site's menu and footer were in its
+  code, and seven of their links led nowhere. **Chosen:** Web is Páginas (by address, a page under the one it hangs
+  from), Menú y pie and Avisos ([content spec](spec/content.md), §3b); the site's code keeps the design and the kinds of
+  block. Articles are no longer offered, since news stays on Substack; the kind stays in the database, unused.
+  Redirecciones, seldom needed, is a link in Páginas, as Registro is in Equipo.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

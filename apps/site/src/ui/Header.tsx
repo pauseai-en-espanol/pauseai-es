@@ -1,3 +1,6 @@
+import type { ShownEntry, ShownNavigation } from '@backoffice/domain/navigation';
+
+import { MENU_ROOM, menuWidth } from '@backoffice/domain/navigation';
 import { faBars } from '@fortawesome/free-solid-svg-icons/faBars';
 import { css } from '@styled-system/css';
 import Link from 'next/link';
@@ -6,17 +9,10 @@ import { t } from '@/i18n';
 
 import { Logo } from './Logo';
 import { MenuGroup } from './MenuGroup';
-import { NAV, type NavItem } from './nav';
+import { NavLink } from './NavLink';
 import { kicker } from './styles';
 
-const label = (item: NavItem) => t(`nav.${item.label}` as Parameters<typeof t>[0]);
-
 const styles = {
-  skip: css({
-    position: 'absolute',
-    left: '-9999px',
-    _focus: { left: '1rem', top: '1rem', bg: 'background', p: '2', zIndex: '10' },
-  }),
   bar: css({
     bg: 'background',
     borderBottom: '1px solid',
@@ -37,8 +33,6 @@ const styles = {
   }),
   // On the narrowest screens the logo gives way to the menu's button.
   home: css({ display: 'block', minW: '0', color: 'text', '& svg': { maxW: 'full', h: 'auto' } }),
-  wide: css({ hideBelow: 'lg' }),
-  narrow: css({ hideFrom: 'lg', flexShrink: '0' }),
   list: css({
     display: 'flex',
     gap: '1',
@@ -105,102 +99,113 @@ const styles = {
   panelList: css({ listStyle: 'none' }),
 };
 
+const never = css({ display: 'none' });
+/**
+ * From which width the menu is in one line: a laptop's, or the page's full width when it is longer; one longer still is
+ * always the button, which holds any.
+ */
+const LINE = {
+  laptop: { wide: css({ hideBelow: 'lg' }), narrow: css({ hideFrom: 'lg', flexShrink: '0' }) },
+  full: { wide: css({ hideBelow: 'xl' }), narrow: css({ hideFrom: 'xl', flexShrink: '0' }) },
+  none: { wide: never, narrow: css({ flexShrink: '0' }) },
+};
+const lineOf = (menu: readonly ShownEntry[]) => {
+  const width = menuWidth(menu);
+  return width <= MENU_ROOM.laptop ? LINE.laptop : width <= MENU_ROOM.full ? LINE.full : LINE.none;
+};
+
 const bars = faBars.icon;
 
-const ItemLink = ({ item, className }: { item: NavItem; className: string }) =>
-  item.external ? (
-    <a href={item.href} className={className}>
-      {label(item)}
-    </a>
-  ) : (
-    <Link href={item.href ?? '/'} className={className}>
-      {label(item)}
-    </Link>
-  );
-
-/** The single links first, so none reads as part of the group above it. */
-const NARROW = [...NAV.filter((item) => !item.children), ...NAV.filter((item) => item.children)];
+type Menu = Pick<ShownNavigation, 'menu'>;
 
 /** The menu where it doesn't fit in a line: one button, and under it every link, each group under its name. */
-const NarrowMenu = () => (
-  <MenuGroup
-    summary={
-      <summary className={`${styles.link} ${styles.summary} ${styles.toggle}`}>
-        <svg viewBox={`0 0 ${bars[0]} ${bars[1]}`} height="16" fill="currentColor" aria-hidden>
-          <path d={String(bars[4])} />
-        </svg>
-        {t('header.open')}
-      </summary>
-    }
-  >
-    <ul className={styles.panel}>
-      {NARROW.map((item) =>
-        item.children ? (
-          <li key={item.label} className={styles.panelGroup}>
-            <p className={`${kicker} ${styles.panelTitle}`}>{label(item)}</p>
-            <ul className={styles.panelList}>
-              {item.children.map((child) => (
-                <li key={child.label}>
-                  <ItemLink item={child} className={styles.link} />
-                </li>
-              ))}
-            </ul>
-          </li>
-        ) : (
-          <li key={item.label}>
-            <ItemLink item={item} className={styles.link} />
-          </li>
-        ),
-      )}
-    </ul>
-  </MenuGroup>
-);
+const NarrowMenu = ({ menu }: Menu) => {
+  // The single links first, so none reads as part of the group above it.
+  const singles = menu.filter((entry) => !('links' in entry));
+  const groups = menu.filter((entry) => 'links' in entry);
+  return (
+    <MenuGroup
+      summary={
+        <summary className={`${styles.link} ${styles.summary} ${styles.toggle}`}>
+          <svg viewBox={`0 0 ${bars[0]} ${bars[1]}`} height="16" fill="currentColor" aria-hidden>
+            <path d={String(bars[4])} />
+          </svg>
+          {t('header.open')}
+        </summary>
+      }
+    >
+      <ul className={styles.panel}>
+        {[...singles, ...groups].map((entry, index) =>
+          'links' in entry ? (
+            <li key={index} className={styles.panelGroup}>
+              <p className={`${kicker} ${styles.panelTitle}`}>{entry.label}</p>
+              <ul className={styles.panelList}>
+                {entry.links.map((link, place) => (
+                  <li key={place}>
+                    <NavLink link={link} className={styles.link} />
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ) : (
+            <li key={index}>
+              <NavLink link={entry} className={styles.link} />
+            </li>
+          ),
+        )}
+      </ul>
+    </MenuGroup>
+  );
+};
 
 /**
- * The logo, home, and the menu. A group opens on a click, as a disclosure (MenuGroup);
- * on a narrow screen the whole menu is one.
+ * The logo, home, and the menu the backoffice has (content spec §3b). A group opens on a click, as a disclosure
+ * (MenuGroup); on a narrow screen, or when it is too long for a line, the whole menu is one.
  */
-export const Header = () => (
-  <header className={styles.bar}>
-    <a href="#contenido" className={styles.skip}>
-      {t('header.skip')}
-    </a>
-    <div className={styles.inner}>
-      <Link href="/" className={styles.home} aria-label={t('header.home')}>
-        <Logo width={210} title={t('header.logo')} />
-      </Link>
-      <nav aria-label={t('header.menu')} className={styles.narrow}>
-        <NarrowMenu />
-      </nav>
-      <nav aria-label={t('header.menu')} className={styles.wide}>
-        <ul className={styles.list}>
-          {NAV.map((item) => (
-            <li key={item.label} className={item.children ? styles.group : undefined}>
-              {item.children ? (
-                <MenuGroup
-                  summary={
-                    <summary
-                      className={`${styles.link} ${styles.summary} ${item.action ? styles.action : ''}`}
-                    >
-                      {label(item)}
-                    </summary>
-                  }
-                >
-                  <ul className={styles.menu}>
-                    {item.children.map((child) => (
-                      <li key={child.label}>
-                        <ItemLink item={child} className={styles.link} />
-                      </li>
-                    ))}
-                  </ul>
-                </MenuGroup>
-              ) : (
-                <ItemLink item={item} className={styles.link} />
-              )}
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </div>
-  </header>
-);
+export const Header = ({ menu }: Menu) => {
+  const { wide, narrow } = lineOf(menu);
+  return (
+    <header className={styles.bar}>
+      <div className={styles.inner}>
+        <Link href="/" className={styles.home} aria-label={t('header.home')}>
+          <Logo width={210} title={t('header.logo')} />
+        </Link>
+        {menu.length === 0 ? null : (
+          <>
+            <nav aria-label={t('header.menu')} className={narrow}>
+              <NarrowMenu menu={menu} />
+            </nav>
+            <nav aria-label={t('header.menu')} className={wide}>
+              <ul className={styles.list}>
+                {menu.map((entry, index) => {
+                  const look = entry.highlighted ? `${styles.link} ${styles.action}` : styles.link;
+                  return 'links' in entry ? (
+                    <li key={index} className={styles.group}>
+                      <MenuGroup
+                        summary={
+                          <summary className={`${look} ${styles.summary}`}>{entry.label}</summary>
+                        }
+                      >
+                        <ul className={styles.menu}>
+                          {entry.links.map((link, place) => (
+                            <li key={place}>
+                              <NavLink link={link} className={styles.link} />
+                            </li>
+                          ))}
+                        </ul>
+                      </MenuGroup>
+                    </li>
+                  ) : (
+                    <li key={index}>
+                      <NavLink link={entry} className={look} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          </>
+        )}
+      </div>
+    </header>
+  );
+};

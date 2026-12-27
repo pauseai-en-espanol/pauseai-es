@@ -1,4 +1,4 @@
-import { publishedContent, SITE_PATH } from '@/backoffice/client';
+import { publishedContent, publishedIndex, SITE_PATH } from '@/backoffice/client';
 import { sectionOf } from '@/content/section';
 import { t } from '@/i18n';
 import { renderCard } from '@/social/render';
@@ -17,18 +17,15 @@ export const GET = async (
   if (path === '/') {
     return renderCard({ look: 'home', path, kicker: t('social.home'), title: t('home.title') });
   }
-  if (path === '/riesgos') {
-    return renderCard({ look: 'page', path, kicker: t('social.home'), title: t('risks.shared') });
-  }
   const content = SITE_PATH.test(path) ? await publishedContent(path) : undefined;
   if (!content) {
     return new Response(null, { status: 404 });
   }
-  const section = sectionOf(content);
+  const section = sectionOf(path, await publishedIndex('page'));
   return renderCard({
-    look: section === 'risk' ? 'risk' : 'page',
+    look: path.startsWith('/riesgos/') ? 'risk' : 'page',
     path,
-    kicker: t(`content.${section}`),
+    kicker: section?.title ?? t(content.kind === 'article' ? 'content.article' : 'content.page'),
     title: content.title,
   });
 };

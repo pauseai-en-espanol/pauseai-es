@@ -278,3 +278,15 @@ export const DEFAULT_NAVIGATION: SiteNavigation = {
     { channel: 'spotify', url: 'https://open.spotify.com/show/59tP3Q3B4MS70s58IKnvVe' },
   ],
 };
+
+/**
+ * About how wide a menu is on the site, in pixels: each name's letters (0.9rem and bold), with the space around it and
+ * between two (apps/site, Header.tsx). The site shows in one line a menu that fits beside its logo, and the editor
+ * warns of one that doesn't.
+ */
+const LETTER = 8.6;
+const AROUND = 30;
+export const menuWidth = (menu: readonly { label: string }[]): number =>
+  menu.reduce((sum, { label }) => sum + label.length * LETTER + AROUND, 0);
+/** The room beside the site's logo, on a laptop's 1024px and at the site's full width. */
+export const MENU_ROOM = { laptop: 690, full: 880 } as const;

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 
 import { css } from '@styled-system/css';
+import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 
-import { publishedContent, redirectFrom, SITE_PATH } from '@/backoffice/client';
+import { publishedContent, publishedIndex, redirectFrom, SITE_PATH } from '@/backoffice/client';
 import { Body } from '@/content/Body';
-import { sectionOf } from '@/content/section';
+import { pagesUnder, sectionOf } from '@/content/section';
 import { t } from '@/i18n';
 import { shared } from '@/social/metadata';
 import { band, kickerOnInk, sheet, sheetBody } from '@/ui/styles';
@@ -45,7 +46,7 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
 const styles = {
   lead: css({ mt: '3', maxW: 'prose' }),
   meta: css({ mt: '3', fontSize: '0.9rem' }),
-  text: css({ maxW: 'prose' }),
+  section: css({ color: 'brand', _hover: { color: 'surface' } }),
 };
 
 const day = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'Europe/Madrid' });
@@ -64,11 +65,20 @@ const ContentPage = async ({ params }: Props) => {
     notFound();
   }
   const article = content.kind === 'article';
-  const section = sectionOf(content);
+  const pages = await publishedIndex('page');
+  const section = sectionOf(path, pages);
   return (
     <article className={sheet}>
       <header className={band}>
-        <p className={kickerOnInk}>{t(`content.${section}`)}</p>
+        <p className={kickerOnInk}>
+          {section ? (
+            <Link href={section.path} className={styles.section}>
+              {section.title}
+            </Link>
+          ) : (
+            t(article ? 'content.article' : 'content.page')
+          )}
+        </p>
         <h1>{content.title}</h1>
         {content.description ? <p className={styles.lead}>{content.description}</p> : null}
         {article && (content.happenedOn || content.byline) ? (
@@ -84,9 +94,7 @@ const ContentPage = async ({ params }: Props) => {
         ) : null}
       </header>
       <div className={sheetBody}>
-        <div className={styles.text}>
-          <Body body={content.body} />
-        </div>
+        <Body body={content.body} subpages={pagesUnder(path, pages)} />
       </div>
     </article>
   );
