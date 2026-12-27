@@ -80,14 +80,6 @@
     "cwd": "apps/api"
   },
   {
-    "name": "/sync has no limit",
-    "file": "apps/api/src/telegram/bot.ts",
-    "old": "if (ctx.deps.allowSync && !ctx.deps.allowSync(ctx.userId)) {",
-    "new": "if (ctx.deps.allowSync === undefined && false) {",
-    "cmd": "pnpm exec vitest run src/telegram/bot.spec.ts",
-    "cwd": "apps/api"
-  },
-  {
     "name": "two syncs at once read the view twice",
     "file": "apps/api/src/single-flight.ts",
     "old": "current ??= run()",

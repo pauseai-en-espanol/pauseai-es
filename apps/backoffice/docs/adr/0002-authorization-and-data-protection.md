@@ -62,19 +62,19 @@ name and hostnames still come from config.
 
 ### 2. Database roles
 
-| Role (prefix `pauseai_backoffice_`) | Used by                                                                    | May                                                                                                                                                                                                                                                           |
-| ----------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`                             | The migration Job only                                                     | Own the schemas. Never used at run time                                                                                                                                                                                                                       |
-| `app`                               | The API's staff and bot routes, via `withActor`                            | Read and write `app` under RLS                                                                                                                                                                                                                                |
-| `auth`                              | Better Auth and the Telegram links, in the API                             | Only the `auth` schema                                                                                                                                                                                                                                        |
-| `ingest`                            | The Airtable sync (CronJob, and on demand in the API)                      | Read the sealed link while the sync is on; insert intake records and import runs; execute the matcher; record a run; nothing else                                                                                                                             |
-| `public`                            | The API's census form routes, the site's routes and the unsubscribe link's | Execute `private.census_form` and `private.submit_census`; `private.published_content`, `private.published_index`, `private.content_redirects`, `private.published_navigation` and `private.current_notice` (M7); `private.unsubscribe` (M8); no table grants |
+| Role (prefix `pauseai_backoffice_`) | Used by                                                                                             | May                                                                                                                                                                                                                                                           |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`                             | The migration Job only                                                                              | Own the schemas. Never used at run time                                                                                                                                                                                                                       |
+| `app`                               | The API's staff and bot routes, via `withActor`                                                     | Read and write `app` under RLS                                                                                                                                                                                                                                |
+| `auth`                              | Better Auth and the Telegram links, in the API                                                      | Only the `auth` schema                                                                                                                                                                                                                                        |
+| `ingest`                            | Nothing since 2026-12-27: it ran the Airtable sync ([ADR-0005](0005-airtable-intake.md), withdrawn) | Nothing: no schema, table or function                                                                                                                                                                                                                         |
+| `public`                            | The API's census form routes, the site's routes and the unsubscribe link's                          | Execute `private.census_form` and `private.submit_census`; `private.published_content`, `private.published_index`, `private.content_redirects`, `private.published_navigation` and `private.current_notice` (M7); `private.unsubscribe` (M8); no table grants |
 
 - Every runtime role is `NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB` and owns nothing. A catalog test keeps it
   that way.
 - Role names are global to the Postgres server, hence the prefix.
 - All five roles exist from M0 (locally and in gitops); M0's migrations grant only to `app` and `auth`. `ingest`
-  gets its grants in M1, `public` in M2 (PLAN R1).
+  got its grants in M1 and lost them all on 2026-12-27 (PLAN R107), `public` in M2 (PLAN R1).
 - Closed by default: nothing is granted to `PUBLIC`, functions aren't executable by `PUBLIC`, and every grant to a
   runtime role is explicit, column by column where a role may write only some columns.
 - The API checks at start-up that each connection logs in as the role its routes assume, and stops otherwise.
@@ -137,10 +137,6 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   - `private.bot_people`, `private.bot_candidates`: the bot's reads (and the staff app's duplicate check): names,
     stages, owners and attention reasons, never contact details. `bot_people`'s search matches a phone exactly, or
     by a run of 6 or more of its digits (2026-10-24, PLAN R82), and still returns only those.
-  - `private.ingest_airtable`, with `private.airtable_link` and `private.airtable_ran` (2026-10-17): the ingest
-    role's only grants ([ADR-0005](0005-airtable-intake.md)): the link admins set, encrypted, only while the sync is
-    on; the records; how a run went, by its kind. The app role executes none of them, and can't select the link's
-    column at all (a column grant): it may only set or clear it, as admins, under RLS.
     The bot reaches people only through these; no table policy names `bot_can`. Through the bot they answer the
     onboarding role alone (`private.may_intake`, D13).
 - **Telegram links** (D13): `private.telegram_needs_onboarding`, a trigger that refuses a link code or a link for

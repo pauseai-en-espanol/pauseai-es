@@ -2,7 +2,7 @@
   {
     "name": "a Spanish name is dropped",
     "file": "packages/domain/src/bot-message.ts",
-    "old": "  sync: 'sincronizar',\n",
+    "old": "  search: 'buscar',\n",
     "new": "",
     "cmd": "pnpm exec vitest run src/bot-message.spec.ts",
     "cwd": "packages/domain"

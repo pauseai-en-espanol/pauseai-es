@@ -39,12 +39,10 @@ they are 14 or older, doesn't accept them otherwise, and says to talk to the tea
 ## 5. Global's data
 
 Global's privacy notice says signups may be shared with the national chapter (`pauseai-website`,
-`src/posts/privacy.md`). We copy only mapped fields ([ADR-0005](../adr/0005-airtable-intake.md)).
-
-The shared view's link reads every Spain signup, so it is a credential: admins paste it in Ajustes, and the API
-stores it encrypted with the deployment's key, which never reaches the database (`app.airtable_sync`). It is
-write-only: no answer, log or audit entry carries it or its ciphertext; its column is marked personal data so the
-audit log records only that it changed, and who changed it.
+`src/posts/privacy.md`). Global emails the chapter each signup of someone who agreed to be connected with it, and
+someone on the team adds them ([onboarding §5.1](onboarding.md#51-globals-join-form)). What an Airtable view brought
+until 2026-12 was only the fields we map ([ADR-0005](../adr/0005-airtable-intake.md), withdrawn); its link, a
+credential, is no longer kept anywhere.
 
 ## 6. Telegram carries some personal data
 

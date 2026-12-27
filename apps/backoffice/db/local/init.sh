@@ -15,7 +15,7 @@ CREATE ROLE pauseai_backoffice_app WITH LOGIN PASSWORD :'app_pw'
 -- Better Auth's: reaches only the auth schema.
 CREATE ROLE pauseai_backoffice_auth WITH LOGIN PASSWORD :'auth_pw'
   NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
--- The Airtable sync's (M1): inserts intake records and import runs, nothing else.
+-- Nothing's since 2026-12: it ran the Airtable sync (ADR-0005, withdrawn), and is granted nothing.
 CREATE ROLE pauseai_backoffice_ingest WITH LOGIN PASSWORD :'ingest_pw'
   NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 -- The census form's routes (M2): execute the submit function, no table grants.

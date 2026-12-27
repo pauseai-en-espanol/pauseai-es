@@ -755,9 +755,8 @@ describe('arrivals without a name (PLAN R37)', () => {
         ]),
       ).toBe('23514');
       await client.query('RESET ROLE');
-      await client.query('SET LOCAL ROLE pauseai_backoffice_ingest');
       expect(
-        await errorCode(client, 'SELECT private.ingest_airtable($1)', [
+        await errorCode(client, "SELECT private.import_batch('airtable', 'airtable', NULL, $1)", [
           JSON.stringify([
             {
               external_id: 'recEjemploSinNom1',
@@ -814,35 +813,26 @@ describe('arrivals without a name (PLAN R37)', () => {
   });
 });
 
-describe('the Airtable sync', () => {
-  it('runs only as the ingest role, idempotent by record id, and reaches nothing else', async () => {
+describe('an import whose source names its records', () => {
+  it('is idempotent by their ids, and no runtime role runs it but through the CSV import', async () => {
     await inRolledBackTransaction(async (client) => {
+      const run = "SELECT private.import_batch('airtable', 'airtable', NULL, $1) AS counts";
       const records = JSON.stringify([
         {
           external_id: 'recEjemploSync001',
           payload: { name: 'Inés Ejemplo', airtable_id: 'recEjemploSync001' },
         },
       ]);
-      await client.query('SET LOCAL ROLE pauseai_backoffice_ingest');
-      const first = await client.query<{ counts: Record<string, number> }>(
-        'SELECT private.ingest_airtable($1) AS counts',
-        [records],
-      );
+      const first = await client.query<{ counts: Record<string, number> }>(run, [records]);
       expect(first.rows[0]?.counts).toMatchObject({ received: 1, created: 1 });
-      const second = await client.query<{ counts: Record<string, number> }>(
-        'SELECT private.ingest_airtable($1) AS counts',
-        [records],
-      );
+      const second = await client.query<{ counts: Record<string, number> }>(run, [records]);
       expect(second.rows[0]?.counts).toMatchObject({ received: 1, unchanged: 1, created: 0 });
-      expect(await errorCode(client, 'SELECT 1 FROM app.people')).toBe('42501');
-      expect(
-        await errorCode(client, 'SELECT private.ingest_airtable($1)', [
-          JSON.stringify([{ external_id: 'no-es-un-id', payload: { name: 'X' } }]),
-        ]),
-      ).toBe('22023');
-      await client.query('RESET ROLE');
       await actAs(client, 'pauseai_backoffice_app', web(USERS.adminA));
-      expect(await errorCode(client, "SELECT private.ingest_airtable('[]')")).toBe('42501');
+      expect(await errorCode(client, run, ['[]'])).toBe('42501');
+      await client.query('RESET ROLE');
+      await client.query('SET LOCAL ROLE pauseai_backoffice_ingest');
+      expect(await errorCode(client, run, ['[]'])).toBe('42501');
+      expect(await errorCode(client, 'SELECT 1 FROM app.people')).toBe('42501');
     });
   });
 });

@@ -40,11 +40,6 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.submit_intake(source app.source_kind, external_id text, payload jsonb, decision text, target uuid)',
   'pauseai_backoffice_app private.team_card(person uuid)',
   'pauseai_backoffice_app private.team_unposted(chat bigint)',
-  // The Airtable sync's (ADR-0005): the link to read, encrypted, while the sync is on; how a run went; the records.
-  // Nothing else is granted to the ingest role.
-  'pauseai_backoffice_ingest private.airtable_link()',
-  'pauseai_backoffice_ingest private.airtable_ran(failure text, counts jsonb)',
-  'pauseai_backoffice_ingest private.ingest_airtable(records jsonb)',
   // The census form's (ADR-0002 §7): its lists and greeting, and one answer at a time; nothing else.
   'pauseai_backoffice_public private.census_form(token_hash text)',
   'pauseai_backoffice_public private.submit_census(token_hash text, answer jsonb)',
@@ -61,9 +56,6 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
 /** SECURITY DEFINER functions allowed in `app`, `private` and `auth` (ADR-0002). */
 export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.accept_invitation',
-  // The Airtable sync's settings, for the ingest role alone (ADR-0005): the app role can't read the link at all.
-  'private.airtable_link',
-  'private.airtable_ran',
   // Erasure (personal data spec, rights): admins only, through the staff app.
   'private.anonymise_contact',
   'private.anonymise_person',
@@ -86,7 +78,6 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.export_contact',
   'private.hand_over_private',
   'private.import_csv',
-  'private.ingest_airtable',
   'private.keep_an_admin',
   // Emails to members (ADR-0007): delivery's claim and close, outside any actor, on the queue alone; the press, for an
   // active admin through the staff app, which queues only whom the audience admits.

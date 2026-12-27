@@ -305,17 +305,15 @@ describe('erasure that holds (security review of M2)', () => {
     await client.query('RESET ROLE');
     return rows[0]?.done;
   };
-  const sync = async (client: pg.Client, records: unknown[]) => {
-    await client.query('SET LOCAL ROLE pauseai_backoffice_ingest');
-    const { rows } = await client.query<{ counts: Record<string, number> }>(
-      'SELECT private.ingest_airtable($1) AS counts',
-      [JSON.stringify(records)],
-    );
-    await client.query('RESET ROLE');
-    return rows[0]?.counts;
-  };
+  const importOf = async (client: pg.Client, records: unknown[]) =>
+    (
+      await client.query<{ counts: Record<string, number> }>(
+        "SELECT private.import_batch('airtable', 'airtable', NULL, $1) AS counts",
+        [JSON.stringify(records)],
+      )
+    ).rows[0]?.counts;
 
-  it('is not undone by the next Airtable sync, which counts the record as erased', async () => {
+  it('is not undone by an import that brings the same record again, which counts it as erased', async () => {
     await inRolledBackTransaction(async (client) => {
       const record = {
         external_id: 'recEjemploBorra01',
@@ -326,16 +324,16 @@ describe('erasure that holds (security review of M2)', () => {
           airtable_id: 'recEjemploBorra01',
         },
       };
-      expect(await sync(client, [record])).toMatchObject({ created: 1 });
+      expect(await importOf(client, [record])).toMatchObject({ created: 1 });
       const { rows } = await client.query<{ person_id: string }>(
         "SELECT person_id FROM app.identities WHERE value = 'irene.borrada@ejemplo.test'",
       );
       const person = rows[0]?.person_id ?? '';
       expect(await erase(client, person)).toBe(true);
       // The same record again, and changed: neither brings anything back, nor makes someone new.
-      expect(await sync(client, [record])).toMatchObject({ erased: 1, created: 0, updated: 0 });
+      expect(await importOf(client, [record])).toMatchObject({ erased: 1, created: 0, updated: 0 });
       expect(
-        await sync(client, [{ ...record, payload: { ...record.payload, town: 'Otra' } }]),
+        await importOf(client, [{ ...record, payload: { ...record.payload, town: 'Otra' } }]),
       ).toMatchObject({ erased: 1, created: 0 });
       const after = await client.query(
         `SELECT p.full_name, p.province, (SELECT count(*)::int FROM app.identities i WHERE i.person_id = p.id) AS ids

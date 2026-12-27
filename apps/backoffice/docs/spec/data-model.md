@@ -55,7 +55,6 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 | `staff_roles`                 | `(user_id, role)`                                                                          | Core       |
 | `invitations`                 | Invitations to become staff, with their roles                                              | Core       |
 | `settings`                    | Thresholds, community chats list, skills and interests lists, digest time (M1)             | Core       |
-| `airtable_sync`               | One row: Global's view link, encrypted and write-only; the switch; the last run (ADR-0005) | Onboarding |
 | `audit_log`                   | Every write: actor, channel (web or bot), table, row, what changed. Append-only            | Core       |
 | `people`                      | Profile, stage, owner, next action and due date, `profile_completed_at`, anonymised flag   | Onboarding |
 |                               | "Fecha de alta" (`arrived_on`, null: unknown), "Canal de alta" (`arrival_channel_id`); R58 |            |

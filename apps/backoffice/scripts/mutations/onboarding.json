@@ -17,7 +17,7 @@
   },
   {
     "name": "the bot resolves the Bandeja",
-    "file": "db/migrations/20261016040000_erasure_and_census_fixes.sql",
+    "file": "db/migrations/20261018140000_bandeja_attach_anyone.sql",
     "old": "  BEGIN\n    IF NOT private.staff_can('admin', 'onboarding') THEN\n      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';\n    END IF;\n    SELECT i.* INTO intake FROM app.intake_records i WHERE i.id = intake_id FOR UPDATE;\n    IF NOT FOUND THEN",
     "new": "  BEGIN\n    SELECT i.* INTO intake FROM app.intake_records i WHERE i.id = intake_id FOR UPDATE;\n    IF NOT FOUND THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/onboarding.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -25,17 +25,17 @@
   },
   {
     "name": "the bot merges people",
-    "file": "db/migrations/20261016170100_staff_person.sql",
+    "file": "db/migrations/20261022100000_people_places.sql",
     "old": "    IF NOT private.staff_can('admin', 'onboarding') THEN\n      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';\n    END IF;\n    IF survivor = merged THEN",
     "new": "    IF NOT private.may_intake(true) THEN\n      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';\n    END IF;\n    IF survivor = merged THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/onboarding.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
-    "name": "the app role runs the Airtable sync",
-    "file": "db/migrations/20261016000200_intake.sql",
-    "old": "GRANT EXECUTE ON FUNCTION private.ingest_airtable(jsonb) TO pauseai_backoffice_ingest;",
-    "new": "GRANT EXECUTE ON FUNCTION private.ingest_airtable(jsonb) TO pauseai_backoffice_ingest, pauseai_backoffice_app;",
+    "name": "the ingest role still reaches the private schema",
+    "file": "db/migrations/20261227180000_drop_airtable_sync.sql",
+    "old": "REVOKE USAGE ON SCHEMA private FROM pauseai_backoffice_ingest;",
+    "new": "",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/onboarding.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
@@ -73,7 +73,7 @@
   },
   {
     "name": "a payload carries any field",
-    "file": "db/migrations/20261018100000_community_stays_imported.sql",
+    "file": "db/migrations/20261022100000_people_places.sql",
     "old": "    IF extra IS NOT NULL THEN\n      RAISE EXCEPTION 'an intake payload takes no %', extra USING ERRCODE = 'invalid_parameter_value';\n    END IF;",
     "new": "",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/onboarding.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -320,7 +320,7 @@
     "file": "db/migrations/20261023110000_resync_conflicts.sql",
     "old": "          changed.payload := (SELECT coalesce(jsonb_object_agg(e.key, e.value), '{}')\n                                FROM jsonb_each(item -> 'payload') AS e(key, value)\n                               WHERE existing.payload -> e.key IS DISTINCT FROM e.value);\n",
     "new": "          changed.payload := item -> 'payload';\n",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/resync.spec.ts tests/onboarding.spec.ts tests/airtable-sync.spec.ts",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/resync.spec.ts tests/onboarding.spec.ts",
     "cwd": "packages/db"
   },
   {
@@ -328,7 +328,7 @@
     "file": "db/migrations/20261023110000_resync_conflicts.sql",
     "old": "               SET status = 'conflict', conflicts = i.conflicts || found_conflicts, decided_at = NULL,",
     "new": "               SET status = 'conflict', decided_at = NULL,",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/resync.spec.ts tests/onboarding.spec.ts tests/airtable-sync.spec.ts",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/resync.spec.ts tests/onboarding.spec.ts",
     "cwd": "packages/db"
   },
   {

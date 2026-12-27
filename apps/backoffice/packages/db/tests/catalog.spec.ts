@@ -180,13 +180,8 @@ describe('catalog: closed by default', () => {
     }
   });
 
-  it('keeps the ingest role to the sync’s three functions (ADR-0005), and the public role to the census form’s two, the site’s five and the unsubscribe link’s one (ADR-0002 §7)', async () => {
-    expect(await reachable('pauseai_backoffice_ingest', SCHEMAS)).toEqual([
-      'private USAGE',
-      'private.airtable_link EXECUTE',
-      'private.airtable_ran EXECUTE',
-      'private.ingest_airtable EXECUTE',
-    ]);
+  it('gives the ingest role nothing at all since its sync went (ADR-0005, withdrawn), and keeps the public role to the census form’s two, the site’s five and the unsubscribe link’s one (ADR-0002 §7)', async () => {
+    expect(await reachable('pauseai_backoffice_ingest', SCHEMAS)).toEqual([]);
     expect(await reachable('pauseai_backoffice_public', SCHEMAS)).toEqual([
       'private USAGE',
       'private.census_form EXECUTE',
@@ -485,8 +480,6 @@ const APPEND_ONLY = [
 
 /** Columns commented `personal data` (data model spec, conventions), as `table.column`: never copied to the log. */
 const PERSONAL_DATA: readonly string[] = [
-  // Not personal data itself, but the credential that reads every signup (ADR-0005): marked so the log never has it.
-  'airtable_sync.link_ciphertext',
   // What the bank wrote of a movement (the books, ADR-0006): it names whoever paid or was paid.
   'bank_statement_lines.description',
   'bank_statement_lines.reference',

@@ -92,7 +92,7 @@ Every new table in `app` needs all of these, or the database tests fail (see
    ADR-0004 and ADR-0002, and give the bot only what its commands need.
 3. **Explicit grants** to `pauseai_backoffice_app`, column by column where only some columns may be written, and
    nothing to `PUBLIC`. Never `TRUNCATE`, `REFERENCES`, `TRIGGER` or `MAINTAIN`. `pauseai_backoffice_auth` gets
-   nothing outside `auth`; `ingest` and `public` only what their milestone's ADR says.
+   nothing outside `auth`, `ingest` nothing at all, and `public` only what its milestone's ADR says.
 4. **A `private.stamp(...)` trigger** for its actor columns (`*_by`, `actor_id`) and event timestamps (`*_at`), so
    nobody writes in someone else's name or backdates anything. Columns set on a later transition belong to that
    transition's trigger.

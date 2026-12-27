@@ -84,7 +84,7 @@ describe() {
     owner) echo 'the migration Job only' ;;
     app) echo 'the API: staff and bot routes, always through withActor' ;;
     auth) echo "Better Auth, in the API, and the session-cleanup job" ;;
-    ingest) echo 'the Airtable sync (M1)' ;;
+    ingest) echo 'nothing since the Airtable sync went; granted nothing' ;;
     public) echo "the census form's routes (M2)" ;;
   esac
 }

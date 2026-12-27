@@ -9,7 +9,7 @@ PauseAI España's backoffice: the onboarding and outreach pipelines, for a singl
 
 - Scope and constraints: `docs/BRIEF.md` (source of truth)
 - Decisions: `docs/adr/` (0001 hosting, 0002 authorization and data protection, 0003 stack, 0004 Telegram bot,
-  0005 Airtable intake, 0006 accounting, 0007 emails to members)
+  0005 Airtable intake (withdrawn), 0006 accounting, 0007 emails to members)
 - Milestones, decisions taken and open: `docs/PLAN.md` · Specs (onboarding, outreach, accounting, data model,
   personal data, content, member emails): `docs/spec/`
 - Operations: `docs/runbooks/` (first admin, lost authenticator, deploying)
@@ -19,9 +19,6 @@ PauseAI España's backoffice: the onboarding and outreach pipelines, for a singl
 
 - **No personal data in the repository, ever:** no member, contact, export, CSV, census answer or Airtable record.
   Fixtures and seeds are obviously fictional ("Persona de ejemplo", `@ejemplo.test`).
-- **The link to Global's shared Airtable view is a credential** (ADR-0005). Admins paste it in Ajustes; the API
-  stores it encrypted with the deployment's key (sealed in gitops), write-only: no answer, log or audit entry carries
-  it or its ciphertext. Never commit, log, print, paste or show it, not even in a test or an error message.
 - **No hardcoded names or hosts.** The product name and hostnames come from config. Only the database and role names
   are fixed in the migrations (PLAN R13).
 - **This repository is public: nothing about the infrastructure.** No hosts, cluster or kubectl context names,
