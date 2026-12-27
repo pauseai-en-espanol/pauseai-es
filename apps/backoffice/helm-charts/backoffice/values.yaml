@@ -11,12 +11,12 @@ backoffice-migrations:
 backoffice-api:
   nameOverride: api
   image:
-    tag: '0.23.0.e417a53'
+    tag: '0.24.0.3aca351'
 backoffice-web:
   nameOverride: web
   image:
-    tag: '0.28.0.e417a53'
+    tag: '0.29.0.3aca351'
 backoffice-forms:
   nameOverride: forms
   image:
-    tag: '0.3.8.e417a53'
+    tag: '0.3.9.3aca351'
