@@ -1,5 +1,7 @@
 import type pg from 'pg';
 
+import type { Channel } from '../../src/actor.js';
+
 import { actAs, RUNTIME_ROLES, type RuntimeRole } from '../db.js';
 
 /** Who runs a case: a runtime role, plus the actor and channel withActor would set (ADR-0002). */
@@ -9,7 +11,7 @@ export interface Principal {
   role: RuntimeRole;
   userId?: string;
   aal?: 1 | 2;
-  channel?: 'web' | 'bot';
+  channel?: Channel;
 }
 
 export interface Case {

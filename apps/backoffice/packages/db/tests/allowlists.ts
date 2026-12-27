@@ -6,6 +6,8 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.accept_invitation(token_hash text)',
   'pauseai_backoffice_app private.anonymise_contact(contact uuid)',
   'pauseai_backoffice_app private.anonymise_person(person uuid)',
+  // What the writing assistant's policies ask (ADR-0008), as staff_can and bot_can.
+  'pauseai_backoffice_app private.assistant_can(VARIADIC roles app.staff_role[])',
   'pauseai_backoffice_app private.bot_can(VARIADIC roles app.staff_role[])',
   'pauseai_backoffice_app private.bot_candidates(arrival_name text, province text, phones text[], emails text[])',
   'pauseai_backoffice_app private.bot_people(scope text, query text, phones text[], emails text[], digits text)',
@@ -59,6 +61,10 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   // Erasure (personal data spec, rights): admins only, through the staff app.
   'private.anonymise_contact',
   'private.anonymise_person',
+  // The writing assistant (ADR-0008): what its policies ask; and two triggers, reading the staff tables for Better
+  // Auth's role and reaching `auth` for the app role, that keep its keys to active staff who write the pages.
+  'private.assistant_can',
+  'private.assistant_key_rules',
   'private.audit',
   'private.bot_can',
   // The bot's reads and acts, each checking its caller and channel itself (ADR-0004).
@@ -96,6 +102,7 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.receipts_without_row',
   'private.report_leave',
   'private.resolve_intake',
+  'private.revoke_assistant_keys',
   'private.rights_contacts',
   // Sharing one's private contact or organisation with its history (PLAN R52): a trigger, as it's shared and only
   // when its person ticks it, makes its private timeline the team's; the timelines are append-only.
@@ -122,3 +129,16 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
  * submit_intake, claim_person, report_leave), which check the channel themselves and never return contact details.
  */
 export const BOT_POLICIES: readonly string[] = [];
+
+/**
+ * Policies that admit the writing assistant (ADR-0008), as "<table> <policy>": each one names private.assistant_can on
+ * purpose. The pages alone: it reads them, adds one and saves versions; it writes no publication and no redirect.
+ */
+export const ASSISTANT_POLICIES: readonly string[] = [
+  'content_items assistant_insert',
+  'content_items assistant_read',
+  'content_publications assistant_read',
+  'content_revisions assistant_insert',
+  'content_revisions assistant_read',
+  'redirects assistant_read',
+];

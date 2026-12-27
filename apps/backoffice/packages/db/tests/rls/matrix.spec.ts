@@ -49,6 +49,12 @@ describe('access matrix', () => {
     expect(bot && expectedOutcome(bot, { web: ['admin'] })).toBe('deny');
     expect(bot && expectedOutcome(bot, { bot: ['admin'] })).toBe('allow');
   });
+
+  it('admits a role through the writing assistant only where a rule says so', () => {
+    const assistant = PRINCIPALS.find((p) => p.id === 'redaccion assistant');
+    expect(assistant && expectedOutcome(assistant, { web: ['redaccion'] })).toBe('deny');
+    expect(assistant && expectedOutcome(assistant, { assistant: ['redaccion'] })).toBe('allow');
+  });
 });
 
 const cases = matrixCases();

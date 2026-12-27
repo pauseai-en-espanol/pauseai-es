@@ -606,6 +606,51 @@ CREATE FUNCTION private.arrival_rules() RETURNS trigger
 ALTER FUNCTION private.arrival_rules() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: assistant_can(app.staff_role[]); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.assistant_can(VARIADIC roles app.staff_role[]) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT private.current_channel() IS NOT DISTINCT FROM 'assistant'
+       AND private.current_aal() = 2
+       AND EXISTS (SELECT 1 FROM app.staff s JOIN app.staff_roles r ON r.user_id = s.user_id
+                    WHERE s.user_id = private.current_user_id() AND s.active AND r.role = ANY (roles))
+  $$;
+
+
+ALTER FUNCTION private.assistant_can(VARIADIC roles app.staff_role[]) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: assistant_key_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.assistant_key_rules() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    PERFORM 1 FROM app.staff s JOIN app.staff_roles r ON r.user_id = s.user_id
+     WHERE s.user_id = NEW.user_id AND s.active AND r.role IN ('redaccion', 'publicacion')
+       FOR SHARE OF s, r;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'an assistant''s key is for who writes the site''s pages'
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    PERFORM 1 FROM auth.users u WHERE u.id = NEW.user_id AND u.two_factor_enabled FOR SHARE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'an assistant''s key needs its account''s second factor'
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+
+
+ALTER FUNCTION private.assistant_key_rules() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: attempt_template(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -1496,7 +1541,10 @@ ALTER FUNCTION private.current_aal() OWNER TO pauseai_backoffice_owner;
 CREATE FUNCTION private.current_channel() RETURNS text
     LANGUAGE sql STABLE PARALLEL SAFE
     SET search_path TO ''
-    AS $$ SELECT CASE current_setting('app.channel', true) WHEN 'web' THEN 'web' WHEN 'bot' THEN 'bot' END $$;
+    AS $$
+    SELECT CASE current_setting('app.channel', true)
+             WHEN 'web' THEN 'web' WHEN 'bot' THEN 'bot' WHEN 'assistant' THEN 'assistant' END
+  $$;
 
 
 ALTER FUNCTION private.current_channel() OWNER TO pauseai_backoffice_owner;
@@ -3371,6 +3419,26 @@ CREATE FUNCTION private.resolve_intake(intake_id uuid, decision text, target uui
 ALTER FUNCTION private.resolve_intake(intake_id uuid, decision text, target uuid) OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: revoke_assistant_keys(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.revoke_assistant_keys() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF NOT EXISTS (SELECT 1 FROM app.staff s JOIN app.staff_roles r ON r.user_id = s.user_id
+                    WHERE s.user_id = OLD.user_id AND s.active AND r.role IN ('redaccion', 'publicacion')) THEN
+      DELETE FROM auth.assistant_keys k WHERE k.user_id = OLD.user_id;
+    END IF;
+    RETURN NULL;
+  END
+  $$;
+
+
+ALTER FUNCTION private.revoke_assistant_keys() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: rights_contacts(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -4054,7 +4122,7 @@ CREATE TABLE app.audit_log (
     row_id text NOT NULL,
     diff jsonb,
     at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT audit_log_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'bot'::text])))
+    CONSTRAINT audit_log_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'bot'::text, 'assistant'::text])))
 );
 
 
@@ -4500,8 +4568,10 @@ CREATE TABLE app.content_revisions (
     byline text,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    channel text,
     CONSTRAINT content_revisions_body_check CHECK ((length(body) <= 200000)),
     CONSTRAINT content_revisions_byline_check CHECK (((btrim(byline) <> ''::text) AND (length(byline) <= 200))),
+    CONSTRAINT content_revisions_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
     CONSTRAINT content_revisions_description_check CHECK (((btrim(description) <> ''::text) AND (length(description) <= 300))),
     CONSTRAINT content_revisions_title_check CHECK (((btrim(title) <> ''::text) AND (length(title) <= 200)))
 );
@@ -5485,6 +5555,33 @@ CREATE TABLE auth.accounts (
 ALTER TABLE auth.accounts OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: assistant_keys; Type: TABLE; Schema: auth; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE auth.assistant_keys (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    user_id uuid NOT NULL,
+    key_hash text NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    last_used_at timestamp with time zone,
+    CONSTRAINT assistant_keys_check CHECK (((expires_at > created_at) AND (expires_at <= (created_at + '90 days'::interval)))),
+    CONSTRAINT assistant_keys_key_hash_check CHECK ((key_hash ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT assistant_keys_name_check CHECK (((btrim(name) <> ''::text) AND (length(name) <= 60)))
+);
+
+
+ALTER TABLE auth.assistant_keys OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: COLUMN assistant_keys.name; Type: COMMENT; Schema: auth; Owner: pauseai_backoffice_owner
+--
+
+COMMENT ON COLUMN auth.assistant_keys.name IS 'personal data';
+
+
+--
 -- Name: passkeys; Type: TABLE; Schema: auth; Owner: pauseai_backoffice_owner
 --
 
@@ -6335,6 +6432,22 @@ ALTER TABLE ONLY auth.accounts
 
 
 --
+-- Name: assistant_keys assistant_keys_key_hash_key; Type: CONSTRAINT; Schema: auth; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY auth.assistant_keys
+    ADD CONSTRAINT assistant_keys_key_hash_key UNIQUE (key_hash);
+
+
+--
+-- Name: assistant_keys assistant_keys_pkey; Type: CONSTRAINT; Schema: auth; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY auth.assistant_keys
+    ADD CONSTRAINT assistant_keys_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: passkeys passkeys_pkey; Type: CONSTRAINT; Schema: auth; Owner: pauseai_backoffice_owner
 --
 
@@ -6755,6 +6868,13 @@ CREATE INDEX site_notices_page_idx ON app.site_notices USING btree (page_id);
 --
 
 CREATE INDEX accounts_user_id_idx ON auth.accounts USING btree (user_id);
+
+
+--
+-- Name: assistant_keys_user_id_idx; Type: INDEX; Schema: auth; Owner: pauseai_backoffice_owner
+--
+
+CREATE INDEX assistant_keys_user_id_idx ON auth.assistant_keys USING btree (user_id);
 
 
 --
@@ -7395,6 +7515,20 @@ CREATE TRIGGER private_rules AFTER INSERT OR UPDATE OF private_to ON app.organis
 
 
 --
+-- Name: staff revokes_assistant_keys; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER revokes_assistant_keys AFTER UPDATE OF active ON app.staff FOR EACH ROW WHEN ((old.active AND (NOT new.active))) EXECUTE FUNCTION private.revoke_assistant_keys();
+
+
+--
+-- Name: staff_roles revokes_assistant_keys; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER revokes_assistant_keys AFTER DELETE OR UPDATE ON app.staff_roles FOR EACH ROW WHEN ((old.role = ANY (ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]))) EXECUTE FUNCTION private.revoke_assistant_keys();
+
+
+--
 -- Name: bank_statement_lines rules; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7836,6 +7970,13 @@ CREATE TRIGGER stamp_channel BEFORE INSERT ON app.contact_events FOR EACH ROW EX
 
 
 --
+-- Name: content_revisions stamp_channel; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp_channel BEFORE INSERT ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.stamp_channel();
+
+
+--
 -- Name: organisation_notes stamp_channel; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7959,6 +8100,13 @@ CREATE TRIGGER needs_session BEFORE INSERT ON auth.telegram_link_codes FOR EACH 
 --
 
 CREATE TRIGGER passkey_needs_second_factor BEFORE INSERT OR UPDATE OF user_id ON auth.passkeys FOR EACH ROW EXECUTE FUNCTION private.passkey_needs_second_factor();
+
+
+--
+-- Name: assistant_keys rules; Type: TRIGGER; Schema: auth; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER rules BEFORE INSERT ON auth.assistant_keys FOR EACH ROW EXECUTE FUNCTION private.assistant_key_rules();
 
 
 --
@@ -8496,6 +8644,14 @@ ALTER TABLE ONLY auth.accounts
 
 
 --
+-- Name: assistant_keys assistant_keys_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY auth.assistant_keys
+    ADD CONSTRAINT assistant_keys_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: passkeys passkeys_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: pauseai_backoffice_owner
 --
 
@@ -8704,6 +8860,54 @@ CREATE POLICY admin_update ON app.staff FOR UPDATE TO pauseai_backoffice_app USI
 --
 
 ALTER TABLE app.arrival_channels ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: content_items assistant_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_insert ON app.content_items FOR INSERT TO pauseai_backoffice_app WITH CHECK ((( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can) AND (kind = 'page'::app.content_kind)));
+
+
+--
+-- Name: content_revisions assistant_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_insert ON app.content_revisions FOR INSERT TO pauseai_backoffice_app WITH CHECK ((( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can) AND (byline IS NULL) AND (EXISTS ( SELECT 1
+   FROM app.content_items i
+  WHERE (i.id = content_revisions.item_id)))));
+
+
+--
+-- Name: content_items assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.content_items FOR SELECT TO pauseai_backoffice_app USING ((( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can) AND (kind = 'page'::app.content_kind)));
+
+
+--
+-- Name: content_publications assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.content_publications FOR SELECT TO pauseai_backoffice_app USING ((( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can) AND (EXISTS ( SELECT 1
+   FROM app.content_items i
+  WHERE (i.id = content_publications.item_id)))));
+
+
+--
+-- Name: content_revisions assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.content_revisions FOR SELECT TO pauseai_backoffice_app USING ((( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can) AND (EXISTS ( SELECT 1
+   FROM app.content_items i
+  WHERE (i.id = content_revisions.item_id)))));
+
+
+--
+-- Name: redirects assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.redirects FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
 
 --
 -- Name: audit_log; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
@@ -9794,6 +9998,21 @@ REVOKE ALL ON FUNCTION private.arrival_rules() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION assistant_can(VARIADIC roles app.staff_role[]); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.assistant_can(VARIADIC roles app.staff_role[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.assistant_can(VARIADIC roles app.staff_role[]) TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION assistant_key_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.assistant_key_rules() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION attempt_template(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -10380,6 +10599,13 @@ GRANT ALL ON FUNCTION private.report_leave(person uuid, left_on date) TO pauseai
 
 REVOKE ALL ON FUNCTION private.resolve_intake(intake_id uuid, decision text, target uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.resolve_intake(intake_id uuid, decision text, target uuid) TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION revoke_assistant_keys(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.revoke_assistant_keys() FROM PUBLIC;
 
 
 --
@@ -12439,6 +12665,20 @@ GRANT INSERT(role) ON TABLE app.staff_roles TO pauseai_backoffice_app;
 --
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.accounts TO pauseai_backoffice_auth;
+
+
+--
+-- Name: TABLE assistant_keys; Type: ACL; Schema: auth; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE auth.assistant_keys TO pauseai_backoffice_auth;
+
+
+--
+-- Name: COLUMN assistant_keys.last_used_at; Type: ACL; Schema: auth; Owner: pauseai_backoffice_owner
+--
+
+GRANT UPDATE(last_used_at) ON TABLE auth.assistant_keys TO pauseai_backoffice_auth;
 
 
 --

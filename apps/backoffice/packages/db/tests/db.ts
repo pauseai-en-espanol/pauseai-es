@@ -1,5 +1,7 @@
 import pg from 'pg';
 
+import type { Channel } from '../src/actor.js';
+
 import { superuserUrl } from './env.js';
 
 /** Runs `fn` in a superuser transaction that is always rolled back, so tests never leave anything behind. */
@@ -41,7 +43,7 @@ export const errorCode = async (
 export const actAs = async (
   client: pg.Client,
   role: RuntimeRole,
-  actor: { userId?: string; aal?: 1 | 2; channel?: 'web' | 'bot' } = {},
+  actor: { userId?: string; aal?: 1 | 2; channel?: Channel } = {},
 ): Promise<void> => {
   await client.query(`SET LOCAL ROLE ${role}`);
   await client.query(

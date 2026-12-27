@@ -26,10 +26,14 @@ import {
  * name must be denied. Fixture names and addresses are fictional.
  */
 
-/** Who may do something: the staff roles admitted through the staff app (`web`) and through the bot (`bot`). */
+/**
+ * Who may do something: the staff roles admitted through the staff app (`web`), through the bot (`bot`) and through
+ * the writing assistant (`assistant`, ADR-0008).
+ */
 export interface Rule {
   web?: readonly StaffRole[];
   bot?: readonly StaffRole[];
+  assistant?: readonly StaffRole[];
   /** Of those the roles admit, only these users: a private record's own person (PLAN M5, step 6). */
   only?: readonly string[];
 }
@@ -53,7 +57,9 @@ const BOOKS: Rule = { web: ['admin', 'tesoreria'] };
 const TESORERIA: Rule = { web: ['tesoreria'] };
 /** The site's content (content spec §2): redacción writes, publicación too; admins only with one of them (R105). */
 const CONTENT_STAFF: Rule = { web: ['redaccion', 'publicacion'] };
-/** What the site shows: publicación decides, not redacción, nor an admin as such. */
+/** The site's pages (not its articles), which their writing assistant reads and drafts too (ADR-0008). */
+const PAGES: Rule = { ...CONTENT_STAFF, assistant: ['redaccion', 'publicacion'] };
+/** What the site shows: publicación decides, not redacción, nor an admin as such; never an assistant. */
 const PUBLISHERS: Rule = { web: ['publicacion'] };
 const NOBODY: Rule = {};
 
@@ -1141,7 +1147,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         // Moving a page is Publicación's (it leaves a redirect: content.spec.ts); nothing is deleted.
         id: 'moving a published page',
         where: `id = ${quote(CONTENT.page)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: "path = '/otra-direccion'", rule: PUBLISHERS },
         delete: NOBODY,
       },
@@ -1149,14 +1155,25 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         // Its kind is fixed once written (no grant).
         id: "a page's kind",
         where: `id = ${quote(CONTENT.page)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: "kind = 'article'", rule: NOBODY },
+      },
+      {
+        // An article carries a byline: not the assistant's (ADR-0008).
+        id: 'an article',
+        where: `id = ${quote(CONTENT.article)}`,
+        select: CONTENT_STAFF,
       },
     ],
     inserts: [
       {
         id: 'a new page',
         sql: `INSERT INTO app.content_items (kind, path) VALUES ('page', '/pagina-nueva')`,
+        rule: PAGES,
+      },
+      {
+        id: 'a new article',
+        sql: `INSERT INTO app.content_items (kind, path) VALUES ('article', '/articulos/nuevo')`,
         rule: CONTENT_STAFF,
       },
     ],
@@ -1167,12 +1184,30 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         // Never changed nor deleted: undoing is publishing an earlier one (content.spec.ts).
         id: "the page's shown revision",
         where: `id = ${quote(CONTENT.pageRevision)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: "title = 'Título cambiado'", rule: NOBODY },
         delete: NOBODY,
       },
+      {
+        id: "the article's draft, signed",
+        where: `id = ${quote(CONTENT.articleRevision)}`,
+        select: CONTENT_STAFF,
+      },
     ],
     inserts: [
+      {
+        id: 'a new draft of the page',
+        sql: `INSERT INTO app.content_revisions (item_id, title, body)
+              VALUES (${quote(CONTENT.page)}, 'Página, otra versión', 'Otro texto.')`,
+        rule: PAGES,
+      },
+      {
+        // A byline is a person's name, with their agreement: only someone writes one (ADR-0008).
+        id: 'a signed draft of the page',
+        sql: `INSERT INTO app.content_revisions (item_id, title, body, byline)
+              VALUES (${quote(CONTENT.page)}, 'Página, otra versión', 'Otro texto.', 'Persona de ejemplo')`,
+        rule: CONTENT_STAFF,
+      },
       {
         id: 'a new draft of the article',
         sql: `INSERT INTO app.content_revisions (item_id, title, body)
@@ -1186,7 +1221,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: "the page's old address",
         where: `id = ${quote(CONTENT.redirect)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: "to_path = '/articulos/articulo-de-ejemplo'", rule: PUBLISHERS },
         delete: PUBLISHERS,
       },
@@ -1194,7 +1229,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         // Where it starts is fixed once written (no grant).
         id: "a redirect's start",
         where: `id = ${quote(CONTENT.redirect)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: "from_path = '/otra-antigua'", rule: NOBODY },
       },
     ],
@@ -1211,14 +1246,14 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: "showing the page's draft",
         where: `item_id = ${quote(CONTENT.page)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: `published_revision_id = ${quote(CONTENT.pageDraft)}`, rule: PUBLISHERS },
         delete: NOBODY,
       },
       {
         id: 'withdrawing the page',
         where: `item_id = ${quote(CONTENT.page)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: 'published_revision_id = NULL', rule: PUBLISHERS },
       },
     ],
@@ -1304,6 +1339,12 @@ export const PRINCIPALS: readonly Principal[] = [
   { id: 'redaccion bot', role: APP, userId: USERS.writer, aal: 2, channel: 'bot' },
   { id: 'publicacion web', role: APP, userId: USERS.publisher, aal: 2, channel: 'web' },
   { id: 'publicacion bot', role: APP, userId: USERS.publisher, aal: 2, channel: 'bot' },
+  { id: 'admin assistant', role: APP, userId: USERS.adminA, aal: 2, channel: 'assistant' },
+  { id: 'onboarding assistant', role: APP, userId: USERS.onboarder, aal: 2, channel: 'assistant' },
+  { id: 'redaccion assistant', role: APP, userId: USERS.writer, aal: 2, channel: 'assistant' },
+  { id: 'redaccion assistant aal1', role: APP, userId: USERS.writer, aal: 1, channel: 'assistant' },
+  { id: 'publicacion assistant', role: APP, userId: USERS.publisher, aal: 2, channel: 'assistant' },
+  { id: 'deactivated assistant', role: APP, userId: USERS.inactive, aal: 2, channel: 'assistant' },
   { id: 'deactivated web', role: APP, userId: USERS.inactive, aal: 2, channel: 'web' },
   { id: 'no role web', role: APP, userId: USERS.noRole, aal: 2, channel: 'web' },
   { id: 'not staff web', role: APP, userId: USERS.notStaff, aal: 2, channel: 'web' },

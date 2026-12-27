@@ -2,7 +2,12 @@ import type pg from 'pg';
 
 import { describe, expect, it } from 'vitest';
 
-import { BOT_POLICIES, EXECUTE_ALLOWLIST, SECURITY_DEFINER_ALLOWLIST } from './allowlists.js';
+import {
+  ASSISTANT_POLICIES,
+  BOT_POLICIES,
+  EXECUTE_ALLOWLIST,
+  SECURITY_DEFINER_ALLOWLIST,
+} from './allowlists.js';
 import { inRolledBackTransaction, RUNTIME_ROLES } from './db.js';
 
 const rows = async <T>(sql: string, params: unknown[] = []): Promise<T[]> =>
@@ -227,7 +232,10 @@ describe('catalog: closed by default', () => {
     );
     expect(granted.map((g) => g.grant)).toEqual([
       // Passkeys (PLAN D22) are Better Auth's too, from its passkey plugin; sessions confirmed again (PLAN D23), ours.
-      ...['accounts', 'passkeys', 'rate_limits', 'session_step_ups', 'sessions'].map(
+      'accounts DELETE,INSERT,SELECT,UPDATE',
+      // An assistant's keys (ADR-0008): one is revoked, never edited; only when it was last used changes.
+      'assistant_keys DELETE,INSERT,SELECT',
+      ...['passkeys', 'rate_limits', 'session_step_ups', 'sessions'].map(
         (table) => `${table} DELETE,INSERT,SELECT,UPDATE`,
       ),
       // The bot's links and their codes (ADR-0004): a link is replaced, never edited; a code is only marked used.
@@ -239,12 +247,16 @@ describe('catalog: closed by default', () => {
     ]);
     expect(
       await rows<{ column: string }>(
-        `SELECT a.attname AS column FROM pg_attribute a
-          WHERE a.attrelid = 'auth.telegram_link_codes'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+        `SELECT c.relname || '.' || a.attname AS column FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+          WHERE a.attrelid IN ('auth.telegram_link_codes'::regclass, 'auth.assistant_keys'::regclass)
+            AND a.attnum > 0 AND NOT a.attisdropped
             AND has_column_privilege('pauseai_backoffice_auth', a.attrelid, a.attnum, 'UPDATE')
           ORDER BY 1`,
       ),
-    ).toEqual([{ column: 'used_at' }]);
+    ).toEqual([
+      { column: 'assistant_keys.last_used_at' },
+      { column: 'telegram_link_codes.used_at' },
+    ]);
     const [schema] = await rows<{ create: boolean }>(
       `SELECT has_schema_privilege('pauseai_backoffice_auth', 'auth', 'CREATE') AS create`,
     );
@@ -287,10 +299,13 @@ describe('catalog: closed by default', () => {
   });
 });
 
-/** Every policy in app that admits anyone without private.staff_can or private.bot_can, or applies to PUBLIC. */
-const looseAndBotPolicies = async (
+/**
+ * Every policy in app that admits anyone without private.staff_can, bot_can or assistant_can, or applies to PUBLIC; and
+ * those that admit the bot and the assistant.
+ */
+const policiesByWayIn = async (
   client: pg.Client,
-): Promise<{ loose: string[]; bot: string[] }> => {
+): Promise<{ loose: string[]; bot: string[]; assistant: string[] }> => {
   const policies = (
     await client.query<{ policy: string; roles: string[]; rule: string }>(
       `SELECT tablename || ' ' || policyname AS policy, roles::text[] AS roles,
@@ -298,41 +313,51 @@ const looseAndBotPolicies = async (
          FROM pg_policies WHERE schemaname = 'app' ORDER BY 1`,
     )
   ).rows;
+  const naming = (helper: string) =>
+    policies.filter(({ rule }) => rule.includes(helper)).map(({ policy }) => policy);
   return {
     loose: policies
       .filter(
         ({ roles, rule }) =>
           roles.join(',') !== 'pauseai_backoffice_app' ||
-          !/private\.(?:staff|bot)_can\(/u.test(rule),
+          !/private\.(?:staff|bot|assistant)_can\(/u.test(rule),
       )
       .map(({ policy }) => policy),
-    bot: policies
-      .filter(({ rule }) => rule.includes('private.bot_can('))
-      .map(({ policy }) => policy),
+    bot: naming('private.bot_can('),
+    assistant: naming('private.assistant_can('),
   };
 };
 
 describe('catalog: policies', () => {
-  it('admit only the app role, and only through staff_can or bot_can (ADR-0002)', async () => {
-    expect((await inRolledBackTransaction(looseAndBotPolicies)).loose).toEqual([]);
+  it('admit only the app role, and only through staff_can, bot_can or assistant_can (ADR-0002)', async () => {
+    expect((await inRolledBackTransaction(policiesByWayIn)).loose).toEqual([]);
   });
 
   it('admit the bot only where listed on purpose (ADR-0004)', async () => {
-    expect((await inRolledBackTransaction(looseAndBotPolicies)).bot).toEqual([...BOT_POLICIES]);
+    expect((await inRolledBackTransaction(policiesByWayIn)).bot).toEqual([...BOT_POLICIES]);
   });
 
-  it('report a policy open to everyone, one for PUBLIC, and one that admits the bot', async () => {
+  it('admit the writing assistant only where listed on purpose (ADR-0008)', async () => {
+    expect((await inRolledBackTransaction(policiesByWayIn)).assistant).toEqual([
+      ...ASSISTANT_POLICIES,
+    ]);
+  });
+
+  it('report a policy open to everyone, one for PUBLIC, and those that admit the bot or the assistant', async () => {
     const found = await inRolledBackTransaction(async (client) => {
       await client.query(`
         CREATE TABLE app.probe (id int PRIMARY KEY);
         CREATE POLICY open_read ON app.probe FOR SELECT TO pauseai_backoffice_app USING (true);
         CREATE POLICY public_read ON app.probe FOR SELECT USING ((SELECT private.staff_can('admin')));
         CREATE POLICY bot_read ON app.probe FOR SELECT TO pauseai_backoffice_app
-          USING ((SELECT private.bot_can('onboarding')));`);
-      return looseAndBotPolicies(client);
+          USING ((SELECT private.bot_can('onboarding')));
+        CREATE POLICY assistant_probe ON app.probe FOR SELECT TO pauseai_backoffice_app
+          USING ((SELECT private.assistant_can('redaccion')));`);
+      return policiesByWayIn(client);
     });
     expect(found.loose).toEqual(['probe open_read', 'probe public_read']);
     expect(found.bot).toEqual(['probe bot_read']);
+    expect(found.assistant).toContain('probe assistant_probe');
   });
 });
 
@@ -535,6 +560,7 @@ const PERSONAL_DATA: readonly string[] = [
 
 /** Better Auth's, in `auth`: it has no audit trigger, but the marks still say what is. */
 const AUTH_PERSONAL_DATA: readonly string[] = [
+  'auth.assistant_keys.name',
   'auth.passkeys.name',
   'auth.rate_limits.key',
   'auth.sessions.ip_address',

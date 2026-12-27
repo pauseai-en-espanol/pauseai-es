@@ -2,22 +2,27 @@ import { type Kysely, sql, type Transaction } from 'kysely';
 
 import type { DB } from './generated/db.js';
 
+/** The ways in, as the database knows them (private.current_channel). */
+export const CHANNELS = ['web', 'bot', 'assistant'] as const;
+export type Channel = (typeof CHANNELS)[number];
+
 /**
  * The staff member a transaction acts for (ADR-0002), and how they came: through the staff app (`web`), where `aal`
- * is 2 only after the second factor, or through the Telegram bot (`bot`, ADR-0004), as a linked account. The database
- * admits the bot only where a policy names it on purpose.
+ * is 2 only after the second factor; through the Telegram bot (`bot`, ADR-0004), as a linked account; or through their
+ * writing assistant (`assistant`, ADR-0008), with a personal key. The database admits the last two only where a policy
+ * names them on purpose.
  */
 export interface Actor {
   userId: string;
   aal: 1 | 2;
-  channel: 'web' | 'bot';
+  channel: Channel;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Runs `fn` in a transaction that acts for `actor` (ADR-0002). The settings are transaction-local, so they can never
- * leak to the next user of the pooled connection. Every staff and bot query must go through here.
+ * leak to the next user of the pooled connection. Every staff, bot and assistant query must go through here.
  */
 export const withActor = async <T>(
   db: Kysely<DB>,
@@ -30,8 +35,8 @@ export const withActor = async <T>(
   if (actor.aal !== 1 && actor.aal !== 2) {
     throw new Error('withActor: aal must be 1 or 2');
   }
-  if (actor.channel !== 'web' && actor.channel !== 'bot') {
-    throw new Error('withActor: channel must be web or bot');
+  if (!CHANNELS.includes(actor.channel)) {
+    throw new Error('withActor: channel must be web, bot or assistant');
   }
   return db.transaction().execute(async (trx) => {
     await sql`select set_config('app.user_id', ${actor.userId}, true), set_config('app.aal', ${String(actor.aal)}, true),

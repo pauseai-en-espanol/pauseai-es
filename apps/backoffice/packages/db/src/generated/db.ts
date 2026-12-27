@@ -370,6 +370,7 @@ export interface AppContentRevisions {
    * personal data
    */
   byline: string | null;
+  channel: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   description: string | null;
