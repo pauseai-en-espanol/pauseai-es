@@ -24,6 +24,8 @@ export interface NavItem {
     | 'chart'
     | 'years'
     | 'content'
+    | 'siteMenu'
+    | 'notices'
     | 'team';
 }
 
@@ -97,7 +99,15 @@ export const navGroups = (
     });
   }
   if (writesSite) {
-    groups.push({ id: 'content', items: [{ href: '/contenido', label: 'content' }] });
+    // Redirecciones, seldom needed, is a link in Páginas: the longest menus are long already.
+    groups.push({
+      id: 'content',
+      items: [
+        { href: '/contenido', label: 'content' },
+        { href: '/contenido/menu', label: 'siteMenu' },
+        { href: '/contenido/avisos', label: 'notices' },
+      ],
+    });
   }
   // Registro, admins', is a link in Equipo (PLAN R104).
   groups.push({ id: 'team', items: [{ href: '/equipo', label: 'team' }] });

@@ -9,6 +9,7 @@ const BLOCKS = {
   video: 'Aquí va el vídeo de YouTube {id}.',
   image: 'Aquí va la imagen «{alt}».',
   quoteSource: '— {source}',
+  subpages: 'Aquí van las páginas que cuelgan de esta.',
 };
 
 const html = (body: string): string =>

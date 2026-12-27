@@ -1,3 +1,5 @@
+import { navigationProblems, type SiteNavigation } from '@backoffice/domain/navigation';
+
 import { isNullableString, isRecord, isString } from '@/data';
 
 /** The content's answers from the API (docs/spec/staff-api.md, M7), checked before a page renders them. */
@@ -194,3 +196,94 @@ const parseRedirect = (value: unknown): RedirectEntry | undefined =>
 /** `GET /api/redirects`'s body: every redirect, by the address it starts from. */
 export const parseRedirects = (body: unknown): RedirectEntry[] | undefined =>
   isRecord(body) ? every(body.redirects, parseRedirect) : undefined;
+
+/** A version of the menu, the footer and the channels (content spec §3b). */
+export interface NavigationRevision {
+  id: string;
+  document: SiteNavigation;
+  savedAt: string;
+  savedBy: string | null;
+}
+
+export interface NavigationState {
+  draft: NavigationRevision | null;
+  publishedAt: string | null;
+  revisions: { id: string; savedAt: string; savedBy: string | null; shown: boolean }[];
+}
+
+/** `GET /api/navigation/revisions/:id`'s body, and the draft. */
+export const parseNavigationRevision = (value: unknown): NavigationRevision | undefined =>
+  isRecord(value) &&
+  isString(value.id) &&
+  navigationProblems(value.document).length === 0 &&
+  isString(value.savedAt) &&
+  isNullableString(value.savedBy)
+    ? {
+        id: value.id,
+        document: value.document as SiteNavigation,
+        savedAt: value.savedAt,
+        savedBy: value.savedBy,
+      }
+    : undefined;
+
+/** `GET /api/navigation`'s body: the draft in full, and every version, the latest first. */
+export const parseNavigation = (body: unknown): NavigationState | undefined => {
+  if (!isRecord(body) || !isNullableString(body.publishedAt)) {
+    return undefined;
+  }
+  const draft = body.draft === null ? null : parseNavigationRevision(body.draft);
+  const revisions = every(body.revisions, (value) =>
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.savedAt) &&
+    isNullableString(value.savedBy) &&
+    isBoolean(value.shown)
+      ? { id: value.id, savedAt: value.savedAt, savedBy: value.savedBy, shown: value.shown }
+      : undefined,
+  );
+  return draft !== undefined && revisions
+    ? { draft, publishedAt: body.publishedAt, revisions }
+    : undefined;
+};
+
+export const NOTICE_STATES = ['toCome', 'shown', 'hidden', 'ended'] as const;
+export type NoticeState = (typeof NOTICE_STATES)[number];
+
+/** A line over the site's menu, with what the site makes of it now. */
+export interface Notice {
+  id: string;
+  text: string;
+  pageId: string | null;
+  url: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  state: NoticeState;
+}
+
+const isNoticeState = (value: unknown): value is NoticeState =>
+  (NOTICE_STATES as readonly unknown[]).includes(value);
+
+/** `GET /api/notices`'s body: every notice, the last to start first. */
+export const parseNotices = (body: unknown): Notice[] | undefined =>
+  isRecord(body)
+    ? every(body.notices, (value) =>
+        isRecord(value) &&
+        isString(value.id) &&
+        isString(value.text) &&
+        isNullableString(value.pageId) &&
+        isNullableString(value.url) &&
+        isString(value.startsAt) &&
+        isNullableString(value.endsAt) &&
+        isNoticeState(value.state)
+          ? {
+              id: value.id,
+              text: value.text,
+              pageId: value.pageId,
+              url: value.url,
+              startsAt: value.startsAt,
+              endsAt: value.endsAt,
+              state: value.state,
+            }
+          : undefined,
+      )
+    : undefined;

@@ -181,6 +181,9 @@ export const Preview = ({ body, text }: { body: string; text: ContentText['block
     if (node.name === 'formulario-inscripcion') {
       return <p className={styles.placeholder}>{text.joinForm}</p>;
     }
+    if (node.name === 'subpaginas') {
+      return <p className={styles.placeholder}>{text.subpages}</p>;
+    }
     if (node.name === 'video') {
       return (
         <p className={styles.placeholder}>

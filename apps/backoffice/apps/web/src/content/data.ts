@@ -4,7 +4,18 @@ import { getFromApi } from '@/api';
 import { readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
 import { forwardedRequest, PAGE_OF } from '@/session';
 
-import { parseContentItem, parseContentList, parseRedirects, parseRevision } from './types';
+import type { PageOption } from './navigation-draft';
+
+import {
+  type ContentSummary,
+  parseContentItem,
+  parseContentList,
+  parseNavigation,
+  parseNavigationRevision,
+  parseNotices,
+  parseRedirects,
+  parseRevision,
+} from './types';
 
 /** What the content's pages read (docs/spec/staff-api.md, M7), each checked before a page renders it. */
 
@@ -52,3 +63,23 @@ export const getRevision = (id: string, revisionId: string) =>
     '/api/content/:id/revisions/:revisionId',
     parseRevision,
   );
+
+/** Menú y pie: the draft in full, and every version. */
+export const getNavigation = () => readFromApi('/api/navigation', parseNavigation);
+
+/** One version of the menu and the footer, in full. */
+export const getNavigationRevision = (id: string) =>
+  readOne(
+    `/api/navigation/revisions/${encodeURIComponent(id)}`,
+    '/api/navigation/revisions/:id',
+    parseNavigationRevision,
+  );
+
+/** Avisos: every one, the last to start first. */
+export const getNotices = () => readFromApi('/api/notices', parseNotices);
+
+/** The site's pages as a link may choose one, by their address. */
+export const pageOptions = (items: readonly ContentSummary[]): PageOption[] =>
+  items
+    .map(({ id, title, path, published }) => ({ id, title, path, published }))
+    .toSorted((a, b) => (a.path < b.path ? -1 : 1));

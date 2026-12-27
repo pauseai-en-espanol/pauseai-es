@@ -28,7 +28,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const raw = (key: Parameters<typeof t.raw>[0]) => String(t.raw(key));
 
 /**
- * A page or article (content spec, step C2): what the site shows of it and, for Publicación and admins, publishing
+ * A page (content spec, step C2): what the site shows of it and, for Publicación and admins, publishing
  * and withdrawing, and moving it to another address (C3c); the editor, whose save is a new revision; and every
  * revision, the latest first, each to read and, for Publicación and admins, to publish again.
  */
@@ -73,7 +73,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
         </p>
         <h1 className={styles.h1}>{item.draft.title}</h1>
         <p className={styles.text}>
-          {text.kinds[item.kind]} · <code>{item.path}</code>
+          <code>{item.path}</code>
         </p>
 
         <section aria-labelledby="en-la-web">
@@ -112,7 +112,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
           <h2 id="editar" className={styles.h2}>
             {fill(raw('content.editor.editTitle'), { title: item.draft.title })}
           </h2>
-          <ContentEditor item={{ id: item.id, kind: item.kind, draft: item.draft }} text={text} />
+          <ContentEditor item={{ id: item.id, draft: item.draft }} text={text} />
         </section>
 
         <section aria-labelledby="versiones">

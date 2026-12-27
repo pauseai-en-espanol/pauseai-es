@@ -9,7 +9,7 @@ import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
 import { useWrite } from '@/ui/useWrite';
 
-import type { ContentKind, Revision } from './types';
+import type { Revision } from './types';
 
 import { createContent, type RevisionFields, saveRevision } from './actions';
 import { SITE_PATH } from './path';
@@ -20,9 +20,8 @@ import { type ContentText, problemText } from './text';
 const optional = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
 /**
- * A page or article written in place (content spec §4, step C2): for a new one its kind and address, which never
- * change; then its title, description, an article's day and byline, and its body, with what the API would refuse
- * listed as it's typed, and beside it the body as the site would show it. Saving is a new revision, which becomes the
+ * A page written in place (content spec §4, step C2): for a new one its address; then its title, description and
+ * body, with what the API would refuse listed as it's typed, and beside it the body as the site would show it. Saving is a new revision, which becomes the
  * draft; publishing is separate (PublishButtons).
  */
 export const ContentEditor = ({
@@ -30,12 +29,11 @@ export const ContentEditor = ({
   text,
 }: {
   /** The item edited, with its draft; none for a new one. */
-  item: { id: string; kind: ContentKind; draft: Revision } | null;
+  item: { id: string; draft: Revision } | null;
   text: ContentText;
 }) => {
   const router = useRouter();
   const write = useWrite(text.errors);
-  const [kind, setKind] = useState<ContentKind>(item?.kind ?? 'page');
   const [body, setBody] = useState(item?.draft.body ?? '');
   // What stopped the last save, as it was then: the alert isn't rewritten (and re-announced) at every keystroke.
   const [stopped, setStopped] = useState<string>();
@@ -46,7 +44,6 @@ export const ContentEditor = ({
   const problemsId = `${base}-problemas`;
   const errorId = `${base}-error`;
   const error = stopped ?? write.error;
-  const article = kind === 'article';
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -72,14 +69,15 @@ export const ContentEditor = ({
       title,
       description: optional(formText(form, 'description')),
       body,
-      happenedOn: article ? optional(formText(form, 'happenedOn')) : null,
-      byline: article ? optional(formText(form, 'byline')) : null,
+      // Kept as they are where there are any: articles' (content spec §3), which the editor no longer writes.
+      happenedOn: item?.draft.happenedOn ?? null,
+      byline: item?.draft.byline ?? null,
     };
     if (item) {
       await write.run(() => saveRevision(item.id, fields), { done: words.saved });
       return;
     }
-    const answer = await write.run(() => createContent({ kind, path, ...fields }), {
+    const answer = await write.run(() => createContent({ kind: 'page', path, ...fields }), {
       done: words.created,
       refresh: false,
     });
@@ -93,21 +91,6 @@ export const ContentEditor = ({
     <form method="post" className={ui.form} onSubmit={submit} noValidate>
       {item ? null : (
         <>
-          <fieldset className={ui.fieldset}>
-            <legend className={ui.label}>{words.kind}</legend>
-            {(['page', 'article'] as const).map((each) => (
-              <label key={each} className={ui.checkbox}>
-                <input
-                  type="radio"
-                  name="kind"
-                  value={each}
-                  checked={kind === each}
-                  onChange={() => setKind(each)}
-                />{' '}
-                {text.kinds[each]}
-              </label>
-            ))}
-          </fieldset>
           <div className={ui.field}>
             <label className={ui.label} htmlFor={`${base}-direccion`}>
               {words.path}
@@ -158,42 +141,6 @@ export const ContentEditor = ({
           {words.descriptionHint}
         </span>
       </div>
-      {article ? (
-        <div className={ui.fieldRow}>
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor={`${base}-fecha`}>
-              {words.happenedOn}
-            </label>
-            <input
-              id={`${base}-fecha`}
-              name="happenedOn"
-              type="date"
-              className={ui.input}
-              defaultValue={item?.draft.happenedOn ?? ''}
-              aria-describedby={`${base}-fecha-pista`}
-            />
-            <span id={`${base}-fecha-pista`} className={ui.hint}>
-              {words.happenedOnHint}
-            </span>
-          </div>
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor={`${base}-firma`}>
-              {words.byline}
-            </label>
-            <input
-              id={`${base}-firma`}
-              name="byline"
-              className={ui.input}
-              defaultValue={item?.draft.byline ?? ''}
-              maxLength={200}
-              aria-describedby={`${base}-firma-pista`}
-            />
-            <span id={`${base}-firma-pista`} className={ui.hint}>
-              {words.bylineHint}
-            </span>
-          </div>
-        </div>
-      ) : null}
       <div className={styles.editorLayout}>
         <div className={ui.field}>
           <label className={ui.label} htmlFor={`${base}-texto`}>

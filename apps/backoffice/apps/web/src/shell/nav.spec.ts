@@ -58,7 +58,10 @@ describe('the menu in groups by role (PLAN M5)', () => {
   it('gives redacción and publicación Web and Equipo, nothing else (the content spec)', () => {
     for (const role of ['redaccion', 'publicacion'] as const) {
       expect(groups([role])).toEqual([
-        { id: 'content', hrefs: ['/contenido'] },
+        {
+          id: 'content',
+          hrefs: ['/contenido', '/contenido/menu', '/contenido/avisos'],
+        },
         { id: 'team', hrefs: ['/equipo'] },
       ]);
     }

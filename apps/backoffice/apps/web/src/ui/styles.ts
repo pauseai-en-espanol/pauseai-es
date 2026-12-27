@@ -489,6 +489,8 @@ export const input = css({
 export const fieldset = css({
   display: 'flex',
   flexDirection: 'column',
+  // Browsers never let a fieldset be narrower than what it holds.
+  minWidth: '0',
   gap: '2',
   border: 'none',
   padding: '0',

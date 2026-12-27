@@ -7,7 +7,9 @@ import type { ContentSummary } from '@/content/types';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
 import { getContentList } from '@/content/data';
+import { pageTree } from '@/content/page-tree';
 import { canWriteContent } from '@/content/roles';
+import * as content from '@/content/styles';
 import { isUnavailable } from '@/data';
 import { fill } from '@/fill';
 import { formatInstant } from '@/onboarding/format';
@@ -34,8 +36,8 @@ const stateOf = (
         : t('content.state.earlierShown');
 
 /**
- * Páginas y artículos (content spec, step C2): every page and article, the latest saved first, with what the site
- * shows of each. Redacción, Publicación and admins; anyone else learns whom to ask.
+ * Páginas (content spec, step C2): every page by its address, each under the one it hangs from, with what the site
+ * shows of it. Redacción and Publicación; anyone else learns whom to ask.
  */
 const ContentPage = async () => {
   const me = await requireStaff();
@@ -67,7 +69,7 @@ const ContentPage = async () => {
           {t('content.new')}
         </Link>
         <Link href="/contenido/redirecciones" className={styles.link}>
-          {t('content.redirectsLink')}
+          {t('content.redirects.title')}
         </Link>
       </p>
       {items.length === 0 ? (
@@ -79,15 +81,14 @@ const ContentPage = async () => {
               <tr>
                 <th scope="col">{t('content.columns.title')}</th>
                 <th scope="col">{t('content.columns.path')}</th>
-                <th scope="col">{t('content.columns.kind')}</th>
                 <th scope="col">{t('content.columns.state')}</th>
                 <th scope="col">{t('content.columns.saved')}</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {pageTree(items).map(({ page: item, depth }) => (
                 <tr key={item.id}>
-                  <th scope="row">
+                  <th scope="row" className={content.treeTitle} data-depth={Math.min(depth, 3)}>
                     <Link href={`/contenido/${item.id}`} className={styles.link}>
                       {item.title}
                     </Link>
@@ -95,7 +96,6 @@ const ContentPage = async () => {
                   <td>
                     <code>{item.path}</code>
                   </td>
-                  <td>{t(`content.kinds.${item.kind}`)}</td>
                   <td>{stateOf(item)}</td>
                   <td>{saved(item)}</td>
                 </tr>

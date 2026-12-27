@@ -1,5 +1,7 @@
 'use client';
 
+import type { SiteNavigation } from '@backoffice/domain/navigation';
+
 import { send } from '@/write';
 
 import type { ContentKind } from './types';
@@ -14,7 +16,7 @@ export interface RevisionFields {
   byline: string | null;
 }
 
-/** A new page or article at `path`, with its first revision. */
+/** A new page at `path`, with its first revision. */
 export const createContent = (content: RevisionFields & { kind: ContentKind; path: string }) =>
   send('POST', '/api/content', content);
 
@@ -41,3 +43,28 @@ export const addRedirect = (from: string, to: string) =>
 /** Removes a redirect: Publicación and admins. */
 export const removeRedirect = (id: string) =>
   send('DELETE', `/api/redirects/${encodeURIComponent(id)}`);
+
+/** A version of the menu, the footer and the channels, which becomes the draft (content spec §3b). */
+export const saveNavigation = (document: SiteNavigation) =>
+  send('POST', '/api/navigation/revisions', { document });
+
+/** The site shows that version of them: Publicación. */
+export const publishNavigation = (revisionId: string) =>
+  send('POST', '/api/navigation/publish', { revisionId });
+
+export interface NoticeFields {
+  text: string;
+  pageId: string | null;
+  url: string | null;
+  startsAt: string;
+  endsAt: string | null;
+}
+
+/** A line over the site's menu, from its start to its end: Publicación. */
+export const addNotice = (notice: NoticeFields) => send('POST', '/api/notices', notice);
+
+export const changeNotice = (id: string, notice: NoticeFields) =>
+  send('PUT', `/api/notices/${encodeURIComponent(id)}`, notice);
+
+/** Off the site now, or never on it if it hadn't started. */
+export const endNotice = (id: string) => send('POST', `/api/notices/${encodeURIComponent(id)}/end`);

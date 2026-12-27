@@ -12,18 +12,12 @@ import { onboardingErrors } from '@/onboarding/text';
 export const contentText = (t: Translator) => {
   const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
   return {
-    kinds: { page: t('content.kinds.page'), article: t('content.kinds.article') },
     editor: {
-      kind: t('content.editor.kind'),
       path: t('content.editor.path'),
       pathHint: t('content.editor.pathHint'),
       titleLabel: t('content.editor.titleLabel'),
       description: t('content.editor.description'),
       descriptionHint: t('content.editor.descriptionHint'),
-      happenedOn: t('content.editor.happenedOn'),
-      happenedOnHint: t('content.editor.happenedOnHint'),
-      byline: t('content.editor.byline'),
-      bylineHint: t('content.editor.bylineHint'),
       body: t('content.editor.body'),
       bodyHint: raw('content.editor.bodyHint'),
       preview: t('content.editor.preview'),
@@ -49,6 +43,7 @@ export const contentText = (t: Translator) => {
       video: raw('content.blocks.video'),
       image: raw('content.blocks.image'),
       quoteSource: raw('content.blocks.quoteSource'),
+      subpages: t('content.blocks.subpages'),
     },
     publish: {
       publishDraft: t('content.publish.publishDraft'),

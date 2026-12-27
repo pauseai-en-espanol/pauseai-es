@@ -16,7 +16,7 @@ const t = getTranslator();
 
 export const metadata: Metadata = { title: t('content.editor.newTitle') };
 
-/** A new page or article (content spec, step C2): its kind and address, then its first revision. */
+/** A new page (content spec, step C2): its address, then its first revision. */
 const NewContentPage = async () => {
   const me = await requireStaff();
   if (!canWriteContent(me)) {
