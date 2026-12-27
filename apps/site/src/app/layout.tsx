@@ -4,22 +4,32 @@ import type { PropsWithChildren } from 'react';
 import { css } from '@styled-system/css';
 
 import { t } from '@/i18n';
+import { LIVE, shared } from '@/social/metadata';
+import { siteColors } from '@/theme/preset';
 import { Footer } from '@/ui/Footer';
 import { Header } from '@/ui/Header';
 
 import { body, heading } from './fonts';
 import './globals.css';
 
-export const metadata: Metadata = {
+// A page that says nothing of its own is shared as the home page.
+export const generateMetadata = (): Metadata => ({
+  ...shared({ path: '/', title: t('home.title') }),
   title: { default: t('site.name'), template: `%s · ${t('site.name')}` },
-  description: t('site.description'),
-  // The live site's address, for canonical links and social cards. A preview isn't indexed (proxy.ts, robots.txt).
-  metadataBase: new URL('https://pauseai.es'),
+  // A canonical link is the home page's own to say, not every page's that is shared as it.
+  alternates: undefined,
+  // The live site's address, for canonical links. A preview isn't indexed (proxy.ts, robots.txt).
+  metadataBase: new URL(LIVE),
   referrer: 'strict-origin-when-cross-origin',
-};
+});
 
 // Zoom stays enabled: WCAG 2.2 AA requires text to be resizable.
-export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // The browser's bar on a phone, and the edge of a link's card on Discord.
+  themeColor: siteColors.brand,
+};
 
 // The footer ends the window on a short page. The 8px are the orange line's (theme/preset.ts).
 const page = css({ display: 'flex', flexDirection: 'column', minH: 'calc(100dvh - 8px)' });

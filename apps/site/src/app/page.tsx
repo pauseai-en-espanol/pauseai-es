@@ -1,10 +1,20 @@
+import type { Metadata } from 'next';
+
 import { css } from '@styled-system/css';
 import Link from 'next/link';
 
 import { t } from '@/i18n';
+import { shared } from '@/social/metadata';
 import { kicker, primaryButton, secondaryButton } from '@/ui/styles';
 
-/** The home page, its words the current site's. Static: it reads nothing from the backoffice yet. */
+/**
+ * The home page, its words the current site's. Rendered on each visit, not at build, which doesn't know the address
+ * this instance answers at, its card's.
+ */
+export const dynamic = 'force-dynamic';
+
+export const generateMetadata = (): Metadata => shared({ path: '/', title: t('home.title') });
+
 const styles = {
   hero: css({ pb: { base: '8', md: '12' } }),
   title: css({ mt: '3', maxW: '56rem' }),

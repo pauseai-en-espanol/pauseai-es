@@ -44,6 +44,11 @@ spec:
                 secretKeyRef:
                   name: {{ required "siteTokenSecret.name is required: the backoffice answers nothing without it" .Values.siteTokenSecret.name | quote }}
                   key: {{ .Values.siteTokenSecret.key | default "token" | quote }}
+            {{- if and .Values.route.enabled .Values.route.hostnames }}
+            # The address this instance answers at: a shared link's card is served from it.
+            - name: SITE_ORIGIN
+              value: {{ printf "https://%s" (first .Values.route.hostnames) | quote }}
+            {{- end }}
             {{- if .Values.noindex }}
             # A preview: search engines are told to stay out.
             - name: SITE_NOINDEX

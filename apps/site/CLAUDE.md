@@ -19,6 +19,11 @@ It runs next to the current site, on a preview, until the switch; the current si
   (`src/theme/contrast.spec.ts`).
 - **Icons** are Font Awesome's free sets (icons CC BY 4.0), imported one by one and drawn on the server from their path
   data: no script or style of the package reaches the visitor.
+- **Social cards** (`src/social`): every page states its own through `shared()`, and `/api/social/<path>` draws it from
+  the page's title, so nobody makes an image by hand. A risk with an illustration has it in `src/social/art`. The title
+  is never cut while it fits (`fit`), and only signs the typefaces have are drawn (`drawable`): for any other the
+  library would ask a font service. Raise `DESIGN` in `metadata.ts` when the drawing changes: networks remember a card
+  by its address.
 - `@backoffice/domain` is the backoffice's: it moves to the root `packages/` once the backoffice is quiet
   (ADR-0001: a library moves when a second app needs it).
 
@@ -30,7 +35,7 @@ root filesystem is read-only, so rendered pages are kept in memory only (`next.c
 
 - `backofficeUrl` and `siteTokenSecret`: the backoffice API's site port and the shared secret, sealed for the site's
   namespace (the backoffice's runbook, M7, has the API's side);
-- `route`: the hosts; `noindex: true` on a preview;
+- `route`: the hosts, the first of them the address in a shared link's card; `noindex: true` on a preview;
 - `networkPolicy`: the gateways, and the backoffice API's namespace, pod labels and site port. The API's own policy
   names this site's namespace and labels in turn (`networkPolicy.site`), for both directions.
 
@@ -43,3 +48,4 @@ root filesystem is read-only, so rendered pages are kept in memory only (`next.c
 | `BACKOFFICE_URL` | The backoffice API's site port, inside the cluster                                         |
 | `SITE_TOKEN`     | The secret the site and the backoffice share: sent with each read, checked on each refresh |
 | `SITE_NOINDEX`   | `true` on a preview: search engines are told to stay out                                   |
+| `SITE_ORIGIN`    | This instance's address, which its social cards are served from; the live site's if unset  |

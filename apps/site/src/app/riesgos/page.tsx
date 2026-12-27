@@ -5,6 +5,7 @@ import Link from 'next/link';
 
 import { publishedIndex } from '@/backoffice/client';
 import { t } from '@/i18n';
+import { shared } from '@/social/metadata';
 import { kicker } from '@/ui/styles';
 
 /**
@@ -13,10 +14,10 @@ import { kicker } from '@/ui/styles';
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
+export const generateMetadata = (): Metadata => ({
+  ...shared({ path: '/riesgos', title: t('risks.shared'), description: t('risks.intro') }),
   title: t('risks.title'),
-  alternates: { canonical: '/riesgos' },
-};
+});
 
 const styles = {
   title: css({ mt: '3' }),

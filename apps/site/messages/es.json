@@ -58,7 +58,8 @@
     "title": "Riesgos",
     "intro": "Lo que nos jugamos con la carrera por la IA más potente.",
     "empty": "Todavía no hay artículos sobre riesgos.",
-    "kicker": "El debate / Riesgos"
+    "kicker": "El debate / Riesgos",
+    "shared": "Los riesgos de la IA"
   },
   "content": {
     "byline": "Por {byline}",
@@ -75,5 +76,8 @@
     "title": "Esta página no existe",
     "text": "Puede que la dirección esté mal escrita, o que la página ya no esté.",
     "home": "Ir al inicio"
+  },
+  "social": {
+    "home": "PauseAI en Español"
   }
 }

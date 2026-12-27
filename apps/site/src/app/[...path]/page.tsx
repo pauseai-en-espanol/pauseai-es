@@ -5,7 +5,9 @@ import { notFound, permanentRedirect } from 'next/navigation';
 
 import { publishedContent, redirectFrom, SITE_PATH } from '@/backoffice/client';
 import { Body } from '@/content/Body';
+import { sectionOf } from '@/content/section';
 import { t } from '@/i18n';
+import { shared } from '@/social/metadata';
 import { band, kickerOnInk, sheet, sheetBody } from '@/ui/styles';
 
 /**
@@ -28,14 +30,14 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
   const content = SITE_PATH.test(path) ? await publishedContent(path) : undefined;
   return content
     ? {
-        title: content.title,
-        description: content.description ?? undefined,
-        alternates: { canonical: path },
-        openGraph: {
+        ...shared({
+          path,
           title: content.title,
-          description: content.description ?? undefined,
-          url: path,
-        },
+          description: content.description,
+          version: content.publishedAt,
+          article: content.kind === 'article',
+        }),
+        title: content.title,
       }
     : {};
 };
@@ -62,7 +64,7 @@ const ContentPage = async ({ params }: Props) => {
     notFound();
   }
   const article = content.kind === 'article';
-  const section = article ? 'article' : path.startsWith('/riesgos/') ? 'risk' : 'page';
+  const section = sectionOf(content);
   return (
     <article className={sheet}>
       <header className={band}>
