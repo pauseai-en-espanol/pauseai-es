@@ -150,5 +150,37 @@
     "new": "i.path",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
     "cwd": "packages/db"
+  },
+  {
+    "name": "the first version replaces one already published",
+    "file": "db/migrations/20261227190000_navigation_first_version.sql",
+    "old": "   WHERE NOT EXISTS (SELECT 1 FROM app.site_navigation_publication)\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the first version takes the draft's place",
+    "file": "db/migrations/20261227190000_navigation_first_version.sql",
+    "old": "coalesce((SELECT min(r.created_at) FROM app.site_navigation_revisions r), now()) - interval '1 second'",
+    "new": "now() + interval '1 second'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "versions stop being stamped after the first",
+    "file": "db/migrations/20261227190000_navigation_first_version.sql",
+    "old": "ALTER TABLE app.site_navigation_revisions ENABLE TRIGGER stamp;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the first version is saved and not published",
+    "file": "db/migrations/20261227190000_navigation_first_version.sql",
+    "old": "INSERT INTO app.site_navigation_publication (revision_id) SELECT id FROM first;",
+    "new": "SELECT id FROM first;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-navigation.spec.ts",
+    "cwd": "packages/db"
   }
 ]
