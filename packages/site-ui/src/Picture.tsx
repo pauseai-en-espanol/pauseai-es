@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import { widthsOf } from '@backoffice/domain/images';
 
 import type { ImageSource } from './images.js';
@@ -14,7 +16,9 @@ export const Picture = ({
   alt = image.alt,
   sizes,
   mostRem,
+  isFirst = false,
   className,
+  style,
 }: {
   image: ImageSource;
   /** What is seen in it here; as the library says it, if nothing is said. */
@@ -23,7 +27,10 @@ export const Picture = ({
   sizes: string;
   /** The tallest it may be, in rem: a tall one is then narrower. */
   mostRem?: number;
+  /** In sight as the page opens: asked for at once, before the rest. */
+  isFirst?: boolean;
   className?: string;
+  style?: CSSProperties;
 }) => {
   const widths = widthsOf(image.width);
   const widest = mostRem === undefined ? undefined : (mostRem * image.width) / image.height;
@@ -35,10 +42,12 @@ export const Picture = ({
       width={image.width}
       height={image.height}
       alt={alt}
-      loading="lazy"
+      {...(isFirst ? { fetchPriority: 'high' } : { loading: 'lazy' })}
       decoding="async"
       className={className}
-      style={widest === undefined ? undefined : { maxWidth: `min(100%, ${widest.toFixed(2)}rem)` }}
+      style={
+        widest === undefined ? style : { ...style, maxWidth: `min(100%, ${widest.toFixed(2)}rem)` }
+      }
     />
   );
 };

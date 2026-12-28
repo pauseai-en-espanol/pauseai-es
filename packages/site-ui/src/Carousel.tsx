@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { css, cx } from '../styled-system/css/index.js';
+import { ROOT } from './look.js';
 
 /** How far from an end still counts as being there: a browser rounds where it leaves a list. */
 const NEAR = 4;
@@ -124,7 +125,7 @@ export const Carousel = ({
   const button = (by: -1 | 1, name: string, isOver: boolean, path: string) => (
     <button
       type="button"
-      className={cx(styles.button, by === 1 ? styles.next : styles.previous)}
+      className={cx(ROOT, styles.button, by === 1 ? styles.next : styles.previous)}
       style={{ top: 'var(--middle)' }}
       aria-label={name}
       aria-disabled={isOver}

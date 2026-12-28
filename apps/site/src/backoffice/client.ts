@@ -122,9 +122,20 @@ const fromFeeds = {
   feedLinks: z.boolean(),
   link: homeLink.nullable(),
 };
+const percentage = z.number().min(0).max(100);
+/** Of every block but the photos: whether it's over those before it. */
+const onPhotos = { onPhotos: z.boolean().optional() };
 const block: z.ZodType<ShownHomeBlock> = z.discriminatedUnion('type', [
   z.object({
+    type: z.literal('photos'),
+    photos: z.array(
+      z.object({ image: z.string(), credit: homeLink.nullable(), x: percentage, y: percentage }),
+    ),
+    seconds: z.number().positive(),
+  }),
+  z.object({
     type: z.literal('hero'),
+    ...onPhotos,
     kicker: z.string(),
     title: z.string(),
     lead: z.string(),
@@ -132,6 +143,7 @@ const block: z.ZodType<ShownHomeBlock> = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('cards'),
+    ...onPhotos,
     title: z.string(),
     columns,
     cards: z.array(
@@ -145,31 +157,41 @@ const block: z.ZodType<ShownHomeBlock> = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('news'),
+    ...onPhotos,
     ...fromFeeds,
     order: z.enum(NEWS_ORDERS),
     date: z.boolean(),
     summary: z.boolean(),
   }),
-  z.object({ type: z.literal('events'), ...fromFeeds, empty: z.string() }),
+  z.object({ type: z.literal('events'), ...onPhotos, ...fromFeeds, empty: z.string() }),
   z.object({
     type: z.literal('quotes'),
+    ...onPhotos,
     title: z.string(),
     columns,
     quotes: z.array(z.object({ text: z.string(), who: z.string(), role: z.string(), image })),
   }),
   z.object({
     type: z.literal('stats'),
+    ...onPhotos,
     title: z.string(),
     columns,
     stats: z.array(z.object({ figure: z.string(), text: z.string(), source: homeLink.nullable() })),
   }),
   z.object({
     type: z.literal('press'),
+    ...onPhotos,
     title: z.string(),
     outlets: z.array(z.object({ name: z.string(), url: https, image })),
   }),
-  z.object({ type: z.literal('letter'), title: z.string(), text: z.string(), link: homeLink }),
-  z.object({ type: z.literal('text'), title: z.string(), body: z.string() }),
+  z.object({
+    type: z.literal('letter'),
+    ...onPhotos,
+    title: z.string(),
+    text: z.string(),
+    link: homeLink,
+  }),
+  z.object({ type: z.literal('text'), ...onPhotos, title: z.string(), body: z.string() }),
 ]);
 const feed: z.ZodType<SiteFeed> = z.object({
   id: z.uuid(),

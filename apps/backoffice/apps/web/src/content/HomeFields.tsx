@@ -140,13 +140,24 @@ export const TextField = ({
 };
 
 /** A picture of the library's, which it may go without. */
-export const PictureField = ({ form, at, label, hint }: Field & { hint: string }) => {
+export const PictureField = ({
+  form,
+  at,
+  label,
+  hint,
+  isPhoto = false,
+}: Field & {
+  hint: string;
+  /** Seen whole here, not as a portrait, and never missing: what goes without it is taken out instead. */
+  isPhoto?: boolean;
+}) => {
   const { library, text } = form;
   const [isOpen, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const id = fieldId(at);
   const named = textAt(form.block, at);
   const image = library.images.find((one) => one.id === imageIdOf(named));
+  const problem = problemOf(form, at);
   if (!library.on && named === '') {
     return null;
   }
@@ -161,7 +172,7 @@ export const PictureField = ({ form, at, label, hint }: Field & { hint: string }
         {label}
       </span>
       {image ? (
-        <div className={cx(images.frame, images.portrait)}>
+        <div className={cx(images.frame, !isPhoto && images.portrait)}>
           {/* oxlint-disable-next-line next/no-img-element -- small, and only for who is signed in */}
           <img src={thumbnailUrl(image)} alt={image.alt || text.images.isDecorative} />
         </div>
@@ -172,11 +183,12 @@ export const PictureField = ({ form, at, label, hint }: Field & { hint: string }
           id={id}
           type="button"
           className={ui.secondaryButton}
+          aria-describedby={describedBy(problem !== undefined && `${id}-falta`)}
           onClick={() => setOpen(true)}
         >
           {named === '' ? text.images.choose : text.images.change}
         </button>
-        {named === '' ? null : (
+        {named === '' || isPhoto ? null : (
           <button
             type="button"
             className={ui.secondaryButton}
@@ -192,6 +204,7 @@ export const PictureField = ({ form, at, label, hint }: Field & { hint: string }
       <span id={`${id}-pista`} className={ui.hint}>
         {hint}
       </span>
+      <Problem id={`${id}-falta`}>{problem}</Problem>
       {isOpen ? (
         <ImagePicker
           library={library}
@@ -269,6 +282,27 @@ export const Tick = ({ form, at, label, hint }: Field & { hint?: string }) => {
   );
 };
 
+/** How far along, from 0 to 100: with the arrows too. */
+export const Slider = ({ form, at, label }: Field) => {
+  const id = fieldId(at);
+  return (
+    <div className={ui.field}>
+      <label className={ui.label} htmlFor={id}>
+        {label}
+      </label>
+      <input
+        type="range"
+        id={id}
+        min={0}
+        max={100}
+        step={5}
+        value={Number(valueAt(form.block, at))}
+        onChange={(event) => form.onChange(at, Number(event.target.value), true)}
+      />
+    </div>
+  );
+};
+
 /** One of two or three. */
 export const Choice = <V extends string>({
   label,
@@ -315,14 +349,15 @@ export const Stepper = ({
   form,
   at,
   label,
+  least = 1,
   most,
   hint,
-}: Field & { most: number; hint?: string }) => {
+}: Field & { least?: number; most: number; hint?: string }) => {
   const id = fieldId(at);
   const value = Number(valueAt(form.block, at));
   const step = (by: -1 | 1, name: string, sign: string) => {
     const next = value + by;
-    const isOver = next < 1 || next > most;
+    const isOver = next < least || next > most;
     return (
       <button
         type="button"
@@ -363,12 +398,15 @@ export const Items = ({
   form,
   list,
   nameAt,
+  nameOf = (thing) => itemName(textAt(thing, nameAt ?? ''), list, form.text),
   children,
 }: {
   form: Form;
   list: ItemsOf;
   /** The field that names each. */
-  nameAt: string;
+  nameAt?: string;
+  /** What each is called, when no field of its own says it. */
+  nameOf?: (thing: unknown) => string;
   /** Each one's fields, by its place. */
   children: (at: string) => React.ReactNode;
 }) => {
@@ -386,7 +424,7 @@ export const Items = ({
           const at = `${list}.${index}`;
           const id = fieldId(at);
           const isOpen = open === at;
-          const name = itemName(textAt(thing, nameAt), list, text);
+          const name = nameOf(thing);
           const isWrong = form.problems.some((one) => one.at.startsWith(`${at}.`));
           const arrow = (to: number, words: string, sign: string) => {
             const isOver = to < 0 || to >= things.length;

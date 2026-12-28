@@ -122,7 +122,7 @@
   {
     "name": "the page's title goes anywhere",
     "file": "packages/domain/src/home.ts",
-    "old": " || (type === 'hero') !== (index === 0)",
+    "old": " ||\n      (index >= first && (type === 'hero') !== (index === first))",
     "new": "",
     "cmd": "pnpm exec vitest run src/home.spec.ts",
     "cwd": "packages/domain"
@@ -178,8 +178,8 @@
   {
     "name": "where a figure comes from goes with its page",
     "file": "packages/domain/src/home.ts",
-    "old": " ?? { label: stat.source.label, href: null }",
-    "new": "",
+    "old": "source: said(stat.source)",
+    "new": "source: orNone(stat.source)",
     "cmd": "pnpm exec vitest run src/home.spec.ts",
     "cwd": "packages/domain"
   },
@@ -226,23 +226,23 @@
   {
     "name": "a block goes before the page's title",
     "file": "apps/web/src/content/home-draft.ts",
-    "old": "  const at = within(index, 1, others.length);",
-    "new": "  const at = within(index, 0, others.length);",
+    "old": "within(index, heroAt(blocks) + 1, blocks.length)",
+    "new": "within(index, 0, blocks.length)",
     "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
     "cwd": "apps/web"
   },
   {
     "name": "the page's title is taken out",
     "file": "apps/web/src/content/home-draft.ts",
-    "old": " || isFixed(block)),\n",
-    "new": "),\n",
+    "old": "index === at && !isFixed(block)",
+    "new": "index === at",
     "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
     "cwd": "apps/web"
   },
   {
     "name": "a block dragged down lands one too far",
     "file": "apps/web/src/content/home-draft.ts",
-    "old": "index: gap > from ? gap - 1 : gap",
+    "old": "index: gap > from ? gap - (end - from) : gap",
     "new": "index: gap",
     "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
     "cwd": "apps/web"
@@ -269,6 +269,94 @@
     "old": "    problems(value.document).length === 0 &&\n",
     "new": "",
     "cmd": "pnpm exec vitest run src/content/types.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "photos go first with the page's title not over them",
+    "file": "packages/domain/src/home.ts",
+    "old": "all[0].type === 'photos' && isOver(all[1]) ? 1 : 0",
+    "new": "all[0].type === 'photos' ? 1 : 0",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a block is over photos there aren't",
+    "file": "packages/domain/src/home.ts",
+    "old": "if (type !== 'photos' && isOver(block) && !hasPhotos(all[index - 1])) {",
+    "new": "if (false) {",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "photos pass faster than they can be looked at",
+    "file": "packages/domain/src/home.ts",
+    "old": "isBetween(value, PHOTO_SECONDS.least, PHOTO_SECONDS.most)",
+    "new": "isBetween(value, 1, PHOTO_SECONDS.most)",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "whose a photo is goes when it can't be followed",
+    "file": "packages/domain/src/home.ts",
+    "old": "credit: said(photo.credit)",
+    "new": "credit: orNone(photo.credit)",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "what was over hidden photos is over those before",
+    "file": "packages/domain/src/home.ts",
+    "old": "behind.length === 0 ? rest : block",
+    "new": "block",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a photo's credit leads to a page there isn't",
+    "file": "apps/api/src/content/home.ts",
+    "old": "return block.photos.map(({ credit }) => credit);",
+    "new": "return [];",
+    "cmd": "pnpm test:db tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "photos move without what is over them",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "  while (blocks[at]?.type === 'photos' && isOnPhotos(blocks[end])) {",
+    "new": "  while (false) {",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "photos land among what is over others",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "  while (isGroup && isOnPhotos(blocks[at])) {",
+    "new": "  while (false) {",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a block steps over the page's title on its photos",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "(isOver || !hasPhotos(next))",
+    "new": "!hasPhotos(next)",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "what is over photos that are taken out goes on saying so",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "blocks[at]?.type === 'photos' ? put(block, false) : block",
+    "new": "false ? put(block, false) : block",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a visitor's view loses what is over photos that can't be saved",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "? [{ ...block, hidden: true }]",
+    "new": "? []",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
     "cwd": "apps/web"
   }
 ]

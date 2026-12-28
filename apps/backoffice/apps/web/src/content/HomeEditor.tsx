@@ -18,10 +18,13 @@ import { saveHome } from './actions';
 import {
   added,
   changed,
+  coverable,
+  covering,
   documentOf,
   draftOf,
   dropOn,
   fieldId,
+  isOnPhotos,
   type ItemsOf,
   itemsOf,
   moved,
@@ -30,6 +33,8 @@ import {
   problemsIn,
   removed,
   siteFeeds,
+  type Spot,
+  stepOf,
   withItems,
 } from './home-draft';
 import * as styles from './home-styles';
@@ -43,12 +48,20 @@ import { SiteSize } from './SiteFrame';
 import { useDraftHistory } from './use-draft-history';
 import { useItemDrag } from './use-item-drag';
 import { useSiteSize } from './use-site-size';
+import { useToPublish } from './use-to-publish';
 
 const STATE = 'portada-estado';
+/** The list a block is dropped in when it's over photos (use-item-drag.ts). */
+const ON_PHOTOS = 'photos';
 const NO_PROBLEMS: ReturnType<typeof problemsIn> = new Map();
 
 /** The thing of a list a field is of (`cards.0` of `cards.0.link.label`), to have it open. */
 const itemOf = (at: string): string | undefined => /^\w+\.\d+(?=\.|$)/u.exec(at)?.[0];
+/** Which of a block's photos that is. */
+const photoOf = (item: string | undefined): number | undefined => {
+  const [, place] = /^photos\.(\d+)$/u.exec(item ?? '') ?? [];
+  return place === undefined ? undefined : Number(place);
+};
 
 /** A field's own element: a link's target is where its page is chosen or, another site's, its address. */
 const fieldOf = (at: string): HTMLElement | null => {
@@ -92,9 +105,10 @@ export const HomeEditor = ({
 }) => {
   const { draft, canUndo, change, undo } = useDraftHistory(() => draftOf(start));
   const [saved, setSaved] = useState(() => JSON.stringify(documentOf(draftOf(start))));
+  const { toPublish, onSaved } = useToPublish(publish?.revisionId);
   const [selected, setSelected] = useState<string>();
   /** Where a block is about to be added. */
-  const [insertAt, setInsertAt] = useState<number>();
+  const [insertAt, setInsertAt] = useState<Spot>();
   /** The thing of the block's list that is open. */
   const [open, setOpen] = useState<string>();
   // What isn't written yet is only wrong once a save was tried.
@@ -171,36 +185,45 @@ export const HomeEditor = ({
     setSelected(undefined);
     setInsertAt(undefined);
   };
-  const insert = (index: number) => {
+  const insert = (spot: Spot) => {
     setSelected(undefined);
-    setInsertAt(index);
+    setInsertAt(spot);
     focusNext.current = { selector: '[data-kind]' };
   };
 
   const add = (type: Parameters<typeof newBlock>[0]) => {
     const key = `nuevo-${(count.current += 1)}`;
     const next = newBlock(type, key, shownFeeds, text.start);
-    change((was) => added(was, next, insertAt ?? was.blocks.length));
-    select(key, type === 'text' ? 'body' : 'title');
+    change((was) => added(was, next, insertAt ?? { index: was.blocks.length, onPhotos: false }));
+    select(key, type === 'text' ? 'body' : type === 'photos' ? 'photos.0.image' : 'title');
     show(key);
     say(fill(text.added, { name: text.type[type] }));
   };
-  const move = (key: string, index: number) => {
-    const next = moved(draft, key, index);
+  const move = (key: string, spot: Spot) => {
+    const next = moved(draft, key, spot);
     const at = placeOf(next, key);
     const one = next.blocks[at];
+    const wasOver = isOnPhotos(draft.blocks[placeOf(draft, key)]);
     if (one === undefined) {
       return;
     }
     change(() => next);
     show(key);
     say(
-      fill(text.moved, {
+      fill(wasOver === isOnPhotos(one) ? text.moved : wasOver ? text.movedOff : text.movedOn, {
         name: blockName(one, text),
         place: String(at + 1),
         count: String(next.blocks.length),
       }),
     );
+  };
+  const step = (key: string, by: -1 | 1) => {
+    const spot = stepOf(draft, key, by);
+    if (spot !== undefined) {
+      move(key, spot);
+      // Onto the photos or off them it's drawn anew, in another list.
+      focusNext.current = { selector: `[data-key="${key}"] [data-step="${by}"]` };
+    }
   };
   const hide = (key: string, hidden: boolean) => {
     const one = draft.blocks[placeOf(draft, key)];
@@ -260,6 +283,7 @@ export const HomeEditor = ({
     if (answer?.ok) {
       setTried(false);
       setSaved(JSON.stringify(document_));
+      onSaved();
     }
   };
 
@@ -267,14 +291,18 @@ export const HomeEditor = ({
     dropOn: (key, target, ratio) => {
       const drop = 'item' in target ? dropOn(draft, key, target.item, ratio) : undefined;
       return drop && 'item' in target
-        ? { list: 'blocks', index: drop.index, mark: { on: target.item, side: drop.side } }
+        ? {
+            list: drop.onPhotos ? ON_PHOTOS : 'blocks',
+            index: drop.index,
+            mark: { on: target.item, side: drop.side },
+          }
         : undefined;
     },
     isAcross: () => false,
     onStart: () => undefined,
     onOver: () => undefined,
-    onDrop: (key, { index }) => {
-      move(key, index);
+    onDrop: (key, { list, index }) => {
+      move(key, { index, onPhotos: list === ON_PHOTOS });
       focusNext.current = { selector: `[data-pick="${key}"]` };
     },
   });
@@ -365,7 +393,7 @@ export const HomeEditor = ({
             <PublishVersion
               of="home"
               label={publish.label}
-              revisionId={isDirty ? undefined : publish.revisionId}
+              revisionId={isDirty ? undefined : toPublish}
               reasonId={STATE}
               text={text}
             />
@@ -418,11 +446,15 @@ export const HomeEditor = ({
                   onItems: (list, how) => changeItems(block.key, list, how),
                 }}
                 feeds={feeds}
+                cover={{
+                  blocks: coverable(draft, block.key),
+                  onCover: (ends) => change((was) => covering(was, block.key, ends)),
+                }}
                 onHide={(hidden) => hide(block.key, hidden)}
                 onRemove={() => remove(block.key)}
               />
             ) : insertAt !== undefined ? (
-              <BlockChoice text={text} onChoose={add} />
+              <BlockChoice hasPhotos={insertAt.onPhotos} text={text} onChoose={add} />
             ) : (
               <BlockList
                 draft={draft}
@@ -438,9 +470,9 @@ export const HomeEditor = ({
                   select(key);
                   show(key);
                 }}
-                onMove={move}
+                onStep={step}
                 onHide={hide}
-                onAdd={() => insert(draft.blocks.length)}
+                onAdd={() => insert({ index: draft.blocks.length, onPhotos: false })}
               />
             )}
           </HomePanel>
@@ -452,6 +484,7 @@ export const HomeEditor = ({
             <EditedHome
               {...shared}
               selected={selected}
+              photo={photoOf(open)}
               insertAt={insertAt}
               canAdd={canAdd}
               onSelect={select}

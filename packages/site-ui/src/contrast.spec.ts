@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { siteColors as c } from './colors.js';
+import { siteColors as c, photoVeil } from './colors.js';
 
 /** WCAG 2.2's contrast ratio between two #rrggbb colours. */
 const contrast = (a: string, b: string): number => {
@@ -14,6 +14,17 @@ const contrast = (a: string, b: string): number => {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (light + 0.05) / (dark + 0.05);
 };
+
+/** A veil of the ink's over the whitest photo there could be. */
+const veiled = (amount: number): string =>
+  `#${[1, 3, 5]
+    .map((at) => {
+      const ink = Number.parseInt(c.text.slice(at, at + 2), 16);
+      return Math.round(ink * amount + 255 * (1 - amount))
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
 
 describe('the colours, as the site pairs them (WCAG 2.2 AA)', () => {
   it.each([
@@ -30,6 +41,12 @@ describe('the colours, as the site pairs them (WCAG 2.2 AA)', () => {
     ['orange words on ink', c.brand, c.text],
   ])('%s reads at 4.5:1 or more', (_, foreground, background) => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('reads at 4.5:1 or more over any photo, and so does whose it is', () => {
+    for (const amount of [photoVeil.start, photoVeil.words, photoVeil.credit]) {
+      expect(contrast(c.surface, veiled(amount))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('shows the focus ring at 3:1 or more on every light surface', () => {

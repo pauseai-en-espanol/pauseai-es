@@ -20,7 +20,13 @@
     "noPlace": "Lugar por decidir",
     "quotes": "Citas",
     "news": "Novedades",
-    "events": "Eventos"
+    "events": "Eventos",
+    "photos": {
+      "previous": "Foto anterior",
+      "next": "Foto siguiente",
+      "stop": "Parar las fotos",
+      "play": "Pasar las fotos"
+    }
   },
   "content": {
     "byline": "Por {byline}",

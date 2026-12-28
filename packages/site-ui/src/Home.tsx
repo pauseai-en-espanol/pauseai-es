@@ -4,6 +4,7 @@ import type {
   HeroBlock,
   LetterBlock,
   NewsBlock,
+  PhotosBlock,
   PressBlock,
   QuotesBlock,
   ShownHomeBlock,
@@ -12,7 +13,7 @@ import type {
   TextBlock,
 } from '@backoffice/domain/home';
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import {
   chooseEvents,
@@ -23,6 +24,7 @@ import {
   isVideo,
   type SiteFeed,
 } from '@backoffice/domain/feeds';
+import { homeBands } from '@backoffice/domain/home';
 import { imageIdOf } from '@backoffice/domain/images';
 import { faSubstack } from '@fortawesome/free-brands-svg-icons/faSubstack';
 import { faYoutube } from '@fortawesome/free-brands-svg-icons/faYoutube';
@@ -36,10 +38,12 @@ import type { ImageSource } from './images.js';
 import { css, cx } from '../styled-system/css/index.js';
 import { SiteBody } from './Body.js';
 import { Carousel } from './Carousel.js';
+import { photoVeil, veil } from './colors.js';
 import { Heading, type Level } from './Heading.js';
 import { Icon } from './Icon.js';
 import * as look from './look.js';
 import { Picture as SitePicture } from './Picture.js';
+import { Slides, type SlidesWords } from './Slides.js';
 
 /**
  * The home page's blocks (backoffice content spec §3c), for the site and for the backoffice's editor. Each sizes itself
@@ -76,7 +80,11 @@ export interface HomeWords {
   quotes: string;
   news: string;
   events: string;
+  /** The buttons of the photos behind others. */
+  photos: SlidesWords;
 }
+/** A block that isn't photos. */
+export type PlainBlock = Exclude<ShownHomeBlock, PhotosBlock<ShownHomeLink>>;
 type Props<B> = Shared & { block: B };
 interface Shared {
   /** The page's title's level: the blocks' are one below. */
@@ -119,6 +127,38 @@ const styles = {
     overflowWrap: 'break-word',
   }),
   hero: css({ containerType: 'inline-size', pb: { base: '6', md: '9' } }),
+  // Over photos: what is written on them is light, by turning the colours round under it, and what has a sheet of its
+  // own has them back (`onSheet`), as whatever hangs from ROOT does.
+  onPhotos: css({
+    '--sitio-colors-text': 'var(--sitio-colors-surface)',
+    '--sitio-colors-muted': 'var(--sitio-colors-surface)',
+    '--sitio-colors-link': 'var(--sitio-colors-surface)',
+    '--sitio-colors-border': 'color-mix(in srgb, var(--sitio-colors-surface) 45%, transparent)',
+    '--ring': 'token(colors.brand)',
+    color: 'surface',
+    '& :focus-visible': { outlineColor: 'var(--ring)' },
+  }),
+  sheetOver: css({ ...sheet, p: '6', [TABLET]: { p: '8' } }),
+  // As wide as what is between the header and the footer (look.ts), with what is over it where it would be without it.
+  band: css({
+    position: 'relative',
+    mx: 'calc(50% - 50cqw)',
+    px: 'calc(50cqw - 50%)',
+    color: 'surface',
+    // The photos alone.
+    '&:not([data-over])': {
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'flex-end',
+      minH: 'clamp(16rem, 40cqw, 34rem)',
+    },
+    '& :focus-visible': { outlineColor: 'brand' },
+  }),
+  // From the header itself, with the room there is under it within.
+  bandFirst: css({ mt: 'calc(-1 * var(--above))', '&[data-over]': { pt: 'var(--above)' } }),
+  veil: css({ position: 'absolute', inset: '0' }),
+  over: css({ position: 'relative' }),
+  bandPhoto: css({ display: 'block' }),
   heroTitle: css({
     mt: '3',
     maxW: '56rem',
@@ -403,6 +443,9 @@ const hour = inMadrid({ hour: '2-digit', minute: '2-digit' });
 const month = inMadrid({ month: 'short' });
 const dayNumber = inMadrid({ day: 'numeric' });
 
+/** A sheet of its own: the colours are the site's again, over photos too. */
+const onSheet = cx(look.ROOT, css({ color: 'text', '--ring': 'token(colors.link)' }));
+
 const written = (draw: HomeDraw, words: string, at: string): ReactNode =>
   draw.text ? draw.text(words, at) : words;
 
@@ -439,7 +482,7 @@ const Hero = ({ block, level, draw }: Props<HeroBlock<ShownHomeLink>>) => (
           <span key={index}>
             {draw.link(
               href,
-              highlighted ? styles.buttonHighlighted : styles.button,
+              cx(look.ROOT, highlighted ? styles.buttonHighlighted : styles.button),
               written(draw, label, `buttons.${index}.label`),
               `buttons.${index}`,
             )}
@@ -455,7 +498,7 @@ const Cards = ({ block, level, draw }: Props<CardsBlock<ShownHomeLink>>) => (
     <BlockTitle block={block} level={level} draw={draw} />
     <ul className={cx(styles.columns[inColumns(block.columns)], styles.filled)}>
       {block.cards.map(({ kicker, title: name, text, link }, index) => (
-        <li key={index} className={styles.card}>
+        <li key={index} className={cx(onSheet, styles.card)}>
           {kicker === '' ? null : (
             <p className={look.cardLabel}>{written(draw, kicker, `cards.${index}.kicker`)}</p>
           )}
@@ -515,7 +558,7 @@ const Picture = ({
 
 const Day = ({ at, isOver = false }: { at: string; isOver?: boolean }) => (
   // What the line beside it says in full.
-  <div className={cx(styles.day, isOver && styles.dayOver)} aria-hidden>
+  <div className={cx(look.ROOT, styles.day, isOver && styles.dayOver)} aria-hidden>
     <span className={styles.month}>{month(at)}</span>
     <span className={styles.dayNumber}>{dayNumber(at)}</span>
   </div>
@@ -609,7 +652,7 @@ const News = (props: Props<NewsBlock<ShownHomeLink>>) => {
       isSquare={false}
       items={items}
       one={(item) => (
-        <article className={isRow ? styles.itemRow : styles.item}>
+        <article className={isRow ? styles.itemRow : cx(onSheet, styles.item)}>
           {block.photo ? (
             <Picture
               item={item}
@@ -665,7 +708,7 @@ const Events = (props: Props<EventsBlock<ShownHomeLink>>) => {
       isSquare
       items={items}
       one={(item) => (
-        <article className={isRow ? styles.itemRow : styles.item}>
+        <article className={isRow ? styles.itemRow : cx(onSheet, styles.item)}>
           {isRow || !block.photo ? null : (
             <Picture item={item} draw={draw} className={styles.pictureSquare}>
               <Day at={item.at} isOver />
@@ -700,7 +743,7 @@ const Quotes = ({ block, level, words, draw }: Props<QuotesBlock>) => {
     const portrait = imageOf(draw, image);
     return (
       <li key={index}>
-        <blockquote className={styles.quote}>
+        <blockquote className={cx(onSheet, styles.quote)}>
           <p className={columns === 1 ? styles.quoteTextAlone : styles.quoteText}>
             «{written(draw, text, `quotes.${index}.text`)}»
           </p>
@@ -791,7 +834,7 @@ const Press = ({ block, level, draw }: Props<PressBlock>) => (
 );
 
 const Letter = ({ block, level, draw }: Props<LetterBlock<ShownHomeLink>>) => (
-  <div className={styles.letter}>
+  <div className={cx(onSheet, styles.letter)}>
     <div>
       <Heading level={level} below={1} className={cx(look.title, styles.title)}>
         {written(draw, block.title, 'title')}
@@ -802,7 +845,7 @@ const Letter = ({ block, level, draw }: Props<LetterBlock<ShownHomeLink>>) => (
     </div>
     {draw.link(
       block.link.href,
-      styles.buttonHighlighted,
+      cx(look.ROOT, styles.buttonHighlighted),
       written(draw, block.link.label, 'link.label'),
       'link',
     )}
@@ -820,7 +863,7 @@ const Text = ({ block, level, draw }: Props<TextBlock>) => (
   </div>
 );
 
-const drawn = (props: Props<ShownHomeBlock>): ReactNode => {
+const drawn = (props: Props<PlainBlock>): ReactNode => {
   const { block, ...shared } = props;
   switch (block.type) {
     case 'hero':
@@ -845,27 +888,157 @@ const drawn = (props: Props<ShownHomeBlock>): ReactNode => {
 };
 
 /** Whether a block of feeds has nothing to show nor to say. */
-const isBare = ({ block, feeds, now }: Props<ShownHomeBlock>): boolean =>
+const isBare = ({ block, feeds, now }: Props<PlainBlock>): boolean =>
   (block.type === 'news' && chooseNews(block, feeds).length === 0) ||
   (block.type === 'events' && block.empty === '' && chooseEvents(block, feeds, now).length === 0);
 
-/** One of the home page's blocks. Nothing, on the site, when it's of feeds that have nothing to show. */
-export const HomeBlockView = (props: Props<ShownHomeBlock>) => {
+/** One of the home page's blocks but the photos. Nothing, on the site, when it's of feeds that have nothing to show. */
+export const HomeBlockView = (props: Props<PlainBlock>) => {
   const { block, draw } = props;
   const isEmpty = isBare(props);
   if (isEmpty && !draw.nothing) {
     return null;
   }
+  const inside =
+    isEmpty && (block.type === 'news' || block.type === 'events') ? (
+      <>
+        <BlockTitle block={block} level={props.level} draw={draw} />
+        {draw.nothing?.(block)}
+      </>
+    ) : (
+      drawn(props)
+    );
+  const isOnPhotos = block.onPhotos === true;
   return (
-    <section className={cx(look.ROOT, block.type === 'hero' ? styles.hero : styles.block)}>
-      {isEmpty && (block.type === 'news' || block.type === 'events') ? (
-        <>
-          <BlockTitle block={block} level={props.level} draw={draw} />
-          {draw.nothing?.(block)}
-        </>
+    <section
+      className={cx(
+        look.ROOT,
+        block.type === 'hero' ? styles.hero : styles.block,
+        isOnPhotos && styles.onPhotos,
+      )}
+    >
+      {/* Long texts and logos are read on a sheet, whatever is behind. */}
+      {isOnPhotos && (block.type === 'text' || block.type === 'press') ? (
+        <div className={cx(onSheet, styles.sheetOver)}>{inside}</div>
       ) : (
-        drawn(props)
+        inside
       )}
     </section>
   );
 };
+
+/** Whether a block writes on what is behind it all the way across, not only at the left or on sheets of its own. */
+const writesAcross = (block: PlainBlock): boolean =>
+  block.type === 'stats' ||
+  block.type === 'news' ||
+  block.type === 'events' ||
+  ((block.type === 'cards' || block.type === 'quotes') && block.title !== '');
+
+/** Where the opening words end, from the photos' left: they begin where the page does. */
+const WORDS_END = 'max(2.25rem, 50% - 32.75rem) + 46rem';
+const ACROSS = `linear-gradient(90deg, ${veil(photoVeil.start)}, ${veil(photoVeil.words)})`;
+const AT_LEFT = `linear-gradient(90deg, ${veil(photoVeil.start)}, ${veil(photoVeil.words)} calc(${WORDS_END}), ${veil(photoVeil.past)} calc(${WORDS_END} + 14rem))`;
+
+/** Photos, with the blocks over them, which make it as tall as they need. */
+export const HomePhotos = ({
+  block,
+  over,
+  isFirst,
+  words,
+  draw,
+  isStill = false,
+  shown,
+  frame,
+  name,
+  children,
+}: Pick<Shared, 'draw' | 'words'> & {
+  block: PhotosBlock<ShownHomeLink>;
+  /** The blocks over them. */
+  over: readonly PlainBlock[];
+  /** Whether the page opens with them. */
+  isFirst: boolean;
+  /** They don't pass by themselves, for whoever is editing them. */
+  isStill?: boolean;
+  /** Which of them is in sight, while they're edited. */
+  shown?: number;
+  /** What the editor adds to the whole of it. */
+  frame?: Omit<ComponentProps<'div'>, 'children'>;
+  /** And over it, last. */
+  name?: ReactNode;
+  /** The blocks over them, drawn. */
+  children: ReactNode;
+}) => {
+  const photos = block.photos.flatMap(({ image: named, credit, x, y }, index) => {
+    const image = imageOf(draw, named);
+    return image ? [{ image, credit, x, y, index }] : [];
+  });
+  const hasBlocks = over.length > 0;
+  return (
+    <div
+      {...frame}
+      className={cx(look.ROOT, styles.band, isFirst && styles.bandFirst, frame?.className)}
+      data-over={hasBlocks || undefined}
+    >
+      <Slides
+        slides={photos.map(({ image, credit, x, y, index }, place) => ({
+          picture: (
+            <SitePicture
+              image={image}
+              sizes="100vw"
+              isFirst={isFirst && place === 0}
+              className={styles.bandPhoto}
+              style={{ objectPosition: `${x}% ${y}%` }}
+            />
+          ),
+          credit:
+            credit === null
+              ? null
+              : draw.link(
+                  credit.href,
+                  look.textLink,
+                  written(draw, credit.label, `photos.${index}.credit.label`),
+                  `photos.${index}.credit`,
+                ),
+        }))}
+        seconds={block.seconds}
+        isStill={isStill}
+        shown={Math.max(
+          0,
+          photos.findIndex(({ index }) => index === shown),
+        )}
+        words={words.photos}
+      >
+        {hasBlocks ? (
+          <div
+            className={styles.veil}
+            style={{ background: over.some(writesAcross) ? ACROSS : AT_LEFT }}
+          />
+        ) : null}
+        <div className={styles.over}>{children}</div>
+      </Slides>
+      {name}
+    </div>
+  );
+};
+
+/** The whole home page: its blocks one under another, those over photos on them. */
+export const HomeBlocks = ({ blocks, ...shared }: Shared & { blocks: readonly ShownHomeBlock[] }) =>
+  homeBands(blocks).map(({ photos, blocks: over }) => {
+    const views = over.map(({ block, index }) => (
+      <HomeBlockView key={index} {...shared} block={block} />
+    ));
+    return photos === undefined ? (
+      views
+    ) : (
+      <HomePhotos
+        key={photos.index}
+        block={photos.block}
+        over={over.map(({ block }) => block)}
+        isFirst={photos.index === 0}
+        words={shared.words}
+        draw={shared.draw}
+      >
+        {views}
+      </HomePhotos>
+    );
+  });

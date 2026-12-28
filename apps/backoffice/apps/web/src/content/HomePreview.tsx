@@ -3,10 +3,17 @@
 import '@fontsource/saira-condensed/latin-700.css';
 
 import type { SiteFeed } from '@backoffice/domain/feeds';
-import type { SiteHome } from '@backoffice/domain/home';
+import type { PhotosBlock, ShownHomeLink, SiteHome } from '@backoffice/domain/home';
 
-import { isHomeUrl } from '@backoffice/domain/home';
-import { HomeBlockView, type HomeDraw, type HomeWords } from '@pauseai-es/site-ui/Home';
+import { homeBands, isHomeUrl } from '@backoffice/domain/home';
+import {
+  HomeBlocks,
+  HomeBlockView,
+  type HomeDraw,
+  HomePhotos,
+  type HomeWords,
+  type PlainBlock,
+} from '@pauseai-es/site-ui/Home';
 import { cx } from '@styled-system/css';
 import { Fragment, type PropsWithChildren } from 'react';
 
@@ -24,10 +31,10 @@ import {
   type BlockDraft,
   draftOf,
   type HomeDraft,
-  isFixed,
   type LinkDraft,
   linkState,
   siteFeeds,
+  type Spot,
   textAt,
   valueAt,
 } from './home-draft';
@@ -37,6 +44,8 @@ import { NavigationPreview } from './NavigationPreview';
 import { ScaledSite } from './ScaledSite';
 import { SiteSize } from './SiteFrame';
 import { useSiteSize } from './use-site-size';
+
+type PlainDraft = Exclude<BlockDraft, { type: 'photos' }>;
 
 /** The page's title's level on this screen, under its own heading. */
 const LEVEL = 2;
@@ -82,23 +91,20 @@ export const VisitedHome = ({
   const body = bodyDraw(text.body, site.around.library.images);
   return (
     <HomeOnSite {...site}>
-      {asVisited(draft, site.around.pages).map((block, index) => (
-        <HomeBlockView
-          key={index}
-          block={block}
-          level={LEVEL}
-          feeds={feeds}
-          now={new Date(now)}
-          words={wordsOf(text.site)}
-          draw={{
-            link: (href, className, children) =>
-              href === null ? children : body.link(href, className, children),
-            item: ({ url }, className, children) => body.link(url, className, children),
-            picture,
-            body,
-          }}
-        />
-      ))}
+      <HomeBlocks
+        blocks={asVisited(draft, site.around.pages)}
+        level={LEVEL}
+        feeds={feeds}
+        now={new Date(now)}
+        words={wordsOf(text.site)}
+        draw={{
+          link: (href, className, children) =>
+            href === null ? children : body.link(href, className, children),
+          item: ({ url }, className, children) => body.link(url, className, children),
+          picture,
+          body,
+        }}
+      />
     </HomeOnSite>
   );
 };
@@ -121,8 +127,8 @@ const editing = (block: BlockDraft, { pages, library }: SiteAround, text: HomeTe
               `${at}.name`,
             ] as const)
           : ([linkState(valueAt(block, at) as LinkDraft, pages), `${at}.label`] as const);
-    // Where a figure comes from may be words alone.
-    if (state === 'nowhere' && block.type === 'stats') {
+    // Where a figure comes from, and whose a photo is, may be words alone.
+    if (state === 'nowhere' && (block.type === 'stats' || block.type === 'photos')) {
       return children;
     }
     return (
@@ -153,6 +159,7 @@ export const EditedHome = ({
   feeds,
   now,
   selected,
+  photo,
   insertAt,
   canAdd,
   text,
@@ -164,62 +171,123 @@ export const EditedHome = ({
   feeds: readonly SiteFeed[];
   now: string;
   selected: string | undefined;
+  /** Of the photos selected, the one being changed. */
+  photo: number | undefined;
   /** Where a block is about to be added. */
-  insertAt: number | undefined;
+  insertAt: Spot | undefined;
   canAdd: boolean;
   text: HomeText;
   onSelect: (key: string) => void;
-  onInsert: (index: number) => void;
+  onInsert: (spot: Spot) => void;
 } & OnSite) => {
   const { pages } = site.around;
   const words = wordsOf(text.site);
+  const nameOf = (block: BlockDraft) => (
+    <button
+      type="button"
+      className={styles.blockName}
+      aria-label={fill(text.change, { name: blockName(block, text) })}
+      onClick={() => onSelect(block.key)}
+    >
+      {text.type[block.type]}
+    </button>
+  );
+  const plus = (spot: Spot) =>
+    canAdd ? (
+      <div className={styles.insert}>
+        <button
+          type="button"
+          data-on={
+            (insertAt?.index === spot.index && insertAt.onPhotos === spot.onPhotos) || undefined
+          }
+          aria-label={text.addHere}
+          title={text.addHere}
+          onClick={() => onInsert(spot)}
+        >
+          +
+        </button>
+      </div>
+    ) : null;
+  /** One that isn't photos, on them or not. */
+  const one = (block: PlainDraft, isOver: boolean) => {
+    const isHidden = 'hidden' in block && block.hidden === true;
+    return (
+      <div
+        className={styles.block}
+        data-block={block.key}
+        data-on={selected === block.key || undefined}
+        data-hidden={isHidden || undefined}
+      >
+        <div data-content="">
+          <HomeBlockView
+            block={{ ...(asShown(block, pages) as PlainBlock), onPhotos: isOver }}
+            level={LEVEL}
+            feeds={feeds}
+            now={new Date(now)}
+            words={words}
+            draw={editing(block, site.around, text)}
+          />
+        </div>
+        {nameOf(block)}
+        {isHidden ? <span className={styles.hiddenTag}>{text.hidden}</span> : null}
+      </div>
+    );
+  };
   return (
     <HomeOnSite {...site}>
-      {draft.blocks.map((block, index) => (
-        <Fragment key={block.key}>
-          <div
-            className={styles.block}
-            data-block={block.key}
-            data-on={selected === block.key || undefined}
-            data-hidden={(!isFixed(block) && 'hidden' in block && block.hidden) || undefined}
-          >
-            <div data-content="">
-              <HomeBlockView
-                block={asShown(block, pages)}
-                level={LEVEL}
-                feeds={feeds}
-                now={new Date(now)}
+      {homeBands(draft.blocks).map(({ photos, blocks }) => {
+        const isSeen = photos !== undefined && photos.block.hidden !== true;
+        const last = (blocks.at(-1) ?? photos)?.index ?? 0;
+        const inside = (
+          <>
+            {/* Nothing goes before the page's title. */}
+            {photos === undefined || blocks[0]?.block.type === 'hero'
+              ? null
+              : plus({ index: photos.index + 1, onPhotos: true })}
+            {blocks.map(({ block, index }) => (
+              <Fragment key={block.key}>
+                {one(block, isSeen)}
+                {photos === undefined ? null : plus({ index: index + 1, onPhotos: true })}
+              </Fragment>
+            ))}
+          </>
+        );
+        const mark = photos && {
+          'data-block': photos.block.key,
+          'data-on': selected === photos.block.key || undefined,
+          'data-photos': '',
+        };
+        return (
+          <Fragment key={photos?.block.key ?? blocks[0]?.block.key}>
+            {photos === undefined ? (
+              inside
+            ) : isSeen ? (
+              <HomePhotos
+                block={asShown(photos.block, pages) as PhotosBlock<ShownHomeLink>}
+                over={blocks.map(({ block }) => asShown(block, pages) as PlainBlock)}
+                isFirst={photos.index === 0}
                 words={words}
-                draw={editing(block, site.around, text)}
-              />
-            </div>
-            <button
-              type="button"
-              className={styles.blockName}
-              aria-label={fill(text.change, { name: blockName(block, text) })}
-              onClick={() => onSelect(block.key)}
-            >
-              {text.type[block.type]}
-            </button>
-            {'hidden' in block && block.hidden === true ? (
-              <span className={styles.hiddenTag}>{text.hidden}</span>
-            ) : null}
-          </div>
-          {canAdd ? (
-            <div className={styles.insert}>
-              <button
-                type="button"
-                data-on={insertAt === index + 1 || undefined}
-                aria-label={text.addHere}
-                title={text.addHere}
-                onClick={() => onInsert(index + 1)}
+                draw={editing(photos.block, site.around, text)}
+                isStill
+                {...(photo === undefined || selected !== photos.block.key ? {} : { shown: photo })}
+                frame={{ ...mark, className: styles.block }}
+                name={nameOf(photos.block)}
               >
-                +
-              </button>
-            </div>
-          ) : null}
-        </Fragment>
-      ))}
+                {inside}
+              </HomePhotos>
+            ) : (
+              <>
+                <div {...mark} className={cx(styles.block, styles.noPhotos)}>
+                  {text.photosHidden}
+                  {nameOf(photos.block)}
+                </div>
+                {inside}
+              </>
+            )}
+            {plus({ index: last + 1, onPhotos: false })}
+          </Fragment>
+        );
+      })}
     </HomeOnSite>
   );
 };

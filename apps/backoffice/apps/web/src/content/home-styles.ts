@@ -23,7 +23,8 @@ export const work = css({
 
 /** The page, drawn at a computer's or a phone's width and made as small as its room. */
 export const page = css({ minWidth: '0', lg: { gridColumn: '1', gridRow: '1' } });
-export const room = css({ position: 'relative', overflow: 'hidden' });
+/** `clip`, not `hidden`: photos within stay in sight as the window scrolls, as on the site. */
+export const room = css({ position: 'relative', overflow: 'clip' });
 export const scaled = css({ transformOrigin: '0 0' });
 
 /** A block of the page that is pressed to change it. */
@@ -33,7 +34,12 @@ export const block = css({
   outlineOffset: '6px',
   // Clear of the toolbar when it's brought into sight.
   scrollMarginBlock: '32',
-  '&:hover': { outline: 'calc(2px * var(--inversa)) dashed var(--marca)' },
+  // Of two, one over the other, the one pressed is the one on top.
+  '&:hover:not(:has([data-block]:hover))': {
+    outline: 'calc(2px * var(--inversa)) dashed var(--marca)',
+  },
+  // Photos go from side to side: their mark is within.
+  '&[data-photos]': { outlineOffset: 'calc(-4px * var(--inversa))' },
   '&[data-on]': { outline: 'calc(3px * var(--inversa)) solid var(--marca)' },
   // Out of the site and still there to read: on stripes and without its colours, never faint.
   '&[data-hidden]': {
@@ -61,9 +67,10 @@ export const blockName = css({
   lineHeight: '1.4',
   cursor: 'pointer',
   opacity: 0,
-  '[data-block]:hover > &, [data-block][data-on] > &, [data-block][data-hidden] > &': {
-    opacity: 1,
-  },
+  '[data-block]:hover > &, [data-block][data-on] > &, [data-block][data-hidden] > &, [data-photos] > &':
+    { opacity: 1 },
+  // Clear of the name of what is over them.
+  '[data-photos] > &': { insetInlineStart: '0', insetInlineEnd: 'auto', borderStartRadius: '0' },
   _focusVisible: { opacity: 1, outline: '3px solid var(--marca)', outlineOffset: '3px' },
 });
 
@@ -116,6 +123,19 @@ export const unreadyTag = css({
 /** In the place of what a block of feeds would show. */
 export const nothing = css({
   padding: '6',
+  borderWidth: '2px',
+  borderStyle: 'dashed',
+  borderColor: '#c9b89a',
+  borderRadius: 'lg',
+  fontSize: 'calc(0.95rem * var(--inversa))',
+});
+
+/** In the place of photos that are hidden. */
+export const noPhotos = css({
+  marginBlock: '4',
+  paddingBlock: '4',
+  paddingInline: '4',
+  paddingBlockStart: '10',
   borderWidth: '2px',
   borderStyle: 'dashed',
   borderColor: '#c9b89a',
@@ -230,6 +250,16 @@ export const blockList = css({
   gridTemplateColumns: 'minmax(0, 1fr)',
   gap: '2',
   listStyle: 'none',
+});
+/** Photos and what is over them, as one thing. */
+export const blockBand = css({
+  padding: '1.5',
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: 'border.default',
+  borderRadius: 'lg',
+  bg: 'bg.subtle',
+  '& > ol': { marginBlockStart: '2', marginInlineStart: '4' },
 });
 export const blockRow = css({
   position: 'relative',

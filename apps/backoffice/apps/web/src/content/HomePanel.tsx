@@ -6,16 +6,21 @@ import {
   HOME_BLOCK_TYPES,
   HOME_LIMITS,
   HOME_LOOKS,
+  homeBands,
   type HomeBlockType,
   type HomeProblem,
   type NewsBlock,
+  PHOTO_SECONDS,
+  type PhotosBlock,
 } from '@backoffice/domain/home';
+import { imageIdOf } from '@backoffice/domain/images';
 import { FeedIcon } from '@pauseai-es/site-ui/Home';
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical } from 'lucide-react';
 import Link from 'next/link';
 import { type PointerEvent, type ReactNode, type Ref, useState } from 'react';
 
 import { fill } from '@/fill';
+import * as onboarding from '@/onboarding/styles';
 import { Icon } from '@/ui/Icon';
 import * as ui from '@/ui/styles';
 
@@ -26,8 +31,12 @@ import {
   fieldId,
   type HomeDraft,
   isFixed,
+  isMovable,
+  isOnPhotos,
   type LinkDraft,
+  stepOf,
   summaryOf,
+  textAt,
 } from './home-draft';
 import * as styles from './home-styles';
 import { blockName, type HomeText } from './home-text';
@@ -37,6 +46,7 @@ import {
   Items,
   LinkFields,
   PictureField,
+  Slider,
   Stepper,
   TextField,
   Tick,
@@ -77,7 +87,10 @@ export const HomePanel = ({
   </aside>
 );
 
-/** Every block, in the page's order: to choose one, and to move, hide or add them without the page's drawing. */
+/**
+ * Every block, in the page's order: to choose one, and to move, hide or add them without the page's drawing. Those over
+ * photos are in a list of their own under them, and a step past its ends takes a block out of it.
+ */
 export const BlockList = ({
   draft,
   problems,
@@ -85,7 +98,7 @@ export const BlockList = ({
   canAdd,
   text,
   onSelect,
-  onMove,
+  onStep,
   onHide,
   onAdd,
 }: {
@@ -99,106 +112,126 @@ export const BlockList = ({
   canAdd: boolean;
   text: HomeText;
   onSelect: (key: string) => void;
-  onMove: (key: string, index: number) => void;
+  onStep: (key: string, by: -1 | 1) => void;
   onHide: (key: string, hidden: boolean) => void;
   onAdd: () => void;
-}) => (
-  <>
-    <p className={ui.hint}>{text.blocksHint}</p>
-    <ol className={styles.blockList}>
-      {draft.blocks.map((block, index) => {
-        const name = blockName(block, text);
-        const isHidden = 'hidden' in block && block.hidden === true;
-        const arrow = (to: number, words: string, icon: typeof ArrowUp) => {
-          const isOver = to < 1 || to >= draft.blocks.length;
-          return (
-            <button
-              type="button"
-              className={styles.blockAction}
-              aria-label={fill(words, { name })}
-              title={fill(words, { name: text.type[block.type] })}
-              aria-disabled={isOver}
-              onClick={() => !isOver && onMove(block.key, to)}
-            >
-              <Icon icon={icon} />
-            </button>
-          );
-        };
-        return (
-          <li
-            key={block.key}
-            className={styles.blockRow}
-            data-key={block.key}
-            data-dragged={drag.dragged === block.key || undefined}
-            data-drop={drag.markOf(block.key)}
-          >
-            {isFixed(block) ? null : (
-              <span
-                className={styles.grip}
-                aria-hidden="true"
-                onPointerDown={drag.start(block.key)}
-              >
-                <Icon icon={GripVertical} />
-              </span>
-            )}
-            <button
-              type="button"
-              className={styles.blockButton}
-              data-pick={block.key}
-              onPointerDown={isFixed(block) ? undefined : drag.start(block.key)}
-              onClick={() => onSelect(block.key)}
-            >
-              <strong>
-                {text.type[block.type]}
-                {isHidden ? <span className={styles.rowTag}>{text.hidden}</span> : null}
-                {problems.has(block.key) ? (
-                  <span className={styles.rowTag} data-problem="">
-                    {text.unfinished}
-                  </span>
-                ) : null}
-              </strong>
-              <small>{summaryOf(block)}</small>
-            </button>
-            {isFixed(block) ? null : (
-              <>
-                {arrow(index - 1, text.up, ArrowUp)}
-                {arrow(index + 1, text.down, ArrowDown)}
-                <button
-                  type="button"
-                  className={styles.blockAction}
-                  aria-label={fill(isHidden ? text.showNamed : text.hideNamed, { name })}
-                  title={isHidden ? text.show : text.hide}
-                  onClick={() => onHide(block.key, !isHidden)}
-                >
-                  <Icon icon={isHidden ? EyeOff : Eye} />
-                </button>
-              </>
-            )}
-          </li>
-        );
-      })}
-    </ol>
-    {canAdd ? (
-      <div>
-        <button type="button" className={ui.secondaryButton} data-new="" onClick={onAdd}>
-          {text.addBlock}
+}) => {
+  const row = (block: BlockDraft) => {
+    const { key, type } = block;
+    const name = blockName(block, text);
+    const isHidden = 'hidden' in block && block.hidden === true;
+    const canMove = isMovable(draft, key);
+    const arrow = (by: -1 | 1, words: string, icon: typeof ArrowUp) => {
+      const isOver = stepOf(draft, key, by) === undefined;
+      return (
+        <button
+          type="button"
+          className={styles.blockAction}
+          data-step={by}
+          aria-label={fill(words, { name })}
+          title={fill(words, { name: text.type[type] })}
+          aria-disabled={isOver}
+          onClick={() => !isOver && onStep(key, by)}
+        >
+          <Icon icon={icon} />
         </button>
+      );
+    };
+    return (
+      <div
+        className={styles.blockRow}
+        data-key={key}
+        data-dragged={drag.dragged === key || undefined}
+        data-drop={drag.markOf(key)}
+      >
+        {canMove ? (
+          <span className={styles.grip} aria-hidden="true" onPointerDown={drag.start(key)}>
+            <Icon icon={GripVertical} />
+          </span>
+        ) : null}
+        <button
+          type="button"
+          className={styles.blockButton}
+          data-pick={key}
+          onPointerDown={canMove ? drag.start(key) : undefined}
+          onClick={() => onSelect(key)}
+        >
+          <strong>
+            {text.type[type]}
+            {isHidden ? <span className={styles.rowTag}>{text.hidden}</span> : null}
+            {problems.has(key) ? (
+              <span className={styles.rowTag} data-problem="">
+                {text.unfinished}
+              </span>
+            ) : null}
+          </strong>
+          <small>{summaryOf(block)}</small>
+        </button>
+        {canMove ? (
+          <>
+            {arrow(-1, text.up, ArrowUp)}
+            {arrow(1, text.down, ArrowDown)}
+          </>
+        ) : null}
+        {isFixed(block) ? null : (
+          <button
+            type="button"
+            className={styles.blockAction}
+            aria-label={fill(isHidden ? text.showNamed : text.hideNamed, { name })}
+            title={isHidden ? text.show : text.hide}
+            onClick={() => onHide(key, !isHidden)}
+          >
+            <Icon icon={isHidden ? EyeOff : Eye} />
+          </button>
+        )}
       </div>
-    ) : null}
-  </>
-);
+    );
+  };
+  return (
+    <>
+      <p className={ui.hint}>{text.blocksHint}</p>
+      <ol className={styles.blockList}>
+        {homeBands(draft.blocks).map(({ photos, blocks }) => {
+          const rows = blocks.map(({ block }) => <li key={block.key}>{row(block)}</li>);
+          return photos === undefined ? (
+            rows
+          ) : (
+            <li key={photos.block.key} className={styles.blockBand}>
+              {row(photos.block)}
+              {rows.length === 0 ? null : (
+                <ol className={styles.blockList} aria-label={text.overPhotos}>
+                  {rows}
+                </ol>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {canAdd ? (
+        <div>
+          <button type="button" className={ui.secondaryButton} data-new="" onClick={onAdd}>
+            {text.addBlock}
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+};
 
 /** What to add: each kind of block, with what it is. */
 export const BlockChoice = ({
+  hasPhotos,
   text,
   onChoose,
 }: {
+  /** Among blocks that are over photos: those of others don't go there. */
+  hasPhotos: boolean;
   text: HomeText;
   onChoose: (type: Exclude<HomeBlockType, 'hero'>) => void;
 }) => (
   <div className={styles.choices}>
     {HOME_BLOCK_TYPES.flatMap((type) =>
-      type === 'hero'
+      type === 'hero' || (type === 'photos' && hasPhotos)
         ? []
         : [
             <button key={type} type="button" data-kind={type} onClick={() => onChoose(type)}>
@@ -355,15 +388,126 @@ const OwnTitle = ({ form }: { form: Form }) => (
   />
 );
 
+/** What photos may be behind, and what changes it. */
+export interface Cover {
+  /** The blocks they may be behind, in the page's order. */
+  blocks: readonly BlockDraft[];
+  onCover: (ends: { from: string; to: string } | undefined) => void;
+}
+/** Which blocks go over photos: from one to another, so there's none in between without them. */
+const Over = ({ cover: { blocks, onCover }, text }: { cover: Cover; text: HomeText }) => {
+  const over = blocks.filter(isOnPhotos);
+  const [from, to] = [over[0]?.key ?? '', over.at(-1)?.key ?? ''];
+  const one = (
+    at: 'from' | 'to',
+    value: string,
+    options: readonly BlockDraft[],
+    onChange: (key: string) => void,
+  ) => (
+    <div className={ui.field}>
+      <label className={ui.label} htmlFor={fieldId(at)}>
+        {text.field[at]}
+      </label>
+      <select
+        id={fieldId(at)}
+        className={onboarding.select}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {at === 'from' ? <option value="">{text.field.overNothing}</option> : null}
+        {options.map((block) => (
+          <option key={block.key} value={block.key}>
+            {blockName(block, text)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+  const first = blocks.findIndex(({ key }) => key === from);
+  return (
+    <fieldset className={ui.fieldset} aria-describedby={`${fieldId('over')}-pista`}>
+      <legend>{text.field.over}</legend>
+      {one('from', from, blocks, (key) =>
+        onCover(key === '' ? undefined : { from: key, to: to === '' ? key : to }),
+      )}
+      {from === '' ? null : one('to', to, blocks.slice(first), (key) => onCover({ from, to: key }))}
+      <p id={`${fieldId('over')}-pista`} className={ui.hint}>
+        {text.field.overHint}
+      </p>
+    </fieldset>
+  );
+};
+
+/** Photos: what is over them, each one, and how long it stays. */
+const PhotosFields = ({
+  form,
+  block,
+  cover,
+}: {
+  form: Form;
+  block: PhotosBlock<LinkDraft>;
+  cover: Cover;
+}) => {
+  const { text } = form;
+  const { field } = text;
+  return (
+    <>
+      <Over cover={cover} text={text} />
+      <Items
+        form={form}
+        list="photos"
+        nameOf={(photo) => {
+          const id = imageIdOf(textAt(photo, 'image'));
+          const image = form.library.images.find((one) => one.id === id);
+          return image ? image.alt || text.images.isDecorative : field.noPicture;
+        }}
+      >
+        {(at) => (
+          <>
+            <PictureField
+              form={form}
+              at={`${at}.image`}
+              label={field.picture}
+              hint={field.pictureHint}
+              isPhoto
+            />
+            <Slider form={form} at={`${at}.y`} label={field.photoDown} />
+            <Slider form={form} at={`${at}.x`} label={field.photoAcross} />
+            <LinkFields
+              form={form}
+              at={`${at}.credit`}
+              label={field.credit}
+              hint={field.creditHint}
+              most={HOME_LIMITS.short}
+            />
+          </>
+        )}
+      </Items>
+      {block.photos.length > 1 ? (
+        <Stepper
+          form={form}
+          at="seconds"
+          label={field.seconds}
+          {...PHOTO_SECONDS}
+          hint={field.secondsHint}
+        />
+      ) : null}
+    </>
+  );
+};
+
 /** Everything there is to change of a block, field by field (content spec §3c). */
 export const BlockForm = ({
   form,
   feeds,
+  cover,
   onHide,
   onRemove,
 }: {
   form: Form;
   feeds: readonly Feed[];
+  /** For photos. */
+  cover: Cover;
   onHide: (hidden: boolean) => void;
   onRemove: () => void;
 }) => {
@@ -371,11 +515,16 @@ export const BlockForm = ({
   const isHidden = 'hidden' in block && block.hidden === true;
   return (
     <>
-      {fieldsOf(block, form, feeds)}
+      {block.type === 'photos' ? (
+        <PhotosFields form={form} block={block} cover={cover} />
+      ) : (
+        fieldsOf(block, form, feeds)
+      )}
       {isFixed(block) ? (
         <p className={ui.hint}>{text.heroHint}</p>
       ) : (
         <div className={styles.foot}>
+          {block.type === 'photos' ? <p className={ui.hint}>{text.field.photosFoot}</p> : null}
           <button type="button" className={ui.secondaryButton} onClick={() => onHide(!isHidden)}>
             {isHidden ? text.show : text.hide}
           </button>
@@ -388,7 +537,11 @@ export const BlockForm = ({
   );
 };
 
-const fieldsOf = (block: BlockDraft, form: Form, feeds: readonly Feed[]): ReactNode => {
+const fieldsOf = (
+  block: Exclude<BlockDraft, { type: 'photos' }>,
+  form: Form,
+  feeds: readonly Feed[],
+): ReactNode => {
   const { field } = form.text;
   const limits = HOME_LIMITS;
   switch (block.type) {

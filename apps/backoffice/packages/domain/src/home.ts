@@ -36,7 +36,7 @@ export interface EventsBlock<L = HomeLink> extends FromFeeds<L> {
 }
 
 /** What the page opens with: always there, always the first, and one alone. */
-export interface HeroBlock<L = HomeLink> {
+export interface HeroBlock<L = HomeLink> extends OnPhotos {
   type: 'hero';
   kicker: string;
   title: string;
@@ -57,6 +57,27 @@ export interface NewsBlock<L = HomeLink> extends FromFeeds<L> {
   order: NewsOrder;
   date: boolean;
   summary: boolean;
+}
+
+/**
+ * Photos as wide as the page behind the blocks that follow them with `onPhotos`, however many: one after another by
+ * themselves, until whoever visits stops them. With none over them, photos alone.
+ */
+export interface PhotosBlock<L = HomeLink> {
+  type: 'photos';
+  photos: {
+    /** A picture of the site's own, as a text names one (images.ts). */
+    image: string;
+    /** Whose it is: with where to find them, or only its words. */
+    credit: L | null;
+    /** The point of it that is always in sight, in hundredths from its left and from its top. */
+    x: number;
+    y: number;
+  }[];
+  /** How long each is in sight. */
+  seconds: number;
+  /** Out of the site: the blocks over them stay, without them. */
+  hidden?: boolean;
 }
 
 export interface PressBlock extends Hideable {
@@ -101,7 +122,12 @@ interface FromFeeds<L> extends Hideable, InColumns {
   link: L | null;
 }
 
-interface Hideable {
+interface OnPhotos {
+  /** Over the photos before it: right after them, or after another that is. */
+  onPhotos?: boolean;
+}
+
+interface Hideable extends OnPhotos {
   /** Out of the site, and kept with all it says. */
   hidden?: boolean;
 }
@@ -113,6 +139,7 @@ interface InColumns {
 
 export type HomeBlock<L = HomeLink> =
   | HeroBlock<L>
+  | PhotosBlock<L>
   | CardsBlock<L>
   | NewsBlock<L>
   | EventsBlock<L>
@@ -141,6 +168,7 @@ export const HOME_LIMITS = {
   /** The things a block shows of its feeds. */
   count: 12,
   columns: 4,
+  photos: 8,
   kicker: 60,
   label: 60,
   title: 120,
@@ -150,6 +178,8 @@ export const HOME_LIMITS = {
   body: 10_000,
   url: 500,
 } as const;
+/** The least and the most a photo is in sight, in seconds: less can't be looked at. */
+export const PHOTO_SECONDS = { least: 4, most: 20 } as const;
 
 /** Where in the document a problem is, down to the field (`blocks.2.cards.0.title`), and what it is. */
 export interface HomeProblem {
@@ -253,6 +283,14 @@ const image: Rule = (value, at, report) => {
     report(at, 'shape');
   }
 };
+/** The same where there has to be one: none chosen yet is one to choose. */
+const imageThere: Rule = (value, at, report) => {
+  if (value === undefined || value === '') {
+    report(at, 'required');
+  } else {
+    image(value, at, report);
+  }
+};
 const orNull =
   (rule: Rule): Rule =>
   (value, at, report) => {
@@ -298,15 +336,40 @@ const body: Rule = (value, at, report) => {
   }
 };
 
-const hideable = { hidden: that(isBoolean) };
+const onPhotos = { onPhotos: that(isBoolean) };
+const hideable = { hidden: that(isBoolean), ...onPhotos };
+const percentage = that((value) => isBetween(value, 0, 100));
 const BLOCKS: Readonly<Record<HomeBlockType, Rule>> = {
-  hero: record({
-    type: isType,
-    kicker: text(kicker),
-    title: text(title, true),
-    lead: text(HOME_LIMITS.text),
-    buttons: list(link(label, { extra: { highlighted: that(isBoolean) } }), HOME_LIMITS.buttons, 0),
-  }),
+  hero: record(
+    {
+      type: isType,
+      kicker: text(kicker),
+      title: text(title, true),
+      lead: text(HOME_LIMITS.text),
+      buttons: list(
+        link(label, { extra: { highlighted: that(isBoolean) } }),
+        HOME_LIMITS.buttons,
+        0,
+      ),
+    },
+    onPhotos,
+  ),
+  photos: record(
+    {
+      type: isType,
+      photos: list(
+        record({
+          image: imageThere,
+          credit: orNull(link(short, { needsTarget: false })),
+          x: percentage,
+          y: percentage,
+        }),
+        HOME_LIMITS.photos,
+      ),
+      seconds: that((value) => isBetween(value, PHOTO_SECONDS.least, PHOTO_SECONDS.most)),
+    },
+    { hidden: that(isBoolean) },
+  ),
   cards: record(
     {
       type: isType,
@@ -396,6 +459,11 @@ const BLOCKS: Readonly<Record<HomeBlockType, Rule>> = {
 };
 export const HOME_BLOCK_TYPES = Object.keys(BLOCKS) as HomeBlockType[];
 
+const isOver = (block: unknown): boolean => isRecord(block) && block.onPhotos === true;
+/** Whether a block that goes after this one may be over the photos: they are it, or it's over them. */
+const hasPhotos = (block: unknown): boolean =>
+  isRecord(block) && (block.type === 'photos' || isOver(block));
+
 /** What is wrong with a document, in its order; none when it is a `SiteHome`. */
 export const homeProblems = (document: unknown): HomeProblem[] => {
   const problems: HomeProblem[] = [];
@@ -413,15 +481,23 @@ export const homeProblems = (document: unknown): HomeProblem[] => {
   if (document.blocks.length === 0) {
     report('blocks', 'empty');
   }
-  document.blocks.forEach((block: unknown, index) => {
+  const all: unknown[] = document.blocks;
+  // The page's title is the first block's, but for the photos behind it, and there's one.
+  const first = isRecord(all[0]) && all[0].type === 'photos' && isOver(all[1]) ? 1 : 0;
+  all.forEach((block, index) => {
     const at = `blocks.${index}`;
     const type = isRecord(block) && typeof block.type === 'string' ? block.type : '';
-    // The page's title is the first block's, and there's one.
-    if (!Object.hasOwn(BLOCKS, type) || (type === 'hero') !== (index === 0)) {
+    if (
+      !Object.hasOwn(BLOCKS, type) ||
+      (index >= first && (type === 'hero') !== (index === first))
+    ) {
       report(at, 'shape');
       return;
     }
     BLOCKS[type as HomeBlockType](block, at, report);
+    if (type !== 'photos' && isOver(block) && !hasPhotos(all[index - 1])) {
+      report(`${at}.onPhotos`, 'shape');
+    }
   });
   return problems;
 };
@@ -440,6 +516,8 @@ export const withLinks = (
   shown: (link: HomeLink) => ShownHomeLink | null,
 ): ShownHomeBlock | null => {
   const orNone = (one: HomeLink | null) => (one === null ? null : shown(one));
+  // Where a figure comes from, and whose a photo is, is said whether or not it can be followed.
+  const said = (one: HomeLink | null) => one && (shown(one) ?? { label: one.label, href: null });
   switch (block.type) {
     case 'hero':
       return {
@@ -448,6 +526,11 @@ export const withLinks = (
           const button = shown(one);
           return button === null ? [] : [{ ...button, highlighted }];
         }),
+      };
+    case 'photos':
+      return {
+        ...block,
+        photos: block.photos.map((photo) => ({ ...photo, credit: said(photo.credit) })),
       };
     case 'cards':
       return {
@@ -461,11 +544,7 @@ export const withLinks = (
     case 'stats':
       return {
         ...block,
-        stats: block.stats.map((stat) => ({
-          ...stat,
-          // Where a figure comes from is said whether or not it can be followed.
-          source: stat.source && (shown(stat.source) ?? { label: stat.source.label, href: null }),
-        })),
+        stats: block.stats.map((stat) => ({ ...stat, source: said(stat.source) })),
       };
     case 'letter': {
       const link = shown(block.link);
@@ -478,6 +557,31 @@ export const withLinks = (
   }
 };
 
+/** Some photos and the blocks over them, each with its place in the page; or, without photos, a block alone. */
+export interface HomeBand<P, B> {
+  photos: { block: P; index: number } | undefined;
+  blocks: { block: B; index: number }[];
+}
+/** The page's blocks, those over the same photos together. */
+export const homeBands = <B extends { type: HomeBlockType; onPhotos?: boolean }>(
+  blocks: readonly B[],
+): HomeBand<Extract<B, { type: 'photos' }>, Exclude<B, { type: 'photos' }>>[] => {
+  type Photos = Extract<B, { type: 'photos' }>;
+  type Plain = Exclude<B, { type: 'photos' }>;
+  const bands: HomeBand<Photos, Plain>[] = [];
+  blocks.forEach((block, index) => {
+    const last = bands.at(-1);
+    if (block.type === 'photos') {
+      bands.push({ photos: { block: block as Photos, index }, blocks: [] });
+    } else if (block.onPhotos === true && last?.photos !== undefined) {
+      last.blocks.push({ block: block as Plain, index });
+    } else {
+      bands.push({ photos: undefined, blocks: [{ block: block as Plain, index }] });
+    }
+  });
+  return bands;
+};
+
 /**
  * The document as the site shows it: each page's address in the place of its id, from `pages`, the published ones', and
  * no hidden block. A link to a page that isn't there goes: nothing leads to a page that doesn't exist.
@@ -485,8 +589,8 @@ export const withLinks = (
 export const resolveHome = (
   { blocks }: SiteHome,
   pages: Readonly<Record<string, string>>,
-): ShownHome => ({
-  blocks: blocks.flatMap((block): ShownHomeBlock[] => {
+): ShownHome => {
+  const shownOf = (block: HomeBlock): ShownHomeBlock[] => {
     if ('hidden' in block && block.hidden === true) {
       return [];
     }
@@ -495,8 +599,20 @@ export const resolveHome = (
       return href === undefined ? null : { label: words, href };
     });
     return shown === null ? [] : [shown];
-  }),
-});
+  };
+  return {
+    blocks: homeBands(blocks).flatMap(({ photos, blocks: over }) => {
+      const behind = photos === undefined ? [] : shownOf(photos.block);
+      return [
+        ...behind,
+        ...over.flatMap(({ block }) => {
+          const { onPhotos: _, ...rest } = block;
+          return shownOf(behind.length === 0 ? rest : block);
+        }),
+      ];
+    }),
+  };
+};
 
 /** Before a version is published: the page's title, for the site to have one. */
 export const emptyHome = (name: string): SiteHome => ({

@@ -16,7 +16,7 @@ import {
   SiteHeader,
 } from '@pauseai-es/site-ui/Header';
 import { Logo } from '@pauseai-es/site-ui/Logo';
-import { content, contentNarrow, menuButton, paper } from '@pauseai-es/site-ui/look';
+import { between, content, contentNarrow, menuButton, paper } from '@pauseai-es/site-ui/look';
 import { cx } from '@styled-system/css';
 import { type ComponentProps, useState } from 'react';
 
@@ -113,7 +113,9 @@ export const SiteFrame = ({
         </SiteHeader>
       </div>
       {children ? (
-        <div className={cx(narrow ? contentNarrow : content, styles.pageRoom)}>{children}</div>
+        <div className={between}>
+          <div className={cx(narrow ? contentNarrow : content, styles.pageRoom)}>{children}</div>
+        </div>
       ) : (
         <div className={styles.page} aria-hidden="true">
           <span />

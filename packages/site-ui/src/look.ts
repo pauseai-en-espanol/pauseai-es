@@ -32,18 +32,24 @@ export const footer = cx(
   css({ bg: 'text', color: 'surface', '& :focus-visible': { outlineColor: 'brand' } }),
 );
 
-/** What goes between them, a page's or the home page's, as wide as the header; `Narrow` as on a phone. */
+/** All there is between them, from side to side: what a photo as wide as the page is measured by. */
+export const between = css({ containerType: 'inline-size' });
+/** In it, a page's or the home page's, as wide as the header; `Narrow` as on a phone. `--above`, the room over it. */
 export const content = cx(
   ROOT,
   css({
+    '--above': { base: 'spacing.7', md: 'spacing.10' },
     w: 'full',
     maxW: 'wide',
     mx: 'auto',
     px: { base: '4', md: '9' },
-    pt: { base: '7', md: '10' },
+    pt: 'var(--above)',
   }),
 );
-export const contentNarrow = cx(ROOT, css({ w: 'full', px: '4', pt: '7' }));
+export const contentNarrow = cx(
+  ROOT,
+  css({ '--above': 'spacing.7', w: 'full', px: '4', pt: 'var(--above)' }),
+);
 
 /** What every thing of the menu has in common: room for a finger, and bold type. */
 export const entry = {

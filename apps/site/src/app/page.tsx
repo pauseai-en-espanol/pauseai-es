@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { HomeBlockView } from '@pauseai-es/site-ui/Home';
+import { HomeBlocks } from '@pauseai-es/site-ui/Home';
 
 import { siteHome } from '@/backoffice/client';
 import { bodyDraw, contentLink } from '@/content/draw';
@@ -21,14 +21,12 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
 const HomePage = async () => {
   const { blocks, feeds, images } = await siteHome();
-  const now = new Date();
-  return blocks.map((block, index) => (
-    <HomeBlockView
-      key={index}
-      block={block}
+  return (
+    <HomeBlocks
+      blocks={blocks}
       level={1}
       feeds={feeds}
-      now={now}
+      now={new Date()}
       words={{
         previous: t('home.previous'),
         next: t('home.next'),
@@ -37,6 +35,12 @@ const HomePage = async () => {
         quotes: t('home.quotes'),
         news: t('home.news'),
         events: t('home.events'),
+        photos: {
+          previous: t('home.photos.previous'),
+          next: t('home.photos.next'),
+          stop: t('home.photos.stop'),
+          play: t('home.photos.play'),
+        },
       }}
       draw={{
         link: (href, className, children) =>
@@ -46,7 +50,7 @@ const HomePage = async () => {
         body: bodyDraw({ images }),
       }}
     />
-  ));
+  );
 };
 
 export default HomePage;

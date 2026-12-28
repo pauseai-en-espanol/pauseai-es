@@ -372,6 +372,16 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       expect(init.next).toEqual({ tags: ['home'], revalidate: 3600 });
     });
 
+    it('reads photos and what is over them, the page’s title too', async () => {
+      const photo = { image: `imagen:${FEED}`, credit: null, x: 50, y: 0 };
+      const blocks = [
+        { type: 'photos', photos: [photo], seconds: 7 },
+        ...HOME.blocks.map((block) => ({ ...block, onPhotos: true })),
+      ];
+      vi.stubGlobal('fetch', answer(200, { home: { ...HOME, blocks } }));
+      expect(await siteHome()).toMatchObject({ blocks, title: 'Título de prueba' });
+    });
+
     it('takes none with a block it can’t draw, or a link that isn’t an address', async () => {
       const [hero, ...rest] = HOME.blocks;
       for (const blocks of [

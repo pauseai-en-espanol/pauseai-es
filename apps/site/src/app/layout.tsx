@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { PropsWithChildren } from 'react';
 
 import { siteColors } from '@pauseai-es/site-ui/colors';
-import { content } from '@pauseai-es/site-ui/look';
+import { between, content } from '@pauseai-es/site-ui/look';
 import { css, cx } from '@styled-system/css';
 
 import { analytics } from '@/analytics';
@@ -39,7 +39,7 @@ export const viewport: Viewport = {
 
 // The footer ends the window on a short page. The 8px are the orange line's (theme/preset.ts).
 const page = css({ display: 'flex', flexDirection: 'column', minH: 'calc(100dvh - 8px)' });
-const main = cx(content, css({ flex: '1' }));
+const middle = cx(between, css({ flex: '1' }));
 
 const skip = css({
   position: 'absolute',
@@ -62,9 +62,11 @@ const RootLayout = async ({ children }: Readonly<PropsWithChildren>) => {
         </a>
         <Notice notice={notice} />
         <Header menu={navigation.menu} />
-        <main id="contenido" className={main}>
-          {children}
-        </main>
+        <div className={middle}>
+          <main id="contenido" className={content}>
+            {children}
+          </main>
+        </div>
         <Footer footer={navigation.footer} icons={navigation.icons} />
         {counted && <VisitCounter {...counted} />}
       </body>

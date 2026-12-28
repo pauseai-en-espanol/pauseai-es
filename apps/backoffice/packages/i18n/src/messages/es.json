@@ -2833,6 +2833,10 @@
       "removed": "{name}: quitado. Puedes deshacerlo.",
       "itemRemoved": "Quitado. Puedes deshacerlo.",
       "moved": "{name}, ahora en el puesto {place} de {count}.",
+      "movedOn": "{name}, ahora sobre las fotos, en el puesto {place} de {count}.",
+      "movedOff": "{name}, ahora fuera de las fotos, en el puesto {place} de {count}.",
+      "overPhotos": "Sobre las fotos",
+      "photosHidden": "Fotos ocultas: los bloques que llevan encima salen en la web sin ellas.",
       "up": "Subir {name}",
       "down": "Bajar {name}",
       "hide": "Ocultar",
@@ -2857,6 +2861,7 @@
       },
       "type": {
         "hero": "Cabecera",
+        "photos": "Fotos de fondo",
         "cards": "Tarjetas",
         "news": "Novedades",
         "events": "Eventos",
@@ -2867,6 +2872,7 @@
         "text": "Texto"
       },
       "what": {
+        "photos": "Una o varias, de lado a lado de la página, detrás de los bloques que elijas. Pasan solas.",
         "news": "Lo último del boletín, de YouTube o de otra fuente. Se pone al día por su cuenta.",
         "events": "Los próximos del calendario; desaparecen al pasar.",
         "cards": "Texto corto con un enlace.",
@@ -2949,7 +2955,22 @@
         "portrait": "Foto",
         "portraitHint": "Opcional: la cara de quien lo dice.",
         "logo": "Logotipo",
-        "logoHint": "Opcional: sale en lugar del nombre."
+        "logoHint": "Opcional: sale en lugar del nombre.",
+        "over": "Qué llevan encima",
+        "overHint": "Las fotos crecen con los bloques que lleven encima.",
+        "from": "Desde",
+        "to": "Hasta",
+        "overNothing": "Nada: las fotos solas",
+        "picture": "Foto",
+        "pictureHint": "Mejor una grande y apaisada: se ve de lado a lado, recortada.",
+        "noPicture": "Foto sin elegir",
+        "credit": "De quién es",
+        "creditHint": "«Foto: Nombre y apellidos», por ejemplo. Vacío, no sale.",
+        "photoDown": "Qué parte se ve, de arriba abajo",
+        "photoAcross": "Qué parte se ve, de izquierda a derecha",
+        "seconds": "Segundos cada foto",
+        "secondsHint": "Quien visita la web puede pararlas. Si su dispositivo pide menos movimiento, no empiezan solas.",
+        "photosFoot": "Si las ocultas o las quitas, los bloques que llevan encima se quedan."
       },
       "items": {
         "buttons": {
@@ -2976,6 +2997,11 @@
           "title": "Medios",
           "one": "medio",
           "add": "+ Medio"
+        },
+        "photos": {
+          "title": "Fotos",
+          "one": "foto",
+          "add": "+ Foto"
         }
       },
       "unnamed": "{one} sin escribir",
@@ -3001,7 +3027,13 @@
         "noPlace": "Lugar por decidir",
         "quotes": "Citas",
         "news": "Novedades",
-        "events": "Eventos"
+        "events": "Eventos",
+        "photos": {
+          "previous": "Foto anterior",
+          "next": "Foto siguiente",
+          "stop": "Parar las fotos",
+          "play": "Pasar las fotos"
+        }
       }
     },
     "feeds": {

@@ -23,3 +23,12 @@ export const siteColors = {
   /** Dividers and cards' edges. */
   border: '#d8cab9',
 } as const;
+
+/**
+ * How dark a photo is made under words, in the ink's colour, from 0 to 1: enough for them to be read over a white one
+ * (contrast.spec.ts). From its left to where the words end, and what is left past them, for the photo to be seen.
+ */
+export const photoVeil = { start: 0.84, words: 0.64, past: 0.2, credit: 0.72 } as const;
+/** The ink's colour, that much of it. */
+export const veil = (amount: number): string =>
+  `color-mix(in srgb, ${siteColors.text} ${Math.round(amount * 100)}%, transparent)`;

@@ -10,6 +10,7 @@ import {
   type HomeProblem,
   homeProblems,
   isHomeUrl,
+  type PhotosBlock,
   resolveHome,
   type ShownHomeBlock,
   type ShownHomeLink,
@@ -30,12 +31,17 @@ export interface HomeDraft {
   blocks: BlockDraft[];
 }
 /** The lists a block may have, by the field they are in. */
-export type ItemsOf = 'buttons' | 'cards' | 'outlets' | 'quotes' | 'stats';
+export type ItemsOf = 'buttons' | 'cards' | 'outlets' | 'photos' | 'quotes' | 'stats';
 /** `target` is a page's id, `url` for another site's address, or nothing yet. */
 export interface LinkDraft {
   label: string;
   target: string;
   url: string;
+}
+/** A place among the blocks: before the one there, on the photos that are there or not. */
+export interface Spot {
+  index: number;
+  onPhotos: boolean;
 }
 
 const NO_LINK: LinkDraft = { label: '', target: '', url: '' };
@@ -64,6 +70,11 @@ const withEachLink = <A, B>(
           ...one(button),
           ...(button.highlighted === true ? { highlighted: true } : {}),
         })),
+      };
+    case 'photos':
+      return {
+        ...block,
+        photos: block.photos.map((photo) => ({ ...photo, credit: orNone(photo.credit) })),
       };
     case 'cards':
       return {
@@ -112,12 +123,20 @@ const trimmed = <T>(value: T): T => {
 /** What the editor holds as the document to save, each thing in its place. A link without words is none. */
 export const documentOf = ({ blocks }: HomeDraft): SiteHome => ({
   blocks: blocks.map(({ key: _, ...block }) => {
-    const { hidden = false, ...rest } = trimmed(
+    const {
+      hidden = false,
+      onPhotos = false,
+      ...rest
+    } = trimmed(
       withEachLink(block, linkOf, (link) =>
         link === null || link.label.trim() === '' ? null : linkOf(link),
       ),
-    ) as { hidden?: boolean } & HomeBlock;
-    return (hidden ? { ...rest, hidden } : rest) as HomeBlock;
+    ) as { hidden?: boolean; onPhotos?: boolean } & HomeBlock;
+    return {
+      ...rest,
+      ...(onPhotos ? { onPhotos } : {}),
+      ...(hidden ? { hidden } : {}),
+    } as HomeBlock;
   }),
 });
 
@@ -169,41 +188,209 @@ export const isFixed = ({ type }: { type: HomeBlockType }): boolean => type === 
 const within = (value: number, least: number, most: number) =>
   Math.min(most, Math.max(least, value));
 
-/** The draft with the block at `index` of its order. */
-export const moved = (draft: HomeDraft, key: string, index: number): HomeDraft => {
-  const block = draft.blocks[placeOf(draft, key)];
-  if (block === undefined || isFixed(block)) {
+/** Whether a block is over the photos before it. */
+export const isOnPhotos = (block: BlockDraft | undefined): boolean =>
+  block !== undefined && block.type !== 'photos' && block.onPhotos === true;
+/** Whether the block after this one may be over photos. */
+const hasPhotos = (block: BlockDraft | undefined): boolean =>
+  block?.type === 'photos' || isOnPhotos(block);
+const put = (block: BlockDraft, onPhotos: boolean): BlockDraft =>
+  block.type === 'photos' || isOnPhotos(block) === onPhotos ? block : { ...block, onPhotos };
+
+/** Where what goes with the block at `at` ends: with photos, everything over them. */
+const endOf = (blocks: readonly BlockDraft[], at: number): number => {
+  let end = at + 1;
+  while (blocks[at]?.type === 'photos' && isOnPhotos(blocks[end])) {
+    end += 1;
+  }
+  return end;
+};
+/** Where the photos a block is over are, or itself. */
+const startOf = (blocks: readonly BlockDraft[], at: number): number => {
+  let start = at;
+  while (isOnPhotos(blocks[start])) {
+    start -= 1;
+  }
+  return start;
+};
+const heroAt = (blocks: readonly BlockDraft[]): number =>
+  blocks.findIndex(({ type }) => type === 'hero');
+
+/** Whether the block goes anywhere else: not the page's title, nor the photos behind it. */
+export const isMovable = ({ blocks }: HomeDraft, key: string): boolean => {
+  const at = blocks.findIndex((block) => block.key === key);
+  return at !== -1 && !blocks.slice(at, endOf(blocks, at)).some(isFixed);
+};
+
+/** The blocks with these among them there: never before the title, nor breaking photos off from what is over them. */
+const inserted = (
+  blocks: readonly BlockDraft[],
+  group: readonly BlockDraft[],
+  { index, onPhotos }: Spot,
+): BlockDraft[] => {
+  let at = within(index, heroAt(blocks) + 1, blocks.length);
+  const isGroup = group[0]?.type === 'photos';
+  while (isGroup && isOnPhotos(blocks[at])) {
+    at += 1;
+  }
+  const isOver = isOnPhotos(blocks[at]) || (onPhotos && hasPhotos(blocks[at - 1]));
+  return [
+    ...blocks.slice(0, at),
+    ...(isGroup ? group : group.map((block) => put(block, isOver))),
+    ...blocks.slice(at),
+  ];
+};
+
+/** The draft with a block in another place, told by the order without it; photos go with what is over them. */
+export const moved = (draft: HomeDraft, key: string, spot: Spot): HomeDraft => {
+  if (!isMovable(draft, key)) {
     return draft;
   }
-  const others = draft.blocks.filter((one) => one !== block);
-  const at = within(index, 1, others.length);
-  return { blocks: [...others.slice(0, at), block, ...others.slice(at)] };
+  const { blocks } = draft;
+  const at = placeOf(draft, key);
+  const end = endOf(blocks, at);
+  return {
+    blocks: inserted([...blocks.slice(0, at), ...blocks.slice(end)], blocks.slice(at, end), spot),
+  };
 };
 
-export const added = (draft: HomeDraft, block: BlockDraft, index: number): HomeDraft => {
-  const at = within(index, 1, draft.blocks.length);
-  return { blocks: [...draft.blocks.slice(0, at), block, ...draft.blocks.slice(at)] };
+/**
+ * Where one step up or down takes a block, as `moved` has it; nothing where there's none. A step takes it onto the
+ * photos beside it, and off them at their ends.
+ */
+export const stepOf = (draft: HomeDraft, key: string, by: -1 | 1): Spot | undefined => {
+  if (!isMovable(draft, key)) {
+    return undefined;
+  }
+  const { blocks } = draft;
+  const at = placeOf(draft, key);
+  const isOver = isOnPhotos(blocks[at]);
+  const isGroup = blocks[at]?.type === 'photos';
+  const beside = by === -1 ? at - 1 : endOf(blocks, at);
+  const next = blocks[beside];
+  // Out of the photos, in the same place.
+  if (isOver && by === 1 && !isOnPhotos(next)) {
+    return { index: at, onPhotos: false };
+  }
+  const isUnderTitle = by === -1 && beside === heroAt(blocks) && (isOver || !hasPhotos(next));
+  if (next === undefined || isUnderTitle) {
+    return undefined;
+  }
+  if (isGroup) {
+    const index = by === -1 ? startOf(blocks, beside) : at + endOf(blocks, beside) - beside;
+    return by === -1 && index <= heroAt(blocks) ? undefined : { index, onPhotos: false };
+  }
+  if (by === -1) {
+    // Onto the photos above, after all that is over them; or, off them, above.
+    return !isOver && hasPhotos(next)
+      ? { index: at, onPhotos: true }
+      : { index: beside, onPhotos: isOver && next.type !== 'photos' };
+  }
+  return { index: at + 1, onPhotos: isOver || next.type === 'photos' };
 };
 
-export const removed = (draft: HomeDraft, key: string): HomeDraft => ({
-  blocks: draft.blocks.filter((block) => block.key !== key || isFixed(block)),
-});
+/** Which blocks photos may be behind: those around them, up to the next photos and what is over those. */
+export const coverable = ({ blocks }: HomeDraft, key: string): BlockDraft[] => {
+  const at = blocks.findIndex((block) => block.key === key);
+  let from = at;
+  while (from > 0 && !hasPhotos(blocks[from - 1])) {
+    from -= 1;
+  }
+  const next = blocks.findIndex(({ type }, index) => index > at && type === 'photos');
+  return [...blocks.slice(from, at), ...blocks.slice(at + 1, next === -1 ? undefined : next)];
+};
 
-/** Where a block being dragged over another would go, by which half of it the pointer is on: its index, and that side. */
+/** The draft with those photos behind the blocks from one to another, and no other; behind none without them. */
+export const covering = (
+  draft: HomeDraft,
+  key: string,
+  ends?: { from: string; to: string },
+): HomeDraft => {
+  const { blocks } = draft;
+  const at = placeOf(draft, key);
+  const photos = blocks[at];
+  if (photos?.type !== 'photos') {
+    return draft;
+  }
+  const those = coverable(draft, key).map((block) => block.key);
+  const from = ends === undefined ? -1 : those.indexOf(ends.from);
+  // Up to one above where they begin, that one alone.
+  const to = ends === undefined ? -1 : Math.max(from, those.indexOf(ends.to));
+  const others = blocks
+    .filter((block) => block !== photos)
+    .map((block) => {
+      const place = those.indexOf(block.key);
+      return place === -1 ? block : put(block, from !== -1 && place >= from && place <= to);
+    });
+  const first = others.findIndex((block) => block.key === those[from]);
+  const index = first === -1 ? Math.max(at, heroAt(others) + 1) : first;
+  return { blocks: [...others.slice(0, index), photos, ...others.slice(index)] };
+};
+
+/** The draft with one more block. New photos go behind the block above, or the one below when that has some. */
+export const added = (draft: HomeDraft, block: BlockDraft, spot: Spot): HomeDraft => {
+  const { blocks } = draft;
+  const next = { blocks: inserted(blocks, [block], spot) };
+  if (block.type !== 'photos') {
+    return next;
+  }
+  const at = placeOf(next, block.key);
+  const [above, below] = [next.blocks[at - 1], next.blocks[at + 1]];
+  const over =
+    above !== undefined && !hasPhotos(above)
+      ? above
+      : below !== undefined && below.type !== 'photos'
+        ? below
+        : undefined;
+  return over === undefined ? next : covering(next, block.key, { from: over.key, to: over.key });
+};
+
+/** The draft without a block. What was over photos stays, without them. */
+export const removed = (draft: HomeDraft, key: string): HomeDraft => {
+  const { blocks } = draft;
+  const at = placeOf(draft, key);
+  const end = endOf(blocks, at);
+  return {
+    blocks: blocks.flatMap((block, index) =>
+      index === at && !isFixed(block)
+        ? []
+        : [index > at && index < end && blocks[at]?.type === 'photos' ? put(block, false) : block],
+    ),
+  };
+};
+
+/** Where a block being dragged over another would go, by which half of it the pointer is on: its place, and that side. */
 export const dropOn = (
   draft: HomeDraft,
   key: string,
   over: string,
   ratio: number,
-): { index: number; side: 'after' | 'before' } | undefined => {
+): ({ side: 'after' | 'before' } & Spot) | undefined => {
+  const { blocks } = draft;
   const from = placeOf(draft, key);
   const to = placeOf(draft, over);
-  if (from === -1 || to === -1 || from === to) {
+  const target = blocks[to];
+  if (from === -1 || target === undefined || !isMovable(draft, key)) {
+    return undefined;
+  }
+  const end = endOf(blocks, from);
+  if (to >= from && to < end) {
     return undefined;
   }
   const side = ratio < 0.5 ? 'before' : 'after';
   const gap = side === 'before' ? to : to + 1;
-  return gap === 0 ? undefined : { index: gap > from ? gap - 1 : gap, side };
+  // Photos go before or after other photos and all that is over them, never among it.
+  const isAmong = blocks[from]?.type === 'photos' && isOnPhotos(blocks[gap]);
+  if (gap <= heroAt(blocks) || isAmong) {
+    return undefined;
+  }
+  return {
+    index: gap > from ? gap - (end - from) : gap,
+    onPhotos:
+      blocks[from]?.type !== 'photos' &&
+      (isOnPhotos(target) || (target.type === 'photos' && side === 'after')),
+    side,
+  };
 };
 
 export const itemsOf = (block: BlockDraft, list: ItemsOf): readonly unknown[] => {
@@ -215,7 +402,9 @@ export const roomFor = (list: ItemsOf): number =>
     ? HOME_LIMITS.buttons
     : list === 'outlets'
       ? HOME_LIMITS.outlets
-      : HOME_LIMITS.items;
+      : list === 'photos'
+        ? HOME_LIMITS.photos
+        : HOME_LIMITS.items;
 
 /** What each list's new thing is: everything to be written. */
 export const newItem = (list: ItemsOf): unknown =>
@@ -225,6 +414,7 @@ export const newItem = (list: ItemsOf): unknown =>
     quotes: { text: '', who: '', role: '' },
     stats: { figure: '', text: '', source: NO_LINK },
     outlets: { name: '', url: '' },
+    photos: { image: '', credit: NO_LINK, x: 50, y: 50 },
   })[list];
 
 /** What a block says before anyone writes in it. */
@@ -244,6 +434,13 @@ export const newBlock = (
       .slice(0, HOME_LIMITS.feeds);
   const fromFeeds = { columns: 3, photo: true, link: NO_LINK };
   switch (type) {
+    case 'photos':
+      return {
+        key,
+        type,
+        photos: [newItem('photos')] as PhotosBlock<LinkDraft>['photos'],
+        seconds: 7,
+      };
     case 'cards':
       return {
         key,
@@ -379,12 +576,22 @@ export const problemsIn = (draft: HomeDraft): ReadonlyMap<string, readonly HomeP
 /** What a visitor would find: blocks that can't be saved as they are left out, as is what the site doesn't show. */
 export const asVisited = (draft: HomeDraft, pages: readonly PageOption[]): ShownHomeBlock[] => {
   const problems = problemsIn(draft);
-  const blocks = draft.blocks.filter((block) => isFixed(block) || !problems.has(block.key));
+  const blocks = draft.blocks.flatMap((block) =>
+    isFixed(block) || !problems.has(block.key)
+      ? [block]
+      : // What is over photos that can't be saved yet is seen without them.
+        block.type === 'photos'
+        ? [{ ...block, hidden: true }]
+        : [],
+  );
   return resolveHome(documentOf({ blocks }), publishedPaths(pages)).blocks;
 };
 
 /** What a block is told by in a list besides its kind: its title, or what it holds. */
 export const summaryOf = (block: BlockDraft): string => {
+  if (block.type === 'photos') {
+    return '';
+  }
   if (block.title.trim() !== '') {
     return block.title.trim();
   }

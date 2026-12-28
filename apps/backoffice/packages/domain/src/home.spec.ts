@@ -5,8 +5,11 @@ import {
   feedsOf,
   HOME_BLOCK_TYPES,
   HOME_LIMITS,
+  homeBands,
   type HomeBlock,
   homeProblems,
+  PHOTO_SECONDS,
+  type PhotosBlock,
   resolveHome,
   type SiteHome,
 } from './home.js';
@@ -48,6 +51,15 @@ const events: HomeBlock = {
   feedLinks: true,
   link: { label: 'Todos', url: 'https://example.org/eventos' },
   empty: '',
+};
+const PICTURE = 'imagen:0193b3c2-0000-7000-8000-000000000009';
+const photos: PhotosBlock = {
+  type: 'photos',
+  photos: [
+    { image: PICTURE, credit: { label: 'Foto: Persona de ejemplo' }, x: 50, y: 0 },
+    { image: PICTURE, credit: null, x: 100, y: 25 },
+  ],
+  seconds: 7,
 };
 /** One of each. */
 const home: SiteHome = {
@@ -92,7 +104,8 @@ const home: SiteHome = {
       text: '',
       link: { label: 'Suscribirse', url: 'https://example.org/alta' },
     },
-    { type: 'text', title: '', body: 'Con **negrita** y [un enlace](/pausa).' },
+    photos,
+    { type: 'text', title: '', body: 'Con **negrita** y [un enlace](/pausa).', onPhotos: true },
   ],
 };
 const kinds = (document: unknown) => homeProblems(document).map(({ at, kind }) => `${at}: ${kind}`);
@@ -230,6 +243,87 @@ describe('homeProblems', () => {
     expect(body('<b>no</b>')).toEqual(['.body: markdown']);
     expect(body('::subpaginas')).toEqual(['.body: markdown']);
     expect(body(' ')).toEqual(['.body: required']);
+  });
+});
+
+describe('photos behind other blocks', () => {
+  const over = (block: HomeBlock) => ({ ...block, onPhotos: true }) as HomeBlock;
+
+  it('may be behind the page’s title, which is still the first, and behind any others after it', () => {
+    expect(kinds({ blocks: [photos, over(hero), over(news), events] })).toEqual([]);
+    expect(kinds({ blocks: [hero, photos, photos, over(news)] })).toEqual([]);
+    expect(kinds({ blocks: [{ ...photos, hidden: true }, over(hero)] })).toEqual([]);
+    expect(kinds({ blocks: [photos, hero] })).toEqual(['blocks.0: shape', 'blocks.1: shape']);
+    expect(kinds({ blocks: [photos, over(news), hero] })).toEqual([
+      'blocks.1: shape',
+      'blocks.2: shape',
+    ]);
+    expect(kinds({ blocks: [photos, over(hero), over(hero)] })).toEqual(['blocks.2: shape']);
+  });
+
+  it('are only behind what follows them without a break', () => {
+    expect(kinds({ blocks: [over(hero)] })).toEqual(['blocks.0.onPhotos: shape']);
+    expect(kinds({ blocks: [hero, photos, news, over(events)] })).toEqual([
+      'blocks.3.onPhotos: shape',
+    ]);
+    expect(kindsOf({ ...news, onPhotos: 'sí' })).toEqual(['.onPhotos: shape']);
+    expect(kindsOf({ ...photos, onPhotos: true })).toEqual([': shape']);
+  });
+
+  it('say which, whose, what part of them is seen and for how long', () => {
+    const one = (change: object) =>
+      kindsOf({ ...photos, photos: [{ ...photos.photos[0], ...change }] });
+    expect(one({ image: '' })).toEqual(['.photos.0.image: required']);
+    expect(one({ image: undefined })).toEqual(['.photos.0.image: required']);
+    expect(one({ image: 'https://example.org/a.jpg' })).toEqual(['.photos.0.image: shape']);
+    expect(one({ credit: { label: 'Foto', url: 'http://example.org' } })).toEqual([
+      '.photos.0.credit.target: target',
+    ]);
+    expect(one({ x: 101 })).toEqual(['.photos.0.x: shape']);
+    expect(one({ y: -1 })).toEqual(['.photos.0.y: shape']);
+    expect(kindsOf({ ...photos, photos: [] })).toEqual(['.photos: empty']);
+    expect(
+      kindsOf({
+        ...photos,
+        photos: Array.from({ length: HOME_LIMITS.photos + 1 }, () => photos.photos[1]),
+      }),
+    ).toEqual(['.photos: tooMany']);
+    // Less than that can't be looked at (WCAG 2.2.2 asks for a way to stop them all the same).
+    expect(kindsOf({ ...photos, seconds: PHOTO_SECONDS.least - 1 })).toEqual(['.seconds: shape']);
+    expect(kindsOf({ ...photos, seconds: PHOTO_SECONDS.most + 1 })).toEqual(['.seconds: shape']);
+  });
+
+  it('go with the blocks over them, each in its place', () => {
+    const bands = homeBands([hero, photos, over(news), over(events), news]);
+    expect(
+      bands.map((band) => [band.photos?.index, band.blocks.map(({ index }) => index)]),
+    ).toEqual([
+      [undefined, [0]],
+      [1, [2, 3]],
+      [undefined, [4]],
+    ]);
+  });
+
+  it('are shown with whose they are, whether or not it can be followed', () => {
+    const [shown] = resolveHome({ blocks: [photos, over(hero)] }, {}).blocks;
+    expect(shown).toEqual({
+      ...photos,
+      photos: [
+        { ...photos.photos[0], credit: { label: 'Foto: Persona de ejemplo', href: null } },
+        photos.photos[1],
+      ],
+    });
+  });
+
+  it('leave the blocks over them on the page when they’re hidden, over nothing', () => {
+    const hidden = { ...photos, hidden: true };
+    expect(resolveHome({ blocks: [hidden, over(hero), over(news)] }, {}).blocks).toEqual([
+      { ...hero, buttons: [] },
+      news,
+    ]);
+    // Not over the photos before those, either.
+    const { blocks } = resolveHome({ blocks: [hero, photos, over(news), hidden, over(news)] }, {});
+    expect(blocks.map((block) => 'onPhotos' in block)).toEqual([false, false, true, false]);
   });
 });
 

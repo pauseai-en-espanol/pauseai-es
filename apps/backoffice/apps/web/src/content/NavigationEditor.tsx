@@ -54,6 +54,7 @@ import { type Drawings, SiteFrame, SiteSize } from './SiteFrame';
 import { useDraftHistory } from './use-draft-history';
 import { type Target, useItemDrag } from './use-item-drag';
 import { useSiteSize } from './use-site-size';
+import { useToPublish } from './use-to-publish';
 
 /** The panel that asks what to add to the menu, a link or a group, in the place of a thing's key. */
 const ADDING = '+menu';
@@ -141,6 +142,7 @@ export const NavigationEditor = ({
 }) => {
   const { draft, canUndo, change, undo } = useDraftHistory(() => draftOf(start));
   const [saved, setSaved] = useState(() => JSON.stringify(documentOf(draftOf(start))));
+  const { toPublish, onSaved } = useToPublish(publish?.revisionId);
   const [drawings, setDrawings] = useState(brought);
   const [selected, setSelected] = useState<string>();
   const [open, setOpen] = useState<string>();
@@ -345,6 +347,7 @@ export const NavigationEditor = ({
     if (answer?.ok) {
       setTried(false);
       setSaved(JSON.stringify(document_));
+      onSaved();
     }
   };
 
@@ -587,7 +590,7 @@ export const NavigationEditor = ({
             <PublishVersion
               of="navigation"
               label={publish.label}
-              revisionId={isDirty ? undefined : publish.revisionId}
+              revisionId={isDirty ? undefined : toPublish}
               reasonId={STATE}
               text={text}
             />

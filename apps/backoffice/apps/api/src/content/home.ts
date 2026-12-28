@@ -22,6 +22,8 @@ export const pagesOfHome = ({ blocks }: SiteHome): string[] => {
     switch (block.type) {
       case 'hero':
         return block.buttons;
+      case 'photos':
+        return block.photos.map(({ credit }) => credit);
       case 'cards':
         return block.cards.map(({ link }) => link);
       case 'stats':

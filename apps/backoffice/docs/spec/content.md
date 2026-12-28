@@ -208,17 +208,18 @@ in versions and published as the menu is, by the same two roles. It names pages 
 keeps its links; a link to a page the site doesn't show isn't shown (`resolveHome`, `@backoffice/domain/home`). The
 first version is a migration's (`home_first_version`), so none of its words is in the site's code. The kinds of block:
 
-| Block             | What it is                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| `hero`, Cabecera  | The page's title, its opening text and up to four buttons. Always there, the first, and only one |
-| `cards`, Tarjetas | Short texts, each with a link or none                                                            |
-| `news`, Novedades | The latest of the feeds it names, newsletter, videos or any other                                |
-| `events`, Eventos | The next ones of the calendars it names                                                          |
-| `quotes`, Citas   | What others said, with who and what they are, and their picture or none                          |
-| `stats`, Cifras   | A big figure, what it's of, and who measured it                                                  |
-| `press`, Prensa   | Outlets that wrote about it, each a link to its article, by its name or its logo                 |
-| `letter`, Boletín | An invitation to the newsletter: a link to its own site, which takes the address                 |
-| `text`, Texto     | A title and Markdown, as a page's body (§4)                                                      |
+| Block                    | What it is                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `hero`, Cabecera         | The page's title, its opening text and up to four buttons. Always there, the first, and only one |
+| `photos`, Fotos de fondo | Up to eight photos, from side to side of the page, behind the blocks chosen                      |
+| `cards`, Tarjetas        | Short texts, each with a link or none                                                            |
+| `news`, Novedades        | The latest of the feeds it names, newsletter, videos or any other                                |
+| `events`, Eventos        | The next ones of the calendars it names                                                          |
+| `quotes`, Citas          | What others said, with who and what they are, and their picture or none                          |
+| `stats`, Cifras          | A big figure, what it's of, and who measured it                                                  |
+| `press`, Prensa          | Outlets that wrote about it, each a link to its article, by its name or its logo                 |
+| `letter`, Boletín        | An invitation to the newsletter: a link to its own site, which takes the address                 |
+| `text`, Texto            | A title and Markdown, as a page's body (§4)                                                      |
 
 - Every block but the first may be moved, **hidden** (it stays, out of the site) or taken out, and there may be several
   of a kind, 20 in all. Cards, news, events, quotes and figures say in **how many columns** they go on a computer; a
@@ -227,12 +228,21 @@ first version is a migration's (`home_first_version`), so none of its words is i
   say **which come first**: one of each feed in turns, so one that publishes a lot doesn't cover the rest, or by date
   alone. A block may end with a link to each of its feeds' own page, and with another. With nothing to show it isn't
   on the page; an events block may say so instead.
+- **Photos** are behind the blocks that follow them with `onPhotos`, however many, the first of the page included, and
+  are as tall as those need; with none, they are photos alone. Each is a picture of the library's, with whose it is and
+  the part of it that is always in sight, since the screen crops it. They pass by themselves, every 4 to 20 seconds,
+  with buttons to stop them and to see another (WCAG 2.2.2); for whoever asks their device for less motion they don't
+  start. Only the first is asked for with the page. On a phone, where what is over them is several screens long, they
+  are never taller than the screen, and stay in sight as it goes by. What is written on them is light, over a veil
+  that reads on the whitest photo (`packages/site-ui/src/contrast.spec.ts`); cards, long texts and logos keep their
+  sheet. Hidden or taken out, what was over them stays on the page.
 - **The carousel never moves by itself.** On a computer it has a button at each end, over the pictures; on a phone it's
   dragged, and the next card is in sight; the keyboard moves it too.
 
 **Portada** is the site's own drawing, edited in place, as Menú y pie is (`packages/site-ui/src/Home.tsx`, which the
 site draws it with): pressing a block, or its words, opens it in the panel beside, or along the foot of a phone's
-screen. The panel's list has every block in order, to drag, or to move, hide and add with buttons (WCAG 2.5.7). What is
+screen. The panel's list has every block in order, to drag, or to move, hide and add with buttons (WCAG 2.5.7);
+those over photos are under them, and a step or a drag past their ends takes one in or out. What is
 unfinished, hidden or not on the site yet says so where it is, in words. Ordenador and Móvil, Ver como visitante,
 Deshacer, Guardar versión and Publicar do what they do there.
 

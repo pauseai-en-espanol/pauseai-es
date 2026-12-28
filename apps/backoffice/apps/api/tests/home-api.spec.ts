@@ -324,6 +324,19 @@ describe('the home page through the staff app (content spec §3c)', () => {
       blocks: [{ ...HERO, buttons: [{ label: 'Nada', page: NOBODY }] }],
     });
     expect(page.json()).toEqual({ error: 'noPage', pages: [NOBODY] });
+    const photo = {
+      image: `imagen:${NOBODY}`,
+      credit: { label: 'Foto', page: NOBODY },
+      x: 0,
+      y: 0,
+    };
+    const credit = await save(writer, {
+      blocks: [
+        { type: 'photos', photos: [photo], seconds: 7 },
+        { ...HERO, onPhotos: true },
+      ],
+    });
+    expect(credit.json()).toEqual({ error: 'noPage', pages: [NOBODY] });
     const feed = await save(writer, { blocks: [HERO, news(NOBODY)] });
     expect(feed.json()).toEqual({ error: 'noFeed', feeds: [NOBODY] });
   });

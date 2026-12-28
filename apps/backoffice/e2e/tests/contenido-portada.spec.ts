@@ -148,6 +148,26 @@ test('Redacción changes the home page on the site’s own drawing; Publicación
   await expect(other.getByText('Portada publicada.')).toBeVisible();
   await open(other);
   await expect(other.getByText(/la web muestra una versión anterior, desde el /u)).toBeVisible();
+
+  // Right after a save, until the page has been read again, the version before it isn't there to publish.
+  const publish = other.getByRole('button', { name: 'Publicar' });
+  await expect(publish).toHaveAttribute('aria-disabled', 'false');
+  await site(other).locator('[data-block="bloque-0"] [data-at="title"]').click();
+  await panelOf(other).getByLabel('Título', { exact: true }).fill(`Portada de prueba ${mine} bis`);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await other.route(/\/contenido\/portada\?_rsc=/u, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await other.getByRole('button', { name: 'Guardar versión' }).click();
+  await expect(other.getByText('Versión guardada.')).toBeVisible();
+  await expect(other.getByText('Hay cambios sin guardar.')).toHaveCount(0);
+  await expect(publish).toHaveAttribute('aria-disabled', 'true');
+  release();
+  await expect(publish).toHaveAttribute('aria-disabled', 'false');
 });
 
 /** Drags with the mouse, as a hand does: off the thing, and to a point down the other one. */
@@ -280,4 +300,119 @@ test('a block of feeds: which ones, how many, in what order and in how many colu
   } finally {
     await Promise.all(feeds.map(dropFeed));
   }
+});
+
+test('photos go behind the blocks chosen, pass by themselves and stop when asked', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const mine = tag();
+  await signedInStaff(page, ['redaccion']);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await open(page);
+  const panel = panelOf(page);
+  await site(page).getByRole('button', { name: 'Añadir un bloque aquí' }).first().click();
+  await panel.getByRole('button', { name: /^Fotos de fondo/u }).click();
+
+  // Behind the block above, which stays the page's title; one more, and back, by the list's arrows.
+  await expect(panel.getByLabel('Desde')).toHaveValue('bloque-0');
+  await expect(panel.getByLabel('Hasta')).toHaveValue('bloque-0');
+  await back(page).click();
+  const over = panel.getByRole('list', { name: 'Sobre las fotos' }).locator('[data-pick]');
+  await expect(over).toHaveCount(1);
+  await add(page, 'Texto');
+  await panel.getByLabel('Texto', { exact: true }).fill(`Un texto ${mine}`);
+  await back(page).click();
+  const text = (await listed(page)).at(-1);
+  const up = panel.locator(`[data-key="${text}"] [data-step="-1"]`);
+  while ((await over.count()) < 2) {
+    const before = (await listed(page)).indexOf(text ?? '');
+    await up.focus();
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(
+        async () => (await listed(page)).indexOf(text ?? '') < before || (await over.count()) > 1,
+      )
+      .toBe(true);
+    // Into another list or not, the focus stays on its arrow.
+    await expect(up).toBeFocused();
+  }
+  expect(await over.last().getAttribute('data-pick')).toBe(text);
+  await expect(site(page).locator(`[data-photos] [data-block="${text}"]`)).toBeVisible();
+  await expect(up).toHaveAttribute('aria-disabled', 'true');
+  await expectAccessible(page);
+
+  // What is missing is said once a save is tried, and its field has the focus.
+  const photos = panel.locator('[data-pick]', { hasText: 'Fotos de fondo' });
+  await page.getByRole('button', { name: 'Guardar versión' }).click();
+  const choose = panel.getByRole('button', { name: 'Elegir una imagen' });
+  await expect(choose).toBeFocused();
+  await expect(choose).toHaveAccessibleDescription(/Falta por escribir\./u);
+
+  const names = [`Una marcha ${mine}`, `Un cartel ${mine}`];
+  for (const [index, name] of names.entries()) {
+    if (index > 0) {
+      await panel.getByRole('button', { name: '+ Foto' }).click();
+    }
+    await choose.click();
+    const dialog = page.getByRole('dialog', { name: 'Elegir una imagen' });
+    await dialog
+      .getByLabel('Subir una nueva')
+      .and(page.locator('input'))
+      .setInputFiles({
+        name: 'foto.png',
+        mimeType: 'image/png',
+        buffer: await page.screenshot(),
+      });
+    await dialog.getByLabel('Qué se ve').fill(name);
+    await dialog.getByRole('button', { name: 'Subirla y usarla' }).click();
+    await expect(panel.getByRole('button', { name: 'Cambiarla' })).toBeVisible();
+    await panel.getByLabel('De quién es').fill(`Foto: Persona de ejemplo ${index + 1}`);
+  }
+  // The one being changed is the one in sight, and the part of it chosen.
+  await expect(site(page).getByText('Foto: Persona de ejemplo 2')).toBeVisible();
+  await panel.getByLabel('Qué parte se ve, de arriba abajo').fill('0');
+  await expect(site(page).getByAltText(names[1] ?? '')).toHaveCSS('object-position', '50% 0%');
+  await expectAccessible(page);
+
+  // As a visitor: they pass, and stop when told to.
+  for (let seconds = 7; seconds > 4; seconds -= 1) {
+    await panel.getByRole('button', { name: 'Menos: Segundos cada foto' }).click();
+  }
+  await expect(panel.getByRole('button', { name: 'Menos: Segundos cada foto' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await page.getByLabel('Ver como visitante').check();
+  const first = site(page).getByText('Foto: Persona de ejemplo 1');
+  await expect(first).toBeVisible();
+  await expect(site(page).getByText('Foto: Persona de ejemplo 2')).toBeVisible({ timeout: 10_000 });
+  await site(page).getByRole('button', { name: 'Parar las fotos' }).click();
+  await expect(site(page).getByRole('button', { name: 'Pasar las fotos' })).toBeVisible();
+  await site(page).getByRole('button', { name: 'Foto siguiente' }).click();
+  await expect(first).toBeVisible();
+  await page.waitForTimeout(5000);
+  await expect(first).toBeVisible();
+  await expectAccessible(page);
+
+  // Whoever asked for less motion sees one, and may see the rest.
+  await page.getByLabel('Ver como visitante').uncheck();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByLabel('Ver como visitante').check();
+  await expect(site(page).getByRole('button', { name: 'Pasar las fotos' })).toBeVisible();
+  await page.getByLabel('Ver como visitante').uncheck();
+
+  // Behind nothing; and hidden, what was over them stays.
+  await photos.click();
+  await panel.getByLabel('Desde').selectOption({ label: 'Nada: las fotos solas' });
+  await expect(site(page).locator('[data-photos] [data-block]')).toHaveCount(0);
+  await panel.getByLabel('Desde').selectOption('bloque-0');
+  await expect(site(page).locator('[data-photos] [data-block="bloque-0"]')).toBeVisible();
+  await panel.getByRole('button', { name: 'Ocultar', exact: true }).click();
+  await expect(site(page).getByText(/^Fotos ocultas:/u)).toBeVisible();
+  await expect(site(page).locator('[data-block="bloque-0"]')).toBeVisible();
+  await expectAccessible(page);
+  await panel.getByRole('button', { name: 'Quitar bloque' }).click();
+  await expect(photos).toHaveCount(0);
+  await expect(site(page).locator('[data-block="bloque-0"]')).toBeVisible();
 });

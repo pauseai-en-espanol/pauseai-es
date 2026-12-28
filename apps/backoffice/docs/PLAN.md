@@ -1166,6 +1166,12 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   person's name, and Imágenes says an assistant added it. Claude's: the file doesn't go through the model, which would
   have to write it out; and the assistant is told to add only pictures its person gave it or chose, since they answer for
   the licence and for whoever is in them. It changes and deletes none.
+- **R120. The home page's photos are a block that others go over** (Dani, 2026-12-28: "no quiero una única foto sino un
+  slideshow con varias" and "que sea posible ponerla de fondo sobre varios componentes … que el slideshow crezca para
+  incluir los componentes que se configuren dentro"; content spec §3c). In the document they are one block more, and
+  each block over them says so (`onPhotos`), so what reads the blocks reads those too. Claude's: they stop with a
+  button and don't start for whoever asked for less motion; the credit is a field of each photo; and right after a save
+  «Publicar» waits for the page to be read again, since until then it published the version before.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an
