@@ -2,7 +2,7 @@
 replicaCount: 1
 image:
   repository: pauseai-es/site
-  tag: '0.9.1.0eb065c'
+  tag: '0.10.0.59039a6'
   pullPolicy: IfNotPresent
 service:
   port: 3000
