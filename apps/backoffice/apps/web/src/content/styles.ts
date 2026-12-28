@@ -203,3 +203,12 @@ export const treeTitle = css({
   '&[data-depth="2"]': { paddingInlineStart: '12' },
   '&[data-depth="3"]': { paddingInlineStart: '18' },
 });
+
+/** A page's address after its title, in the list a link chooses it from. */
+export const targetPath = css({
+  display: 'block',
+  color: 'fg.muted',
+  fontSize: 'sm',
+  fontWeight: 'normal',
+  overflowWrap: 'anywhere',
+});

@@ -378,7 +378,8 @@ test('Publicación creates a notice, changes it and ends it; Redacción only rea
   const adding = page.getByRole('region', { name: 'Nuevo aviso' });
   const text = `Protesta de prueba ${tag()}`;
   await adding.getByLabel('Texto').fill(text);
-  await adding.getByLabel('Lleva a').selectOption({ label: 'Otra dirección' });
+  await adding.getByRole('combobox', { name: 'Lleva a' }).click();
+  await adding.getByRole('option', { name: 'Otra dirección' }).click();
   await adding.getByLabel('Dirección').fill('http://example.org');
   await adding.getByRole('button', { name: 'Crear el aviso' }).click();
   await expect(adding.getByRole('alert')).toContainText('https://');

@@ -37,6 +37,7 @@ import { blockName, type HomeText } from './home-text';
 import { BlockChoice, BlockForm, BlockList, HomePanel } from './HomePanel';
 import { EditedHome, VisitedHome } from './HomePreview';
 import * as navigation from './navigation-styles';
+import { isInOpenList } from './open-list';
 import { PublishVersion } from './PublishVersion';
 import { SiteSize } from './SiteFrame';
 import { useDraftHistory } from './use-draft-history';
@@ -279,6 +280,9 @@ export const HomeEditor = ({
   });
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (isInOpenList(event)) {
+      return;
+    }
     const isTyping =
       event.target instanceof HTMLTextAreaElement ||
       (event.target instanceof HTMLInputElement &&

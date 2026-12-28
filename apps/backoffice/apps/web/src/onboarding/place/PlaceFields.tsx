@@ -11,13 +11,12 @@ import {
 } from '@backoffice/domain/places';
 import { useEffect, useMemo, useState } from 'react';
 
+import * as styles from '@/ui/combobox';
 import { Icon } from '@/ui/Icon';
 import { icons } from '@/ui/icons';
 import * as ui from '@/ui/styles';
 
 import type { PlaceText } from './text';
-
-import * as styles from './styles';
 
 interface Choice {
   value: string;

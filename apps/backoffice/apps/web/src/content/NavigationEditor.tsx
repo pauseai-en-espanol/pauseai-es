@@ -47,6 +47,7 @@ import * as styles from './navigation-styles';
 import { nameOf, type NavigationText } from './navigation-text';
 import { NavigationPanel, Panel } from './NavigationPanel';
 import { NavigationPreview } from './NavigationPreview';
+import { isInOpenList } from './open-list';
 import { placeBeside } from './place-beside';
 import { PublishVersion } from './PublishVersion';
 import { type Drawings, SiteFrame, SiteSize } from './SiteFrame';
@@ -484,6 +485,9 @@ export const NavigationEditor = ({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (isInOpenList(event)) {
+      return;
+    }
     if (event.key === 'Escape' && (selected !== undefined || open !== undefined)) {
       event.preventDefault();
       if (selected !== undefined) {

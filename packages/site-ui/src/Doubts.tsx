@@ -49,19 +49,22 @@ const styles = {
     borderRadius: 'lg',
     fontSize: '1rem',
   }),
-  random: css({ ...button, minH: '48px', bg: 'brand', borderColor: 'brandEdge' }),
-  themes: css({ display: 'flex', flexWrap: 'wrap', gap: '2', mt: '4' }),
+  random: css({ ...button, minH: '48px' }),
+  themes: css({ display: 'flex', flexWrap: 'wrap', gap: '2', mt: '3' }),
   theme: css({
     ...button,
-    '&[aria-pressed=true]': { bg: 'text', borderColor: 'text', color: 'surface' },
+    px: '3.5',
+    borderRadius: 'full',
+    fontSize: '0.875rem',
+    // The ink edge tells it apart without the orange.
+    '&[aria-pressed=true]': { bg: 'brand', borderColor: 'text' },
   }),
-  count: css({ mt: '5', color: 'muted', fontSize: '0.95rem' }),
-  group: css({ mt: '8' }),
-  groupTitle: css({ fontSize: '1.5rem', lineHeight: '1.15' }),
-  list: css({ listStyle: 'none', mt: '2' }),
+  count: css({ mt: '3', color: 'muted', fontSize: '0.9rem' }),
+  list: css({ listStyle: 'none', mt: '4', borderTop: '1px solid', borderTopColor: 'border' }),
   row: css({
     borderBottom: '1px solid',
     borderBottomColor: 'border',
+    '&:last-child': { borderBottom: '0' },
     '& details[open] [data-down]': { display: 'none' },
   }),
   summary: css({
@@ -73,22 +76,22 @@ const styles = {
     cursor: 'pointer',
     listStyle: 'none',
     '&::-webkit-details-marker': { display: 'none' },
-    _hover: { '& [data-mark]': { bg: 'brand', borderColor: 'brandEdge' } },
+    _hover: { '& [data-mark]': { bg: 'subtle', borderColor: 'text' } },
   }),
-  question: css({ fontSize: '1.2rem', lineHeight: '1.25' }),
-  claim: css({ mt: '1', color: 'muted', fontSize: '0.95rem' }),
+  question: css({ mt: '1', fontSize: '1.45rem', lineHeight: '1.2' }),
+  claim: css({ display: 'block', mt: '1', color: 'muted', fontSize: '0.95rem' }),
   /** A plus, a minus once it's open. */
   mark: css({
     display: 'grid',
     placeItems: 'center',
-    w: '36px',
-    h: '36px',
+    w: '44px',
+    h: '44px',
     border: '1px solid',
     borderColor: 'border',
-    borderRadius: 'full',
+    borderRadius: 'lg',
     '& path': { fill: 'none', stroke: 'text', strokeWidth: '2.5px', strokeLinecap: 'round' },
   }),
-  answer: css({ pb: '5', pr: { base: '0', md: '12' } }),
+  answer: css({ maxW: '46rem', pb: '5' }),
   link: css({ mt: '3' }),
 };
 
@@ -129,7 +132,7 @@ export const SiteDoubts = ({
   doubts: readonly ListedDoubt[];
   /** The order of the themes, as the block gives it. */
   themes: string | null | undefined;
-  /** The page's title's level: a theme's is one below. */
+  /** The page's title's level: a question's is one below. */
   level?: Level;
   words: DoubtsWords;
 }) => {
@@ -143,8 +146,11 @@ export const SiteDoubts = ({
 
   const groups = byTheme(doubts, themes);
   const found = searchDoubts(doubts, query);
-  const shown = groups.filter((group) => theme === undefined || group.theme === theme);
-  const count = found?.length ?? shown.reduce((sum, group) => sum + group.doubts.length, 0);
+  const listed =
+    found ??
+    groups
+      .filter((group) => theme === undefined || group.theme === theme)
+      .flatMap((group) => group.doubts);
 
   // After the list has them all again: the one that came out opens, and the reader is taken to it.
   useEffect(() => {
@@ -176,13 +182,13 @@ export const SiteDoubts = ({
     }
   };
 
-  const row = (doubt: ListedDoubt, below: number, isAlone: boolean) => (
+  const row = (doubt: ListedDoubt) => (
     <li key={doubt.path} className={styles.row}>
       <details data-path={doubt.path}>
         <summary className={styles.summary}>
           <span>
-            {isAlone ? <span className={look.cardLabel}>{doubt.theme}</span> : null}
-            <Heading level={level} below={below} className={cx(look.title, styles.question)}>
+            <span className={look.cardLabel}>{doubt.theme}</span>
+            <Heading level={level} below={1} className={cx(look.title, styles.question)}>
               {doubt.title}
             </Heading>
             {doubt.claim === null ? null : (
@@ -251,29 +257,18 @@ export const SiteDoubts = ({
             ))}
           </div>
         )}
+        <p className={styles.count} role="status">
+          {listed.length === 0
+            ? words.none
+            : listed.length === 1
+              ? words.one
+              : words.many.replace('{count}', String(listed.length))}
+        </p>
       </div>
-      <p className={styles.count} role="status">
-        {count === 0
-          ? words.none
-          : count === 1
-            ? words.one
-            : words.many.replace('{count}', String(count))}
-      </p>
-      {found ? (
+      {listed.length === 0 ? null : (
         <ul className={styles.list} data-block>
-          {found.map((doubt) => row(doubt, 1, true))}
+          {listed.map(row)}
         </ul>
-      ) : (
-        shown.map((group) => (
-          <section key={group.theme} className={styles.group}>
-            <Heading level={level} below={1} className={cx(look.title, styles.groupTitle)}>
-              {group.theme}
-            </Heading>
-            <ul className={styles.list} data-block>
-              {group.doubts.map((doubt) => row(doubt, 2, false))}
-            </ul>
-          </section>
-        ))
       )}
     </div>
   );

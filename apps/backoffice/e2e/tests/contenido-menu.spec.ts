@@ -29,7 +29,8 @@ const fillLink = async (page: Page, name: string) => {
   const panel = page.getByRole('dialog');
   await expect(panel.getByLabel('Nombre', { exact: true })).toBeFocused();
   await page.keyboard.type(name);
-  await panel.getByLabel('Lleva a').selectOption({ label: 'Otra dirección' });
+  await panel.getByRole('combobox', { name: 'Lleva a' }).click();
+  await panel.getByRole('option', { name: 'Otra dirección' }).click();
   await panel.getByLabel('Dirección').fill(`https://example.org/${encodeURIComponent(name)}`);
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
@@ -144,7 +145,19 @@ test('Redacción prepares the menu and the footer on the site’s own drawing; P
   await expectAccessible(page);
 
   // Its page names it; the page isn't published, so the site wouldn't show it, and a visitor doesn't see it.
-  await panel.getByLabel('Lleva a').selectOption({ label: `${title} (${path}), sin publicar` });
+  // Found by its address, with the keyboard; Escape closes the list, not the panel.
+  const leadsTo = panel.getByRole('combobox', { name: 'Lleva a' });
+  await leadsTo.click();
+  await expect(panel.getByRole('option').nth(1)).toBeVisible();
+  await expectAccessible(page);
+  await page.keyboard.press('Escape');
+  await expect(panel.getByRole('option')).toHaveCount(0);
+  await expect(panel).toBeVisible();
+  await page.keyboard.type(path.slice(1));
+  await expect(panel.getByRole('option')).toHaveCount(2);
+  await expect(panel.getByRole('option').first()).toContainText(`${path}, sin publicar`);
+  await page.keyboard.press('Enter');
+  await expect(leadsTo).toHaveValue(`${title} (${path})`);
   await expect(panel.getByLabel('Nombre', { exact: true })).toHaveValue(title);
   await expect(menuOf(page).getByRole('button', { name: title })).toContainText('no sale todavía');
   await expect(panel).toContainText('Esa página no está publicada');

@@ -25,9 +25,10 @@ describe('the doubts in a page (content spec §3d)', () => {
 
   it('are all there without scripts, by theme in the block’s order, each with its answer and its address', () => {
     const out = drawn('::dudas{temas="Reglas, Control"}');
-    expect([...out.matchAll(/<h2[^>]*>([^<]*)<\/h2>/gu)].map(([, name]) => name)).toEqual([
-      'Reglas',
-      'Control',
+    const listed = [...out.matchAll(/<span[^>]*>([^<]*)<\/span><h2[^>]*>([^<]*)<\/h2>/gu)];
+    expect(listed.map(([, theme, question]) => [theme, question])).toEqual([
+      ['Reglas', '¿Una?'],
+      ['Control', '¿Otra?'],
     ]);
     expect(out).toContain('Respuesta de <strong>¿Una?</strong>.');
     expect(out).toMatch(/<a [^>]*href="\/dudas\/una"[^>]*>Ver sus fuentes<\/a>/u);

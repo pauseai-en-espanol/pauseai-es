@@ -49,19 +49,17 @@ const preview = (body: string, more: Partial<Parameters<typeof PagePreview>[0]> 
 describe('a page’s preview (content spec §4)', () => {
   it('is the site’s page, its title a level under this screen’s and the body’s headings under it', () => {
     const out = preview('# Sección\n\n## Apartado\n\nTexto con **negrita**.');
-    expect(out).toMatch(
-      /<article.*<p[^>]*>PauseAI en Español<\/p><h3[^>]*>La pausa<\/h3><p[^>]*>De qué va\.<\/p>/u,
-    );
+    expect(out).toMatch(/<header[^>]*><h3[^>]*>La pausa<\/h3><p[^>]*>De qué va\.<\/p>/u);
     expect(out).toMatch(/<h4[^>]*>Sección<\/h4>/u);
     expect(out).toMatch(/<h5[^>]*>Apartado<\/h5>/u);
     expect(out).toContain('<strong>negrita</strong>');
   });
 
-  it('has its section over the title, when the site shows it', () => {
+  it('has its section over the title, when the site shows it, and nothing otherwise', () => {
     const at = (path: string, pages = PAGES) => preview('Texto.', { path, pages });
     expect(at('/riesgos/empleo')).toMatch(/<p[^>]*>Riesgos<\/p><h3/u);
     expect(at('/riesgos/empleo', [page('/riesgos', 'Riesgos', false)])).toMatch(
-      /<p[^>]*>PauseAI en Español<\/p><h3/u,
+      /<header[^>]*><h3/u,
     );
   });
 
@@ -144,8 +142,12 @@ describe('the doubts in a preview (content spec §3d)', () => {
   it('are the site’s in a page; while it’s written, those to come too, marked', () => {
     const body = '::dudas{temas="Reglas"}';
     const read = preview(body, { doubts });
-    expect(read).toMatch(/<h4[^>]*>Reglas<.*¿Una\?.*<h4[^>]*>Control<.*¿Tres\?/u);
+    expect(read).toMatch(/>Reglas<\/span><h4[^>]*>¿Una\?.*>Control<\/span><h4[^>]*>¿Tres\?/u);
     expect(read).toContain('2 dudas');
+    // To look through, not to read: its title is on the paper, over the sheet and not in its band.
+    expect(read).toMatch(/<\/header><div class="[^"]*">/u);
+    expect(read).not.toContain('sitio-max-w_sheet');
+    expect(preview('Texto.')).toContain('sitio-max-w_sheet');
     expect(read).not.toContain('¿Dos?');
     expect(read).not.toContain('<a ');
     const written = preview(body, { doubts, onBody: () => undefined });

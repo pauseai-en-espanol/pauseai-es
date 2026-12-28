@@ -150,7 +150,9 @@ export const homeText = (t: Translator) => {
       url: t('content.navigation.url'),
       urlHint: t('content.navigation.urlHint'),
       option: raw('content.navigation.option'),
-      optionHidden: raw('content.navigation.optionHidden'),
+      hidden: raw('content.navigation.optionHidden'),
+      open: t('content.navigation.openPages'),
+      clear: t('content.navigation.clearTarget'),
     },
     items: {
       buttons: items('buttons'),

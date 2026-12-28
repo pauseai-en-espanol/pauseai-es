@@ -18,6 +18,7 @@ import {
   moved,
   type NavigationDraft,
   navigationWarnings,
+  pageMatches,
   type PageOption,
   placesIn,
   problemsIn,
@@ -288,5 +289,25 @@ describe('what to look at before publishing a menu', () => {
       { kind: 'legal', page: LEGAL },
       { kind: 'privacy', page: undefined },
     ]);
+  });
+});
+
+describe('pageMatches', () => {
+  const doubt: PageOption = {
+    id: '0190f8c4-0000-7000-8000-000000000009',
+    title: '¿Está todo dicho sobre el año 2030?',
+    path: '/dudas/predicciones',
+    published: true,
+  };
+
+  it('finds a page by any part of its title or its address, accents and capitals aside', () => {
+    for (const query of ['', '  ', 'está', 'ESTA', 'ano 2030', 'dudas/pre', 'predicciones dicho']) {
+      expect(pageMatches(doubt, query), query).toBe(true);
+    }
+  });
+
+  it('leaves out one that lacks any of the words', () => {
+    expect(pageMatches(doubt, 'dicho privacidad')).toBe(false);
+    expect(pageMatches(LEGAL, 'dudas')).toBe(false);
   });
 });

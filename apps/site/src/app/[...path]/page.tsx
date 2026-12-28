@@ -131,17 +131,19 @@ const ContentPage = async ({ params }: Props) => {
       </SitePage>
     );
   }
+  const hasDoubts = usesBlock(content.body, 'dudas');
   return (
     <SitePage
       label={
         section ? (
-          <Link href={section.path} className={sectionLink}>
+          <Link href={section.path} className={hasDoubts ? textLink : sectionLink}>
             {section.title}
           </Link>
-        ) : (
-          t(article ? 'content.article' : 'content.page')
-        )
+        ) : article ? (
+          t('content.article')
+        ) : null
       }
+      wide={hasDoubts}
       title={content.title}
       lead={content.description}
       meta={
@@ -162,7 +164,7 @@ const ContentPage = async ({ params }: Props) => {
         body={content.body}
         images={content.images}
         subpages={pagesUnder(path, pages)}
-        doubts={usesBlock(content.body, 'dudas') ? await publishedDoubts() : []}
+        doubts={hasDoubts ? await publishedDoubts() : []}
       />
     </SitePage>
   );

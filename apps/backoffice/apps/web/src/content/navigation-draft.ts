@@ -1,3 +1,4 @@
+import { foldName } from '@backoffice/domain/identities';
 import {
   MENU_ROOM,
   type MenuEntry,
@@ -339,6 +340,14 @@ export interface PageOption {
   path: string;
   published: boolean;
 }
+
+/** Whether a page is one of those looked for: it has every word typed, in its title or its address, accents or not. */
+export const pageMatches = ({ title, path }: PageOption, query: string): boolean => {
+  const said = foldName(`${title} ${path}`);
+  return foldName(query)
+    .split(' ')
+    .every((word) => said.includes(word));
+};
 
 /** The same with its description, which its card has in its section's page. */
 export interface PageCard extends PageOption {

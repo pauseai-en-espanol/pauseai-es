@@ -176,6 +176,8 @@ the design and the kinds of block. In the staff app, the Web group is **Páginas
     it's highlighted, moving it and removing it. A "+" is wherever something can go. With a mouse, things are dragged:
     within the menu or a group, from one to another, into the footer, and beside a group or into it. The panel's
     buttons and "Está en" do the same without dragging (WCAG 2.5.7).
+  - Where a link leads, here, in Portada and in Avisos, is found by typing part of a page's title or address, accents
+    or not; "Otra dirección", for another site, is always at the end of what is found.
   - **Ordenador** and **Móvil** show both sizes; **Ver como visitante** shows only what the site would, with no marks.
     Nothing is saved until **Guardar versión**, and **Deshacer** goes back a step.
   - What the site won't show yet says so on itself ("no sale todavía"). The editor warns, without refusing, when the
@@ -269,9 +271,12 @@ answer, to be looked through. It isn't a page with 24 headings: each doubt is sh
   (`content_revisions_doubt`, the trigger `kind`).
 
 - **The explorer is a block, `dudas`** (§4), so its page is one like any other, with its words and its place in the menu
-  the team's. It has every published doubt by theme, a search, and "Una al azar", which repeats none until all have come
-  out. A doubt opens where it is, with its short answer and a link to its page. All of it is in the page as it's served:
-  without scripts, the doubts are there and each can be opened.
+  the team's. It has every published doubt in its themes' order, each with its theme over it, a search, the themes to
+  choose one, and "Una al azar", which repeats none until all have come out. A doubt opens where it is, with its short
+  answer and a link to its page. All of it is in the page as it's served: without scripts, the doubts are there and each
+  can be opened.
+  - **Its page is one to look through, not to read** (Dani, 2026-12-28: the prototype's first option): the title on the
+    paper instead of the dark band, and a sheet as wide as the header. Having the block is what makes it so.
   - **The search** is the browser's, since they are few and all there: by the start of each word, without accents or
     plurals, those with every word first, and what is in the question, how it's said, its theme or its search words
     before what is in its answer (`packages/domain/src/doubts.ts`). What is looked for is told to nobody.
