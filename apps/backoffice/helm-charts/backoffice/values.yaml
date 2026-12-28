@@ -7,11 +7,11 @@
 backoffice-migrations:
   nameOverride: migrations
   image:
-    tag: '0.21.0.35625c8'
+    tag: '0.22.0.e9ad8ef'
 backoffice-api:
   nameOverride: api
   image:
-    tag: '0.27.0.9ce9aad'
+    tag: '0.28.0.e9ad8ef'
 backoffice-web:
   nameOverride: web
   image:
