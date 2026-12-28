@@ -62,6 +62,7 @@ describe('the menu in groups by role (PLAN M5)', () => {
           id: 'content',
           hrefs: [
             '/contenido',
+            '/contenido/dudas',
             '/contenido/portada',
             '/contenido/menu',
             '/contenido/fuentes',

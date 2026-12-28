@@ -11,6 +11,7 @@ const {
   BackofficeError,
   feedPicture,
   publishedContent,
+  publishedDoubts,
   publishedIndex,
   readEverything,
   redirectFrom,
@@ -29,6 +30,16 @@ const PAGE = {
   happenedOn: null,
   byline: null,
   publishedAt: '2026-12-13T10:00:00+01:00',
+  doubt: null,
+};
+const DOUBT = {
+  path: '/dudas/apagarla',
+  title: '¿Bastaría con apagarla?',
+  theme: 'Control',
+  claim: 'Se desenchufa y ya está.',
+  answer: 'No basta.',
+  keywords: 'interruptor',
+  hasMore: false,
 };
 
 const answer = (status: number, body?: unknown) =>
@@ -75,7 +86,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   });
 
   it('reads a kind’s index and finds where an old address leads', async () => {
-    const { body: _, ...entry } = PAGE;
+    const { body: _, doubt: __, ...entry } = PAGE;
     vi.stubGlobal('fetch', answer(200, { items: [entry] }));
     expect(await publishedIndex('page')).toEqual([entry]);
     vi.stubGlobal('fetch', answer(200, { redirects: [{ from: '/antigua', to: '/pausa' }] }));
@@ -204,6 +215,22 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     expect(init.next).toEqual({ tags: ['notice'], revalidate: 60 });
   });
 
+  it('reads a page, and an empty list of doubts, from a backoffice of before them', async () => {
+    const { doubt: _, ...before } = PAGE;
+    vi.stubGlobal('fetch', answer(200, before));
+    expect(await publishedContent('/pausa')).toEqual(PAGE);
+    vi.stubGlobal('fetch', answer(404));
+    expect(await publishedDoubts()).toEqual([]);
+  });
+
+  it('reads the doubts, dropped when one is published or withdrawn', async () => {
+    const fetch = answer(200, { doubts: [DOUBT] });
+    vi.stubGlobal('fetch', fetch);
+    expect(await publishedDoubts()).toEqual([DOUBT]);
+    const [, init] = fetch.mock.calls[0] as unknown as [URL, { next: unknown }];
+    expect(init.next).toEqual({ tags: ['index:doubt'], revalidate: 3600 });
+  });
+
   it('reads all the site shows before its first visitor', async () => {
     const asked: string[] = [];
     vi.stubGlobal(
@@ -211,15 +238,22 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       vi.fn(async (url: URL) => {
         const at = `${url.pathname}${url.search}`;
         asked.push(at);
-        const { body: _, ...entry } = PAGE;
+        const { body: _, doubt: __, ...entry } = PAGE;
         const said: Record<string, unknown> = {
           '/site/index?kind=page': { items: [entry] },
           '/site/index?kind=article': { items: [] },
+          '/site/doubts': { doubts: [DOUBT] },
           '/site/home': { home: null },
           '/site/navigation': { navigation: null },
           '/site/notice': { notice: null },
           '/site/redirects': { redirects: [] },
           '/site/content?path=%2Fpausa': PAGE,
+          '/site/content?path=%2Fdudas%2Fapagarla': {
+            ...PAGE,
+            kind: 'doubt',
+            path: DOUBT.path,
+            doubt: { theme: 'Control', claim: null, answer: 'No basta.', sources: null },
+          },
         };
         return Response.json(said[at]);
       }),
@@ -229,11 +263,13 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       new Set([
         '/site/index?kind=page',
         '/site/index?kind=article',
+        '/site/doubts',
         '/site/home',
         '/site/navigation',
         '/site/notice',
         '/site/redirects',
         '/site/content?path=%2Fpausa',
+        '/site/content?path=%2Fdudas%2Fapagarla',
       ]),
     );
   });
@@ -244,7 +280,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       vi.fn(async ({ pathname }: URL) =>
         pathname === '/site/home'
           ? new Response(null, { status: 404 })
-          : Response.json({ items: [], navigation: null, notice: null, redirects: [] }),
+          : Response.json({ items: [], doubts: [], navigation: null, notice: null, redirects: [] }),
       ),
     );
     await expect(readEverything()).rejects.toThrow('doesn’t have the home page yet');

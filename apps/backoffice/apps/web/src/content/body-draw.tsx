@@ -38,4 +38,5 @@ export const bodyDraw = (text: ContentText['blocks'], isInert = false): BodyDraw
   // Refused on saving; shown as the text it is meanwhile, never as HTML.
   html: (source) => <code>{source}</code>,
   subpages: () => null,
+  doubts: () => null,
 });

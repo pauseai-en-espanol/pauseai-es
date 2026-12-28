@@ -1,3 +1,5 @@
+import type { ShownDoubt } from '@backoffice/domain/doubts';
+
 import { FEED_KINDS, NEWS_ORDERS, type SiteFeed } from '@backoffice/domain/feeds';
 import { emptyHome, HOME_LOOKS, resolveHome, type ShownHomeBlock } from '@backoffice/domain/home';
 import {
@@ -34,7 +36,7 @@ const RETRY_SECONDS = 30;
 const KEPT = 500;
 const TIMEOUT_MS = 10_000;
 
-const kind = z.enum(['page', 'article']);
+const kind = z.enum(['page', 'article', 'doubt']);
 const entry = z.object({
   kind,
   path: z.string().regex(SITE_PATH),
@@ -44,7 +46,26 @@ const entry = z.object({
   byline: z.string().nullable(),
   publishedAt: z.string(),
 });
-const content = entry.extend({ body: z.string() });
+const doubt = { theme: z.string(), claim: z.string().nullable(), answer: z.string() };
+const content = entry.extend({
+  body: z.string(),
+  /** A doubt's own (content spec §3d). A backoffice from before them doesn't say it, while both are released. */
+  doubt: z
+    .object({ ...doubt, sources: z.string().nullable() })
+    .nullable()
+    .default(null),
+});
+const doubts = z.object({
+  doubts: z.array(
+    z.object({
+      path: z.string().regex(SITE_PATH),
+      title: z.string(),
+      ...doubt,
+      keywords: z.string().nullable(),
+      hasMore: z.boolean(),
+    }),
+  ),
+});
 const index = z.object({ items: z.array(entry) });
 const redirects = z.object({
   redirects: z.array(
@@ -301,6 +322,10 @@ export const publishedContent = (path: string): Promise<PublishedContent | undef
 export const publishedIndex = async (of: SiteKind): Promise<IndexEntry[]> =>
   (await read(`/site/index?kind=${of}`, [siteTags.index(of)], index))?.items ?? [];
 
+/** Every published doubt with its short answer (content spec §3d). */
+export const publishedDoubts = async (): Promise<ShownDoubt[]> =>
+  (await read('/site/doubts', [siteTags.index('doubt')], doubts))?.doubts ?? [];
+
 /** Where an address the site had leads now, or undefined. */
 export const redirectFrom = async (path: string): Promise<string | undefined> =>
   (await read('/site/redirects', [siteTags.redirects], redirects))?.redirects.find(
@@ -378,7 +403,9 @@ export const siteNotice = async (): Promise<SiteNotice | undefined> => {
  * Reads everything the site shows, so this process has a good answer of each before its first visitor (app/readyz).
  */
 export const readEverything = async (): Promise<void> => {
-  const entries = (await Promise.all([publishedIndex('page'), publishedIndex('article')])).flat();
+  const entries = (
+    await Promise.all([publishedIndex('page'), publishedIndex('article'), publishedDoubts()])
+  ).flat();
   const [shown] = await Promise.all([
     read('/site/home', [siteTags.home], home),
     read('/site/navigation', [siteTags.navigation], navigation),

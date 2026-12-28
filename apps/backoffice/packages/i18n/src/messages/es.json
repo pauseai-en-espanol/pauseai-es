@@ -82,6 +82,7 @@
       "years": "Ejercicios",
       "groupContent": "Web",
       "content": "Páginas",
+      "doubts": "Dudas",
       "siteHome": "Portada",
       "siteMenu": "Menú y pie",
       "feeds": "Fuentes",
@@ -2499,7 +2500,7 @@
       "description": "Descripción",
       "descriptionHint": "Sale bajo el título, y es lo que muestran los buscadores y las redes sociales. Opcional, hasta 300 caracteres.",
       "body": "Texto",
-      "bodyHint": "En Markdown. Bloques de la web: :::recuadro{titulo=\"…\"} y :::cita{fuente=\"…\"} (cada uno se cierra con :::), ::formulario-inscripcion, ::video{youtube=\"…\"} y ::subpaginas, que muestra las páginas que cuelgan de esta, en el orden que elijas en la vista previa.",
+      "bodyHint": "En Markdown. Bloques de la web: :::recuadro{titulo=\"…\"} y :::cita{fuente=\"…\"} (cada uno se cierra con :::), ::formulario-inscripcion, ::video{youtube=\"…\"} y ::subpaginas, que muestra las páginas que cuelgan de esta, en el orden que elijas en la vista previa. ::dudas muestra todas las dudas publicadas; ::dudas{temas=\"Un tema, Otro tema\"} dice en qué orden van los temas.",
       "preview": "Vista previa",
       "previewEmpty": "La vista previa aparece al escribir el texto.",
       "save": "Guardar versión",
@@ -2510,7 +2511,7 @@
       "pathMissing": "Escribe la dirección.",
       "pathInvalid": "La dirección empieza por / y lleva solo minúsculas, números y guiones.",
       "titleMissing": "Escribe el título.",
-      "pathTaken": "Esa dirección ya es de otra página.",
+      "pathTaken": "Esa dirección ya está ocupada.",
       "dayInFuture": "La fecha no puede ser posterior a hoy.",
       "unsaved": "Hay cambios sin guardar.",
       "back": "← Páginas",
@@ -2541,6 +2542,7 @@
       "html": "Línea {line}: lleva HTML, que la web no muestra. Usa Markdown o uno de los bloques.",
       "unknownBlock": "Línea {line}: la web no tiene el bloque «{name}».",
       "blockForm": "Línea {line}: el bloque «{name}» se escribe de otra forma (mira la ayuda del texto).",
+      "blockHere": "Línea {line}: aquí no van bloques. «{name}» puede ir en la respuesta larga.",
       "blockAttribute": "Línea {line}: el bloque «{name}» no admite «{attribute}» así.",
       "image": "Línea {line}: las imágenes aún no se pueden subir; quítala por ahora."
     },
@@ -2557,6 +2559,23 @@
         "down": "Bajar «{title}»",
         "moved": "«{title}», ahora en el puesto {place} de {count}.",
         "hidden": "no sale todavía"
+      },
+      "doubts": {
+        "none": "Aquí van las dudas publicadas, para buscarlas y verlas por temas.",
+        "search": "Busca una duda",
+        "random": "Una al azar",
+        "themes": "Temas",
+        "all": "Todas",
+        "one": "1 duda",
+        "many": "{count} dudas",
+        "nothing": "Ninguna duda tiene esas palabras. Prueba con otras, o míralas por temas.",
+        "claim": "«{claim}»",
+        "page": "Ver sus fuentes",
+        "more": "Leer la respuesta completa y sus fuentes",
+        "said": "Se suele decir: «{claim}»",
+        "sources": "Fuentes",
+        "others": "Otras dudas sobre {theme}",
+        "back": "Todas las dudas"
       }
     },
     "revisions": {
@@ -3078,6 +3097,38 @@
       "startsMissing": "Escribe cuándo empieza.",
       "endsBefore": "Tiene que terminar después de empezar.",
       "onlyPublishers": "Solo Publicación crea y termina avisos."
+    },
+    "doubts": {
+      "title": "Dudas",
+      "intro": "Lo que se suele decir en contra de pausar la IA, como pregunta, con una respuesta corta y sus fuentes. La web las enseña en la página que lleve el bloque ::dudas, para buscarlas y verlas por temas, y cada una tiene además su propia dirección.",
+      "new": "Nueva duda",
+      "newTitle": "Nueva duda",
+      "back": "← Dudas",
+      "empty": "Todavía no hay dudas.",
+      "question": "Pregunta",
+      "questionMissing": "Escribe la pregunta.",
+      "pathHint": "Empieza por /dudas/ y sigue con dos o tres palabras, en minúsculas y con guiones: /dudas/desenchufarla. Publicación puede cambiarla después.",
+      "claim": "Cómo se suele decir",
+      "claimHint": "La frase tal como se oye, sin comillas: Bastaría con desenchufarla. Opcional.",
+      "theme": "Tema",
+      "themeHint": "La web agrupa las dudas por su tema.",
+      "themeChoose": "Elige un tema",
+      "themeOther": "Otro tema…",
+      "themeNew": "Nombre del tema",
+      "answer": "Respuesta corta",
+      "answerHint": "Lo que se lee al abrir la duda: unas 100 palabras. Lleva {count}. En Markdown, sin bloques.",
+      "body": "Respuesta larga",
+      "bodyHint": "Sigue a la corta en la página de la duda. Opcional. En Markdown, con los mismos bloques que las páginas.",
+      "sources": "Fuentes",
+      "sourcesHint": "Una lista de enlaces, con quién lo publicó y cuándo. Si la respuesta adapta un texto de otros, dilo aquí con su licencia. En Markdown, sin bloques.",
+      "keywords": "Palabras para encontrarla",
+      "keywordsHint": "Las que alguien escribiría en el buscador y no salen en la duda: botón interruptor servidores. Opcional.",
+      "created": "Duda creada.",
+      "missing": {
+        "theme": "Elige un tema.",
+        "themeForm": "El nombre del tema no puede llevar comas ni comillas.",
+        "answer": "Escribe la respuesta corta."
+      }
     }
   },
   "mailings": {

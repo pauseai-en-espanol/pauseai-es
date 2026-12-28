@@ -1,18 +1,29 @@
 import type { Metadata } from 'next';
 
+import { plainText, usesBlock } from '@backoffice/domain/content';
+import { byTheme } from '@backoffice/domain/doubts';
+import { SiteDoubt } from '@pauseai-es/site-ui/Doubt';
+import { textLink } from '@pauseai-es/site-ui/look';
 import { SitePage } from '@pauseai-es/site-ui/Page';
 import { css } from '@styled-system/css';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 
-import { publishedContent, publishedIndex, redirectFrom, SITE_PATH } from '@/backoffice/client';
+import {
+  publishedContent,
+  publishedDoubts,
+  publishedIndex,
+  redirectFrom,
+  SITE_PATH,
+} from '@/backoffice/client';
 import { Body } from '@/content/Body';
+import { bodyDraw } from '@/content/draw';
 import { pagesUnder, sectionOf } from '@/content/section';
 import { t } from '@/i18n';
 import { shared } from '@/social/metadata';
 
 /**
- * A page or article from the backoffice, at its address (content spec §6). Rendered when first asked for and kept
+ * A page, an article or a doubt from the backoffice, at its address (content spec §6). Rendered when first asked for and kept
  * until the backoffice says it changed, or an hour passes; an address that isn't the site's form is a 404 without
  * asking. An address the site had redirects, permanently, to where its page is now (content spec §3).
  */
@@ -26,6 +37,12 @@ interface Props {
 const pathOf = async (params: Props['params']): Promise<string> =>
   `/${(await params).path.join('/')}`;
 
+/** The start of a doubt's answer, for a search engine or a card: up to a word's end. */
+const opening = (answer: string): string => {
+  const text = plainText(answer);
+  return text.length <= 160 ? text : `${text.slice(0, 159).replace(/\s+\S*$/u, '')}…`;
+};
+
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => {
   const path = await pathOf(params);
   const content = SITE_PATH.test(path) ? await publishedContent(path) : undefined;
@@ -34,7 +51,7 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
         ...shared({
           path,
           title: content.title,
-          description: content.description,
+          description: content.doubt ? opening(content.doubt.answer) : content.description,
           version: content.publishedAt,
           article: content.kind === 'article',
         }),
@@ -63,6 +80,57 @@ const ContentPage = async ({ params }: Props) => {
   const article = content.kind === 'article';
   const pages = await publishedIndex('page');
   const section = sectionOf(path, pages);
+  const { doubt } = content;
+  if (doubt) {
+    const others = byTheme(await publishedDoubts(), null)
+      .filter(({ theme }) => theme === doubt.theme)
+      .flatMap((group) => group.doubts)
+      .filter((other) => other.path !== path);
+    return (
+      <SitePage
+        label={
+          section ? (
+            <>
+              <Link href={section.path} className={sectionLink}>
+                {section.title}
+              </Link>
+              {' · '}
+              {doubt.theme}
+            </>
+          ) : (
+            doubt.theme
+          )
+        }
+        title={content.title}
+        lead={doubt.claim === null ? null : t('doubts.said', { claim: doubt.claim })}
+      >
+        <SiteDoubt
+          doubt={doubt}
+          body={content.body}
+          draw={bodyDraw()}
+          others={others.map((other) => ({
+            path: other.path,
+            link: (
+              <Link href={other.path} className={textLink}>
+                {other.title}
+              </Link>
+            ),
+          }))}
+          all={
+            section ? (
+              <Link href={section.path} className={textLink}>
+                {t('doubts.back')}
+              </Link>
+            ) : null
+          }
+          words={{
+            sources: t('doubts.sources'),
+            others: t('doubts.others', { theme: doubt.theme }),
+          }}
+        />
+      </SitePage>
+    );
+  }
   return (
     <SitePage
       label={
@@ -90,7 +158,11 @@ const ContentPage = async ({ params }: Props) => {
         ) : null
       }
     >
-      <Body body={content.body} subpages={pagesUnder(path, pages)} />
+      <Body
+        body={content.body}
+        subpages={pagesUnder(path, pages)}
+        doubts={usesBlock(content.body, 'dudas') ? await publishedDoubts() : []}
+      />
     </SitePage>
   );
 };

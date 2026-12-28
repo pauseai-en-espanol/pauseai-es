@@ -37,6 +37,20 @@ export const bodyInput = css({
   resize: 'vertical',
 });
 
+/** A shorter text's, as tall as its lines. */
+export const textInput = css({
+  fontFamily: 'mono',
+  fontSize: 'sm',
+  width: '100%',
+  padding: '3',
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: 'border.default',
+  borderRadius: 'md',
+  resize: 'vertical',
+});
+export const texts = css({ display: 'flex', flexDirection: 'column', gap: '5', minWidth: '0' });
+
 /** The page as the site shows it, beside its text and as tall; under it on a phone, whole. */
 export const beside = css({
   // What is hidden in it but for a screen reader stays in it.

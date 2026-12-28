@@ -16,8 +16,10 @@ import {
   type ContentSummary,
   type DocumentRevision,
   type DocumentState,
+  type DoubtSummary,
   parseContentItem,
   parseContentList,
+  parseDoubts,
   parseFeeds,
   parseHome,
   parseHomeRevision,
@@ -33,6 +35,9 @@ import {
 
 /** Páginas y artículos: every one, the latest saved first. */
 export const getContentList = () => readFromApi('/api/content', parseContentList);
+
+/** Dudas: every one with its short answer, for the explorer's preview. */
+export const getDoubts = () => readFromApi('/api/doubts', parseDoubts);
 
 /** Redirecciones: every one, by the address it starts from. */
 export const getRedirects = () => readFromApi('/api/redirects', parseRedirects);
@@ -104,9 +109,11 @@ export const getFeeds = () => readFromApi('/api/feeds', parseFeeds);
 /** Avisos: every one, the last to start first. */
 export const getNotices = () => readFromApi('/api/notices', parseNotices);
 
-/** What the site has around a page: its published menu and footer, and its pages. */
+/** What the site has around a page: its published menu and footer, its pages and the doubts. */
 export interface SiteAround {
   pages: PageCard[];
+  /** Those it doesn't show yet too. */
+  doubts: DoubtSummary[];
   navigation: SiteNavigation;
   drawings: Drawings;
 }
@@ -138,9 +145,14 @@ const publishedNavigation = async (): Promise<SiteNavigation> => {
 
 /** For a page's preview. What the API doesn't say is left out of it, which stops nobody from writing. */
 export const getSiteAround = async (): Promise<SiteAround> => {
-  const [list, navigation] = await Promise.all([getContentList(), publishedNavigation()]);
+  const [list, doubts, navigation] = await Promise.all([
+    getContentList(),
+    getDoubts(),
+    publishedNavigation(),
+  ]);
   return {
     pages: isUnavailable(list) ? [] : pageOptions(list),
+    doubts: isUnavailable(doubts) ? [] : doubts,
     navigation,
     drawings: drawingsOf(navigation),
   };
@@ -165,8 +177,9 @@ export const getShownRevision = async ({
 /** The site's pages as a link may choose one, by their address. */
 export const pageOptions = (items: readonly ContentSummary[]): PageCard[] =>
   items
-    .map(({ id, title, description, path, published }) => ({
+    .map(({ id, kind, title, description, path, published }) => ({
       id,
+      kind,
       title,
       description,
       path,

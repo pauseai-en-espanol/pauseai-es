@@ -64,7 +64,14 @@ export const PageOnSite = ({
     narrow={narrow}
     text={siteText}
   >
-    <PagePreview path={path} page={page} pages={around.pages} narrow={narrow} text={text.blocks} />
+    <PagePreview
+      path={path}
+      page={page}
+      pages={around.pages}
+      doubts={around.doubts}
+      narrow={narrow}
+      text={text.blocks}
+    />
   </NavigationPreview>
 );
 

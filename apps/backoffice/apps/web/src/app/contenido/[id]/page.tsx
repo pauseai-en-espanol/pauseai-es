@@ -29,7 +29,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const raw = (key: Parameters<typeof t.raw>[0]) => String(t.raw(key));
 
 /**
- * A page (content spec, step C2): what the site shows of it and, for Publicación and admins, publishing
+ * A page (content spec, step C2) or a doubt (§3d): what the site shows of it and, for Publicación and admins, publishing
  * and withdrawing, and moving it to another address (C3c); the editor, whose save is a new revision; and every
  * revision, the latest first, each to read and, for Publicación and admins, to publish again.
  */
@@ -67,11 +67,14 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
           date: shownSince,
         });
   return (
-    <AppShell me={me}>
+    <AppShell me={me} section={item.kind === 'doubt' ? '/contenido/dudas' : undefined}>
       <Announcer>
         <p>
-          <Link href="/contenido" className={styles.link}>
-            {t('content.editor.back')}
+          <Link
+            href={item.kind === 'doubt' ? '/contenido/dudas' : '/contenido'}
+            className={styles.link}
+          >
+            {t(item.kind === 'doubt' ? 'content.doubts.back' : 'content.editor.back')}
           </Link>
         </p>
         <h1 className={styles.h1}>{item.draft.title}</h1>
@@ -109,6 +112,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
             {fill(raw('content.editor.editTitle'), { title: item.draft.title })}
           </h2>
           <ContentEditor
+            kind={item.kind}
             item={{ id: item.id, path: item.path, draft: item.draft }}
             shown={shown}
             around={around}

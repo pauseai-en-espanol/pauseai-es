@@ -1,5 +1,6 @@
 'use client';
 
+import type { Doubt } from '@backoffice/domain/doubts';
 import type { FeedKind } from '@backoffice/domain/feeds';
 import type { SiteHome } from '@backoffice/domain/home';
 import type { SiteNavigation } from '@backoffice/domain/navigation';
@@ -16,6 +17,7 @@ export interface RevisionFields {
   body: string;
   happenedOn: string | null;
   byline: string | null;
+  doubt: Doubt | null;
 }
 
 /** A new page at `path`, with its first revision. */

@@ -6,6 +6,43 @@ import { Body } from './Body';
 
 const html = (body: string): string => renderToStaticMarkup(createElement(Body, { body }));
 
+describe('the doubts in a page (content spec §3d)', () => {
+  const doubt = (path: string, title: string, theme: string) => ({
+    path,
+    title,
+    theme,
+    claim: null,
+    answer: `Respuesta de **${title}**.`,
+    keywords: null,
+    hasMore: false,
+  });
+  const doubts = [
+    doubt('/dudas/una', '¿Una?', 'Reglas'),
+    { ...doubt('/dudas/otra', '¿Otra?', 'Control'), claim: 'Otra cosa.', hasMore: true },
+  ];
+  const drawn = (body: string, all: typeof doubts = doubts) =>
+    renderToStaticMarkup(createElement(Body, { body, doubts: all }));
+
+  it('are all there without scripts, by theme in the block’s order, each with its answer and its address', () => {
+    const out = drawn('::dudas{temas="Reglas, Control"}');
+    expect([...out.matchAll(/<h2[^>]*>([^<]*)<\/h2>/gu)].map(([, name]) => name)).toEqual([
+      'Reglas',
+      'Control',
+    ]);
+    expect(out).toContain('Respuesta de <strong>¿Una?</strong>.');
+    expect(out).toMatch(/<a [^>]*href="\/dudas\/una"[^>]*>Ver sus fuentes<\/a>/u);
+    expect(out).toMatch(/<a [^>]*href="\/dudas\/otra"[^>]*>Leer la respuesta completa/u);
+    expect(out).toContain('«Otra cosa.»');
+    expect(out).toContain('2 dudas');
+    expect(out.match(/<details/gu)).toHaveLength(2);
+    expect(out).not.toContain('<details open');
+  });
+
+  it('are nothing while none is published', () => {
+    expect(drawn('Antes.\n\n::dudas', [])).not.toContain('role="search"');
+  });
+});
+
 describe('a page’s body (content spec §4)', () => {
   it('renders Markdown, its headings one level below the page’s title', () => {
     const out = html(

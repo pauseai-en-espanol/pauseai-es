@@ -1,6 +1,7 @@
 'use client';
 
 import { contentProblems } from '@backoffice/domain/content';
+import { doubtProblems } from '@backoffice/domain/doubts';
 import { contentNarrow, paper } from '@pauseai-es/site-ui/look';
 import { cx } from '@styled-system/css';
 import { useRouter } from 'next/navigation';
@@ -14,10 +15,13 @@ import { useWrite } from '@/ui/useWrite';
 import type { Written } from './compare';
 import type { SiteAround } from './data';
 import type { NavigationText } from './navigation-text';
-import type { Revision } from './types';
+import type { ContentKind, Revision } from './types';
 
 import { createContent, type RevisionFields, saveRevision } from './actions';
 import { Changes } from './Changes';
+import { type DoubtDraft, doubtMissing, doubtOf, draftOf, isSameDoubt } from './doubt-draft';
+import { DoubtHead, DoubtTexts } from './DoubtFields';
+import { MarkdownField } from './MarkdownField';
 import * as navigation from './navigation-styles';
 import { PagePreview } from './PagePreview';
 import { PageOnSite, ViewSwitch } from './PageViews';
@@ -30,19 +34,27 @@ import { useChanges, useView, type View } from './use-view';
 
 const optional = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
+/** Where a new doubt's address starts: beside those there are. */
+const doubtsRoot = (doubts: SiteAround['doubts']): string => {
+  const [first] = doubts;
+  return first ? first.path.slice(0, first.path.lastIndexOf('/') + 1) : '/dudas/';
+};
+
 /**
- * A page written in place (content spec §4, step C2): for a new one its address; then its title, description and
- * body, with what the API would refuse listed as it's typed, and beside it the page as the site would show it. The
+ * A page or a doubt written in place (content spec §4, step C2, and §3d): for a new one its address; then its title,
+ * description and body, or a doubt's own fields, with what the API would refuse listed as it's typed, and beside it the page as the site would show it. The
  * same page can be seen whole, within the site, and by what it would change there, saved or not. Saving is a new
  * revision, which becomes the draft; publishing is separate (PublishButtons).
  */
 export const ContentEditor = ({
+  kind = 'page',
   item,
   shown = null,
   around,
   text,
   siteText,
 }: {
+  kind?: ContentKind;
   /** The item edited, with its draft; none for a new one. */
   item: { id: string; path: string; draft: Revision } | null;
   /** The version the site shows; none where it shows none. */
@@ -53,10 +65,12 @@ export const ContentEditor = ({
 }) => {
   const router = useRouter();
   const write = useWrite(text.errors);
-  const [path, setPath] = useState(item?.path ?? '');
+  const isDoubt = kind === 'doubt';
+  const [path, setPath] = useState(item?.path ?? (isDoubt ? doubtsRoot(around.doubts) : ''));
   const [title, setTitle] = useState(item?.draft.title ?? '');
   const [description, setDescription] = useState(item?.draft.description ?? '');
   const [body, setBody] = useState(item?.draft.body ?? '');
+  const [doubt, setDoubt] = useState(() => draftOf(item?.draft.doubt ?? null));
   // What stopped the last save, as it was then: the alert isn't rewritten (and re-announced) at every keystroke.
   const [stopped, setStopped] = useState<string>();
   const base = item ? `contenido-${item.id}` : 'contenido-nuevo';
@@ -68,8 +82,13 @@ export const ContentEditor = ({
   // The preview and the changes follow the typing without holding it back.
   const written = useDeferredValue(
     useMemo(
-      (): Written => ({ title: title.trim(), description: optional(description), body }),
-      [title, description, body],
+      (): Written => ({
+        title: title.trim(),
+        description: optional(description),
+        body,
+        doubt: isDoubt ? doubtOf(doubt) : null,
+      }),
+      [title, description, body, isDoubt, doubt],
     ),
   );
   const changes = useChanges(shown, written);
@@ -77,31 +96,55 @@ export const ContentEditor = ({
     item !== null &&
     (title.trim() !== item.draft.title ||
       optional(description) !== item.draft.description ||
-      body !== item.draft.body);
+      body !== item.draft.body ||
+      (isDoubt && !isSameDoubt(doubt, draftOf(item.draft.doubt))));
 
   const changeBody = (next: string) => {
     setStopped(undefined);
     setBody(next);
   };
 
+  const changeDoubt = (next: DoubtDraft) => {
+    setStopped(undefined);
+    setDoubt(next);
+  };
+  const themes = [
+    ...new Set([
+      ...around.doubts.map(({ theme }) => theme),
+      ...(item?.draft.doubt ? [item.draft.doubt.theme] : []),
+    ]),
+  ].toSorted((a, b) => a.localeCompare(b, 'es'));
+
   const problems = contentProblems(body);
-  const problemsId = `${base}-problemas`;
+  const ofDoubt = isDoubt ? doubtProblems(doubtOf(doubt)) : {};
   const errorId = `${base}-error`;
   const error = stopped ?? write.error;
+
+  /** What stops the save, the first of it, in the order of the form. */
+  const refusal = (address: string): string | undefined => {
+    if (!item && address === '') {
+      return words.pathMissing;
+    }
+    if (!item && !SITE_PATH.test(address)) {
+      return words.pathInvalid;
+    }
+    if (title.trim() === '') {
+      return isDoubt ? text.doubt.questionMissing : words.titleMissing;
+    }
+    const missing = isDoubt ? doubtMissing(doubt) : undefined;
+    if (missing) {
+      return text.doubt.missing[missing];
+    }
+    const wrong = [...(ofDoubt.answer ?? []), ...problems, ...(ofDoubt.sources ?? [])];
+    return wrong.length === 0
+      ? undefined
+      : `${words.problems} ${wrong.map((problem) => problemText(problem, text.problem)).join(' ')}`;
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const address = path.trim();
-    const why =
-      !item && address === ''
-        ? words.pathMissing
-        : !item && !SITE_PATH.test(address)
-          ? words.pathInvalid
-          : title.trim() === ''
-            ? words.titleMissing
-            : problems.length > 0
-              ? `${words.problems} ${problems.map((problem) => problemText(problem, text.problem)).join(' ')}`
-              : undefined;
+    const why = refusal(address);
     setStopped(why);
     if (why !== undefined) {
       write.clear();
@@ -115,20 +158,36 @@ export const ContentEditor = ({
       // Kept as they are where there are any: articles' (content spec §3), which the editor no longer writes.
       happenedOn: item?.draft.happenedOn ?? null,
       byline: item?.draft.byline ?? null,
+      doubt: isDoubt ? doubtOf(doubt) : null,
     };
     if (item) {
       await write.run(() => saveRevision(item.id, fields), { done: words.saved });
       return;
     }
-    const answer = await write.run(
-      () => createContent({ kind: 'page', path: address, ...fields }),
-      { done: words.created, refresh: false },
-    );
+    const answer = await write.run(() => createContent({ kind, path: address, ...fields }), {
+      done: isDoubt ? text.doubt.created : words.created,
+      refresh: false,
+    });
     const id = answer?.ok ? answer.body.id : undefined;
     if (typeof id === 'string') {
       router.push(`/contenido/${encodeURIComponent(id)}`);
     }
   };
+
+  const bodyField = (
+    <MarkdownField
+      id={`${base}-texto`}
+      label={isDoubt ? text.doubt.body : words.body}
+      hint={isDoubt ? text.doubt.bodyHint : words.bodyHint}
+      value={body}
+      onChange={changeBody}
+      problems={problems}
+      maxLength={200_000}
+      {...(isDoubt ? { lines: 14 } : {})}
+      errorId={error ? errorId : undefined}
+      text={text}
+    />
+  );
 
   return (
     <form method="post" className={styles.editor} onSubmit={submit} noValidate>
@@ -190,13 +249,13 @@ export const ContentEditor = ({
                   )}
                 />
                 <span id={`${base}-direccion-pista`} className={ui.hint}>
-                  {words.pathHint}
+                  {isDoubt ? text.doubt.pathHint : words.pathHint}
                 </span>
               </div>
             )}
             <div className={ui.field}>
               <label className={ui.label} htmlFor={`${base}-titulo`}>
-                {words.titleLabel}
+                {isDoubt ? text.doubt.question : words.titleLabel}
               </label>
               <input
                 id={`${base}-titulo`}
@@ -209,66 +268,53 @@ export const ContentEditor = ({
                 aria-describedby={error ? errorId : undefined}
               />
             </div>
-            <div className={ui.field}>
-              <label className={ui.label} htmlFor={`${base}-descripcion`}>
-                {words.description}
-              </label>
-              <input
-                id={`${base}-descripcion`}
-                name="description"
-                className={ui.input}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                maxLength={300}
-                aria-describedby={`${base}-descripcion-pista`}
+            {isDoubt ? (
+              <DoubtHead
+                id={base}
+                draft={doubt}
+                onChange={changeDoubt}
+                errorId={error ? errorId : undefined}
+                themes={themes}
+                text={text}
               />
-              <span id={`${base}-descripcion-pista`} className={ui.hint}>
-                {words.descriptionHint}
-              </span>
-            </div>
+            ) : (
+              <div className={ui.field}>
+                <label className={ui.label} htmlFor={`${base}-descripcion`}>
+                  {words.description}
+                </label>
+                <input
+                  id={`${base}-descripcion`}
+                  name="description"
+                  className={ui.input}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  maxLength={300}
+                  aria-describedby={`${base}-descripcion-pista`}
+                />
+                <span id={`${base}-descripcion-pista`} className={ui.hint}>
+                  {words.descriptionHint}
+                </span>
+              </div>
+            )}
           </div>
           <div className={styles.editorLayout}>
-            <div className={ui.field}>
-              <label className={ui.label} htmlFor={`${base}-texto`}>
-                {words.body}
-              </label>
-              <textarea
-                id={`${base}-texto`}
-                className={styles.bodyInput}
-                value={body}
-                onChange={(event) => changeBody(event.target.value)}
-                maxLength={200_000}
-                spellCheck
-                aria-invalid={problems.length > 0}
-                aria-describedby={describedBy(
-                  `${base}-texto-pista`,
-                  problems.length > 0 && problemsId,
-                  error ? errorId : undefined,
-                )}
+            {isDoubt ? (
+              <DoubtTexts
+                id={base}
+                draft={doubt}
+                onChange={changeDoubt}
+                errorId={error ? errorId : undefined}
+                body={bodyField}
+                text={text}
               />
-              {problems.length > 0 ? (
-                <div id={problemsId}>
-                  <p className={ui.label}>{words.problems}</p>
-                  <ul className={styles.problems}>
-                    {problems.map((problem) => (
-                      <li
-                        key={`${problem.kind}-${problem.line}-${'name' in problem ? problem.name : ''}`}
-                      >
-                        {problemText(problem, text.problem)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <span id={`${base}-texto-pista`} className={ui.hint}>
-                {words.bodyHint}
-              </span>
-            </div>
+            ) : (
+              bodyField
+            )}
             <section aria-labelledby={`${base}-vista-previa`} className={ui.field}>
               <h2 id={`${base}-vista-previa`} className={ui.label}>
                 {words.preview}
               </h2>
-              {body.trim() === '' ? (
+              {body.trim() === '' && (!isDoubt || doubt.answer.trim() === '') ? (
                 <p className={ui.hint}>{words.previewEmpty}</p>
               ) : (
                 <div
@@ -283,6 +329,7 @@ export const ContentEditor = ({
                       path={path.trim()}
                       page={written}
                       pages={around.pages}
+                      doubts={around.doubts}
                       narrow
                       onBody={changeBody}
                       text={text.blocks}

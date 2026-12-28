@@ -32,6 +32,22 @@
     "page": "PauseAI en Español",
     "article": "Artículo"
   },
+  "doubts": {
+    "search": "Busca una duda",
+    "random": "Una al azar",
+    "themes": "Temas",
+    "all": "Todas",
+    "one": "1 duda",
+    "many": "{count} dudas",
+    "none": "Ninguna duda tiene esas palabras. Prueba con otras, o míralas por temas.",
+    "claim": "«{claim}»",
+    "page": "Ver sus fuentes",
+    "more": "Leer la respuesta completa y sus fuentes",
+    "said": "Se suele decir: «{claim}»",
+    "sources": "Fuentes",
+    "others": "Otras dudas sobre {theme}",
+    "back": "Todas las dudas"
+  },
   "notFound": {
     "title": "Esta página no existe",
     "text": "Puede que la dirección esté mal escrita, o que la página ya no esté.",

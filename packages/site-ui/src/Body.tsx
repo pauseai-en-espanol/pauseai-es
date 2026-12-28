@@ -43,6 +43,8 @@ export interface BodyDraw {
   quoteSource: (source: string) => ReactNode;
   /** A section's pages in the order its block gives; `written` is the body with another block in its place. */
   subpages: (order: string | null | undefined, written: (block: string) => string) => ReactNode;
+  /** Every doubt, to look through, its themes in the order its block gives. */
+  doubts: (themes: string | null | undefined) => ReactNode;
   /** An uploaded image, and raw HTML, which can't be saved: nothing on the site. */
   image?: (alt: string) => ReactNode;
   html?: (source: string) => ReactNode;
@@ -51,7 +53,7 @@ export interface BodyDraw {
 const prose = css({
   '& > * + *': { mt: '4' },
   '& > :first-child': { mt: '0' },
-  '& :is(ul, ol):not([data-block] *, [data-block])': { pl: '8' },
+  '& :is(ul, ol):not([data-block])': { pl: '8' },
   '& ul:not([data-block])': { listStyleType: 'disc' },
   '& ol': { listStyleType: 'decimal' },
   '& li:not([data-block] > *)': { my: '1', pl: '2' },
@@ -256,6 +258,9 @@ export const SiteBody = ({
   const renderLeaf = (node: MdNode): ReactNode => {
     if (node.name === 'formulario-inscripcion') {
       return draw.joinForm();
+    }
+    if (node.name === 'dudas') {
+      return draw.doubts(node.attributes?.temas);
     }
     if (node.name === 'subpaginas') {
       const start = node.position?.start.offset ?? 0;

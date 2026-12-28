@@ -1,3 +1,5 @@
+import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
+
 import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
 import { homeProblems, type SiteHome } from '@backoffice/domain/home';
 import { navigationProblems, type SiteNavigation } from '@backoffice/domain/navigation';
@@ -6,7 +8,7 @@ import { isNullableString, isRecord, isString } from '@/shape';
 
 /** The content's answers from the API (docs/spec/staff-api.md, M7), checked before a page renders them. */
 
-export const CONTENT_KINDS = ['page', 'article'] as const;
+export const CONTENT_KINDS = ['page', 'article', 'doubt'] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
 const isKind = (value: unknown): value is ContentKind =>
@@ -19,6 +21,8 @@ export interface ContentSummary {
   path: string;
   title: string;
   description: string | null;
+  /** A doubt's; null for what isn't one. */
+  theme: string | null;
   savedAt: string;
   savedBy: string | null;
   published: boolean;
@@ -34,6 +38,8 @@ export interface Revision {
   body: string;
   happenedOn: string | null;
   byline: string | null;
+  /** A doubt's own fields (content spec §3d); null for what isn't one. */
+  doubt: Doubt | null;
   savedAt: string;
   savedBy: string | null;
   /** Whether their writing assistant wrote it (ADR-0008). */
@@ -86,6 +92,7 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
   isString(value.title) &&
   // The API says it since 0.29.0: while both are released, one before it may answer.
   isNullableString(value.description ?? null) &&
+  isNullableString(value.theme ?? null) &&
   isString(value.savedAt) &&
   isNullableString(value.savedBy) &&
   isBoolean(value.published) &&
@@ -98,6 +105,7 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
         path: value.path,
         title: value.title,
         description: isString(value.description) ? value.description : null,
+        theme: isString(value.theme) ? value.theme : null,
         savedAt: value.savedAt,
         savedBy: value.savedBy,
         published: value.published,
@@ -111,6 +119,49 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
 export const parseContentList = (body: unknown): ContentSummary[] | undefined =>
   isRecord(body) ? every(body.items, parseSummary) : undefined;
 
+const parseDoubtFields = (value: unknown): Doubt | undefined =>
+  isRecord(value) &&
+  isString(value.theme) &&
+  isNullableString(value.claim) &&
+  isString(value.answer) &&
+  isNullableString(value.sources) &&
+  isNullableString(value.keywords)
+    ? {
+        theme: value.theme,
+        claim: value.claim,
+        answer: value.answer,
+        sources: value.sources,
+        keywords: value.keywords,
+      }
+    : undefined;
+
+/** A doubt as the site's explorer has it, and whether the site shows it. */
+export type DoubtSummary = ShownDoubt & { published: boolean };
+
+/** `GET /api/doubts`'s body: every one, as the site shows it or, where it doesn't, as last saved. */
+export const parseDoubts = (body: unknown): DoubtSummary[] | undefined =>
+  isRecord(body)
+    ? every(body.doubts, (value) => {
+        const fields = isRecord(value) && parseDoubtFields({ sources: null, ...value });
+        return fields &&
+          isString(value.path) &&
+          isString(value.title) &&
+          isBoolean(value.hasMore) &&
+          isBoolean(value.published)
+          ? {
+              path: value.path,
+              title: value.title,
+              theme: fields.theme,
+              claim: fields.claim,
+              answer: fields.answer,
+              keywords: fields.keywords,
+              hasMore: value.hasMore,
+              published: value.published,
+            }
+          : undefined;
+      })
+    : undefined;
+
 /** A revision in full: `GET /api/content/:id/revisions/:revisionId`'s body, and an item's draft. */
 export const parseRevision = (value: unknown): Revision | undefined =>
   isRecord(value) &&
@@ -122,7 +173,9 @@ export const parseRevision = (value: unknown): Revision | undefined =>
   isNullableString(value.byline) &&
   isString(value.savedAt) &&
   isNullableString(value.savedBy) &&
-  isBoolean(value.byAssistant)
+  isBoolean(value.byAssistant) &&
+  // The API says it since the doubts are there: while both are released, one before them may answer.
+  ((value.doubt ?? null) === null || parseDoubtFields(value.doubt) !== undefined)
     ? {
         id: value.id,
         title: value.title,
@@ -130,6 +183,7 @@ export const parseRevision = (value: unknown): Revision | undefined =>
         body: value.body,
         happenedOn: value.happenedOn,
         byline: value.byline,
+        doubt: parseDoubtFields(value.doubt) ?? null,
         savedAt: value.savedAt,
         savedBy: value.savedBy,
         byAssistant: value.byAssistant,

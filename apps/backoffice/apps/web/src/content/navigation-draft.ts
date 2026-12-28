@@ -12,6 +12,8 @@ import {
   type SiteNavigation,
 } from '@backoffice/domain/navigation';
 
+import type { ContentKind } from './types';
+
 /** A group of the menu's or, never highlighted, a column of the footer's. */
 export interface GroupDraft {
   kind: 'group';
@@ -340,6 +342,7 @@ export interface PageOption {
 
 /** The same with its description, which its card has in its section's page. */
 export interface PageCard extends PageOption {
+  kind: ContentKind;
   description: string | null;
 }
 

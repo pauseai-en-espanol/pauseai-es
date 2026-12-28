@@ -1,14 +1,16 @@
+import type { Doubt } from '@backoffice/domain/doubts';
+
 import { parseContent } from '@backoffice/domain/content';
 
 /**
  * What changes from one version of a page to another (content spec §4), as the editor lists it: its title, its
- * description, and each paragraph or block of its body that isn't the same, word by word. What is compared is the text
+ * description, a doubt's own fields, and each paragraph or block of its body that isn't the same, word by word. What is compared is the text
  * as it's written, so a link that leads elsewhere is a change too.
  */
 
 export interface Change {
-  /** What changes: the title, the description, one of the body's headings, or a paragraph or block of it. */
-  what: 'title' | 'description' | 'heading' | 'text';
+  /** What changes: a field, one of the body's headings, or a paragraph or block of it. */
+  what: 'title' | 'description' | 'heading' | 'text' | keyof Doubt;
   /** The heading a paragraph or block is under; null before the first. */
   under: string | null;
   parts: Part[];
@@ -21,6 +23,8 @@ export interface Written {
   title: string;
   description: string | null;
   body: string;
+  /** A doubt's own fields (content spec §3d); none for what isn't one. */
+  doubt?: Doubt | null;
 }
 
 interface Step<T> {
@@ -291,11 +295,20 @@ const bodyChanges = (before: string, after: string): Change[] => {
 
 /** Every change from one version to another, in the order of the page. */
 export const contentChanges = (before: Written, after: Written): Change[] => {
-  const field = (what: 'title' | 'description', old: string, now: string): Change[] =>
+  const field = (what: Change['what'], old: string, now: string): Change[] =>
     old === now ? [] : [{ what, under: null, parts: compareWords(old, now) }];
+  const ofDoubt = (what: keyof Doubt): Change[] =>
+    field(what, before.doubt?.[what] ?? '', after.doubt?.[what] ?? '').map(
+      ({ parts, ...change }) => ({ ...change, parts: aroundChanges(parts) }),
+    );
   return [
     ...field('title', before.title, after.title),
     ...field('description', before.description ?? '', after.description ?? ''),
+    ...ofDoubt('claim'),
+    ...ofDoubt('theme'),
+    ...ofDoubt('answer'),
     ...bodyChanges(before.body, after.body),
+    ...ofDoubt('sources'),
+    ...ofDoubt('keywords'),
   ];
 };

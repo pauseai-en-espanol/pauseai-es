@@ -62,7 +62,7 @@ const RevisionPage = async ({
     shown ? null : getShownRevision(item),
   ]);
   return (
-    <AppShell me={me}>
+    <AppShell me={me} section={item.kind === 'doubt' ? '/contenido/dudas' : undefined}>
       <Announcer>
         <p>
           <Link href={`/contenido/${item.id}`} className={styles.link}>

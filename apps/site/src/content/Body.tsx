@@ -1,3 +1,5 @@
+import type { ShownDoubt } from '@backoffice/domain/doubts';
+
 import { SiteBody } from '@pauseai-es/site-ui/Body';
 
 import type { IndexEntry } from '@/backoffice/client';
@@ -8,8 +10,11 @@ import { bodyDraw } from './draw';
 export const Body = ({
   body,
   subpages = [],
+  doubts = [],
 }: {
   body: string;
   /** The published pages right under this one, for the block that shows them. */
   subpages?: readonly IndexEntry[];
-}) => <SiteBody body={body} draw={bodyDraw(subpages)} />;
+  /** The published doubts, for the block that looks through them. */
+  doubts?: readonly ShownDoubt[];
+}) => <SiteBody body={body} draw={bodyDraw(subpages, doubts)} />;

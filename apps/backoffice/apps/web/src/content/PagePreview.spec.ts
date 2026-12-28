@@ -19,6 +19,7 @@ const text = contentText(getTranslator());
 const siteText = navigationText(getTranslator());
 const page = (path: string, title: string, published = true) => ({
   id: path,
+  kind: 'page' as const,
   path,
   title,
   description: `Sobre ${title}.`,
@@ -35,6 +36,7 @@ const preview = (body: string, more: Partial<Parameters<typeof PagePreview>[0]> 
       path: '/pausa',
       page: { title: 'La pausa', description: 'De qué va.', body },
       pages: PAGES,
+      doubts: [],
       narrow: false,
       text: text.blocks,
       ...more,
@@ -108,6 +110,71 @@ describe('a page’s preview (content spec §4)', () => {
   });
 });
 
+describe('the doubts in a preview (content spec §3d)', () => {
+  const doubt = (path: string, title: string, theme: string, published = true) => ({
+    path,
+    title,
+    theme,
+    claim: null,
+    answer: `Respuesta de ${title}`,
+    keywords: null,
+    hasMore: false,
+    published,
+  });
+  const doubts = [
+    doubt('/dudas/una', '¿Una?', 'Reglas'),
+    doubt('/dudas/dos', '¿Dos?', 'Reglas', false),
+    doubt('/dudas/tres', '¿Tres?', 'Control'),
+  ];
+
+  it('are the site’s in a page; while it’s written, those to come too, marked', () => {
+    const body = '::dudas{temas="Reglas"}';
+    const read = preview(body, { doubts });
+    expect(read).toMatch(/<h4[^>]*>Reglas<.*¿Una\?.*<h4[^>]*>Control<.*¿Tres\?/u);
+    expect(read).toContain('2 dudas');
+    expect(read).not.toContain('¿Dos?');
+    expect(read).not.toContain('<a ');
+    const written = preview(body, { doubts, onBody: () => undefined });
+    expect(written).toContain('3 dudas');
+    expect(written).toMatch(/¿Dos\?.*no sale todavía/u);
+    expect(preview(body)).not.toContain('Aquí van las dudas');
+    expect(preview(body, { onBody: () => undefined })).toContain('Aquí van las dudas');
+  });
+
+  it('have a page each, with what is said, the answers, the sources and the others of its theme', () => {
+    const page = {
+      title: '¿Cuatro?',
+      description: null,
+      body: 'La larga.',
+      doubt: {
+        theme: 'Reglas',
+        claim: 'Ya hay reglas.',
+        answer: 'La **corta**.',
+        sources: '- [Una](https://ejemplo.test/)',
+        keywords: 'palabra',
+      },
+    };
+    const pages = [...PAGES, { ...PAGES[0]!, id: 'd', path: '/dudas', title: 'Dudas' }];
+    const out = preview('', { path: '/dudas/cuatro', page, pages, doubts });
+    expect(out).toMatch(
+      /<p[^>]*>Dudas · Reglas<\/p><h3[^>]*>¿Cuatro\?<\/h3><p[^>]*>Se suele decir: «Ya hay reglas\.»<\/p>/u,
+    );
+    expect(out).toMatch(
+      /La <strong>corta<\/strong>\..*La larga\..*<h4[^>]*>Fuentes<\/h4>.*Una<\/a>/u,
+    );
+    expect(out).toMatch(/Otras dudas sobre Reglas<\/h4>.*title="\/dudas\/una">¿Una\?<\/span>/u);
+    expect(out).not.toContain('¿Dos?');
+    expect(out).not.toContain('¿Tres?');
+    expect(out).not.toContain('palabra');
+    expect(out).toContain('Todas las dudas');
+  });
+
+  it('aren’t among a section’s pages', () => {
+    const pages = [{ ...PAGES[1]!, kind: 'doubt' as const }];
+    expect(preview('::subpaginas', { path: '/riesgos', pages })).not.toContain('Empleo');
+  });
+});
+
 describe('a version of a page', () => {
   const version = (view: string, shown: string | null): string => {
     asked.view = view;
@@ -118,6 +185,7 @@ describe('a version of a page', () => {
         shown: shown === null ? null : { title: 'La pausa', description: null, body: shown },
         around: {
           pages: PAGES,
+          doubts: [],
           navigation: {
             menu: [{ label: 'Los riesgos', page: '/riesgos' }],
             footer: { columns: [] },

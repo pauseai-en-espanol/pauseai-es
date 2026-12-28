@@ -1,9 +1,13 @@
+import type { ShownDoubt } from '@backoffice/domain/doubts';
 import type { BodyDraw } from '@pauseai-es/site-ui/Body';
 import type { ReactNode } from 'react';
 
 import { inSectionOrder } from '@backoffice/domain/content';
+import { SiteBody } from '@pauseai-es/site-ui/Body';
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
+import { SiteDoubts } from '@pauseai-es/site-ui/Doubts';
 import { isOwn } from '@pauseai-es/site-ui/links';
+import { textLink } from '@pauseai-es/site-ui/look';
 import Link from 'next/link';
 
 import type { IndexEntry } from '@/backoffice/client';
@@ -24,8 +28,11 @@ export const contentLink = (href: string, className: string, children: ReactNode
     </a>
   );
 
-/** What a text needs of the site: its links, its form and its section's pages. */
-export const bodyDraw = (subpages: readonly IndexEntry[] = []): BodyDraw => ({
+/** What a text needs of the site: its links, its form, its section's pages and the doubts. */
+export const bodyDraw = (
+  subpages: readonly IndexEntry[] = [],
+  doubts: readonly ShownDoubt[] = [],
+): BodyDraw => ({
   link: contentLink,
   joinForm: () => (
     <JoinForm
@@ -41,6 +48,31 @@ export const bodyDraw = (subpages: readonly IndexEntry[] = []): BodyDraw => ({
     </a>
   ),
   quoteSource: (source) => t('content.quoteSource', { source }),
+  doubts: (themes) =>
+    doubts.length === 0 ? null : (
+      <SiteDoubts
+        themes={themes}
+        doubts={doubts.map(({ hasMore, ...doubt }) => ({
+          ...doubt,
+          drawn: <SiteBody body={doubt.answer} level={3} draw={bodyDraw()} />,
+          link: (
+            <Link href={doubt.path} className={textLink}>
+              {t(hasMore ? 'doubts.more' : 'doubts.page')}
+            </Link>
+          ),
+        }))}
+        words={{
+          search: t('doubts.search'),
+          random: t('doubts.random'),
+          themes: t('doubts.themes'),
+          all: t('doubts.all'),
+          one: t('doubts.one'),
+          many: t.raw('doubts.many') as string,
+          none: t('doubts.none'),
+          claim: t.raw('doubts.claim') as string,
+        }}
+      />
+    ),
   subpages: (order) =>
     subpages.length === 0 ? null : (
       <SiteCards
