@@ -20,6 +20,7 @@ import {
   getRevision,
   listContent,
   listDoubts,
+  listLinks,
   listRedirects,
   moveContent,
   PUBLISH,
@@ -195,6 +196,10 @@ export const contentRoutes =
       signedIn(request, reply, async (db, actor) => ({
         items: await content(db, actor, (trx) => listContent(trx)),
       })),
+    );
+
+    scope.get('/content/links', async (request, reply) =>
+      signedIn(request, reply, async (db, actor) => content(db, actor, (trx) => listLinks(trx))),
     );
 
     scope.get('/doubts', async (request, reply) =>

@@ -1,5 +1,6 @@
 import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
 import type { SiteImage } from '@backoffice/domain/images';
+import type { LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
 
 import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
 import { homeProblems, type SiteHome } from '@backoffice/domain/home';
@@ -264,6 +265,55 @@ const parseRedirect = (value: unknown): RedirectEntry | undefined =>
 /** `GET /api/redirects`'s body: every redirect, by the address it starts from. */
 export const parseRedirects = (body: unknown): RedirectEntry[] | undefined =>
   isRecord(body) ? every(body.redirects, parseRedirect) : undefined;
+
+const parseLink = (value: unknown): SiteLink | undefined =>
+  isRecord(value) && isString(value.path) && isNullableString(value.anchor)
+    ? { path: value.path, anchor: value.anchor }
+    : undefined;
+
+const parseWord = (value: unknown): string | undefined => (isString(value) ? value : undefined);
+
+const parseLinkedPage = (value: unknown): LinkedPage | undefined => {
+  if (
+    !isRecord(value) ||
+    !isString(value.id) ||
+    !isString(value.path) ||
+    !isString(value.title) ||
+    !isBoolean(value.shown)
+  ) {
+    return undefined;
+  }
+  const anchors = every(value.anchors, parseWord);
+  const shownAnchors = every(value.shownAnchors, parseWord);
+  const links = every(value.links, parseLink);
+  const shownLinks = every(value.shownLinks, parseLink);
+  return anchors && shownAnchors && links && shownLinks
+    ? {
+        id: value.id,
+        path: value.path,
+        title: value.title,
+        shown: value.shown,
+        anchors,
+        shownAnchors,
+        links,
+        shownLinks,
+      }
+    : undefined;
+};
+
+/** `GET /api/content/links`'s body: what a link may lead to on the site, and the links there are. */
+export const parseLinks = (body: unknown): LinkedSite | undefined => {
+  if (!isRecord(body)) {
+    return undefined;
+  }
+  const pages = every(body.pages, parseLinkedPage);
+  const redirects = every(body.redirects, (one) =>
+    isRecord(one) && isString(one.from) && isString(one.to)
+      ? { from: one.from, to: one.to }
+      : undefined,
+  );
+  return pages && redirects ? { pages, redirects } : undefined;
+};
 
 /** A version of a document that goes in versions: the menu and the footer, or the home page (content spec §3). */
 export interface DocumentRevision<D> {

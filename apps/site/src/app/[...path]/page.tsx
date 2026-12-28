@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 
-import { plainText, usesBlock } from '@backoffice/domain/content';
+import { isToLookThrough, plainText, usesBlock } from '@backoffice/domain/content';
 import { byTheme } from '@backoffice/domain/doubts';
 import { SiteDoubt } from '@pauseai-es/site-ui/Doubt';
 import { textLink } from '@pauseai-es/site-ui/look';
 import { SitePage } from '@pauseai-es/site-ui/Page';
-import { css } from '@styled-system/css';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 
@@ -60,8 +59,6 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
     : {};
 };
 
-const sectionLink = css({ color: 'brand', _hover: { color: 'surface' } });
-
 const day = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'Europe/Madrid' });
 
 const ContentPage = async ({ params }: Props) => {
@@ -91,7 +88,7 @@ const ContentPage = async ({ params }: Props) => {
         label={
           section ? (
             <>
-              <Link href={section.path} className={sectionLink}>
+              <Link href={section.path} className={textLink}>
                 {section.title}
               </Link>
               {' · '}
@@ -107,6 +104,7 @@ const ContentPage = async ({ params }: Props) => {
         <SiteDoubt
           doubt={doubt}
           body={content.body}
+          anchors
           draw={bodyDraw({ images: content.images })}
           others={others.map((other) => ({
             path: other.path,
@@ -136,14 +134,14 @@ const ContentPage = async ({ params }: Props) => {
     <SitePage
       label={
         section ? (
-          <Link href={section.path} className={hasDoubts ? textLink : sectionLink}>
+          <Link href={section.path} className={textLink}>
             {section.title}
           </Link>
         ) : article ? (
           t('content.article')
         ) : null
       }
-      wide={hasDoubts}
+      wide={isToLookThrough(content.body)}
       title={content.title}
       lead={content.description}
       meta={

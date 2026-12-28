@@ -144,8 +144,7 @@ describe('the doubts in a preview (content spec §3d)', () => {
     const read = preview(body, { doubts });
     expect(read).toMatch(/>Reglas<\/span><h4[^>]*>¿Una\?.*>Control<\/span><h4[^>]*>¿Tres\?/u);
     expect(read).toContain('2 dudas');
-    // To look through, not to read: its title is on the paper, over the sheet and not in its band.
-    expect(read).toMatch(/<\/header><div class="[^"]*">/u);
+    // To look through, not to read: its sheet is as wide as the header.
     expect(read).not.toContain('sitio-max-w_sheet');
     expect(preview('Texto.')).toContain('sitio-max-w_sheet');
     expect(read).not.toContain('¿Dos?');
@@ -261,6 +260,7 @@ describe('a version of a page', () => {
           },
           drawings: {},
           library: { on: true, images: [] },
+          links: null,
         },
         text,
         siteText,

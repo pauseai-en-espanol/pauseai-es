@@ -45,12 +45,26 @@ describe('the doubts in a page (content spec §3d)', () => {
 });
 
 describe('a page’s body (content spec §4)', () => {
+  it('has an address for each heading, and never a link within another', () => {
+    const out = html('# Con [enlace](/pausa)\n\n# Riesgos\n\n# Riesgos');
+    expect(out).toMatch(
+      /<h2 id="con-enlace"[^>]*>Con <a [^>]*href="\/pausa"[^>]*>enlace<\/a><\/h2>/u,
+    );
+    expect([...out.matchAll(/<h2 id="([^"]*)"/gu)].map(([, id]) => id)).toEqual([
+      'con-enlace',
+      'riesgos',
+      'riesgos-2',
+    ]);
+  });
+
   it('renders Markdown, its headings one level below the page’s title', () => {
     const out = html(
       '# Sección\n\n## Apartado\n\nTexto con **negrita** y _cursiva_.\n\n1. uno\n2. dos',
     );
-    expect(out).toMatch(/<h2[^>]*>Sección<\/h2>/u);
-    expect(out).toMatch(/<h3[^>]*>Apartado<\/h3>/u);
+    expect(out).toMatch(/<h2 id="seccion"[^>]*><a [^>]*href="#seccion"[^>]*>Sección<\/a><\/h2>/u);
+    expect(out).toMatch(
+      /<h3 id="apartado"[^>]*><a [^>]*href="#apartado"[^>]*>Apartado<\/a><\/h3>/u,
+    );
     expect(out).toContain('<strong>negrita</strong>');
     expect(out).toContain('<em>cursiva</em>');
     expect(out).toContain('<ol><li>');

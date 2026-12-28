@@ -140,6 +140,53 @@ export const plainText = (body: string): string => {
   return words.join('').replaceAll(/\s+/gu, ' ').trim();
 };
 
+/** The address the site's own page gives its content, so no heading takes it. */
+const TAKEN = 'contenido';
+
+/** A heading's words as an address has them: `¿Qué es la IA?` is `que-es-la-ia`. */
+const anchorOf = (words: string): string =>
+  words
+    .normalize('NFD')
+    .replaceAll(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replaceAll(/[^a-z\d]+/gu, '-')
+    .replaceAll(/^-|-$/gu, '') || 'apartado';
+
+/** A part of a page, from one of its headings: what `/pausa#resumen-de-los-riesgos` leads to. */
+export interface Section {
+  anchor: string;
+  title: string;
+}
+
+/**
+ * Each heading of a body with its address, which its words give; a second one with the same words has a number after.
+ * What draws a page and what checks a link to it both ask here, so they agree.
+ */
+export const sectionsIn = (root: Root): Map<object, Section> => {
+  const sections = new Map<object, Section>();
+  const taken = new Set([TAKEN]);
+  visit(root, 'heading', (node) => {
+    const words: string[] = [];
+    visit(node, (part) => {
+      if (part.type === 'text' || part.type === 'inlineCode') {
+        words.push(part.value);
+      }
+    });
+    const title = words.join('').trim();
+    const first = anchorOf(title);
+    let anchor = first;
+    for (let count = 2; taken.has(anchor); count += 1) {
+      anchor = `${first}-${count}`;
+    }
+    taken.add(anchor);
+    sections.set(node, { anchor, title });
+  });
+  return sections;
+};
+
+/** A body's sections, in order. */
+export const sectionsOf = (body: string): Section[] => [...sectionsIn(parseContent(body)).values()];
+
 /** Whether a body has a block, by its name. */
 export const usesBlock = (body: string, name: string): boolean => {
   let isThere = false;
@@ -149,6 +196,13 @@ export const usesBlock = (body: string, name: string): boolean => {
   });
   return isThere;
 };
+
+/**
+ * Whether a page is there to look through, a section's or the doubts', rather than to read: the site gives it all the
+ * width there is.
+ */
+export const isToLookThrough = (body: string): boolean =>
+  usesBlock(body, 'subpaginas') || usesBlock(body, 'dudas');
 
 /** The last part of an address, a page's name in its section: `empleo` for `/riesgos/empleo`. */
 const nameIn = (path: string): string => path.slice(path.lastIndexOf('/') + 1);

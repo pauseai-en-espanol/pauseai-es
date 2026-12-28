@@ -1,4 +1,5 @@
 import type { SiteHome } from '@backoffice/domain/home';
+import type { LinkedSite } from '@backoffice/domain/links';
 
 import { EMPTY_NAVIGATION, type SiteNavigation } from '@backoffice/domain/navigation';
 import { notFound, redirect } from 'next/navigation';
@@ -26,6 +27,7 @@ import {
   parseHome,
   parseHomeRevision,
   parseLibrary,
+  parseLinks,
   parseNavigation,
   parseNavigationRevision,
   parseNotices,
@@ -41,6 +43,9 @@ export const getContentList = () => readFromApi('/api/content', parseContentList
 
 /** Dudas: every one with its short answer, for the explorer's preview. */
 export const getDoubts = () => readFromApi('/api/doubts', parseDoubts);
+
+/** What a page's links may lead to, and the links to it. */
+export const getLinks = () => readFromApi('/api/content/links', parseLinks);
 
 /** Redirecciones: every one, by the address it starts from. */
 export const getRedirects = () => readFromApi('/api/redirects', parseRedirects);
@@ -124,6 +129,8 @@ export interface SiteAround {
   drawings: Drawings;
   /** The pictures it may have. */
   library: ImageLibrary;
+  /** What its links may lead to, and what links to it; none where the API doesn't say. */
+  links: LinkedSite | null;
 }
 
 /** The version of a document the site shows, in full; none while it shows none, or where the API doesn't say. */
@@ -153,11 +160,12 @@ const publishedNavigation = async (): Promise<SiteNavigation> => {
 
 /** For a page's preview. What the API doesn't say is left out of it, which stops nobody from writing. */
 export const getSiteAround = async (): Promise<SiteAround> => {
-  const [list, doubts, navigation, library] = await Promise.all([
+  const [list, doubts, navigation, library, links] = await Promise.all([
     getContentList(),
     getDoubts(),
     publishedNavigation(),
     getLibrary(),
+    getLinks(),
   ]);
   return {
     pages: isUnavailable(list) ? [] : pageOptions(list),
@@ -165,6 +173,7 @@ export const getSiteAround = async (): Promise<SiteAround> => {
     navigation,
     drawings: drawingsOf(navigation),
     library: isUnavailable(library) ? { on: false, images: [] } : library,
+    links: isUnavailable(links) ? null : links,
   };
 };
 

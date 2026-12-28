@@ -21,4 +21,4 @@ export const Body = ({
   subpages?: readonly IndexEntry[];
   /** The published doubts, for the block that looks through them. */
   doubts?: readonly ShownDoubt[];
-}) => <SiteBody body={body} draw={bodyDraw({ images, subpages, doubts })} />;
+}) => <SiteBody body={body} anchors draw={bodyDraw({ images, subpages, doubts })} />;

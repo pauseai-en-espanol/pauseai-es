@@ -1144,6 +1144,13 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   the content's one exception, since what is uploaded by mistake may be someone's face. The assistant puts in its drafts
   those there are, and adds none. The social card's own picture (`image_id`) isn't built: the cards are drawn by the
   site, and nobody has missed one.
+- **R117. Every page of the site is light, and its headings have an address** (Dani, 2026-12-28: "debería o bien
+  aplicar a todas las secciones o ser configurable", of the look the doubts' page had been given alone; and, of links
+  that led to a page's top, "¿por?"). One look for all, and no setting: a page's title is on the paper and its text on
+  a white sheet. Claude's: the sheet of a text to read is as wide as its lines, and only a section's page and the
+  doubts', which are looked through, take the header's width (`isToLookThrough`). The current site's links to a part
+  of a page work again, with the heading's own words as its address, and those that lead nowhere are said where they
+  are written (content spec §4).
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

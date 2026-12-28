@@ -2,6 +2,8 @@ import type { DB } from '@backoffice/db/generated/db';
 import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
 import type { Transaction } from 'kysely';
 
+import { sectionsOf } from '@backoffice/domain/content';
+import { type LinkedSite, siteLinks } from '@backoffice/domain/links';
 import { sql } from 'kysely';
 
 /**
@@ -346,6 +348,56 @@ export const listRedirects = async (trx: Transaction<DB>): Promise<RedirectEntry
       FROM app.redirects r
      ORDER BY r.from_path`.execute(trx);
   return rows;
+};
+
+interface TextsRow {
+  id: string;
+  path: string;
+  title: string;
+  published: boolean;
+  /** The draft's texts, and those the site shows where they are others. */
+  drafted: (string | null)[];
+  shown: (string | null)[] | null;
+}
+
+/** An item's texts, the one with headings first: a page's body, or a doubt's long answer. */
+const textsOf = (version: string) =>
+  sql.raw(`jsonb_build_array(${version}.body, ${version}.answer, ${version}.sources)`);
+
+/**
+ * What each page and doubt has that a link may lead to, and the links it has (domain links.ts), for whoever writes
+ * another one to be told of a link that leads nowhere.
+ */
+export const listLinks = async (trx: Transaction<DB>): Promise<LinkedSite> => {
+  const { rows } = await sql<TextsRow>`
+    SELECT i.id, i.path, r.title, p.published_revision_id IS NOT NULL AS published,
+           ${textsOf('r')} AS drafted,
+           CASE WHEN s.id <> r.id THEN ${textsOf('s')} END AS shown
+      FROM app.content_items i
+      JOIN LATERAL (
+        SELECT * FROM app.content_revisions v WHERE v.item_id = i.id ORDER BY v.created_at DESC, v.id DESC LIMIT 1
+      ) r ON true
+      LEFT JOIN app.content_publications p ON p.item_id = i.id
+      LEFT JOIN app.content_revisions s ON s.id = p.published_revision_id
+     ORDER BY i.path`.execute(trx);
+  return {
+    pages: rows.map(({ id, path, title, published, drafted, shown }) => {
+      const draft = drafted.map((text) => text ?? '');
+      const onSite = shown?.map((text) => text ?? '') ?? draft;
+      const anchors = (texts: string[]) => sectionsOf(texts[0] ?? '').map(({ anchor }) => anchor);
+      return {
+        id,
+        path,
+        title,
+        shown: published,
+        anchors: anchors(draft),
+        shownAnchors: published ? anchors(onSite) : [],
+        links: siteLinks(draft, path),
+        shownLinks: published ? siteLinks(onSite, path) : [],
+      };
+    }),
+    redirects: (await listRedirects(trx)).map(({ from, to }) => ({ from, to })),
+  };
 };
 
 /** A redirect from an address the site had to a page's (Publicación and admins). The database checks both. */

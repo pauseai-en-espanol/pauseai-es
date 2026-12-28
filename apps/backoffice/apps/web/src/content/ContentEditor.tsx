@@ -22,6 +22,7 @@ import { createContent, type RevisionFields, saveRevision } from './actions';
 import { ComparedChanges } from './ComparedChanges';
 import { type DoubtDraft, doubtMissing, doubtOf, draftOf, isSameDoubt } from './doubt-draft';
 import { DoubtHead, DoubtTexts } from './DoubtFields';
+import { LinkWarnings } from './LinkWarnings';
 import { MarkdownField } from './MarkdownField';
 import * as navigation from './navigation-styles';
 import { PageOnSite } from './PageOnSite';
@@ -176,6 +177,17 @@ export const ContentEditor = ({
     }
   };
 
+  const linkWarnings =
+    around.links === null ? null : (
+      <LinkWarnings
+        id={base}
+        path={path.trim()}
+        page={written}
+        site={around.links}
+        text={text.links}
+      />
+    );
+
   const bodyField = (
     <MarkdownField
       id={`${base}-texto`}
@@ -306,18 +318,21 @@ export const ContentEditor = ({
             )}
           </div>
           <div className={styles.editorLayout}>
-            {isDoubt ? (
-              <DoubtTexts
-                id={base}
-                draft={doubt}
-                onChange={changeDoubt}
-                errorId={error ? errorId : undefined}
-                body={bodyField}
-                text={text}
-              />
-            ) : (
-              bodyField
-            )}
+            <div>
+              {isDoubt ? (
+                <DoubtTexts
+                  id={base}
+                  draft={doubt}
+                  onChange={changeDoubt}
+                  errorId={error ? errorId : undefined}
+                  body={bodyField}
+                  text={text}
+                />
+              ) : (
+                bodyField
+              )}
+              {linkWarnings}
+            </div>
             <section aria-labelledby={`${base}-vista-previa`} className={ui.field}>
               <h2 id={`${base}-vista-previa`} className={ui.label}>
                 {words.preview}

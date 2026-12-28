@@ -8,14 +8,21 @@ const TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
 export const Heading = ({
   level,
   below = 0,
+  id,
   className,
   children,
 }: {
   level: Level;
   below?: number;
+  /** Its address in the page, where it has one. */
+  id?: string | undefined;
   className: string;
   children: ReactNode;
 }) => {
   const Tag = TAGS[level + below - 1] ?? 'h6';
-  return <Tag className={className}>{children}</Tag>;
+  return (
+    <Tag id={id} className={className}>
+      {children}
+    </Tag>
+  );
 };

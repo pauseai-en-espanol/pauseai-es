@@ -2501,7 +2501,7 @@
       "description": "Descripción",
       "descriptionHint": "Sale bajo el título, y es lo que muestran los buscadores y las redes sociales. Opcional, hasta 300 caracteres.",
       "body": "Texto",
-      "bodyHint": "En Markdown. Las imágenes se ponen con «Poner una imagen», donde esté el cursor. Bloques de la web: :::recuadro{titulo=\"…\"} y :::cita{fuente=\"…\"} (cada uno se cierra con :::), ::formulario-inscripcion, ::video{youtube=\"…\"} y ::subpaginas, que muestra las páginas que cuelgan de esta, en el orden que elijas en la vista previa. ::dudas muestra todas las dudas publicadas; ::dudas{temas=\"Un tema, Otro tema\"} dice en qué orden van los temas.",
+      "bodyHint": "En Markdown. Las imágenes se ponen con «Poner una imagen», donde esté el cursor. Bloques de la web: :::recuadro{titulo=\"…\"} y :::cita{fuente=\"…\"} (cada uno se cierra con :::), ::formulario-inscripcion, ::video{youtube=\"…\"} y ::subpaginas, que muestra las páginas que cuelgan de esta, en el orden que elijas en la vista previa. ::dudas muestra todas las dudas publicadas; ::dudas{temas=\"Un tema, Otro tema\"} dice en qué orden van los temas. Para enlazar a un apartado de una página, pulsa su título en la web y copia el final de la dirección: [los riesgos](/pausa#resumen-de-los-riesgos).",
       "preview": "Vista previa",
       "previewEmpty": "La vista previa aparece al escribir el texto.",
       "save": "Guardar versión",
@@ -2519,6 +2519,13 @@
       "pageThere": "Esa dirección es la de una página: no puede redirigir.",
       "noPage": "Ninguna página está en esa dirección.",
       "redirected": "Esa dirección redirige a una página. Quita antes la redirección, en Redirecciones."
+    },
+    "links": {
+      "title": "Enlaces que conviene revisar",
+      "noPage": "{link}: no hay ninguna página en esa dirección.",
+      "noSection": "{link}: la página {path} no tiene ningún apartado con esa dirección. Puede que haya cambiado su título.",
+      "notShown": "{link}: todavía no está publicado. Publícalo antes que esto.",
+      "lost": "enlaza al apartado «#{anchor}», que ya no está aquí. Cambia el enlace, o devuelve al apartado el título que tenía."
     },
     "views": {
       "label": "Cómo ver la página",

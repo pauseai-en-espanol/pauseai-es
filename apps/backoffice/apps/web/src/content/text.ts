@@ -60,6 +60,13 @@ export const contentText = (t: Translator) => {
         answer: t('content.doubts.missing.answer'),
       },
     },
+    links: {
+      title: t('content.links.title'),
+      noPage: raw('content.links.noPage'),
+      noSection: raw('content.links.noSection'),
+      notShown: raw('content.links.notShown'),
+      lost: raw('content.links.lost'),
+    },
     views: {
       label: t('content.views.label'),
       texto: t('content.views.text'),

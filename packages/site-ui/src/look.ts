@@ -74,8 +74,7 @@ const kicker = {
   letterSpacing: '0.07em',
   textTransform: 'uppercase',
 } as const;
-/** A label over a title: a page's, on ink, and a card's number. */
-export const pageLabel = css({ ...kicker, color: 'brand' });
+/** A label over a title: the section a page is in, a card's number. */
 export const cardLabel = css({ ...kicker, color: 'muted' });
 /** A list's name: a group's where the menu is one list, a column's in the footer. */
 export const groupTitle = css({ ...kicker, color: 'muted', px: '3', py: '1' });

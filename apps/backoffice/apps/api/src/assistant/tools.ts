@@ -4,8 +4,9 @@ import type { DB } from '@backoffice/db/generated/db';
 import type { Transaction } from 'kysely';
 
 import { withActor } from '@backoffice/db/actor';
-import { type ContentProblem, contentProblems } from '@backoffice/domain/content';
+import { type ContentProblem, contentProblems, sectionsOf } from '@backoffice/domain/content';
 import { type Doubt, doubtProblems, THEME } from '@backoffice/domain/doubts';
+import { type LinkProblem, linkProblems, lostSections } from '@backoffice/domain/links';
 import { type CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -16,6 +17,7 @@ import {
   createContent,
   getContent,
   listContent,
+  listLinks,
   type RevisionInput,
   saveRevision,
 } from '../content/content.js';
@@ -78,6 +80,32 @@ const onTheSite = (published: boolean, publishedIsDraft: boolean): string => {
     return 'not shown';
   }
   return publishedIsDraft ? 'shows the draft' : 'shows an earlier version';
+};
+
+const describeLink = ({ kind, path, anchor }: LinkProblem): string => {
+  const link = anchor === null ? path : `${path}#${anchor}`;
+  switch (kind) {
+    case 'noPage':
+      return `${link}: list_pages has no page at ${path}`;
+    case 'noSection':
+      return `${link}: ${path} has no heading with that address; read_page gives the ones it has`;
+    case 'notShown':
+      return `${link}: visitors don't see what it leads to yet, so it has to be published first`;
+  }
+};
+
+/** What to look at in the links of what was just saved, and in those that led to a heading it no longer has. */
+const linksToCheck = async (trx: Transaction<DB>, path: string): Promise<string[]> => {
+  const site = await listLinks(trx);
+  const page = site.pages.find((one) => one.path === path);
+  return page === undefined
+    ? []
+    : [
+        ...linkProblems(page, site).map(describeLink),
+        ...lostSections(page, site).map(
+          ({ anchor, from }) => `${from.path} links to ${path}#${anchor}, which is not here now`,
+        ),
+      ];
 };
 
 const idAt = async (trx: Transaction<DB>, path: string): Promise<string | undefined> =>
@@ -176,14 +204,17 @@ export const createAssistantServer = ({
     base: string | null,
     revision: RevisionInput,
   ): Promise<CallToolResult> => {
-    const saved = (id: string, revisionId: string) =>
-      text(
+    const saved = async (id: string, revisionId: string) => {
+      const links = await linksToCheck(trx, path);
+      return text(
         data({
           saved: true,
           draft_revision: revisionId,
           review_at: `${staffOrigin}/contenido/${id}`,
+          ...(links.length === 0 ? {} : { links_to_check: links }),
         }),
       );
+    };
     const page = await pageAt(trx, path);
     if (!page) {
       if (base !== null) {
@@ -266,7 +297,8 @@ export const createAssistantServer = ({
       description:
         'Reads a page’s draft, which is its latest version: its title, description and draft_revision, and then its ' +
         'whole body in Markdown. Call it before you change a page, even one you have just saved: save_draft needs the ' +
-        'draft_revision it returns, and replaces the whole body. A doubt’s body is its long answer, and may be empty; the ' +
+        'draft_revision it returns, and replaces the whole body. "headings" has the address of each heading, to link to ' +
+        'it from any page. A doubt’s body is its long answer, and may be empty; the ' +
         'rest of it is in "doubt", for save_doubt.',
       inputSchema: z.object({ path: PATH }),
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -280,6 +312,7 @@ export const createAssistantServer = ({
           );
         }
         const { draft, publishedRevisionId } = page;
+        const sections = sectionsOf(draft.body);
         return text(
           data({
             path: page.path,
@@ -290,6 +323,9 @@ export const createAssistantServer = ({
             draft_revision: draft.id,
             draft_saved_at: draft.savedAt,
             on_the_site: onTheSite(publishedRevisionId !== null, publishedRevisionId === draft.id),
+            ...(sections.length === 0
+              ? {}
+              : { headings: sections.map(({ anchor }) => `${page.path}#${anchor}`) }),
           }),
           draft.body,
         );
@@ -302,7 +338,8 @@ export const createAssistantServer = ({
       description:
         'Saves a page’s next draft: a new page, or a new version of one that exists. Visitors don’t see it until a ' +
         'person publishes it. It replaces the title, the description and the whole body, so send the page complete, ' +
-        'with what doesn’t change too. Returns the address where the person reads and publishes it: give it to them. ' +
+        'with what doesn’t change too. Returns the address where the person reads and publishes it: give it to them; and ' +
+        'in "links_to_check" the links that don’t lead where they say. ' +
         'If the body has something the site can’t show, nothing is saved and the answer says what to fix, line by line.',
       inputSchema: z.object({
         path: PATH,

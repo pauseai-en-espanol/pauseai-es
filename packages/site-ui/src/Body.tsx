@@ -1,4 +1,4 @@
-import { parseContent } from '@backoffice/domain/content';
+import { parseContent, sectionsIn } from '@backoffice/domain/content';
 import { imageIdOf } from '@backoffice/domain/images';
 import { Fragment, type ReactNode } from 'react';
 
@@ -75,6 +75,7 @@ export interface BodyDraw {
 const prose = css({
   '& > * + *': { mt: '4' },
   '& > :first-child': { mt: '0' },
+  '& > :last-child': { mb: '0' },
   '& :is(ul, ol):not([data-block])': { pl: '8' },
   '& ul:not([data-block])': { listStyleType: 'disc' },
   '& ol': { listStyleType: 'decimal' },
@@ -114,6 +115,21 @@ const HEADINGS_NARROW = [
   HEADINGS[3],
 ] as const;
 
+/** A heading that is a link to itself, for its address to be copied: it looks like a heading until it's pointed at. */
+const headingLink = css({
+  color: 'inherit',
+  textDecoration: 'none',
+  _hover: {
+    textDecoration: 'underline',
+    textDecorationColor: 'brand',
+    textDecorationThickness: '0.08em',
+    textUnderlineOffset: '0.15em',
+  },
+});
+/** Whether there is a link in it: none goes within another. */
+const hasLink = (node: BodyNode): boolean =>
+  node.type === 'link' || (node.children ?? []).some(hasLink);
+
 /** The info box ("recuadro"). */
 const infoBox = css({
   bg: 'subtle',
@@ -143,6 +159,7 @@ export const SiteBody = ({
   body,
   level = 1,
   narrow = false,
+  anchors = false,
   draw,
 }: {
   /** As it's written, or parsed already. */
@@ -150,10 +167,13 @@ export const SiteBody = ({
   /** The page's title's level: the body's headings start one below. */
   level?: Level;
   narrow?: boolean;
+  /** Whether each heading has an address in the page and is a link to it: for a page's own text, once in it. */
+  anchors?: boolean;
   draw: BodyDraw;
 }) => {
   const written = typeof body === 'string' ? body : '';
   const root = typeof body === 'string' ? (parseContent(body) as unknown as BodyNode) : body;
+  const sections = anchors ? sectionsIn(root as Parameters<typeof sectionsIn>[0]) : undefined;
 
   const children = (node: BodyNode): ReactNode =>
     (node.children ?? []).map((child, index) => <Fragment key={index}>{render(child)}</Fragment>);
@@ -216,13 +236,17 @@ export const SiteBody = ({
       case 'heading': {
         const depth = node.depth ?? 1;
         const types = narrow ? HEADINGS_NARROW : HEADINGS;
+        const anchor = sections?.get(node)?.anchor;
         return (
           <Heading
             level={level}
             below={depth}
+            id={anchor}
             className={cx(look.title, types[depth - 1] ?? types[3])}
           >
-            {children(node)}
+            {anchor === undefined || hasLink(node)
+              ? children(node)
+              : draw.link(`#${anchor}`, headingLink, children(node))}
           </Heading>
         );
       }

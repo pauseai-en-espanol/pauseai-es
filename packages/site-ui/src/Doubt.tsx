@@ -32,6 +32,7 @@ export const SiteDoubt = ({
   body,
   level = 1,
   narrow = false,
+  anchors = false,
   draw,
   others,
   all,
@@ -44,6 +45,8 @@ export const SiteDoubt = ({
   /** The question's level. */
   level?: Level;
   narrow?: boolean;
+  /** Whether the long answer's headings have an address in the page (Body.tsx). */
+  anchors?: boolean;
   draw: BodyDraw;
   /** Links to the other doubts of its theme. */
   others: readonly { path: string; link: ReactNode }[];
@@ -64,7 +67,7 @@ export const SiteDoubt = ({
       </div>
       {isEmpty(body) ? null : (
         <div className={styles.more}>
-          <SiteBody body={body} {...text} />
+          <SiteBody body={body} anchors={anchors} {...text} />
         </div>
       )}
       {doubt.sources === null ? null : (

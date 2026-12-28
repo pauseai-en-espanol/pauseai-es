@@ -523,6 +523,33 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     expect(item.revisions.map(({ byAssistant }) => byAssistant)).toEqual([true, true]);
   });
 
+  it('give each heading’s address, and say which links lead nowhere', async () => {
+    const [one, other] = [freshPath(), freshPath()];
+    const first = await call(client, 'save_draft', draft(one, { body: '# Los riesgos' }));
+    expect(first.text).not.toContain('links_to_check');
+    const read = await call(client, 'read_page', { path: one });
+    expect(JSON.parse(read.parts[0] ?? '')).toMatchObject({ headings: [`${one}#los-riesgos`] });
+
+    const body = `[a](${one}#los-riesgos), [b](${one}#nada), [c](/no-hay-nada-aqui)`;
+    const linking = await call(client, 'save_draft', draft(other, { body }));
+    expect(linking.refused, linking.text).toBe(false);
+    expect(JSON.parse(linking.text)).toMatchObject({
+      saved: true,
+      links_to_check: [
+        expect.stringContaining(`${one}#los-riesgos: visitors don't see`),
+        expect.stringContaining(`${one}#nada: ${one} has no heading`),
+        expect.stringContaining('list_pages has no page at /no-hay-nada-aqui'),
+      ],
+    });
+
+    const renamed = await call(
+      client,
+      'save_draft',
+      draft(one, { base_revision: saved(first.text).draft_revision, body: '# Los peligros' }),
+    );
+    expect(renamed.text).toContain(`${other} links to ${one}#los-riesgos`);
+  });
+
   it('list the pages with what the site shows of each', async () => {
     const shown = freshPath();
     const { id, revisionId } = await pageByHand(publisher, shown);

@@ -5,7 +5,7 @@ import '@pauseai-es/site-ui/styles.css';
 import type { SiteImage } from '@backoffice/domain/images';
 import type { ReactNode } from 'react';
 
-import { inSectionOrder, sectionBlock, usesBlock } from '@backoffice/domain/content';
+import { inSectionOrder, isToLookThrough, sectionBlock } from '@backoffice/domain/content';
 import { byTheme } from '@backoffice/domain/doubts';
 import { type BodyDraw, type BodyNode, SiteBody } from '@pauseai-es/site-ui/Body';
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
@@ -144,7 +144,7 @@ export const PagePreview = ({
     <SitePage
       level={LEVEL}
       narrow={narrow}
-      wide={usesBlock(page.body, 'dudas')}
+      wide={isToLookThrough(page.body)}
       label={section?.title}
       title={words(before?.title, page.title)}
       lead={

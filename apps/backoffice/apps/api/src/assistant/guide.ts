@@ -32,6 +32,8 @@ The body
 - It is Markdown: CommonMark, with tables, ~~strikethrough~~ and automatic links. HTML is refused.
 - The page already shows its title above the body, so don't repeat it. Start the body's own headings at "#".
 - Link to the site's other pages by their path, as in [la propuesta](/propuesta), and only to paths list_pages shows.
+  To link to a part of one, add its heading's address, which read_page gives: /propuesta#como-seria-el-tratado. It is
+  the heading's words, so changing them breaks the links to it.
 - An image is one of the library's, which list_images shows. On a line of its own, with what is seen in it and, if it
   needs one, a caption, where its author and licence go:
   ![Una pancarta que dice «Pausa»](imagen:0190f8c4-0000-7000-8000-000000000001 "Foto: autoría")

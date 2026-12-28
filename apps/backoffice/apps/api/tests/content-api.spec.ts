@@ -484,6 +484,51 @@ describe('the doubts (content spec §3d)', () => {
   });
 });
 
+describe('the links between pages (content spec §4)', () => {
+  it('are each page’s, with its headings, as last saved and as the site shows them', async () => {
+    const made = page({ title: 'Con apartados', body: '# Los riesgos\n\n[otra](/otra#parte)' });
+    const { id, revisionId } = (await writer.who.send('POST', '/api/content', made)).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    const listed = async () =>
+      (await writer.who.send('GET', '/api/content/links'))
+        .json<{ pages: { path: string }[] }>()
+        .pages.find(({ path }) => path === made.path);
+    const anchors = ['los-riesgos'];
+    const links = [{ path: '/otra', anchor: 'parte' }];
+    expect(await listed()).toEqual({
+      id,
+      path: made.path,
+      title: 'Con apartados',
+      shown: false,
+      anchors,
+      links,
+      shownAnchors: [],
+      shownLinks: [],
+    });
+    const published = await publisher.who.send('POST', `/api/content/${id}/publish`, {
+      revisionId,
+    });
+    expect(published.statusCode, published.body).toBe(204);
+    await writer.who.send('POST', `/api/content/${id}/revisions`, {
+      title: 'Con apartados',
+      body: '# Otros riesgos',
+    });
+    expect(await listed()).toMatchObject({
+      shown: true,
+      anchors: ['otros-riesgos'],
+      links: [],
+      shownAnchors: anchors,
+      shownLinks: links,
+    });
+  });
+
+  it('are for who writes the content alone', async () => {
+    expect((await onboarder.who.send('GET', '/api/content/links')).statusCode).toBe(403);
+  });
+});
+
 describe('what is refused (content spec §3, §4)', () => {
   it('refuses a body with raw HTML or an unknown block, saying what and where', async () => {
     const response = await writer.who.send(

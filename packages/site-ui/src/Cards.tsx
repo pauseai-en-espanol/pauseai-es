@@ -17,6 +17,11 @@ const styles = {
     // The last of an odd number fills its row.
     '& > :last-child:nth-child(odd)': { gridColumn: '1 / -1' },
   }),
+  /** Where they fill rows of three. */
+  listOfThrees: css({
+    ...list,
+    gridTemplateColumns: { base: '1fr', lg: 'repeat(3, 1fr)' },
+  }),
   listNarrow: css({ ...list, gridTemplateColumns: '1fr' }),
   card: css({
     position: 'relative',
@@ -62,7 +67,12 @@ export const SiteCards = <T extends CardPage>({
   /** What a card ends with. Nothing on the site. */
   after?: (page: T, index: number) => ReactNode;
 }) => (
-  <ul className={narrow ? styles.listNarrow : styles.list} data-block>
+  <ul
+    className={
+      narrow ? styles.listNarrow : pages.length % 3 === 0 ? styles.listOfThrees : styles.list
+    }
+    data-block
+  >
     {pages.map((page, index) => (
       <li key={page.path} className={styles.card}>
         <p className={look.cardLabel} aria-hidden>

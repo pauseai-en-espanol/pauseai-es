@@ -275,8 +275,8 @@ answer, to be looked through. It isn't a page with 24 headings: each doubt is sh
   choose one, and "Una al azar", which repeats none until all have come out. A doubt opens where it is, with its short
   answer and a link to its page. All of it is in the page as it's served: without scripts, the doubts are there and each
   can be opened.
-  - **Its page is one to look through, not to read** (Dani, 2026-12-28: the prototype's first option): the title on the
-    paper instead of the dark band, and a sheet as wide as the header. Having the block is what makes it so.
+  - **Its page is one to look through, not to read** (Dani, 2026-12-28: the prototype's first option), so its sheet
+    is as wide as the header, as a section's is. Having the block is what makes it so (`isToLookThrough`).
   - **The search** is the browser's, since they are few and all there: by the start of each word, without accents or
     plurals, those with every word first, and what is in the question, how it's said, its theme or its search words
     before what is in its answer (`packages/domain/src/doubts.ts`). What is looked for is told to nobody.
@@ -323,6 +323,20 @@ which the directive syntax also reads, is ordinary text (a time such as 10:30), 
 address is one of the library's, `imagen:<uuid>`; what is in its brackets is what is seen in it, and its title, the
 caption, which may have links. One alone in its paragraph is a figure; among words, it's one more of them. A doubt's
 short answer and its sources take none.
+
+**Every heading of a page, and of a doubt's long answer, has an address** (Dani, 2026-12-28), which its words give:
+`# Resumen de los riesgos` is `/pausa#resumen-de-los-riesgos`, and a second one alike has `-2` after
+(`sectionsIn`). On the site the heading is a link to itself, for its address to be copied. So a link may lead to a part
+of a page, and **a link that leads nowhere is said**, without stopping anything, since what it leads to may be written
+later (`@backoffice/domain/links`):
+
+- under the text of the page that has it, as it's typed: there is no such page, or no such heading in it, or the site
+  doesn't show it yet;
+- under the text of the page it leads to, when the heading it names is no longer there or has other words, with the
+  pages that link to it, by their drafts or by what the site shows of them;
+- to the writing assistant, in the answer to each draft it saves.
+
+An old address that redirects counts as the page it leads to.
 
 Content is data, never code (pauseai-es [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md)): the API
 refuses a body with raw HTML or an unknown block, and the site renders only these. A new block is a change to both,

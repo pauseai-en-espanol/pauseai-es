@@ -151,6 +151,20 @@ export const placeholder = css({
   fontStyle: 'italic',
 });
 
+/** The links to look at under a page's text: they don't stop it from being saved. */
+export const linkWarnings = css({
+  marginBlockStart: '3',
+  paddingInline: '4',
+  paddingBlock: '3',
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: 'border.attention',
+  borderRadius: 'md',
+  bg: 'bg.attention',
+  color: 'fg.default',
+  '& li': { overflowWrap: 'anywhere' },
+});
+
 /** What stops a body from being saved, a line each. */
 export const problems = css({ paddingInlineStart: '5', listStyle: 'disc' });
 

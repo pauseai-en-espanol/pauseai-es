@@ -104,6 +104,44 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
   );
 });
 
+/** A link to a part of another page is checked as it's written, and again where that part is (content spec §4). */
+test('a link to a page’s heading says when it leads nowhere, in both pages', async ({ page }) => {
+  await signedInStaff(page, ['redaccion']);
+  const write = async (path: string, title: string, body: string) => {
+    await page.goto('/contenido/nuevo');
+    await page.getByLabel('Dirección en la web').fill(path);
+    await page.getByLabel('Título').fill(title);
+    await page.getByLabel('Texto', { exact: true }).fill(body);
+  };
+  const create = async (title: string) => {
+    await page.getByRole('button', { name: 'Crear' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  };
+  const warnings = page.getByRole('region', { name: 'Enlaces que conviene revisar' });
+  const [there, here] = [`/destino-${tag()}`, `/origen-${tag()}`];
+  const origin = `Origen ${tag()}`;
+  await write(there, `Destino ${tag()}`, '# Los riesgos');
+  await create('Destino');
+  const target = page.url();
+
+  await write(here, origin, `[Los riesgos](${there}#los-peligros)`);
+  await expect(warnings).toContainText('no tiene ningún apartado con esa dirección');
+  await page
+    .getByLabel('Texto', { exact: true })
+    .fill(`[Los riesgos](${there}#los-riesgos)\n\n[Correo](mailto:hola@ejemplo.test)`);
+  await expect(warnings.getByRole('listitem')).toHaveText([
+    `${there}#los-riesgos: todavía no está publicado. Publícalo antes que esto.`,
+  ]);
+  await expectAccessible(page);
+  await create(origin);
+
+  await page.goto(target);
+  await expect(warnings).toHaveCount(0);
+  await page.getByLabel('Texto', { exact: true }).fill('# Los peligros');
+  await expect(warnings).toContainText(`${origin} enlaza al apartado «#los-riesgos»`);
+  await expect(warnings.getByRole('link', { name: origin })).toBeVisible();
+});
+
 /** The content is its roles' alone (PLAN R105): an admin has none of it until they hold one of the two. */
 test('a section’s pages are put in order in its preview, and saved with its text', async ({
   page,
