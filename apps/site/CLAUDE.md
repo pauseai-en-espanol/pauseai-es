@@ -15,8 +15,9 @@ It runs next to the current site, on a preview, until the switch; the current si
   the privacy page to say so first.
 - **What a visitor reads or presses is the backoffice's** (its content spec, §3b), and the code keeps the design and
   the kinds of block: the pages, the menu, the footer, its icons and the notice over the header. Never write an
-  address of a page of the site in the code. The home page's words are still here, until its blocks are decided; its
-  links to pages that aren't published aren't drawn.
+  address of a page of the site in the code. The home page is blocks too (`src/app/page.tsx`, its spec's §3c), and what
+  they show of the newsletter, the videos and the events comes from the backoffice, its pictures included
+  (`src/app/api/feed-image`): a visitor's browser asks nothing of where they are published.
 - **Every answer from the backoffice is checked** with Zod (`src/backoffice/client.ts`) and cached under its tag names
   (`@backoffice/domain/site`); its refresh call (`src/app/api/refresh`) expires them. While the backoffice doesn't
   answer, the last good answer of each read is shown, and asked for again every 30 seconds. `/readyz`, the readiness
@@ -26,9 +27,9 @@ It runs next to the current site, on a preview, until the switch; the current si
   rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. What
   pages share is in `src/ui/styles.ts`.
 - **The colours, the logo, the icons, the header, the footer and a page's drawing (its title's band, its text, a
-  section's cards) are `@pauseai-es/site-ui`'s** (`packages/site-ui`), since the backoffice's editors draw them too:
-  a change there changes both. Its styles are its own file, with its own prefix (`sitio`), which each app imports.
-  Every colour pairing meets WCAG 2.2 AA (`contrast.spec.ts`, there).
+  section's cards; the home page's blocks and their carousel) are `@pauseai-es/site-ui`'s** (`packages/site-ui`), since
+  the backoffice's editors draw them too: a change there changes both. Its styles are its own file, with its own prefix
+  (`sitio`), which each app imports. Every colour pairing meets WCAG 2.2 AA (`contrast.spec.ts`, there).
 - **Icons** are Font Awesome's free sets (icons CC BY 4.0), drawn on the server from their path data: no script or style
   of the package reaches the visitor. The footer's are any of them, by name (`drawingOf`).
 - **Social cards** (`src/social`): every page states its own through `shared()`, and `/api/social/<path>` draws it from
@@ -51,7 +52,8 @@ root filesystem is read-only, so rendered pages are kept in memory only (`next.c
 - `analytics`: the Plausible's public address and this site's name in it, a preview's apart from the live site's;
   without them no visit is counted;
 - `networkPolicy`: the gateways, and the backoffice API's namespace, pod labels and site port. The API's own policy
-  names this site's namespace and labels in turn (`networkPolicy.site`), for both directions.
+  names this site's namespace and labels in turn (`networkPolicy.site`), for both directions. `backoffice.jobLabels`, the
+  pods of the job that reads the feeds, for what it brings to show at once.
 
 ## Commands
 

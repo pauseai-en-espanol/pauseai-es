@@ -4,9 +4,10 @@ import { z } from 'zod';
 
 import { sameSecret } from '@/secret';
 
-/** The backoffice's tag names (@backoffice/domain/site): a page's address, a kind's index, the redirects, the menu, the notice. */
+/** The backoffice's tag names (@backoffice/domain/site): a page's address, a kind's index, the redirects, the menu, the home
+ * page, the notice. */
 const TAG =
-  /^(?:content:(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+|index:(?:page|article)|redirects|navigation|notice)$/u;
+  /^(?:content:(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+|index:(?:page|article)|redirects|navigation|home|notice)$/u;
 const REFRESH = z.object({ tags: z.array(z.string().regex(TAG)).min(1).max(100) }).strict();
 
 /**

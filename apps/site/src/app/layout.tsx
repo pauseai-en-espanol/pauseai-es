@@ -6,7 +6,7 @@ import { content } from '@pauseai-es/site-ui/look';
 import { css, cx } from '@styled-system/css';
 
 import { analytics } from '@/analytics';
-import { siteNavigation, siteNotice } from '@/backoffice/client';
+import { siteHome, siteNavigation, siteNotice } from '@/backoffice/client';
 import { t } from '@/i18n';
 import { LIVE, shared } from '@/social/metadata';
 import { Footer } from '@/ui/Footer';
@@ -19,8 +19,8 @@ import './globals.css';
 import '@pauseai-es/site-ui/styles.css';
 
 // A page that says nothing of its own is shared as the home page.
-export const generateMetadata = (): Metadata => ({
-  ...shared({ path: '/', title: t('home.title') }),
+export const generateMetadata = async (): Promise<Metadata> => ({
+  ...shared({ path: '/', title: (await siteHome()).title }),
   title: { default: t('site.name'), template: `%s · ${t('site.name')}` },
   // A canonical link is the home page's own to say, not every page's that is shared as it.
   alternates: undefined,

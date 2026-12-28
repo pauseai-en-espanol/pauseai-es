@@ -1,4 +1,4 @@
-import { publishedContent, publishedIndex, SITE_PATH } from '@/backoffice/client';
+import { publishedContent, publishedIndex, SITE_PATH, siteHome } from '@/backoffice/client';
 import { sectionOf } from '@/content/section';
 import { t } from '@/i18n';
 import { renderCard } from '@/social/render';
@@ -15,7 +15,12 @@ export const GET = async (
 ): Promise<Response> => {
   const path = `/${((await params).path ?? []).join('/')}`;
   if (path === '/') {
-    return renderCard({ look: 'home', path, kicker: t('social.home'), title: t('home.title') });
+    return renderCard({
+      look: 'home',
+      path,
+      kicker: t('social.home'),
+      title: (await siteHome()).title,
+    });
   }
   const content = SITE_PATH.test(path) ? await publishedContent(path) : undefined;
   if (!content) {

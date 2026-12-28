@@ -21,6 +21,11 @@ describe('what a shared link says', () => {
   });
 
   it('has a new card address once the page is published again, so no network shows the old one', () => {
+    // The home page's card, by its title: it has no date of its own.
+    const home = (title: string) => imageOf({ path: '/', title });
+    expect(home('Inicio')).toMatch(/^https:\/\/pauseai\.es\/api\/social\?v=1-[\da-f]{8}$/u);
+    expect(home('Inicio')).toBe(home('Inicio'));
+    expect(home('Otro')).not.toBe(home('Inicio'));
     const at = (version: string) => imageOf({ path: '/pausa', title: 'La pausa', version });
     expect(at('2026-12-26T10:00:00Z')).not.toBe(at('2026-12-27T10:00:00Z'));
   });

@@ -1,3 +1,5 @@
+import { FEED_KINDS, NEWS_ORDERS, type SiteFeed } from '@backoffice/domain/feeds';
+import { emptyHome, HOME_LOOKS, resolveHome, type ShownHomeBlock } from '@backoffice/domain/home';
 import {
   EMPTY_NAVIGATION,
   resolveNavigation,
@@ -7,6 +9,8 @@ import { SITE_TOKEN_HEADER, type SiteKind, siteTags } from '@backoffice/domain/s
 import { unstable_cache } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
+
+import { t } from '@/i18n';
 
 /**
  * The backoffice's site routes (its staff API spec, "the site's routes"), read from this app's server only, inside
@@ -71,6 +75,90 @@ const notice = z.object({
   notice: z.object({ id: z.uuid(), text: z.string(), href: href.nullable() }).nullable(),
 });
 
+const https = z.string().regex(/^https:\/\/\S+$/u);
+const homeLink = z.object({ label: z.string(), href: href.nullable() });
+const columns = z.number().int().min(1).max(4);
+const fromFeeds = {
+  title: z.string(),
+  feeds: z.array(z.uuid()),
+  count: z.number().int().positive(),
+  look: z.enum(HOME_LOOKS),
+  columns,
+  photo: z.boolean(),
+  feedLinks: z.boolean(),
+  link: homeLink.nullable(),
+};
+const block: z.ZodType<ShownHomeBlock> = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('hero'),
+    kicker: z.string(),
+    title: z.string(),
+    lead: z.string(),
+    buttons: z.array(homeLink.extend({ highlighted: z.boolean() })),
+  }),
+  z.object({
+    type: z.literal('cards'),
+    title: z.string(),
+    columns,
+    cards: z.array(
+      z.object({
+        kicker: z.string(),
+        title: z.string(),
+        text: z.string(),
+        link: homeLink.nullable(),
+      }),
+    ),
+  }),
+  z.object({
+    type: z.literal('news'),
+    ...fromFeeds,
+    order: z.enum(NEWS_ORDERS),
+    date: z.boolean(),
+    summary: z.boolean(),
+  }),
+  z.object({ type: z.literal('events'), ...fromFeeds, empty: z.string() }),
+  z.object({
+    type: z.literal('quotes'),
+    title: z.string(),
+    columns,
+    quotes: z.array(z.object({ text: z.string(), who: z.string(), role: z.string() })),
+  }),
+  z.object({
+    type: z.literal('stats'),
+    title: z.string(),
+    columns,
+    stats: z.array(z.object({ figure: z.string(), text: z.string(), source: homeLink.nullable() })),
+  }),
+  z.object({
+    type: z.literal('press'),
+    title: z.string(),
+    outlets: z.array(z.object({ name: z.string(), url: https })),
+  }),
+  z.object({ type: z.literal('letter'), title: z.string(), text: z.string(), link: homeLink }),
+  z.object({ type: z.literal('text'), title: z.string(), body: z.string() }),
+]);
+const feed: z.ZodType<SiteFeed> = z.object({
+  id: z.uuid(),
+  kind: z.enum(FEED_KINDS),
+  name: z.string(),
+  url: https,
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      url: https,
+      summary: z.string().nullable(),
+      at: z.string(),
+      endsAt: z.string().nullable(),
+      place: z.string().nullable(),
+      image: z.string().nullable(),
+    }),
+  ),
+});
+const home = z.object({
+  home: z.object({ blocks: z.array(block), feeds: z.array(feed) }).nullable(),
+});
+
 export type IndexEntry = z.infer<typeof entry>;
 export type PublishedContent = z.infer<typeof content>;
 export type SiteNotice = NonNullable<z.infer<typeof notice>['notice']>;
@@ -81,11 +169,14 @@ export class BackofficeError extends Error {}
 /** The backoffice answered, and not what the site reads: another version of it, before or after this site's. */
 class UnreadableAnswer extends BackofficeError {}
 
-const request = async <T>(
+type Caching = Pick<RequestInit, 'cache' | 'next'>;
+
+/** The backoffice's answer, or undefined when it has no such thing. */
+const call = async (
   path: string,
-  schema: z.ZodType<T>,
-  caching: Pick<RequestInit, 'cache' | 'next'>,
-): Promise<T | undefined> => {
+  accept: string,
+  caching: Caching,
+): Promise<Response | undefined> => {
   const base = process.env.BACKOFFICE_URL;
   const token = process.env.SITE_TOKEN;
   if (!base || !token) {
@@ -94,7 +185,7 @@ const request = async <T>(
     );
   }
   const response = await fetch(new URL(path, base), {
-    headers: { accept: 'application/json', [SITE_TOKEN_HEADER]: token },
+    headers: { accept, [SITE_TOKEN_HEADER]: token },
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT_MS),
     ...caching,
@@ -106,6 +197,18 @@ const request = async <T>(
     throw new BackofficeError(
       `The backoffice answered ${response.status} for ${path.split('?')[0]}`,
     );
+  }
+  return response;
+};
+
+const request = async <T>(
+  path: string,
+  schema: z.ZodType<T>,
+  caching: Caching,
+): Promise<T | undefined> => {
+  const response = await call(path, 'application/json', caching);
+  if (response === undefined) {
+    return undefined;
   }
   const parsed = schema.safeParse(await response.json());
   if (!parsed.success) {
@@ -211,14 +314,39 @@ const orWithout = async <T>(error: unknown, without: T): Promise<T> => {
   return without;
 };
 
-/** The addresses of the pages the site shows: a link of the home page's to any other isn't drawn. */
-export const publishedPaths = async (): Promise<ReadonlySet<string>> => {
+/** The home page: its blocks, what its feeds have for them, and the title and text it opens with, its card's too. */
+export interface SiteHomePage {
+  blocks: ShownHomeBlock[];
+  feeds: SiteFeed[];
+  title: string;
+  lead: string;
+}
+
+/**
+ * The home page as published; the site's name alone before the first is, or if the backoffice has never answered this
+ * instance.
+ */
+export const siteHome = async (): Promise<SiteHomePage> => {
+  const opened = ({ blocks, feeds }: Pick<SiteHomePage, 'blocks' | 'feeds'>): SiteHomePage => {
+    const hero = blocks.find((one) => one.type === 'hero');
+    return { blocks, feeds, title: hero?.title ?? t('site.name'), lead: hero?.lead ?? '' };
+  };
+  const fallback = opened({ ...resolveHome(emptyHome(t('site.name')), {}), feeds: [] });
   try {
-    return new Set((await publishedIndex('page')).map((page) => page.path));
+    const shown = (await read('/site/home', [siteTags.home], home))?.home;
+    return shown ? opened(shown) : fallback;
   } catch (error) {
-    return orWithout(error, new Set<string>());
+    return orWithout(error, fallback);
   }
 };
+
+/** A picture of what the home page's feeds have, kept until the page changes. */
+export const feedPicture = async (id: string, version: string): Promise<ArrayBuffer | undefined> =>
+  (
+    await call(`/site/pictures/${id}/${version}`, 'image/webp', {
+      next: { tags: [siteTags.home], revalidate: REVALIDATE_SECONDS },
+    })
+  )?.arrayBuffer();
 
 /**
  * The menu, the footer and its icons as published; none before the first is, or if the backoffice has never answered
@@ -251,11 +379,16 @@ export const siteNotice = async (): Promise<SiteNotice | undefined> => {
  */
 export const readEverything = async (): Promise<void> => {
   const entries = (await Promise.all([publishedIndex('page'), publishedIndex('article')])).flat();
-  await Promise.all([
+  const [shown] = await Promise.all([
+    read('/site/home', [siteTags.home], home),
     read('/site/navigation', [siteTags.navigation], navigation),
     read('/site/notice', [siteTags.notice], notice, NOTICE_SECONDS),
     redirectFrom('/'),
   ]);
+  if (shown === undefined) {
+    // Even with none published it says so: this one is from before the home page was the backoffice's.
+    throw new BackofficeError('The backoffice doesn’t have the home page yet');
+  }
   // A few at a time: the backoffice serves its staff meanwhile.
   for (let from = 0; from < entries.length; from += 5) {
     await Promise.all(entries.slice(from, from + 5).map(({ path }) => publishedContent(path)));

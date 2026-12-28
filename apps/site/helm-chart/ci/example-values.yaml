@@ -16,4 +16,5 @@ networkPolicy:
   backoffice:
     namespace: example-backoffice
     podLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: backoffice }
+    jobLabels: { app.kubernetes.io/name: api-site-feeds, app.kubernetes.io/instance: backoffice }
     port: 3004

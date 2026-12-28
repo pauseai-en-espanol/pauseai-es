@@ -14,23 +14,13 @@
     "social": "Redes sociales"
   },
   "home": {
-    "kicker": "PauseAI en Español",
-    "title": "Súmate al movimiento para pausar la IA",
-    "lead": "Pedimos una pausa internacional en el desarrollo de la IA más potente, hasta que sepamos cómo hacerla segura.",
-    "join": "Únete",
-    "donate": "Dona",
-    "risksTitle": "Nos arriesgamos a perder el control",
-    "risks": "La IA puede tener enormes beneficios, pero también podría erosionar nuestra democracia, desestabilizar nuestra economía y servir para crear potentes ciberarmas.",
-    "risksLink": "Conoce los riesgos",
-    "pauseTitle": "Necesitamos una pausa",
-    "pause": "Detener el desarrollo de los sistemas de IA general más potentes hasta que sepamos cómo hacerlos seguros. Esto tiene que ocurrir a nivel internacional, y tiene que ocurrir pronto.",
-    "pauseLink": "Lee la propuesta",
-    "helpTitle": "Tú puedes ayudar",
-    "help": "Demasiada poca gente está bien informada sobre los posibles riesgos de la IA. Informa a otras personas y ayuda a detener esta carrera al abismo.",
-    "helpLink": "Pasa a la acción",
-    "risksKicker": "01 / El problema",
-    "pauseKicker": "02 / La propuesta",
-    "helpKicker": "03 / Qué puedes hacer"
+    "previous": "Ver los anteriores",
+    "next": "Ver los siguientes",
+    "moreOn": "Ver más en {name}",
+    "noPlace": "Lugar por decidir",
+    "quotes": "Citas",
+    "news": "Novedades",
+    "events": "Eventos"
   },
   "content": {
     "byline": "Por {byline}",

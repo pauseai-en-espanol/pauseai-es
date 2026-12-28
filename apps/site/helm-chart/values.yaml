@@ -68,4 +68,7 @@ networkPolicy:
   #   namespace: example-backoffice
   #   podLabels: { app.kubernetes.io/name: api, app.kubernetes.io/instance: backoffice }
   #   port: 3004
+  # and, when it reads the site's feeds (its feeds.enabled), the labels of that job's pods, which tell the site to
+  # refresh as the API does:
+  #   jobLabels: { app.kubernetes.io/name: api-site-feeds, app.kubernetes.io/instance: backoffice }
   backoffice: {}

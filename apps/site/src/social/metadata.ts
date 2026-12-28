@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 
+import { createHash } from 'node:crypto';
+
 import { t } from '@/i18n';
 
 import { CARD } from './size';
@@ -23,16 +25,22 @@ interface Shared {
   path: string;
   title: string;
   description?: string | null;
-  /** When what the page shows was published: a new card has a new address, so no network shows the old one. */
+  /** When what the page shows was published. */
   version?: string;
   article?: boolean;
 }
+
+/** A new card has a new address, so no network shows the old one: by when it was published, or by what it says. */
+const edition = (title: string, version: string | undefined): string =>
+  version === undefined
+    ? createHash('sha256').update(title).digest('hex').slice(0, 8)
+    : String(Date.parse(version));
 
 /** What a page tells the networks and messaging apps its link is shared on. */
 export const shared = ({ path, title, description, version, article }: Shared): Metadata => {
   const about = description ?? t('site.description');
   const image = {
-    url: `${origin()}/api/social${path === '/' ? '' : path}?v=${DESIGN}${version ? `-${Date.parse(version)}` : ''}`,
+    url: `${origin()}/api/social${path === '/' ? '' : path}?v=${DESIGN}-${edition(title, version)}`,
     ...CARD,
     type: 'image/png',
     alt: title,

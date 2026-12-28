@@ -9,11 +9,12 @@ vi.mock('next/cache', () => ({
 
 const {
   BackofficeError,
+  feedPicture,
   publishedContent,
   publishedIndex,
-  publishedPaths,
   readEverything,
   redirectFrom,
+  siteHome,
   siteNavigation,
   siteNotice,
 } = await import('./client');
@@ -114,7 +115,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       await expect(publishedContent('/otra')).rejects.toThrow('fetch failed');
     });
 
-    it('draws a page with no menu and no notice rather than none at all', async () => {
+    it('draws a page with no menu and no notice, and a home page with the site’s name, rather than none at all', async () => {
       down();
       expect(await siteNavigation()).toEqual({
         menu: [],
@@ -122,7 +123,11 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         icons: [],
       });
       expect(await siteNotice()).toBeUndefined();
-      expect((await publishedPaths()).size).toBe(0);
+      expect(await siteHome()).toMatchObject({
+        blocks: [{ type: 'hero', title: 'PauseAI España' }],
+        feeds: [],
+        title: 'PauseAI España',
+      });
       expect(askedAgainSoon).toHaveBeenCalledTimes(3);
     });
   });
@@ -210,6 +215,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         const said: Record<string, unknown> = {
           '/site/index?kind=page': { items: [entry] },
           '/site/index?kind=article': { items: [] },
+          '/site/home': { home: null },
           '/site/navigation': { navigation: null },
           '/site/notice': { notice: null },
           '/site/redirects': { redirects: [] },
@@ -223,11 +229,116 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       new Set([
         '/site/index?kind=page',
         '/site/index?kind=article',
+        '/site/home',
         '/site/navigation',
         '/site/notice',
         '/site/redirects',
         '/site/content?path=%2Fpausa',
       ]),
     );
+  });
+
+  it('isn’t ready while the backoffice is one from before the home page was its own', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async ({ pathname }: URL) =>
+        pathname === '/site/home'
+          ? new Response(null, { status: 404 })
+          : Response.json({ items: [], navigation: null, notice: null, redirects: [] }),
+      ),
+    );
+    await expect(readEverything()).rejects.toThrow('doesn’t have the home page yet');
+  });
+
+  describe('the home page (content spec §3c)', () => {
+    const FEED = '0190f8c4-0000-7000-8000-000000000801';
+    const HOME = {
+      blocks: [
+        {
+          type: 'hero',
+          kicker: '',
+          title: 'Título de prueba',
+          lead: 'Texto de prueba.',
+          buttons: [{ label: 'Únete', href: '/inscripcion', highlighted: true }],
+        },
+        {
+          type: 'news',
+          title: '',
+          feeds: [FEED],
+          count: 3,
+          look: 'carousel',
+          columns: 3,
+          photo: true,
+          feedLinks: true,
+          link: null,
+          order: 'turns',
+          date: true,
+          summary: false,
+        },
+        {
+          type: 'stats',
+          title: '',
+          columns: 2,
+          stats: [{ figure: '1 %', text: 'de prueba', source: { label: 'Prueba', href: null } }],
+        },
+      ],
+      feeds: [
+        {
+          id: FEED,
+          kind: 'rss',
+          name: 'Fuente de ejemplo',
+          url: 'https://blog.ejemplo.test',
+          items: [
+            {
+              id: '0190f8c4-0000-7000-8000-000000000811',
+              title: 'Entrada',
+              url: 'https://blog.ejemplo.test/1',
+              summary: null,
+              at: '2026-12-01T10:00:00+00:00',
+              endsAt: null,
+              place: null,
+              image: '0123456789abcdef',
+            },
+          ],
+        },
+      ],
+    };
+
+    it('reads it whole, under its own tag, with the title and the text it’s shared by', async () => {
+      const fetch = answer(200, { home: HOME });
+      vi.stubGlobal('fetch', fetch);
+      expect(await siteHome()).toEqual({
+        ...HOME,
+        title: 'Título de prueba',
+        lead: 'Texto de prueba.',
+      });
+      const [url, init] = fetch.mock.calls[0] as unknown as [URL, { next: unknown }];
+      expect(String(url)).toBe('http://api.example.test:3004/site/home');
+      expect(init.next).toEqual({ tags: ['home'], revalidate: 3600 });
+    });
+
+    it('takes none with a block it can’t draw, or a link that isn’t an address', async () => {
+      const [hero, ...rest] = HOME.blocks;
+      for (const blocks of [
+        [hero, { type: 'otro' }],
+        [{ ...hero, buttons: [{ label: 'x', href: 'javascript:alert(1)', highlighted: false }] }],
+        [hero, { ...rest[0], columns: 0 }],
+      ]) {
+        vi.stubGlobal('fetch', answer(200, { home: { blocks, feeds: [] } }));
+        expect((await siteHome()).title).toBe('PauseAI España');
+      }
+    });
+
+    it('asks for a picture with the shared secret, and has none where there’s none', async () => {
+      const fetch = vi.fn(async () => new Response(new Uint8Array([1, 2, 3])));
+      vi.stubGlobal('fetch', fetch);
+      const picture = await feedPicture('un-id', '0123456789abcdef');
+      expect(picture?.byteLength).toBe(3);
+      const [url, init] = fetch.mock.calls[0] as unknown as [URL, RequestInit];
+      expect(String(url)).toBe('http://api.example.test:3004/site/pictures/un-id/0123456789abcdef');
+      expect(init.headers).toMatchObject({ [SITE_TOKEN_HEADER]: TOKEN, accept: 'image/webp' });
+      vi.stubGlobal('fetch', answer(404));
+      expect(await feedPicture('un-id', '0123456789abcdef')).toBeUndefined();
+    });
   });
 });

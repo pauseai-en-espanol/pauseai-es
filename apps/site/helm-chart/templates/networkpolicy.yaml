@@ -15,7 +15,7 @@
 {{- fail "networkPolicy.backoffice needs the API's namespace, podLabels and site port: without them the site reads nothing" }}
 {{- end }}
 # Who may open a connection to the site's pods (ADR-0001, network policies): the gateways' Envoy pods, which bring
-# every visitor, and the backoffice API's, for its refresh call; nothing else in the cluster. And where they may
+# every visitor, and the backoffice API's and its feeds' job's, for the refresh call; nothing else in the cluster. And where they may
 # connect: the API's site port and DNS, nothing else, so a server taken over, or tricked into fetching an address,
 # reaches nothing more. The kubelet's probes come from the node, which Cilium always admits.
 apiVersion: networking.k8s.io/v1
@@ -46,6 +46,15 @@ spec:
           podSelector:
             matchLabels:
               {{- toYaml $backoffice.podLabels | nindent 14 }}
+        {{- with $backoffice.jobLabels }}
+        # The pods of its job that reads the site's feeds: the same call.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $backoffice.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml . | nindent 14 }}
+        {{- end }}
       ports:
         - port: {{ .Values.service.port }}
           protocol: TCP

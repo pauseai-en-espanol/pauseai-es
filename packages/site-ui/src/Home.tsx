@@ -1,0 +1,826 @@
+import type {
+  CardsBlock,
+  EventsBlock,
+  HeroBlock,
+  LetterBlock,
+  NewsBlock,
+  PressBlock,
+  QuotesBlock,
+  ShownHomeBlock,
+  ShownHomeLink,
+  StatsBlock,
+  TextBlock,
+} from '@backoffice/domain/home';
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import type { ReactNode } from 'react';
+
+import {
+  chooseEvents,
+  chooseNews,
+  type ChosenItem,
+  type FeedKind,
+  feedLinks,
+  isVideo,
+  type SiteFeed,
+} from '@backoffice/domain/feeds';
+import { faSubstack } from '@fortawesome/free-brands-svg-icons/faSubstack';
+import { faYoutube } from '@fortawesome/free-brands-svg-icons/faYoutube';
+import { faCalendarDays } from '@fortawesome/free-solid-svg-icons/faCalendarDays';
+import { faNewspaper } from '@fortawesome/free-solid-svg-icons/faNewspaper';
+import { faPlay } from '@fortawesome/free-solid-svg-icons/faPlay';
+
+import type { BodyDraw } from './Body.js';
+
+import { css, cx } from '../styled-system/css/index.js';
+import { SiteBody } from './Body.js';
+import { Carousel } from './Carousel.js';
+import { Heading, type Level } from './Heading.js';
+import { Icon } from './Icon.js';
+import * as look from './look.js';
+
+/**
+ * The home page's blocks (backoffice content spec §3c), for the site and for the backoffice's editor. Each sizes itself
+ * by the room it's given, not the window's, so the editor shows a phone's as a phone has it.
+ */
+
+/** What each app draws its own way. */
+export interface HomeDraw {
+  /**
+   * A link: where it leads, and its place in the block, as `homeProblems` names it (`cards.0.link`). A `null` address,
+   * nowhere: the site draws the words alone, if anything.
+   */
+  link: (href: string | null, className: string, children: ReactNode, at: string) => ReactNode;
+  /** To one of a feed's things, at the site it's on. */
+  item: (item: ChosenItem, className: string, children: ReactNode) => ReactNode;
+  /** Where a thing's picture is. */
+  picture: (item: ChosenItem & { image: string }) => string;
+  /** What a text block's Markdown needs. */
+  body: BodyDraw;
+  /** Words of the block's own, with their place in it. As they are, on the site. */
+  text?: (words: string, at: string) => ReactNode;
+  /** A block of feeds with nothing to show. Not there at all, on the site. */
+  nothing?: (block: EventsBlock<ShownHomeLink> | NewsBlock<ShownHomeLink>) => ReactNode;
+}
+/** What the blocks say besides what's written in them. */
+export interface HomeWords {
+  previous: string;
+  next: string;
+  /** Leads to a feed's own page. */
+  moreOn: (name: string) => string;
+  /** Of an event. */
+  noPlace: string;
+  /** What a list that moves is called when its block has no title. */
+  quotes: string;
+  news: string;
+  events: string;
+}
+type Props<B> = Shared & { block: B };
+interface Shared {
+  /** The page's title's level: the blocks' are one below. */
+  level: Level;
+  feeds: readonly SiteFeed[];
+  now: Date;
+  words: HomeWords;
+  draw: HomeDraw;
+}
+
+const TABLET = '@container (min-width: 36rem)';
+const COMPUTER = '@container (min-width: 56rem)';
+
+const button = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minH: '48px',
+  px: '5',
+  py: '2',
+  border: '1px solid',
+  borderRadius: 'lg',
+  fontWeight: '700',
+  color: 'text',
+  textDecoration: 'none',
+  _hover: { color: 'text', borderColor: 'text' },
+} as const;
+const grid = { listStyle: 'none', display: 'grid', gap: '4' } as const;
+const sheet = {
+  bg: 'surface',
+  border: '1px solid',
+  borderColor: 'border',
+  borderRadius: '2xl',
+} as const;
+const title = { fontSize: '1.9rem', lineHeight: '1.1', [TABLET]: { fontSize: '2.6rem' } } as const;
+
+const styles = {
+  block: css({
+    containerType: 'inline-size',
+    py: { base: '6', md: '9' },
+    overflowWrap: 'break-word',
+  }),
+  hero: css({ containerType: 'inline-size', pb: { base: '6', md: '9' } }),
+  heroTitle: css({
+    mt: '3',
+    maxW: '56rem',
+    fontSize: 'clamp(2.4rem, 7cqw, 4.6rem)',
+    lineHeight: '1.02',
+  }),
+  lead: css({ mt: '5', maxW: '42rem', fontSize: '1.15rem' }),
+  buttons: css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3', mt: '6' }),
+  button: css({ ...button, bg: 'surface', borderColor: 'border' }),
+  buttonHighlighted: css({ ...button, bg: 'brand', borderColor: 'brandEdge' }),
+  title: css(title),
+  titleAbove: css({ ...title, mb: '5' }),
+  // As many side by side as the block says where they fit, two on a tablet and one on a phone.
+  columns: {
+    1: css(grid),
+    2: css({ ...grid, [TABLET]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } }),
+    3: css({
+      ...grid,
+      [TABLET]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+      [COMPUTER]: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
+    }),
+    4: css({
+      ...grid,
+      [TABLET]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+      [COMPUTER]: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' },
+    }),
+  },
+  // On a tablet, the last of an odd number fills its row.
+  filled: css({
+    [TABLET]: { '& > :last-child:nth-child(odd):not(:only-child)': { gridColumn: '1 / -1' } },
+    [COMPUTER]: { '& > :last-child:nth-child(odd):not(:only-child)': { gridColumn: 'auto' } },
+  }),
+  // The same in a carousel, where a phone also shows some of the next one.
+  moving: {
+    1: css({ '--card': '88cqw', [TABLET]: { '--card': '100cqw' } }),
+    2: css({ '--card': '84cqw', [TABLET]: { '--card': 'calc((100cqw - 1rem) / 2)' } }),
+    3: css({
+      '--card': '84cqw',
+      [TABLET]: { '--card': 'calc((100cqw - 1rem) / 2)' },
+      [COMPUTER]: { '--card': 'calc((100cqw - 2rem) / 3)' },
+    }),
+    4: css({
+      '--card': '84cqw',
+      [TABLET]: { '--card': 'calc((100cqw - 1rem) / 2)' },
+      [COMPUTER]: { '--card': 'calc((100cqw - 3rem) / 4)' },
+    }),
+  },
+  // The buttons are over the middle of the pictures, or of the cards when they have none.
+  middle: css({ '--middle': '50%' }),
+  middleOfWide: css({ '--middle': 'calc(var(--card) * 9 / 32)' }),
+  middleOfSquare: css({ '--middle': 'calc(var(--card) / 2)' }),
+
+  card: css({ ...sheet, display: 'flex', flexDirection: 'column', p: '6' }),
+  cardTitle: css({
+    mt: '2',
+    fontSize: '1.6rem',
+    lineHeight: '1.1',
+    [TABLET]: { fontSize: '2rem' },
+  }),
+  cardText: css({ mt: '3', color: 'muted' }),
+  cardLink: css({ mt: 'auto', pt: '5', fontWeight: '700' }),
+
+  /** A thing of a feed's: the whole of it is the link's, whose name stays the title. */
+  item: css({
+    ...sheet,
+    position: 'relative',
+    display: 'flex',
+    flexDirection: 'column',
+    h: 'full',
+    overflow: 'hidden',
+    _hover: { borderColor: 'text' },
+  }),
+  itemRow: css({
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '4',
+    py: '4',
+    borderBottom: '1px solid',
+    borderBottomColor: 'border',
+    [TABLET]: { alignItems: 'center', gap: '5' },
+  }),
+  rows: css({ listStyle: 'none', borderTop: '1px solid', borderTopColor: 'border' }),
+  itemLink: css({
+    color: 'text',
+    textDecoration: 'none',
+    _hover: { color: 'text', textDecoration: 'underline', textDecorationColor: 'brandEdge' },
+    _after: { content: '""', position: 'absolute', inset: '0', borderRadius: 'inherit' },
+  }),
+  itemText: css({ display: 'grid', alignContent: 'start', gap: '2', p: '5', minW: '0' }),
+  itemTextRow: css({ display: 'grid', gap: '1', flex: '1', minW: '0' }),
+  itemTitle: css({ fontSize: '1.5rem', lineHeight: '1.12' }),
+  itemMore: css({ color: 'muted', fontSize: '0.95rem', lineHeight: '1.5', lineClamp: '3' }),
+  picture: css({
+    position: 'relative',
+    flexShrink: '0',
+    display: 'grid',
+    placeItems: 'center',
+    overflow: 'hidden',
+    bg: 'subtle',
+    color: 'brandEdge',
+    '& img': { position: 'absolute', inset: '0', w: 'full', h: 'full', objectFit: 'cover' },
+  }),
+  pictureWide: css({ aspectRatio: '16 / 9' }),
+  pictureSquare: css({ aspectRatio: '1' }),
+  pictureRow: css({
+    aspectRatio: '16 / 9',
+    w: '7rem',
+    borderRadius: 'lg',
+    [TABLET]: { w: '12rem' },
+  }),
+  // The day says more than the picture where there's room for one.
+  pictureRowSquare: css({
+    display: 'none',
+    [TABLET]: { display: 'grid', aspectRatio: '1', w: '6.5rem', borderRadius: 'lg' },
+  }),
+  play: css({
+    position: 'absolute',
+    right: '3',
+    bottom: '3',
+    display: 'grid',
+    placeItems: 'center',
+    w: '40px',
+    h: '40px',
+    pl: '3px',
+    borderRadius: 'full',
+    bg: 'text',
+    color: 'surface',
+  }),
+  day: css({
+    w: '4.6rem',
+    flexShrink: '0',
+    textAlign: 'center',
+    bg: 'surface',
+    color: 'text',
+    border: '1px solid',
+    borderColor: 'border',
+    borderRadius: 'xl',
+    overflow: 'hidden',
+  }),
+  dayOver: css({ position: 'absolute', left: '3', top: '3' }),
+  month: css({ display: 'block', bg: 'brand', fontWeight: '700', fontSize: '0.85rem', py: '1' }),
+  dayNumber: css({
+    display: 'block',
+    fontFamily: 'heading',
+    fontWeight: '700',
+    fontSize: '2.4rem',
+    lineHeight: '1.2',
+  }),
+
+  more: css({
+    listStyle: 'none',
+    display: 'flex',
+    flexWrap: 'wrap',
+    columnGap: '6',
+    rowGap: '2',
+    mt: '4',
+    fontWeight: '700',
+  }),
+
+  quote: css({
+    m: '0',
+    h: 'full',
+    bg: 'surface',
+    borderLeft: '6px solid',
+    borderLeftColor: 'brand',
+    borderRightRadius: '2xl',
+    p: '6',
+    [TABLET]: { p: '8' },
+  }),
+  quoteText: css({ fontSize: '1.2rem', lineHeight: '1.45' }),
+  quoteTextAlone: css({
+    fontSize: '1.2rem',
+    lineHeight: '1.45',
+    [TABLET]: { fontSize: '1.55rem' },
+  }),
+  quoteWho: css({ mt: '4', '& b': { display: 'block' }, '& span': { color: 'muted' } }),
+
+  stat: css({ borderTop: '6px solid', borderTopColor: 'brand', pt: '3' }),
+  figure: css({
+    display: 'block',
+    fontFamily: 'heading',
+    fontWeight: '700',
+    fontSize: '4.2rem',
+    lineHeight: '1',
+    [TABLET]: { fontSize: '5.6rem' },
+  }),
+  statText: css({ mt: '1', maxW: '28rem', fontSize: '1.1rem' }),
+  statSource: css({ mt: '2', fontSize: '0.95rem', color: 'muted' }),
+
+  outlets: css({
+    listStyle: 'none',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: '10',
+    rowGap: '3',
+    mt: '4',
+  }),
+  outlet: css({
+    display: 'inline-block',
+    py: '1',
+    fontFamily: 'heading',
+    fontWeight: '700',
+    fontSize: '1.7rem',
+    lineHeight: '1.2',
+    color: 'text',
+    textDecoration: 'none',
+    _hover: { color: 'text', textDecoration: 'underline', textDecorationColor: 'brandEdge' },
+  }),
+
+  letter: css({
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: '10',
+    rowGap: '5',
+    bg: 'subtle',
+    border: '1px solid',
+    borderColor: 'subtleEdge',
+    borderRadius: '2xl',
+    p: '6',
+    [TABLET]: { p: '8' },
+  }),
+  letterText: css({ mt: '2', maxW: '38rem' }),
+  text: css({ maxW: '46rem' }),
+};
+
+type Columns = keyof typeof styles.columns;
+/** The document says a number, checked before it's saved. */
+const inColumns = (columns: number): Columns =>
+  Math.min(4, Math.max(1, Math.round(columns))) as Columns;
+
+const drawing = ({ icon: [width, height, , , path] }: IconDefinition) => ({
+  width,
+  height,
+  paths: Array.isArray(path) ? [...path] : [String(path)],
+});
+const KINDS: Readonly<Record<FeedKind, ReturnType<typeof drawing>>> = {
+  youtube_videos: drawing(faYoutube),
+  youtube_shorts: drawing(faYoutube),
+  substack: drawing(faSubstack),
+  luma: drawing(faCalendarDays),
+  rss: drawing(faNewspaper),
+};
+const PLAY = drawing(faPlay);
+/** The icon of what a feed brings. */
+export const FeedIcon = ({ kind, height }: { kind: FeedKind; height?: number }) => (
+  <Icon drawing={KINDS[kind]} {...(height === undefined ? {} : { height })} />
+);
+
+const inMadrid = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', ...options });
+  return (at: string) => format.format(new Date(at));
+};
+const fullDay = inMadrid({ day: 'numeric', month: 'long', year: 'numeric' });
+const weekday = inMadrid({ weekday: 'long', day: 'numeric', month: 'long' });
+const hour = inMadrid({ hour: '2-digit', minute: '2-digit' });
+const month = inMadrid({ month: 'short' });
+const dayNumber = inMadrid({ day: 'numeric' });
+
+const written = (draw: HomeDraw, words: string, at: string): ReactNode =>
+  draw.text ? draw.text(words, at) : words;
+
+/** A block's title, one below the page's; nothing without one. */
+const BlockTitle = ({
+  level,
+  draw,
+  block,
+}: Pick<Shared, 'draw' | 'level'> & { block: { title: string } }) =>
+  block.title === '' ? null : (
+    <Heading level={level} below={1} className={cx(look.title, styles.titleAbove)}>
+      {written(draw, block.title, 'title')}
+    </Heading>
+  );
+
+const Hero = ({ block, level, draw }: Props<HeroBlock<ShownHomeLink>>) => (
+  <>
+    {block.kicker === '' ? null : (
+      <p className={look.cardLabel}>{written(draw, block.kicker, 'kicker')}</p>
+    )}
+    <Heading level={level} className={cx(look.title, styles.heroTitle)}>
+      {written(draw, block.title, 'title')}
+    </Heading>
+    {block.lead === '' ? null : <p className={styles.lead}>{written(draw, block.lead, 'lead')}</p>}
+    {block.buttons.length === 0 ? null : (
+      <div className={styles.buttons}>
+        {block.buttons.map(({ label, href, highlighted }, index) => (
+          <span key={index}>
+            {draw.link(
+              href,
+              highlighted ? styles.buttonHighlighted : styles.button,
+              written(draw, label, `buttons.${index}.label`),
+              `buttons.${index}`,
+            )}
+          </span>
+        ))}
+      </div>
+    )}
+  </>
+);
+
+const Cards = ({ block, level, draw }: Props<CardsBlock<ShownHomeLink>>) => (
+  <>
+    <BlockTitle block={block} level={level} draw={draw} />
+    <ul className={cx(styles.columns[inColumns(block.columns)], styles.filled)}>
+      {block.cards.map(({ kicker, title: name, text, link }, index) => (
+        <li key={index} className={styles.card}>
+          {kicker === '' ? null : (
+            <p className={look.cardLabel}>{written(draw, kicker, `cards.${index}.kicker`)}</p>
+          )}
+          <Heading
+            level={level}
+            below={block.title === '' ? 1 : 2}
+            className={cx(look.title, styles.cardTitle)}
+          >
+            {written(draw, name, `cards.${index}.title`)}
+          </Heading>
+          {text === '' ? null : (
+            <p className={styles.cardText}>{written(draw, text, `cards.${index}.text`)}</p>
+          )}
+          {link === null ? null : (
+            <p className={styles.cardLink}>
+              {draw.link(
+                link.href,
+                look.textLink,
+                written(draw, link.label, `cards.${index}.link.label`),
+                `cards.${index}.link`,
+              )}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  </>
+);
+
+/** A thing's picture or, without one, what it is. */
+const Picture = ({
+  item,
+  draw,
+  className,
+  children,
+}: {
+  item: ChosenItem;
+  draw: HomeDraw;
+  className: string;
+  children?: ReactNode;
+}) => (
+  <div className={cx(styles.picture, className)}>
+    {item.image === null ? (
+      <FeedIcon kind={item.feed.kind} height={40} />
+    ) : (
+      // Nothing it says isn't in the title beside it.
+      <img
+        src={draw.picture({ ...item, image: item.image })}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    )}
+    {children}
+  </div>
+);
+
+const Day = ({ at, isOver = false }: { at: string; isOver?: boolean }) => (
+  // What the line beside it says in full.
+  <div className={cx(styles.day, isOver && styles.dayOver)} aria-hidden>
+    <span className={styles.month}>{month(at)}</span>
+    <span className={styles.dayNumber}>{dayNumber(at)}</span>
+  </div>
+);
+
+/** What a block of feeds has in common, news or events: how its things are laid out, and what follows them. */
+const FromFeeds = ({
+  block,
+  label,
+  isSquare,
+  items,
+  one,
+  level,
+  feeds,
+  words,
+  draw,
+}: Props<EventsBlock<ShownHomeLink> | NewsBlock<ShownHomeLink>> & {
+  label: string;
+  /** Whether its pictures are square. */
+  isSquare: boolean;
+  items: readonly ChosenItem[];
+  one: (item: ChosenItem) => ReactNode;
+}) => {
+  const columns = inColumns(block.columns);
+  const things = items.map((item) => <li key={item.id}>{one(item)}</li>);
+  return (
+    <>
+      <BlockTitle block={block} level={level} draw={draw} />
+      {block.look === 'carousel' ? (
+        <div
+          className={cx(
+            styles.moving[columns],
+            block.photo ? (isSquare ? styles.middleOfSquare : styles.middleOfWide) : styles.middle,
+          )}
+        >
+          <Carousel
+            label={block.title === '' ? label : block.title}
+            previous={words.previous}
+            next={words.next}
+            // Its things are links on the site, and words to change in the editor.
+            focusable={draw.text !== undefined}
+          >
+            {things}
+          </Carousel>
+        </div>
+      ) : (
+        <ul className={block.look === 'list' ? styles.rows : styles.columns[columns]}>{things}</ul>
+      )}
+      <More block={block} feeds={feeds} words={words} draw={draw} />
+    </>
+  );
+};
+
+/** Where to see the rest: each feed's own page, and wherever else the block leads. */
+const More = ({
+  block,
+  feeds,
+  words,
+  draw,
+}: Pick<Shared, 'draw' | 'feeds' | 'words'> & {
+  block: EventsBlock<ShownHomeLink> | NewsBlock<ShownHomeLink>;
+}) => {
+  const links = block.feedLinks ? feedLinks(block.feeds, feeds) : [];
+  return links.length === 0 && block.link === null ? null : (
+    <ul className={styles.more}>
+      {links.map(({ id, label, url }) => (
+        <li key={id}>{draw.link(url, look.textLink, words.moreOn(label), 'feedLinks')}</li>
+      ))}
+      {block.link === null ? null : (
+        <li>
+          {draw.link(
+            block.link.href,
+            look.textLink,
+            written(draw, block.link.label, 'link.label'),
+            'link',
+          )}
+        </li>
+      )}
+    </ul>
+  );
+};
+
+const News = (props: Props<NewsBlock<ShownHomeLink>>) => {
+  const { block, level, feeds, words, draw } = props;
+  const items = chooseNews(block, feeds);
+  const isRow = block.look === 'list';
+  return (
+    <FromFeeds
+      {...props}
+      label={words.news}
+      isSquare={false}
+      items={items}
+      one={(item) => (
+        <article className={isRow ? styles.itemRow : styles.item}>
+          {block.photo ? (
+            <Picture
+              item={item}
+              draw={draw}
+              className={isRow ? styles.pictureRow : styles.pictureWide}
+            >
+              {isVideo(item.feed.kind) && !isRow ? (
+                <span className={styles.play}>
+                  <Icon drawing={PLAY} height={15} />
+                </span>
+              ) : null}
+            </Picture>
+          ) : null}
+          <div className={isRow ? styles.itemTextRow : styles.itemText}>
+            <p className={look.cardLabel}>
+              {item.feed.name}
+              {block.date ? ` · ${fullDay(item.at)}` : ''}
+            </p>
+            <Heading
+              level={level}
+              below={block.title === '' ? 1 : 2}
+              className={cx(look.title, styles.itemTitle)}
+            >
+              {draw.item(item, styles.itemLink, item.title)}
+            </Heading>
+            {block.summary && item.summary ? (
+              <p className={styles.itemMore}>{item.summary}</p>
+            ) : null}
+          </div>
+        </article>
+      )}
+    />
+  );
+};
+
+const Events = (props: Props<EventsBlock<ShownHomeLink>>) => {
+  const { block, level, feeds, now, words, draw } = props;
+  const items = chooseEvents(block, feeds, now);
+  const isRow = block.look === 'list';
+  if (items.length === 0) {
+    return (
+      <>
+        <BlockTitle block={block} level={level} draw={draw} />
+        <p>{written(draw, block.empty, 'empty')}</p>
+        <More block={block} feeds={feeds} words={words} draw={draw} />
+      </>
+    );
+  }
+  return (
+    <FromFeeds
+      {...props}
+      label={words.events}
+      isSquare
+      items={items}
+      one={(item) => (
+        <article className={isRow ? styles.itemRow : styles.item}>
+          {isRow || !block.photo ? null : (
+            <Picture item={item} draw={draw} className={styles.pictureSquare}>
+              <Day at={item.at} isOver />
+            </Picture>
+          )}
+          {isRow ? <Day at={item.at} /> : null}
+          {isRow && block.photo ? (
+            <Picture item={item} draw={draw} className={styles.pictureRowSquare} />
+          ) : null}
+          <div className={isRow ? styles.itemTextRow : styles.itemText}>
+            <p className={look.cardLabel}>
+              {weekday(item.at)} · {hour(item.at)}
+            </p>
+            <Heading
+              level={level}
+              below={block.title === '' ? 1 : 2}
+              className={cx(look.title, styles.itemTitle)}
+            >
+              {draw.item(item, styles.itemLink, item.title)}
+            </Heading>
+            <p className={styles.itemMore}>{item.place ?? words.noPlace}</p>
+          </div>
+        </article>
+      )}
+    />
+  );
+};
+
+const Quotes = ({ block, level, words, draw }: Props<QuotesBlock>) => {
+  const columns = inColumns(block.columns);
+  const quotes = block.quotes.map(({ text, who, role }, index) => (
+    <li key={index}>
+      <blockquote className={styles.quote}>
+        <p className={columns === 1 ? styles.quoteTextAlone : styles.quoteText}>
+          «{written(draw, text, `quotes.${index}.text`)}»
+        </p>
+        <footer className={styles.quoteWho}>
+          <b>{written(draw, who, `quotes.${index}.who`)}</b>
+          {role === '' ? null : <span>{written(draw, role, `quotes.${index}.role`)}</span>}
+        </footer>
+      </blockquote>
+    </li>
+  ));
+  return (
+    <>
+      <BlockTitle block={block} level={level} draw={draw} />
+      {block.quotes.length <= columns ? (
+        <ul className={styles.columns[columns]}>{quotes}</ul>
+      ) : (
+        <div className={cx(styles.moving[columns], styles.middle)}>
+          <Carousel
+            label={block.title === '' ? words.quotes : block.title}
+            previous={words.previous}
+            next={words.next}
+            focusable
+          >
+            {quotes}
+          </Carousel>
+        </div>
+      )}
+    </>
+  );
+};
+
+const Stats = ({ block, level, draw }: Props<StatsBlock<ShownHomeLink>>) => (
+  <>
+    <BlockTitle block={block} level={level} draw={draw} />
+    <ul className={cx(styles.columns[inColumns(block.columns)], styles.filled)}>
+      {block.stats.map(({ figure, text, source }, index) => (
+        <li key={index} className={styles.stat}>
+          <b className={styles.figure}>{written(draw, figure, `stats.${index}.figure`)}</b>
+          <p className={styles.statText}>{written(draw, text, `stats.${index}.text`)}</p>
+          {source === null ? null : (
+            <p className={styles.statSource}>
+              {draw.link(
+                source.href,
+                look.textLink,
+                written(draw, source.label, `stats.${index}.source.label`),
+                `stats.${index}.source`,
+              )}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  </>
+);
+
+const Press = ({ block, level, draw }: Props<PressBlock>) => (
+  <>
+    {block.title === '' ? null : (
+      <Heading level={level} below={1} className={look.cardLabel}>
+        {written(draw, block.title, 'title')}
+      </Heading>
+    )}
+    <ul className={styles.outlets}>
+      {block.outlets.map(({ name, url }, index) => (
+        <li key={index}>
+          {draw.link(
+            url,
+            styles.outlet,
+            written(draw, name, `outlets.${index}.name`),
+            `outlets.${index}`,
+          )}
+        </li>
+      ))}
+    </ul>
+  </>
+);
+
+const Letter = ({ block, level, draw }: Props<LetterBlock<ShownHomeLink>>) => (
+  <div className={styles.letter}>
+    <div>
+      <Heading level={level} below={1} className={cx(look.title, styles.title)}>
+        {written(draw, block.title, 'title')}
+      </Heading>
+      {block.text === '' ? null : (
+        <p className={styles.letterText}>{written(draw, block.text, 'text')}</p>
+      )}
+    </div>
+    {draw.link(
+      block.link.href,
+      styles.buttonHighlighted,
+      written(draw, block.link.label, 'link.label'),
+      'link',
+    )}
+  </div>
+);
+
+const Text = ({ block, level, draw }: Props<TextBlock>) => (
+  <div className={styles.text}>
+    <BlockTitle block={block} level={level} draw={draw} />
+    <SiteBody
+      body={block.body}
+      level={block.title === '' ? level : level === 6 ? 6 : ((level + 1) as Level)}
+      draw={draw.body}
+    />
+  </div>
+);
+
+const drawn = (props: Props<ShownHomeBlock>): ReactNode => {
+  const { block, ...shared } = props;
+  switch (block.type) {
+    case 'hero':
+      return <Hero {...shared} block={block} />;
+    case 'cards':
+      return <Cards {...shared} block={block} />;
+    case 'news':
+      return <News {...shared} block={block} />;
+    case 'events':
+      return <Events {...shared} block={block} />;
+    case 'quotes':
+      return <Quotes {...shared} block={block} />;
+    case 'stats':
+      return <Stats {...shared} block={block} />;
+    case 'press':
+      return <Press {...shared} block={block} />;
+    case 'letter':
+      return <Letter {...shared} block={block} />;
+    case 'text':
+      return <Text {...shared} block={block} />;
+  }
+};
+
+/** Whether a block of feeds has nothing to show nor to say. */
+const isBare = ({ block, feeds, now }: Props<ShownHomeBlock>): boolean =>
+  (block.type === 'news' && chooseNews(block, feeds).length === 0) ||
+  (block.type === 'events' && block.empty === '' && chooseEvents(block, feeds, now).length === 0);
+
+/** One of the home page's blocks. Nothing, on the site, when it's of feeds that have nothing to show. */
+export const HomeBlockView = (props: Props<ShownHomeBlock>) => {
+  const { block, draw } = props;
+  const isEmpty = isBare(props);
+  if (isEmpty && !draw.nothing) {
+    return null;
+  }
+  return (
+    <section className={cx(look.ROOT, block.type === 'hero' ? styles.hero : styles.block)}>
+      {isEmpty && (block.type === 'news' || block.type === 'events') ? (
+        <>
+          <BlockTitle block={block} level={props.level} draw={draw} />
+          {draw.nothing?.(block)}
+        </>
+      ) : (
+        drawn(props)
+      )}
+    </section>
+  );
+};
