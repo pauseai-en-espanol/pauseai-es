@@ -24,6 +24,8 @@ const asked: { url: string | undefined; headers: Record<string, unknown> }[] = [
 let server: Server;
 let base: string;
 let fetcher: ReturnType<typeof publicFetcher>;
+/** One that soon gives up, for what never answers; the others have the time a busy machine may need. */
+let hurried: ReturnType<typeof publicFetcher>;
 
 beforeAll(async () => {
   server = createServer((incoming, response) => {
@@ -39,12 +41,13 @@ beforeAll(async () => {
   const port = String((server.address() as AddressInfo).port);
   base = `https://localhost:${port}`;
   // This server alone, and without the certificate it has none of.
-  fetcher = publicFetcher({
-    isAllowed: (address) => address === '127.0.0.1' || address === '::1',
+  const here = {
+    isAllowed: (address: string) => address === '127.0.0.1' || address === '::1',
     port,
     send: request,
-    timeoutMs: 300,
-  });
+  };
+  fetcher = publicFetcher(here);
+  hurried = publicFetcher({ ...here, timeoutMs: 300 });
 });
 afterAll(() => {
   server.closeAllConnections();
@@ -92,7 +95,7 @@ describe('publicFetcher (content spec §3c)', () => {
     expect(await kindOf(fetcher(`${base}/rota`, wants))).toBe('unreachable');
     expect(await kindOf(fetcher(`${base}/comprimida`, wants))).toBe('unreachable');
     expect(await kindOf(fetcher(`${base}/grande`, wants))).toBe('tooBig');
-    expect(await kindOf(fetcher(`${base}/callada`, wants))).toBe('unreachable');
+    expect(await kindOf(hurried(`${base}/callada`, wants))).toBe('unreachable');
   });
 
   it('goes to public addresses alone, over https and on its own port, whatever name leads to them', async () => {
