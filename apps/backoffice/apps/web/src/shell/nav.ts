@@ -24,7 +24,9 @@ export interface NavItem {
     | 'chart'
     | 'years'
     | 'content'
+    | 'siteHome'
     | 'siteMenu'
+    | 'feeds'
     | 'notices'
     | 'team';
 }
@@ -104,7 +106,9 @@ export const navGroups = (
       id: 'content',
       items: [
         { href: '/contenido', label: 'content' },
+        { href: '/contenido/portada', label: 'siteHome' },
         { href: '/contenido/menu', label: 'siteMenu' },
+        { href: '/contenido/fuentes', label: 'feeds' },
         { href: '/contenido/avisos', label: 'notices' },
       ],
     });

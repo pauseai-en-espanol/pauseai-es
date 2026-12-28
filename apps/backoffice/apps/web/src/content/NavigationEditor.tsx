@@ -48,7 +48,7 @@ import { nameOf, type NavigationText } from './navigation-text';
 import { NavigationPanel, Panel } from './NavigationPanel';
 import { NavigationPreview } from './NavigationPreview';
 import { placeBeside } from './place-beside';
-import { PublishNavigation } from './PublishNavigation';
+import { PublishVersion } from './PublishVersion';
 import { type Drawings, SiteFrame, SiteSize } from './SiteFrame';
 import { useDraftHistory } from './use-draft-history';
 import { type Target, useItemDrag } from './use-item-drag';
@@ -580,7 +580,8 @@ export const NavigationEditor = ({
             {text.save}
           </button>
           {publish === undefined ? null : (
-            <PublishNavigation
+            <PublishVersion
+              of="navigation"
               label={publish.label}
               revisionId={isDirty ? undefined : publish.revisionId}
               reasonId={STATE}

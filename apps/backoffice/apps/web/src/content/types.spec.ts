@@ -1,0 +1,62 @@
+import { emptyHome } from '@backoffice/domain/home';
+import { describe, expect, it } from 'vitest';
+
+import { parseFeeds, parseHome, parseHomeRevision } from './types';
+
+const saved = { savedAt: '2026-12-28T10:00:00Z', savedBy: 'Persona de ejemplo' };
+const draft = { id: 'uno', document: emptyHome('Portada de ejemplo'), ...saved };
+
+describe('the home page’s answers', () => {
+  it('are taken with a document that is one', () => {
+    const revisions = [{ id: 'uno', ...saved, shown: true }];
+    const body = { draft, publishedAt: saved.savedAt, revisions };
+    expect(parseHome(body)).toEqual(body);
+    expect(parseHome({ draft: null, publishedAt: null, revisions: [] })).toEqual({
+      draft: null,
+      publishedAt: null,
+      revisions: [],
+    });
+    expect(parseHomeRevision(draft)).toEqual(draft);
+  });
+
+  it('are refused with one that isn’t, or that lacks something', () => {
+    expect(parseHomeRevision({ ...draft, document: { blocks: [] } })).toBeUndefined();
+    expect(
+      parseHome({ draft: { ...draft, document: {} }, publishedAt: null, revisions: [] }),
+    ).toBeUndefined();
+    expect(parseHome({ draft, publishedAt: null, revisions: [{ id: 'uno' }] })).toBeUndefined();
+  });
+});
+
+describe('the feeds’ answer', () => {
+  const item = {
+    id: 'cosa',
+    title: 'Entrega de ejemplo',
+    url: 'https://boletin.example.org/p/uno',
+    summary: null,
+    at: '2026-12-01T10:00:00Z',
+    endsAt: null,
+    place: null,
+    image: null,
+    hidden: true,
+  };
+  const feed = {
+    id: 'fuente',
+    kind: 'substack',
+    name: 'Boletín',
+    url: 'https://boletin.example.org',
+    items: [item],
+    readAt: saved.savedAt,
+    succeededAt: null,
+    problem: 'empty',
+  };
+
+  it('is taken whole, and refused with a feed or a thing of one that isn’t right', () => {
+    expect(parseFeeds({ feeds: [feed] })).toEqual([feed]);
+    expect(parseFeeds({ feeds: [{ ...feed, kind: 'otra' }] })).toBeUndefined();
+    expect(
+      parseFeeds({ feeds: [{ ...feed, items: [{ ...item, hidden: undefined }] }] }),
+    ).toBeUndefined();
+    expect(parseFeeds({})).toBeUndefined();
+  });
+});

@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { getFromApi } from './api';
 import { forwardedRequest, PAGE_OF } from './session';
 
+export { isNullableString, isRecord, isString } from './shape';
+
 /** A read the page couldn't make: the API is down, or answered something the page doesn't expect. */
 export interface Unavailable {
   unavailable: true;
@@ -39,11 +41,3 @@ export const readFromApi = async <T>(
   }
   return parsed;
 };
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-export const isString = (value: unknown): value is string => typeof value === 'string';
-
-export const isNullableString = (value: unknown): value is string | null =>
-  value === null || typeof value === 'string';

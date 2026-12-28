@@ -5,15 +5,13 @@ import '@pauseai-es/site-ui/styles.css';
 import { inSectionOrder, sectionBlock } from '@backoffice/domain/content';
 import { SiteBody } from '@pauseai-es/site-ui/Body';
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
-import { isOwn } from '@pauseai-es/site-ui/links';
 import { SitePage } from '@pauseai-es/site-ui/Page';
-
-import { fill } from '@/fill';
 
 import type { Written } from './compare';
 import type { PageCard } from './navigation-draft';
 import type { ContentText } from './text';
 
+import { bodyDraw } from './body-draw';
 import { SectionPages } from './SectionPages';
 import * as styles from './styles';
 
@@ -62,26 +60,7 @@ export const PagePreview = ({
         level={LEVEL}
         narrow={narrow}
         draw={{
-          link: (href, className, children) =>
-            isOwn(href) ? (
-              <span className={className} title={href}>
-                {children}
-              </span>
-            ) : (
-              <a href={href} className={className} target="_blank" rel="noopener noreferrer">
-                {children}
-              </a>
-            ),
-          joinForm: () => <p className={styles.placeholder}>{text.joinForm}</p>,
-          video: (href, className) => (
-            <a href={href} className={className} target="_blank" rel="noopener noreferrer">
-              {text.video}
-            </a>
-          ),
-          quoteSource: (source) => fill(text.quoteSource, { source }),
-          image: (alt) => <span className={styles.placeholder}>{fill(text.image, { alt })}</span>,
-          // Refused on saving; shown as the text it is meanwhile, never as HTML.
-          html: (source) => <code>{source}</code>,
+          ...bodyDraw(text),
           subpages: (order, written) => {
             const ordered = inSectionOrder(under, order);
             if (onBody) {

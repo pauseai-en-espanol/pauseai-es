@@ -59,6 +59,7 @@ export const NavigationPreview = ({
   drawings,
   narrow,
   text,
+  isAround = false,
   children,
 }: {
   document: SiteNavigation;
@@ -66,6 +67,8 @@ export const NavigationPreview = ({
   drawings: Drawings;
   narrow: boolean;
   text: NavigationText;
+  /** Only there to see the page in its place. */
+  isAround?: boolean;
   /** A page between the header and the footer; bars in its place when what is looked at is them. */
   children?: ReactNode;
 }) => {
@@ -96,6 +99,7 @@ export const NavigationPreview = ({
       footer={footer}
       text={children ? { ...text.site, canvas: text.site.page } : text.site}
       menuOpen={!children}
+      isAround={isAround}
     >
       {children}
     </SiteFrame>

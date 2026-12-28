@@ -117,10 +117,10 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
 2. **Design.** The identity modernised from `packages/brand` (**chosen 2026-12-27,** Dani: the "Explorar las dudas"
    prototype's look, with the brand's typefaces and logo; on the preview for feedback). Still open: the risks'
    illustrations that move with the scroll.
-   The home page will be edited in the backoffice (**agreed 2026-12-27,** Dani), with the content's drafts, revisions
-   and publishing, as blocks that can be edited, reordered and hidden, never their colours or layout; other pages may
-   use the same blocks later. **Which blocks is to be decided with Dani before building,** in a session of its own,
-   with the upcoming events (Luma, as on the current site) and the news (which stays on Substack).
+   The home page is edited in the backoffice (**agreed 2026-12-27,** Dani; **built 2026-12-28,** from a mock-up), with
+   the content's drafts, revisions and publishing, as blocks that can be edited, reordered and hidden, never their
+   colours or layout, with the upcoming events (Luma) and the news (Substack, YouTube) read on their own
+   ([the content spec](../apps/backoffice/docs/spec/content.md), §3c); other pages may use the same blocks later.
    **Everything a visitor reads or presses is written in the backoffice** (**agreed 2026-12-27,** Dani, on finding a
    menu in the site's code and nothing in Web), in this order:
    1. the pages, their sections, the menu, the footer and the notices over the header
@@ -129,7 +129,7 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    2. an MCP server for the content alone, which reads pages and saves drafts, never publishes and never reaches a
       person's data; and with it the 17 pages kept, loaded as drafts (step 6);
    3. image upload (the content spec's C4);
-   4. the home page's blocks, the events and the news, once decided with Dani.
+   4. the home page's blocks, the events and the news (**built 2026-12-28**, before step 3).
 3. **Content spec** in the backoffice's `docs/spec/`: tables, role, states, revisions, images, the site's read route
    and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building (**drafted 2026-12-05,** its
    questions decided 2026-12-07: [the backoffice's content spec](../apps/backoffice/docs/spec/content.md), D11).

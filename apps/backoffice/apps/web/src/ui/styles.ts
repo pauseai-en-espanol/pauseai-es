@@ -146,6 +146,8 @@ export const main = css({
   paddingInline: { base: '4', md: '6' },
   paddingBlock: { base: '6', md: '10' },
   _focusVisible: { outline: 'none' },
+  // An editor with what it edits beside it: as wide as both are of use.
+  '&[data-wide]': { maxWidth: '96rem' },
 });
 
 /** A single narrow column, for the pages outside the app's shell (no access, not found). */

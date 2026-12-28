@@ -1114,6 +1114,15 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   moves from the site to the root's `packages/site-ui`, as the header's and the footer's did (R110), and the editor has
   three views: Escribir, Vista previa and Cambios (content spec §4). The comparison is made in the browser, against the
   version the site shows, and nothing of it is stored.
+- **R113. The home page is the backoffice's, in blocks, with what it shows from elsewhere** (Dani, 2026-12-28, from a
+  mock-up: "creo que estaría bien implementarlo en condiciones de forma que el carrousel sea configurable y puedas
+  elegir número de ítems y «feeds» de entrada"). Two screens, Portada and Fuentes (content spec §3c). Dani's on the
+  mock-up: columns and the order are chosen, a block of news links to each of its feeds and not to the newsletter alone,
+  the quotes and the figures are blocks that can be taken out, and the carousel's buttons are at its ends. Claude's:
+  the feeds are read by the API, which keeps a copy and redraws the pictures, so visitors' browsers ask nothing of
+  YouTube, Substack or Luma; they are Publicación's, since what they bring is on the site as it comes; the first version
+  is a migration's, with the words the site had. The writing assistant reaches neither. Pictures of the team's own, for
+  a quote or an outlet's logo, wait for C4.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

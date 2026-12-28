@@ -58,6 +58,7 @@ export const SiteFrame = ({
   footer,
   text,
   menuOpen = true,
+  isAround = false,
   className,
   children,
   ...rest
@@ -70,6 +71,8 @@ export const SiteFrame = ({
   text: NavigationText['site'];
   /** Whether a phone's menu starts open. */
   menuOpen?: boolean;
+  /** Only there to see the page in its place: nothing in them is pressed. */
+  isAround?: boolean;
 } & ComponentProps<'div'>) => {
   const [isMenuOpen, setMenuOpen] = useState(menuOpen);
   return (
@@ -80,33 +83,35 @@ export const SiteFrame = ({
       data-narrow={narrow || undefined}
       className={cx(paper, styles.frame, className)}
     >
-      <SiteHeader
-        narrow={narrow}
-        home={<Logo width={210} title={text.home} />}
-        below={
-          narrow && isMenuOpen ? (
+      <div inert={isAround}>
+        <SiteHeader
+          narrow={narrow}
+          home={<Logo width={210} title={text.home} />}
+          below={
+            narrow && isMenuOpen ? (
+              <nav aria-label={text.menu}>
+                <MenuSheet menu={shown.menu} draw={menu} />
+              </nav>
+            ) : null
+          }
+        >
+          {narrow ? (
+            <button
+              type="button"
+              className={menuButton}
+              aria-expanded={isMenuOpen}
+              onClick={() => setMenuOpen(!isMenuOpen)}
+            >
+              <MenuBars />
+              {text.open}
+            </button>
+          ) : (
             <nav aria-label={text.menu}>
-              <MenuSheet menu={shown.menu} draw={menu} />
+              <MenuLine menu={shown.menu} draw={menu} />
             </nav>
-          ) : null
-        }
-      >
-        {narrow ? (
-          <button
-            type="button"
-            className={menuButton}
-            aria-expanded={isMenuOpen}
-            onClick={() => setMenuOpen(!isMenuOpen)}
-          >
-            <MenuBars />
-            {text.open}
-          </button>
-        ) : (
-          <nav aria-label={text.menu}>
-            <MenuLine menu={shown.menu} draw={menu} />
-          </nav>
-        )}
-      </SiteHeader>
+          )}
+        </SiteHeader>
+      </div>
       {children ? (
         <div className={cx(narrow ? contentNarrow : content, styles.pageRoom)}>{children}</div>
       ) : (
@@ -117,14 +122,16 @@ export const SiteFrame = ({
           <span />
         </div>
       )}
-      <SiteFooter
-        narrow={narrow}
-        columns={shown.footer.columns}
-        icons={shown.icons}
-        drawings={drawings}
-        label={text.icons}
-        draw={footer}
-      />
+      <div inert={isAround}>
+        <SiteFooter
+          narrow={narrow}
+          columns={shown.footer.columns}
+          icons={shown.icons}
+          drawings={drawings}
+          label={text.icons}
+          draw={footer}
+        />
+      </div>
     </div>
   );
 };

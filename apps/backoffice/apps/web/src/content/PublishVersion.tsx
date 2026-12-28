@@ -5,24 +5,27 @@ import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
 import { useWrite } from '@/ui/useWrite';
 
-import type { NavigationText } from './navigation-text';
+import { publishHome, publishNavigation } from './actions';
 
-import { publishNavigation } from './actions';
+const PUBLISH = { home: publishHome, navigation: publishNavigation } as const;
 
-/** Publicación's: the site shows this version of the menu, the footer and its icons (content spec §3b). */
-export const PublishNavigation = ({
+/** Publicación's: the site shows this version of its menu, footer and icons, or of its home page (content spec §3). */
+export const PublishVersion = ({
+  of,
   revisionId,
   label,
   reasonId,
   text,
 }: {
+  of: keyof typeof PUBLISH;
   /** Undefined while there's nothing to publish, for the reason `reasonId` gives. */
   revisionId: string | undefined;
   label: string;
   reasonId?: string;
-  text: NavigationText;
+  text: { published: string; errors: Readonly<Record<string, string>> };
 }) => {
   const write = useWrite(text.errors);
+  const errorId = `publicar-${of}-error`;
   return (
     <div>
       <button
@@ -31,17 +34,17 @@ export const PublishNavigation = ({
         aria-disabled={write.pending || revisionId === undefined}
         aria-describedby={describedBy(
           revisionId === undefined && reasonId,
-          write.error !== undefined && 'publicar-menu-error',
+          write.error !== undefined && errorId,
         )}
         onClick={() => {
           if (revisionId !== undefined) {
-            void write.run(() => publishNavigation(revisionId), { done: text.published });
+            void write.run(() => PUBLISH[of](revisionId), { done: text.published });
           }
         }}
       >
         {label}
       </button>
-      <FormError id="publicar-menu-error" message={write.error} />
+      <FormError id={errorId} message={write.error} />
     </div>
   );
 };

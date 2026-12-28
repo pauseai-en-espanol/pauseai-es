@@ -5,6 +5,7 @@
  */
 
 import { confirmPath, here } from './auth/confirm';
+import { isRecord } from './shape';
 
 export interface WriteAnswer {
   ok: boolean;
@@ -15,9 +16,6 @@ export interface WriteAnswer {
   field?: string;
   body: Record<string, unknown>;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const send = async (
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',

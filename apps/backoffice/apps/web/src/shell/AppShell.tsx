@@ -32,13 +32,14 @@ const GROUP_LABELS = {
  * M5), each list named by its group's label (aria-labelledby): a sidebar on a computer, a menu on a phone. The API
  * refuses what a role doesn't open anyway. `bandeja` is how many records wait in the Bandeja: the page's, when it knows
  * it, else asked here for onboarding staff, so the menu says it on every page (PLAN R78). A skip link leads past it all
- * to the page's content.
+ * to the page's content, which is `wide` where it's an editor with what it edits beside it.
  */
 export const AppShell = async ({
   me,
   bandeja: known,
+  wide = false,
   children,
-}: PropsWithChildren<{ me: Staff; bandeja?: number }>) => {
+}: PropsWithChildren<{ me: Staff; bandeja?: number; wide?: boolean }>) => {
   const groups = navGroups(me.staff.roles, { census: censusUrl() !== '' });
   // Every link in the menu, so only the nearest one to the page is marked as current.
   const hrefs = [...groups.flatMap((group) => group.items.map((item) => item.href)), '/ajustes'];
@@ -141,7 +142,7 @@ export const AppShell = async ({
             </ul>
           </NavMenu>
         </nav>
-        <main id="contenido" tabIndex={-1} className={styles.main}>
+        <main id="contenido" tabIndex={-1} className={styles.main} data-wide={wide || undefined}>
           {children}
         </main>
       </div>

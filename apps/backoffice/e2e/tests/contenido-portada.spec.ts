@@ -1,0 +1,283 @@
+import type { Locator, Page } from '@playwright/test';
+
+import { expectAccessible } from '../axe.js';
+import { dropFeed, readFeed } from '../feeds.js';
+import { signedInStaff } from '../staff.js';
+import { expect, test } from '../test.js';
+
+const tag = () => crypto.randomUUID().slice(0, 8);
+
+/**
+ * Portada (content spec §3c): the site's home page, edited where it is. There is one for the whole site, so only the
+ * first test saves; the others leave what they do unsaved.
+ */
+
+const site = (page: Page) => page.getByRole('group', { name: 'La página, dentro de la web' });
+const panelOf = (page: Page) => page.getByRole('complementary', { name: 'Bloques de la portada' });
+const rows = (page: Page) => panelOf(page).locator('[data-pick]');
+/** The blocks' kinds, in the list's order and in the page's. */
+const listed = (page: Page) =>
+  rows(page).evaluateAll((all) => all.map((one) => one.getAttribute('data-pick')));
+const drawn = (page: Page) =>
+  site(page)
+    .locator('[data-block]')
+    .evaluateAll((all) => all.map((one) => one.getAttribute('data-block')));
+
+const open = async (page: Page) => {
+  await page.goto('/contenido/portada');
+  await expect(page.getByRole('heading', { level: 1, name: 'Portada' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+};
+/** Adds a block at the end from the panel, and leaves it open. */
+const add = async (page: Page, kind: string) => {
+  await panelOf(page).getByRole('button', { name: '+ Añadir un bloque' }).click();
+  await panelOf(page)
+    .getByRole('button', { name: new RegExp(`^${kind}`, 'u') })
+    .click();
+  await expect(panelOf(page).getByRole('heading', { level: 2, name: kind })).toBeVisible();
+};
+const back = (page: Page) => panelOf(page).getByRole('button', { name: '← Todos los bloques' });
+
+test('Redacción changes the home page on the site’s own drawing; Publicación publishes it, and an earlier version again', async ({
+  page,
+  newContext,
+}) => {
+  test.setTimeout(90_000);
+  await signedInStaff(page, ['redaccion']);
+  await page.getByRole('link', { name: 'Portada' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Portada' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publicar' })).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  await expectAccessible(page);
+
+  // The page's title is pressed where it is, and written in the panel.
+  const mine = tag();
+  await site(page).locator('[data-block="bloque-0"] [data-at="title"]').click();
+  const panel = panelOf(page);
+  const title = panel.getByLabel('Título', { exact: true });
+  await expect(title).toBeFocused();
+  await title.fill(`Portada de prueba ${mine}`);
+  await expect(
+    site(page).getByRole('heading', { level: 2, name: `Portada de prueba ${mine}` }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  // The first block is the site's title: it isn't hidden, nor taken out.
+  await expect(panel.getByRole('button', { name: 'Quitar bloque' })).toHaveCount(0);
+
+  // A block right under it. What isn't written yet isn't wrong until a save is tried.
+  await site(page).getByRole('button', { name: 'Añadir un bloque aquí' }).first().click();
+  await expectAccessible(page);
+  await panel.getByRole('button', { name: /^Texto/u }).click();
+  const body = panel.getByLabel('Texto', { exact: true });
+  await expect(body).toBeFocused();
+  await expect(panel.getByText('Falta por escribir.')).toHaveCount(0);
+  const save = page.getByRole('button', { name: 'Guardar versión' });
+  await save.click();
+  await expect(page.getByText('Antes de guardar, completa lo que falta.')).toBeVisible();
+  await expect(body).toBeFocused();
+  await expect(body).toHaveAccessibleDescription(/Falta por escribir\./u);
+  await expectAccessible(page);
+  await body.fill('Un párrafo con **negrita**.');
+  await panel.getByLabel('Título del bloque').fill(`Texto ${mine}`);
+  await expect(site(page).locator('strong', { hasText: 'negrita' })).toBeVisible();
+
+  // From the list: moved with the keyboard, which keeps the focus; hidden, it isn't on the site.
+  await page.keyboard.press('Escape');
+  await expect(rows(page).nth(1)).toBeFocused();
+  const down = panel.getByRole('button', { name: `Bajar Texto: Texto ${mine}` });
+  const added = await rows(page).nth(1).getAttribute('data-pick');
+  if ((await rows(page).count()) > 2) {
+    await down.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await listed(page)).indexOf(added)).toBe(2);
+    await expect(down).toBeFocused();
+    expect(await drawn(page)).toEqual(await listed(page));
+  }
+  await panel.getByRole('button', { name: `Ocultar Texto: Texto ${mine}` }).click();
+  await expect(rows(page).filter({ hasText: `Texto ${mine}` })).toContainText('oculto');
+  await expectAccessible(page);
+  await page.getByLabel('Ver como visitante').check();
+  await expect(site(page).getByText(`Portada de prueba ${mine}`)).toBeVisible();
+  await expect(site(page).getByText(`Texto ${mine}`)).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByLabel('Ver como visitante').uncheck();
+  await panel.getByRole('button', { name: `Volver a mostrar Texto: Texto ${mine}` }).click();
+
+  await expect(page.getByText('Hay cambios sin guardar.')).toBeVisible();
+  await save.click();
+  await expect(page.getByText('Versión guardada.')).toBeVisible();
+  await expect(page.getByText('Hay cambios sin guardar.')).toHaveCount(0);
+  await expect(page.getByText('Solo Publicación publica la portada.')).toBeVisible();
+
+  // A second version, without the block; undone and done again first.
+  const take = async () => {
+    await rows(page)
+      .filter({ hasText: `Texto ${mine}` })
+      .click();
+    await panel.getByRole('button', { name: 'Quitar bloque' }).click();
+    await expect(site(page).getByText(`Texto ${mine}`)).toHaveCount(0);
+  };
+  await take();
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(site(page).getByText(`Texto ${mine}`)).toBeVisible();
+  await expect(page.getByText('Hay cambios sin guardar.')).toHaveCount(0);
+  await take();
+  await save.click();
+  await expect(page.getByText('Versión guardada.')).toBeVisible();
+
+  // Publicación, in a browser of its own: the latest, then the version before it.
+  const other = await (await newContext()).newPage();
+  await signedInStaff(other, ['publicacion']);
+  await open(other);
+  await other.getByRole('button', { name: 'Publicar' }).click();
+  await expect(other.getByText('Portada publicada.')).toBeVisible();
+  await expect(other.getByText(/^La web muestra esta versión desde el /u)).toBeVisible();
+  await expect(other.getByRole('button', { name: 'Publicar' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await other
+    .getByRole('region', { name: 'Versiones' })
+    .getByRole('listitem')
+    .nth(1)
+    .getByRole('link')
+    .click();
+  await expect(other.getByRole('heading', { name: `Texto ${mine}` })).toBeVisible();
+  await expectAccessible(other);
+  await other.getByRole('button', { name: 'Publicar esta versión' }).click();
+  await expect(other.getByText('Portada publicada.')).toBeVisible();
+  await open(other);
+  await expect(other.getByText(/la web muestra una versión anterior, desde el /u)).toBeVisible();
+});
+
+/** Drags with the mouse, as a hand does: off the thing, and to a point down the other one. */
+const drag = async (page: Page, from: Locator, to: Locator, down: number) => {
+  const middle = async (place: Locator, y: number) => {
+    const box = await place.boundingBox();
+    if (box === null) {
+      throw new Error('Nothing to drag there');
+    }
+    return [box.x + 40, box.y + box.height * y] as const;
+  };
+  await page.mouse.move(...(await middle(from, 0.5)));
+  await page.mouse.down();
+  const [x, y] = await middle(from, 0.5);
+  await page.mouse.move(x + 6, y + 6, { steps: 2 });
+  await page.mouse.move(...(await middle(to, down)), { steps: 8 });
+  await page.evaluate(
+    'new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))',
+  );
+  await page.mouse.up();
+};
+
+test('a block is dragged in the list to its place, never before the page’s title, in one step back', async ({
+  page,
+}) => {
+  await signedInStaff(page, ['redaccion']);
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await open(page);
+  await add(page, 'Texto');
+  await back(page).click();
+  await add(page, 'Citas');
+  await back(page).click();
+  const [text, quotes] = (await listed(page)).slice(-2);
+  const row = (key: string | null | undefined) => panelOf(page).locator(`[data-pick="${key}"]`);
+
+  await drag(page, row(quotes), row(text), 0.2);
+  await expect.poll(async () => (await listed(page)).slice(-2)).toEqual([quotes, text]);
+  expect((await drawn(page)).slice(-2)).toEqual([quotes, text]);
+  // The drag isn't a press too: the list is still there.
+  await expect(row(quotes)).toBeFocused();
+
+  await drag(page, row(quotes), row('bloque-0'), 0.1);
+  expect((await listed(page))[0]).toBe('bloque-0');
+  await drag(page, row(quotes), row('bloque-0'), 0.9);
+  await expect.poll(async () => (await listed(page)).indexOf(quotes ?? '')).toBe(1);
+
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect.poll(async () => (await listed(page)).slice(-2)).toEqual([quotes, text]);
+});
+
+test('a block of feeds: which ones, how many, in what order and in how many columns', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const mine = tag();
+  const [letter, videos, events] = [`Carta ${mine}`, `Vídeos ${mine}`, `Agenda ${mine}`];
+  const feeds = await Promise.all([
+    readFeed(letter, { titles: ['Carta uno', 'Carta dos', 'Carta tres'] }),
+    readFeed(videos, { titles: ['Vídeo uno', 'Vídeo dos'] }),
+    readFeed(events, { kind: 'luma', titles: ['Encuentro uno', 'Encuentro dos'] }),
+  ]);
+  try {
+    await signedInStaff(page, ['redaccion']);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await open(page);
+    await add(page, 'Novedades');
+    const panel = panelOf(page);
+    const block = site(page).locator('[data-block]').last();
+
+    // Only these two, whatever else there is.
+    const sources = panel.getByRole('group', { name: 'De dónde sale' });
+    await expect(sources.getByText(events)).toHaveCount(0);
+    for (const one of await sources.getByRole('checkbox').all()) {
+      await one.uncheck();
+    }
+    await expect(block).toContainText('Elige al menos una fuente.');
+    await sources.getByLabel(letter).check();
+    await sources.getByLabel(videos).check();
+
+    // One of each in turns, or the latest wherever they are from.
+    const titles = block.getByRole('listitem').getByRole('heading');
+    await expect(titles).toHaveCount(5);
+    await expect(block.getByRole('list', { name: 'Últimas noticias' })).toBeVisible();
+    await expect(titles.nth(0)).toHaveText(/uno$/u);
+    await expect(titles.nth(4)).toHaveText('Carta tres');
+    await panel.getByText('Las últimas', { exact: true }).click();
+    await expect(panel.getByRole('radio', { name: 'Las últimas' })).toBeChecked();
+
+    const fewer = panel.getByRole('button', { name: 'Menos: Cuántas se ven' });
+    await fewer.click();
+    await fewer.click();
+    await expect(titles).toHaveCount(4);
+    const across = () =>
+      titles.evaluateAll(
+        (all) =>
+          new Set(all.map((one) => Math.round(one.closest('li')?.getBoundingClientRect().top ?? 0)))
+            .size,
+      );
+    await panel.getByText('Cuadrícula', { exact: true }).click();
+    await expect.poll(across).toBe(2);
+    await panel.getByRole('button', { name: 'Más: Cuántas columnas' }).click();
+    await expect.poll(across).toBe(1);
+    await expectAccessible(page);
+
+    // The carousel moves by its arrows, at its ends, and by the keyboard.
+    await panel.getByText('Carrusel', { exact: true }).click();
+    await panel.getByRole('button', { name: 'Menos: Cuántas columnas' }).click();
+    await panel.getByRole('button', { name: 'Menos: Cuántas columnas' }).click();
+    const strip = block.getByRole('list', { name: 'Últimas noticias' });
+    const before = block.getByRole('button', { name: 'Ver los anteriores' });
+    await expect(before).toHaveAttribute('aria-disabled', 'true');
+    await block.getByRole('button', { name: 'Ver los siguientes' }).click();
+    await expect.poll(() => strip.evaluate((list) => list.scrollLeft)).toBeGreaterThan(0);
+    await expect(before).toHaveAttribute('aria-disabled', 'false');
+    await expectAccessible(page);
+
+    // Events: those to come, from calendars alone.
+    await back(page).click();
+    await add(page, 'Eventos');
+    await expect(sources.getByLabel(events)).toBeChecked();
+    await expect(sources.getByText(letter)).toHaveCount(0);
+    for (const one of await sources.getByRole('checkbox').all()) {
+      await one.uncheck();
+    }
+    await sources.getByLabel(events).check();
+    await expect(
+      site(page).locator('[data-block]').last().getByRole('listitem').getByRole('heading'),
+    ).toHaveText(['Encuentro uno', 'Encuentro dos']);
+    await expectAccessible(page);
+  } finally {
+    await Promise.all(feeds.map(dropFeed));
+  }
+});

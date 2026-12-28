@@ -1,3 +1,5 @@
+import type { SiteHome } from '@backoffice/domain/home';
+
 import { EMPTY_NAVIGATION, type SiteNavigation } from '@backoffice/domain/navigation';
 import { notFound, redirect } from 'next/navigation';
 
@@ -12,8 +14,13 @@ import { drawingsOf } from './drawings';
 import {
   type ContentItem,
   type ContentSummary,
+  type DocumentRevision,
+  type DocumentState,
   parseContentItem,
   parseContentList,
+  parseFeeds,
+  parseHome,
+  parseHomeRevision,
   parseNavigation,
   parseNavigationRevision,
   parseNotices,
@@ -80,6 +87,20 @@ export const getNavigationRevision = (id: string) =>
     parseNavigationRevision,
   );
 
+/** Portada: the draft in full, and every version. */
+export const getHome = () => readFromApi('/api/home', parseHome);
+
+/** One version of the home page, in full. */
+export const getHomeRevision = (id: string) =>
+  readOne(
+    `/api/home/revisions/${encodeURIComponent(id)}`,
+    '/api/home/revisions/:id',
+    parseHomeRevision,
+  );
+
+/** Fuentes: every one, with what it brought. */
+export const getFeeds = () => readFromApi('/api/feeds', parseFeeds);
+
 /** Avisos: every one, the last to start first. */
 export const getNotices = () => readFromApi('/api/notices', parseNotices);
 
@@ -90,19 +111,29 @@ export interface SiteAround {
   drawings: Drawings;
 }
 
+/** The version of a document the site shows, in full; none while it shows none, or where the API doesn't say. */
+const shownOf = async <D>(
+  { draft, revisions }: DocumentState<D>,
+  read: (id: string) => Promise<DocumentRevision<D> | Unavailable>,
+): Promise<D | undefined> => {
+  const shown = revisions.find((revision) => revision.shown);
+  if (shown === undefined) {
+    return undefined;
+  }
+  if (draft?.id === shown.id) {
+    return draft.document;
+  }
+  const revision = await read(shown.id);
+  return isUnavailable(revision) ? undefined : revision.document;
+};
+export const getShownHome = (home: DocumentState<SiteHome>) => shownOf(home, getHomeRevision);
+
 const publishedNavigation = async (): Promise<SiteNavigation> => {
   const navigation = await getNavigation();
   const shown = isUnavailable(navigation)
     ? undefined
-    : navigation.revisions.find((revision) => revision.shown);
-  if (isUnavailable(navigation) || shown === undefined) {
-    return EMPTY_NAVIGATION;
-  }
-  if (navigation.draft?.id === shown.id) {
-    return navigation.draft.document;
-  }
-  const revision = await getNavigationRevision(shown.id);
-  return isUnavailable(revision) ? EMPTY_NAVIGATION : revision.document;
+    : await shownOf(navigation, getNavigationRevision);
+  return shown ?? EMPTY_NAVIGATION;
 };
 
 /** For a page's preview. What the API doesn't say is left out of it, which stops nobody from writing. */

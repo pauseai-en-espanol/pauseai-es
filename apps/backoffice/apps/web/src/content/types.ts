@@ -1,6 +1,8 @@
+import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
+import { homeProblems, type SiteHome } from '@backoffice/domain/home';
 import { navigationProblems, type SiteNavigation } from '@backoffice/domain/navigation';
 
-import { isNullableString, isRecord, isString } from '@/data';
+import { isNullableString, isRecord, isString } from '@/shape';
 
 /** The content's answers from the API (docs/spec/staff-api.md, M7), checked before a page renders them. */
 
@@ -208,54 +210,132 @@ const parseRedirect = (value: unknown): RedirectEntry | undefined =>
 export const parseRedirects = (body: unknown): RedirectEntry[] | undefined =>
   isRecord(body) ? every(body.redirects, parseRedirect) : undefined;
 
-/** A version of the menu, the footer and the channels (content spec §3b). */
-export interface NavigationRevision {
+/** A version of a document that goes in versions: the menu and the footer, or the home page (content spec §3). */
+export interface DocumentRevision<D> {
   id: string;
-  document: SiteNavigation;
+  document: D;
   savedAt: string;
   savedBy: string | null;
 }
 
-export interface NavigationState {
-  draft: NavigationRevision | null;
+export interface DocumentState<D> {
+  draft: DocumentRevision<D> | null;
   publishedAt: string | null;
   revisions: { id: string; savedAt: string; savedBy: string | null; shown: boolean }[];
 }
 
-/** `GET /api/navigation/revisions/:id`'s body, and the draft. */
-export const parseNavigationRevision = (value: unknown): NavigationRevision | undefined =>
+/** The answers about such a document: one version in full, and the draft with every version, the latest first. */
+const documentParsers = <D>(problems: (document: unknown) => readonly unknown[]) => {
+  const revision = (value: unknown): DocumentRevision<D> | undefined =>
+    isRecord(value) &&
+    isString(value.id) &&
+    problems(value.document).length === 0 &&
+    isString(value.savedAt) &&
+    isNullableString(value.savedBy)
+      ? {
+          id: value.id,
+          document: value.document as D,
+          savedAt: value.savedAt,
+          savedBy: value.savedBy,
+        }
+      : undefined;
+  const state = (body: unknown): DocumentState<D> | undefined => {
+    if (!isRecord(body) || !isNullableString(body.publishedAt)) {
+      return undefined;
+    }
+    const draft = body.draft === null ? null : revision(body.draft);
+    const revisions = every(body.revisions, (value) =>
+      isRecord(value) &&
+      isString(value.id) &&
+      isString(value.savedAt) &&
+      isNullableString(value.savedBy) &&
+      isBoolean(value.shown)
+        ? { id: value.id, savedAt: value.savedAt, savedBy: value.savedBy, shown: value.shown }
+        : undefined,
+    );
+    return draft !== undefined && revisions
+      ? { draft, publishedAt: body.publishedAt, revisions }
+      : undefined;
+  };
+  return { revision, state };
+};
+
+/** `GET /api/navigation`'s body, and `GET /api/navigation/revisions/:id`'s. */
+export const { state: parseNavigation, revision: parseNavigationRevision } =
+  documentParsers<SiteNavigation>(navigationProblems);
+
+/** `GET /api/home`'s body, and `GET /api/home/revisions/:id`'s. */
+export const { state: parseHome, revision: parseHomeRevision } =
+  documentParsers<SiteHome>(homeProblems);
+
+/** A feed (content spec §3c) with what it brought, kept off the site or not, and how reading it goes. */
+export interface Feed extends SiteFeed {
+  items: ({ hidden: boolean } & FeedItem)[];
+  /** Its last reading, and the last that went well; null before the first. */
+  readAt: string | null;
+  succeededAt: string | null;
+  /** What went wrong the last time. */
+  problem: string | null;
+}
+
+const isFeedKind = (value: unknown): value is FeedKind =>
+  (FEED_KINDS as readonly unknown[]).includes(value);
+
+const parseFeedItem = (value: unknown): Feed['items'][number] | undefined =>
   isRecord(value) &&
   isString(value.id) &&
-  navigationProblems(value.document).length === 0 &&
-  isString(value.savedAt) &&
-  isNullableString(value.savedBy)
+  isString(value.title) &&
+  isString(value.url) &&
+  isNullableString(value.summary) &&
+  isString(value.at) &&
+  isNullableString(value.endsAt) &&
+  isNullableString(value.place) &&
+  isNullableString(value.image) &&
+  isBoolean(value.hidden)
     ? {
         id: value.id,
-        document: value.document as SiteNavigation,
-        savedAt: value.savedAt,
-        savedBy: value.savedBy,
+        title: value.title,
+        url: value.url,
+        summary: value.summary,
+        at: value.at,
+        endsAt: value.endsAt,
+        place: value.place,
+        image: value.image,
+        hidden: value.hidden,
       }
     : undefined;
 
-/** `GET /api/navigation`'s body: the draft in full, and every version, the latest first. */
-export const parseNavigation = (body: unknown): NavigationState | undefined => {
-  if (!isRecord(body) || !isNullableString(body.publishedAt)) {
-    return undefined;
-  }
-  const draft = body.draft === null ? null : parseNavigationRevision(body.draft);
-  const revisions = every(body.revisions, (value) =>
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.savedAt) &&
-    isNullableString(value.savedBy) &&
-    isBoolean(value.shown)
-      ? { id: value.id, savedAt: value.savedAt, savedBy: value.savedBy, shown: value.shown }
-      : undefined,
-  );
-  return draft !== undefined && revisions
-    ? { draft, publishedAt: body.publishedAt, revisions }
+/** `GET /api/feeds`'s body: every feed, in the order they were added. */
+export const parseFeeds = (body: unknown): Feed[] | undefined =>
+  isRecord(body)
+    ? every(body.feeds, (value) => {
+        if (
+          !isRecord(value) ||
+          !isString(value.id) ||
+          !isFeedKind(value.kind) ||
+          !isString(value.name) ||
+          !isString(value.url) ||
+          !isNullableString(value.readAt) ||
+          !isNullableString(value.succeededAt) ||
+          !isNullableString(value.problem)
+        ) {
+          return undefined;
+        }
+        const items = every(value.items, parseFeedItem);
+        return items === undefined
+          ? undefined
+          : {
+              id: value.id,
+              kind: value.kind,
+              name: value.name,
+              url: value.url,
+              items,
+              readAt: value.readAt,
+              succeededAt: value.succeededAt,
+              problem: value.problem,
+            };
+      })
     : undefined;
-};
 
 export const NOTICE_STATES = ['toCome', 'shown', 'hidden', 'ended'] as const;
 export type NoticeState = (typeof NOTICE_STATES)[number];

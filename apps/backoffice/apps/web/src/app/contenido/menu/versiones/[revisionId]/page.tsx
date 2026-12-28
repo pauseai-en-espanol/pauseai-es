@@ -12,7 +12,7 @@ import { navigationTargets } from '@/content/navigation-draft';
 import { targets } from '@/content/navigation-styles';
 import { navigationText } from '@/content/navigation-text';
 import { NavigationVersion } from '@/content/NavigationPreview';
-import { PublishNavigation } from '@/content/PublishNavigation';
+import { PublishVersion } from '@/content/PublishVersion';
 import { canPublish, canWriteContent } from '@/content/roles';
 import { isUnavailable } from '@/data';
 import { fill } from '@/fill';
@@ -74,7 +74,8 @@ const NavigationRevisionPage = async ({ params }: { params: Promise<{ revisionId
           {shown ? ` · ${t('content.revisions.shown')}` : null}
         </p>
         {canPublish(me) && !shown ? (
-          <PublishNavigation
+          <PublishVersion
+            of="navigation"
             revisionId={revision.id}
             label={t('content.navigation.publishThis')}
             text={text}

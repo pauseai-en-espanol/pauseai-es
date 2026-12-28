@@ -60,7 +60,13 @@ describe('the menu in groups by role (PLAN M5)', () => {
       expect(groups([role])).toEqual([
         {
           id: 'content',
-          hrefs: ['/contenido', '/contenido/menu', '/contenido/avisos'],
+          hrefs: [
+            '/contenido',
+            '/contenido/portada',
+            '/contenido/menu',
+            '/contenido/fuentes',
+            '/contenido/avisos',
+          ],
         },
         { id: 'team', hrefs: ['/equipo'] },
       ]);

@@ -1,5 +1,7 @@
 'use client';
 
+import type { FeedKind } from '@backoffice/domain/feeds';
+import type { SiteHome } from '@backoffice/domain/home';
 import type { SiteNavigation } from '@backoffice/domain/navigation';
 
 import { send } from '@/write';
@@ -51,6 +53,38 @@ export const saveNavigation = (document: SiteNavigation) =>
 /** The site shows that version of them: Publicación. */
 export const publishNavigation = (revisionId: string) =>
   send('POST', '/api/navigation/publish', { revisionId });
+
+/** A version of the home page, which becomes the draft (content spec §3c). */
+export const saveHome = (document: SiteHome) => send('POST', '/api/home/revisions', { document });
+
+/** The site shows that version of it: Publicación. */
+export const publishHome = (revisionId: string) =>
+  send('POST', '/api/home/publish', { revisionId });
+
+export interface FeedFields {
+  kind: FeedKind;
+  name: string;
+  url: string;
+  sourceUrl: string;
+}
+
+/** The feeds at an address, to choose from. Every write of a feed's is Publicación's. */
+export const findFeeds = (address: string) => send('POST', '/api/feeds/find', { address });
+
+export const addFeed = (feed: FeedFields) => send('POST', '/api/feeds', feed);
+
+const feedPath = (id: string): string => `/api/feeds/${encodeURIComponent(id)}`;
+
+export const renameFeed = (id: string, name: string) => send('PATCH', feedPath(id), { name });
+
+export const removeFeed = (id: string) => send('DELETE', feedPath(id));
+
+/** Reads it now instead of when it's due. */
+export const readFeed = (id: string) => send('POST', `${feedPath(id)}/read`);
+
+/** Keeps one of a feed's things off the site, or lets it back. */
+export const hideFeedItem = (id: string, hidden: boolean) =>
+  send('POST', `/api/feeds/items/${encodeURIComponent(id)}/${hidden ? 'hide' : 'show'}`);
 
 export interface NoticeFields {
   text: string;
