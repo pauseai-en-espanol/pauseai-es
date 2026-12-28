@@ -146,10 +146,10 @@ what a picture's file carried, where it was taken for one, isn't kept. Nothing i
 
 ## 10. Processors
 
-Everything else runs on our own cluster, in the EU. No third-party analytics in the staff app. Sending personal
-data to an LLM is a separate decision, not taken (D10). The writing assistant
-([ADR-0008](../adr/0008-writing-assistant.md)) is not that: the database gives it the site's pages, written to be public,
-without their bylines, and nothing about anyone. Its provider is whichever its person chose.
+Everything else runs on our own cluster, in the EU. No third-party analytics in the staff app. Sending personal data
+to an LLM is a separate decision, not taken (D10). The writing assistant
+([ADR-0008](../adr/0008-writing-assistant.md)) is not that: the database gives it the site's pages and doubts, written
+to be public, without their bylines, and nothing about anyone. Its provider is whichever its person chose.
 
 ## 11. Backups
 

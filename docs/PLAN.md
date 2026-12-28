@@ -129,7 +129,9 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    2. an MCP server for the content alone, which reads pages and saves drafts, never publishes and never reaches a
       person's data; and with it the 17 pages kept, loaded as drafts (step 6);
    3. image upload (the content spec's C4);
-   4. the home page's blocks, the events and the news (**built 2026-12-28**, before step 3).
+   4. the home page's blocks, the events and the news (**built 2026-12-28**, before step 3);
+   5. the doubts, what people say against a pause and its answers, to look through (**built 2026-12-28**; the content
+      spec's §3d).
 3. **Content spec** in the backoffice's `docs/spec/`: tables, role, states, revisions, images, the site's read route
    and refreshes ([ADR-0003](adr/0003-site-content.md)). Reviewed before building (**drafted 2026-12-05,** its
    questions decided 2026-12-07: [the backoffice's content spec](../apps/backoffice/docs/spec/content.md), D11).

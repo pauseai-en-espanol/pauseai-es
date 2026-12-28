@@ -1123,6 +1123,13 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   YouTube, Substack or Luma; they are Publicación's, since what they bring is on the site as it comes; the first version
   is a migration's, with the words the site had. The writing assistant reaches neither. Pictures of the team's own, for
   a quote or an outlet's logo, wait for C4.
+- **R114. The doubts are a kind of content, and the page that has them all a block** (Dani, 2026-12-28, on the list of
+  counterarguments and the "Explorar las dudas" prototype: "parece otro tipo de sección, ¿no?"). Content spec §3d. Dudas
+  lists them by theme; the site has them by theme, by a search and at random, each at an address of its own too. The
+  themes are the prototype's five, which the team can change, and not the list's groups ("derrotismo", "optimismo
+  ciego"), which describe whoever asks. They open with their short answers, without waiting for the long ones. The
+  writing assistant drafts them, as it does the pages, which is how the list's 24 come in; the page of
+  counterarguments, never published, becomes theirs.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

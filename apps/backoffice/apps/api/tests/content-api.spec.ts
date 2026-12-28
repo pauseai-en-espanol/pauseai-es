@@ -343,6 +343,147 @@ describe('creating and saving (content spec §5)', () => {
   });
 });
 
+describe('the doubts (content spec §3d)', () => {
+  const doubt = {
+    theme: 'Tema de prueba',
+    claim: ' Es una duda. ',
+    answer: ' Una **respuesta** de prueba. ',
+    sources: '',
+    keywords: 'palabra',
+  };
+  const kept = { ...doubt, claim: 'Es una duda.', answer: 'Una **respuesta** de prueba.' };
+  const question = (overrides: Record<string, unknown> = {}) =>
+    page({ kind: 'doubt', path: `/dudas${freshPath()}`, body: '', doubt, ...overrides });
+  const listed = async (path: string) =>
+    (await writer.who.send('GET', '/api/doubts'))
+      .json<{ doubts: { path: string }[] }>()
+      .doubts.find((one) => one.path === path);
+
+  it('are saved, read and listed with their own fields, and pages have none', async () => {
+    const input = question();
+    const answer = await writer.who.send('POST', '/api/content', input);
+    expect(answer.statusCode, answer.body).toBe(201);
+    const { id } = answer.json<{ id: string }>();
+    const item = (await writer.who.send('GET', `/api/content/${id}`)).json<{
+      kind: string;
+      draft: Record<string, unknown>;
+    }>();
+    expect(item.kind).toBe('doubt');
+    expect(item.draft).toMatchObject({ body: '', doubt: { ...kept, sources: null } });
+    const { items } = (await writer.who.send('GET', '/api/content')).json<{
+      items: { id: string; kind: string; theme: string | null }[];
+    }>();
+    expect(items.find((one) => one.id === id)?.theme).toBe('Tema de prueba');
+    expect(items.filter(({ kind }) => kind !== 'doubt').every(({ theme }) => theme === null)).toBe(
+      true,
+    );
+    expect(await listed(input.path)).toEqual({
+      path: input.path,
+      title: 'Página de prueba',
+      theme: 'Tema de prueba',
+      claim: kept.claim,
+      answer: kept.answer,
+      keywords: 'palabra',
+      hasMore: false,
+      published: false,
+    });
+  });
+
+  it('are listed as the site shows them, or as last saved while it doesn’t', async () => {
+    const input = question();
+    const { id, revisionId } = (await writer.who.send('POST', '/api/content', input)).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    const { title } = input;
+    await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
+    await writer.who.send('POST', `/api/content/${id}/revisions`, {
+      title: 'Otra',
+      body: 'Más.',
+      doubt,
+    });
+    expect(await listed(input.path)).toMatchObject({ title, hasMore: false, published: true });
+    await publisher.who.send('POST', `/api/content/${id}/withdraw`);
+    expect(await listed(input.path)).toMatchObject({
+      title: 'Otra',
+      hasMore: true,
+      published: false,
+    });
+  });
+
+  it('reach the site with their answer, their sources at their address alone, and tell it when they change', async () => {
+    const input = question({ doubt: { ...doubt, sources: 'De ahí.' } });
+    const { id, revisionId } = (await writer.who.send('POST', '/api/content', input)).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    const inSite = async () =>
+      (await site('/doubts'))
+        .json<{ doubts: { path: string }[] }>()
+        .doubts.find((one) => one.path === input.path);
+    expect(await inSite()).toBeUndefined();
+    refreshed.length = 0;
+    await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
+    expect(refreshed).toEqual([
+      [`content:${input.path}`, 'index:doubt', 'navigation', 'home', 'notice'],
+    ]);
+    const { keywords, ...own } = kept;
+    expect((await site(`/content?path=${encodeURIComponent(input.path)}`)).json()).toMatchObject({
+      kind: 'doubt',
+      description: null,
+      doubt: { ...own, sources: 'De ahí.' },
+    });
+    expect(await inSite()).toEqual({
+      path: input.path,
+      title: input.title,
+      theme: own.theme,
+      claim: own.claim,
+      answer: own.answer,
+      keywords,
+      hasMore: false,
+    });
+    expect((await site('/index?kind=doubt')).json<{ items: unknown[] }>().items).toContainEqual(
+      expect.objectContaining({ path: input.path, title: input.title }),
+    );
+  });
+
+  it('are refused without what a doubt has, with a page’s fields, and with blocks in their answer', async () => {
+    const refused = async (overrides: Record<string, unknown>) => {
+      const response = await writer.who.send('POST', '/api/content', question(overrides));
+      expect(response.statusCode, response.body).toBe(400);
+      return response.json<Record<string, unknown>>();
+    };
+    expect(await refused({ doubt: null })).toEqual({ error: 'invalid', field: 'doubt' });
+    expect(await refused({ kind: 'page' })).toEqual({ error: 'invalid', field: 'doubt' });
+    await refused({ doubt: { ...doubt, theme: 'Uno, dos' } });
+    await refused({ doubt: { ...doubt, answer: '  ' } });
+    await refused({ doubt: { theme: 'Tema' } });
+    await refused({ doubt: { ...doubt, otro: 'campo' } });
+    expect(await refused({ doubt: { ...doubt, answer: 'Uno.\n\n::dudas' } })).toEqual({
+      error: 'invalidBody',
+      field: 'answer',
+      problems: [{ kind: 'blockHere', line: 3, name: 'dudas' }],
+    });
+    expect(await refused({ doubt: { ...doubt, sources: '<b>Uno</b>' } })).toMatchObject({
+      error: 'invalidBody',
+      field: 'sources',
+    });
+    // What it is doesn't change with a later version either.
+    const { id } = (await writer.who.send('POST', '/api/content', question())).json<{
+      id: string;
+    }>();
+    expect(
+      (await writer.who.send('POST', `/api/content/${id}/revisions`, { title: 'T', body: 'B' }))
+        .statusCode,
+    ).toBe(400);
+  });
+
+  it('are for who writes the content alone', async () => {
+    expect((await onboarder.who.send('GET', '/api/doubts')).statusCode).toBe(403);
+    expect((await browser(app).send('GET', '/api/doubts')).statusCode).toBe(401);
+  });
+});
+
 describe('what is refused (content spec §3, §4)', () => {
   it('refuses a body with raw HTML or an unknown block, saying what and where', async () => {
     const response = await writer.who.send(
@@ -569,6 +710,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
       happenedOn: null,
       byline: null,
       publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u),
+      doubt: null,
     });
     expect(refreshed).toEqual([[`content:${path}`, 'index:page', 'navigation', 'home', 'notice']]);
 

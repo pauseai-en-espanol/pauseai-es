@@ -5,6 +5,7 @@ import type { Transaction } from 'kysely';
 
 import { withActor } from '@backoffice/db/actor';
 import { type ContentProblem, contentProblems } from '@backoffice/domain/content';
+import { type Doubt, doubtProblems, THEME } from '@backoffice/domain/doubts';
 import { type CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -15,13 +16,15 @@ import {
   createContent,
   getContent,
   listContent,
+  type RevisionInput,
   saveRevision,
 } from '../content/content.js';
 import { databaseRefusal } from '../database-errors.js';
 import { WRITING_GUIDE } from './guide.js';
 
 /**
- * The writing assistant's tools (ADR-0008): the site's pages listed, one read, and a draft saved. Each runs in its
+ * The writing assistant's tools (ADR-0008): the site's pages and doubts listed, one read, and a draft of either saved.
+ * Each runs in its
  * person's transaction through the `assistant` channel, so what they may do is the database's policies': nothing here
  * publishes, moves or withdraws, and nothing here says who anyone is.
  */
@@ -55,6 +58,8 @@ const describeProblem = (problem: ContentProblem): string => {
         `the block "${problem.name}" is written the wrong way: "recuadro" and "cita" open with ::: and close with ` +
         ':::, and the others are a single line that starts with ::'
       );
+    case 'blockHere':
+      return `there are no blocks here: "${problem.name}" goes in a page's body, or in a doubt's long answer`;
     case 'blockAttribute':
       return `the block "${problem.name}" has a wrong or missing "${problem.attribute}"`;
   }
@@ -93,6 +98,14 @@ const PATH = z
   .describe(
     'The page’s address on the site, as list_pages gives it: "/pausa", "/riesgos/empleo". Lower case letters without ' +
       'accents, digits and single hyphens, with no slash at the end.',
+  );
+
+const BASE = z
+  .uuid()
+  .nullable()
+  .describe(
+    'The draft_revision read_page gave you for this address, so nobody’s later changes are lost. null only for ' +
+      'something new, at a path that has nothing.',
   );
 
 export interface AssistantServerOptions {
@@ -147,13 +160,66 @@ export const createAssistantServer = ({
     }
   };
 
+  /** Saves the next version of what is at `path`, once it's of that kind and nobody saved another since. */
+  const save = async (
+    trx: Transaction<DB>,
+    kind: 'doubt' | 'page',
+    path: string,
+    base: string | null,
+    revision: RevisionInput,
+  ): Promise<CallToolResult> => {
+    const saved = (id: string, revisionId: string) =>
+      text(
+        data({
+          saved: true,
+          draft_revision: revisionId,
+          review_at: `${staffOrigin}/contenido/${id}`,
+        }),
+      );
+    const page = await pageAt(trx, path);
+    if (!page) {
+      if (base !== null) {
+        throw new ToolRefusal(
+          `Nothing was saved: there is no ${kind} at ${path}. To add it, send base_revision as null.`,
+        );
+      }
+      const created = await createContent(trx, kind, path, revision);
+      return saved(created.id, created.revisionId);
+    }
+    if (page.kind !== kind) {
+      throw new ToolRefusal(
+        `Nothing was saved: what is at ${path} is a ${page.kind}. Save it with ` +
+          `${page.kind === 'doubt' ? 'save_doubt' : 'save_draft'}, or choose another path.`,
+      );
+    }
+    if (base !== page.draft.id) {
+      throw new ToolRefusal(
+        base === null
+          ? `Nothing was saved: there is already a ${kind} at ${path}. Read it with read_page before changing it.`
+          : `Nothing was saved: ${path} has a newer draft than the one you read. Read it again with read_page and ` +
+              'apply your changes to it.',
+      );
+    }
+    if (page.draft.byline !== null) {
+      throw new ToolRefusal(
+        'Nothing was saved: this page is signed, and a draft from here would lose the byline. Give the person your ' +
+          'text so they save it in the backoffice.',
+      );
+    }
+    const revisionId = await saveRevision(trx, page.id, revision);
+    if (revisionId === undefined) {
+      throw new ToolRefusal(`Nothing was saved: there is no ${kind} at ${path}.`);
+    }
+    return saved(page.id, revisionId);
+  };
+
   server.registerTool(
     'list_pages',
     {
       description:
         'Lists every page of the site, drafts included: its path, its draft’s title, when that was saved, and what ' +
         'visitors see of it ("not shown", "shows the draft" or "shows an earlier version"). Call it first, to see what ' +
-        'exists before you write, link to or change a page.',
+        'exists before you write, link to or change a page. A doubt has its theme too, and is saved with save_doubt.',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () =>
@@ -165,6 +231,7 @@ export const createAssistantServer = ({
               .map((page) => ({
                 path: page.path,
                 title: page.title,
+                ...(page.theme === null ? {} : { doubt_theme: page.theme }),
                 draft_saved_at: page.savedAt,
                 on_the_site: onTheSite(page.published, page.publishedIsDraft),
               }))
@@ -180,7 +247,8 @@ export const createAssistantServer = ({
       description:
         'Reads a page’s draft, which is its latest version: its title, description and draft_revision, and then its ' +
         'whole body in Markdown. Call it before you change a page, even one you have just saved: save_draft needs the ' +
-        'draft_revision it returns, and replaces the whole body.',
+        'draft_revision it returns, and replaces the whole body. A doubt’s body is its long answer, and may be empty; the ' +
+        'rest of it is in "doubt", for save_doubt.',
       inputSchema: z.object({ path: PATH }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -197,7 +265,9 @@ export const createAssistantServer = ({
           data({
             path: page.path,
             title: draft.title,
-            description: draft.description,
+            ...(draft.doubt === null
+              ? { description: draft.description }
+              : { doubt: draft.doubt satisfies Doubt }),
             draft_revision: draft.id,
             draft_saved_at: draft.savedAt,
             on_the_site: onTheSite(publishedRevisionId !== null, publishedRevisionId === draft.id),
@@ -235,13 +305,7 @@ export const createAssistantServer = ({
           .string()
           .max(200_000)
           .describe('The whole body, in Markdown with the site’s blocks, without the title.'),
-        base_revision: z
-          .uuid()
-          .nullable()
-          .describe(
-            'The draft_revision read_page gave you for this page, so nobody’s later changes are lost. null only for a ' +
-              'new page, at a path that has none.',
-          ),
+        base_revision: BASE,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
@@ -253,51 +317,107 @@ export const createAssistantServer = ({
             `Nothing was saved. Fix this and save again:\n${describeProblems(problems)}`,
           );
         }
-        const revision = {
+        return save(trx, 'page', path, base, {
           title,
           description: description === '' ? null : description,
           body,
           happenedOn: null,
           byline: null,
-        };
-        const saved = (id: string, revisionId: string) =>
-          text(
-            data({
-              saved: true,
-              draft_revision: revisionId,
-              review_at: `${staffOrigin}/contenido/${id}`,
-            }),
-          );
+          doubt: null,
+        });
+      }),
+  );
 
-        const page = await pageAt(trx, path);
-        if (!page) {
-          if (base !== null) {
-            throw new ToolRefusal(
-              `Nothing was saved: there is no page at ${path}. To add it, send base_revision as null.`,
-            );
-          }
-          const created = await createContent(trx, 'page', path, revision);
-          return saved(created.id, created.revisionId);
-        }
-        if (base !== page.draft.id) {
+  const given = (value: string): string | null => (value === '' ? null : value);
+
+  server.registerTool(
+    'save_doubt',
+    {
+      description:
+        'Saves a doubt’s next draft: a question people have about the site’s cause, how it’s usually said, a short answer ' +
+        'of about 100 words, a long one if there is one, and its sources. Everything save_draft says holds: a person ' +
+        'publishes it, it replaces the whole doubt, and it needs the draft_revision read_page gave you.',
+      inputSchema: z.object({
+        path: PATH.describe(
+          'The doubt’s address: "/dudas/" and two or three words of it, as in "/dudas/desenchufarla".',
+        ),
+        question: z
+          .string()
+          .trim()
+          .min(1)
+          .max(200)
+          .describe('The doubt as a question, its title: "¿Bastaría con desenchufarla?".'),
+        claim: z
+          .string()
+          .trim()
+          .max(200)
+          .describe('How it’s usually said, without quotation marks. Empty for none.'),
+        theme: z
+          .string()
+          .trim()
+          .regex(THEME)
+          .describe(
+            'One of the themes list_pages shows, spelled the same, unless the person wants a new one.',
+          ),
+        answer: z
+          .string()
+          .trim()
+          .min(1)
+          .max(3000)
+          .describe('The short answer, in Markdown without blocks or headings: about 100 words.'),
+        body: z
+          .string()
+          .max(200_000)
+          .describe(
+            'The long answer, which follows the short one: as a page’s body. Empty for none.',
+          ),
+        sources: z
+          .string()
+          .trim()
+          .max(5000)
+          .describe(
+            'Where it comes from, in Markdown without blocks: a list of links, each with who published it and when, and ' +
+              'the credit of any text it adapts. Empty for none.',
+          ),
+        keywords: z
+          .string()
+          .trim()
+          .max(300)
+          .describe(
+            'Words people would look for it with that are nowhere else in it, with spaces between. Empty for none.',
+          ),
+        base_revision: BASE,
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    },
+    async ({ path, question, body, base_revision: base, ...fields }) =>
+      act(async (trx) => {
+        const doubt: Doubt = {
+          theme: fields.theme,
+          claim: given(fields.claim),
+          answer: fields.answer,
+          sources: given(fields.sources),
+          keywords: given(fields.keywords),
+        };
+        const wrong = Object.entries({
+          ...doubtProblems(doubt),
+          ...(contentProblems(body).length > 0 ? { body: contentProblems(body) } : {}),
+        });
+        if (wrong.length > 0) {
           throw new ToolRefusal(
-            base === null
-              ? `Nothing was saved: there is already a page at ${path}. Read it with read_page before changing it.`
-              : `Nothing was saved: ${path} has a newer draft than the one you read. Read it again with read_page and ` +
-                  'apply your changes to it.',
+            `Nothing was saved. Fix this and save again:\n${wrong
+              .map(([field, problems]) => `In ${field}:\n${describeProblems(problems)}`)
+              .join('\n')}`,
           );
         }
-        if (page.draft.byline !== null) {
-          throw new ToolRefusal(
-            'Nothing was saved: this page is signed, and a draft from here would lose the byline. Give the person your ' +
-              'text so they save it in the backoffice.',
-          );
-        }
-        const revisionId = await saveRevision(trx, page.id, revision);
-        if (revisionId === undefined) {
-          throw new ToolRefusal(`Nothing was saved: there is no page at ${path}.`);
-        }
-        return saved(page.id, revisionId);
+        return save(trx, 'doubt', path, base, {
+          title: question,
+          description: null,
+          body,
+          happenedOn: null,
+          byline: null,
+          doubt,
+        });
       }),
   );
 

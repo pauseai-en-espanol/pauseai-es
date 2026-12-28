@@ -193,6 +193,19 @@ const draft = (path: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+const doubtDraft = (path: string, overrides: Record<string, unknown> = {}) => ({
+  path,
+  question: '¿Una duda de prueba?',
+  claim: 'Es una duda.',
+  theme: 'Tema de prueba',
+  answer: 'Una respuesta de prueba.',
+  body: '',
+  sources: 'De ahí.',
+  keywords: '',
+  base_revision: null,
+  ...overrides,
+});
+
 /** A page saved in the staff app by `member`: its id. */
 const pageByHand = async (member: Member, path: string, extra: Record<string, unknown> = {}) => {
   const response = await member.who.send('POST', '/api/content', {
@@ -451,7 +464,12 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
 
   it('are three, and none publishes', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map(({ name }) => name).sort()).toEqual(['list_pages', 'read_page', 'save_draft']);
+    expect(tools.map(({ name }) => name).sort()).toEqual([
+      'list_pages',
+      'read_page',
+      'save_doubt',
+      'save_draft',
+    ]);
     expect(client.getInstructions()).toContain('::formulario-inscripcion');
   });
 
@@ -591,6 +609,71 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     expect(refused.refused).toBe(true);
     expect(refused.text).toContain('- Line 3: HTML');
     expect(refused.text).toContain('- Line 5: there is no block called "mapa"');
+    expect((await call(client, 'read_page', { path })).refused).toBe(true);
+  });
+
+  it('save a doubt, unpublished, and read it back with its own fields', async () => {
+    const path = `/dudas${freshPath()}`;
+    const added = await call(client, 'save_doubt', doubtDraft(path));
+    expect(added.refused, added.text).toBe(false);
+    const { draft_revision: revision, review_at: review } = saved(added.text);
+    expect(review).toMatch(new RegExp(`^${STAFF_ORIGIN}/contenido/[\\da-f-]{36}$`, 'u'));
+    const read = await call(client, 'read_page', { path });
+    expect(JSON.parse(read.parts[0] ?? '')).toMatchObject({
+      title: '¿Una duda de prueba?',
+      doubt: {
+        theme: 'Tema de prueba',
+        claim: 'Es una duda.',
+        answer: 'Una respuesta de prueba.',
+        sources: 'De ahí.',
+        keywords: null,
+      },
+      draft_revision: revision,
+      on_the_site: 'not shown',
+    });
+    const pages = JSON.parse((await call(client, 'list_pages')).text) as { path: string }[];
+    expect(pages.find((page) => page.path === path)).toMatchObject({
+      doubt_theme: 'Tema de prueba',
+    });
+    const next = await call(
+      client,
+      'save_doubt',
+      doubtDraft(path, { base_revision: revision, answer: 'Otra.' }),
+    );
+    expect(next.refused, next.text).toBe(false);
+    expect((await call(client, 'save_doubt', doubtDraft(path))).text).toContain('already a doubt');
+  });
+
+  it('keep doubts and pages apart, and say what to fix in each of a doubt’s texts', async () => {
+    const [page, doubt] = [freshPath(), `/dudas${freshPath()}`];
+    const { revisionId } = await pageByHand(writer, page);
+    const added = saved((await call(client, 'save_doubt', doubtDraft(doubt))).text);
+    const asDoubt = await call(
+      client,
+      'save_doubt',
+      doubtDraft(page, { base_revision: revisionId }),
+    );
+    expect([asDoubt.refused, asDoubt.text]).toEqual([true, expect.stringContaining('save_draft')]);
+    const asPage = await call(
+      client,
+      'save_draft',
+      draft(doubt, { base_revision: added.draft_revision }),
+    );
+    expect([asPage.refused, asPage.text]).toEqual([true, expect.stringContaining('save_doubt')]);
+
+    const path = `/dudas${freshPath()}`;
+    const wrong = await call(
+      client,
+      'save_doubt',
+      doubtDraft(path, { answer: 'Uno.\n\n::dudas', sources: '<b>Dos</b>', body: '::mapa' }),
+    );
+    expect(wrong.refused).toBe(true);
+    expect(wrong.text).toContain('In answer:\n- Line 3: there are no blocks here');
+    expect(wrong.text).toContain('In sources:\n- Line 1: HTML');
+    expect(wrong.text).toContain('In body:\n- Line 1: there is no block called "mapa"');
+    expect(
+      (await call(client, 'save_doubt', doubtDraft(path, { theme: 'Uno, dos' }))).refused,
+    ).toBe(true);
     expect((await call(client, 'read_page', { path })).refused).toBe(true);
   });
 

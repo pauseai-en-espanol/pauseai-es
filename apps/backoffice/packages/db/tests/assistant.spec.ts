@@ -170,6 +170,24 @@ describe('what an assistant writes (ADR-0008)', () => {
     });
   });
 
+  it('may be a new page or a new doubt, and no article', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await asAssistant(client);
+      const add = (kind: string) =>
+        errorCode(client, 'INSERT INTO app.content_items (kind, path) VALUES ($1, $2)', [
+          kind,
+          `/de-su-asistente/${kind}`,
+        ]);
+      expect(await add('page')).toBeNull();
+      expect(await add('doubt')).toBeNull();
+      expect(await add('article')).toBe(NOT_ALLOWED);
+      const { rows } = await client.query(
+        `SELECT DISTINCT kind::text FROM app.content_items ORDER BY kind`,
+      );
+      expect(rows).toEqual([{ kind: 'doubt' }, { kind: 'page' }]);
+    });
+  });
+
   it('never says otherwise: the caller doesn’t write the channel', async () => {
     await inRolledBackTransaction(async (client) => {
       await asAssistant(client);

@@ -130,7 +130,7 @@
   },
   {
     "name": "the site reads a draft",
-    "file": "db/migrations/20261208100000_content_site.sql",
+    "file": "db/migrations/20261228170100_doubts.sql",
     "old": "      JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.id = p.published_revision_id\n     WHERE i.path = published_content.content_path",
     "new": "      LEFT JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.item_id = i.id\n     WHERE i.path = published_content.content_path",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",

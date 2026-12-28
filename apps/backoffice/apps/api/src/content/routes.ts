@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 
 import { contentProblems } from '@backoffice/domain/content';
 import { madridToday } from '@backoffice/domain/days';
+import { type Doubt, doubtProblems, THEME } from '@backoffice/domain/doubts';
 import {
   type NavigationProblem,
   navigationProblems,
@@ -18,6 +19,7 @@ import {
   getContent,
   getRevision,
   listContent,
+  listDoubts,
   listRedirects,
   moveContent,
   PUBLISH,
@@ -70,6 +72,18 @@ const REVISION_PROPERTIES = {
   body: { type: 'string', maxLength: 200_000 },
   happenedOn: { type: ['string', 'null'], format: 'date' },
   byline: { type: ['string', 'null'], maxLength: 200 },
+  doubt: {
+    type: ['object', 'null'],
+    properties: {
+      theme: { type: 'string', maxLength: 60, pattern: THEME.source },
+      claim: { type: ['string', 'null'], maxLength: 200 },
+      answer: { type: 'string', minLength: 1, maxLength: 3000, pattern: '\\S' },
+      sources: { type: ['string', 'null'], maxLength: 5000 },
+      keywords: { type: ['string', 'null'], maxLength: 300 },
+    },
+    required: ['theme', 'answer'],
+    additionalProperties: false,
+  },
 } as const;
 const REVISION_REQUIRED = ['title', 'body'] as const;
 
@@ -79,6 +93,7 @@ interface RevisionBody {
   body: string;
   happenedOn?: string | null;
   byline?: string | null;
+  doubt?: (Pick<Doubt, 'answer' | 'theme'> & Partial<Doubt>) | null;
 }
 
 /** Every page a menu links to, once each. */
@@ -131,6 +146,24 @@ const optional = (value: string | null | undefined): string | null => {
   return trimmed === '' ? null : trimmed;
 };
 
+/** A doubt's own fields to save, once its texts pass (content spec §3d). */
+const doubtOf = (given: RevisionBody['doubt']): Doubt | null => {
+  if (!given) {
+    return null;
+  }
+  const doubt = {
+    theme: given.theme,
+    claim: optional(given.claim),
+    answer: given.answer.trim(),
+    sources: optional(given.sources),
+    keywords: optional(given.keywords),
+  };
+  for (const [field, problems] of Object.entries(doubtProblems(doubt))) {
+    throw new Refusal(400, 'invalidBody', { field, problems });
+  }
+  return doubt;
+};
+
 /** The revision to save, once its body and day pass; refused otherwise, before the database is reached. */
 const revisionOf = (body: RevisionBody): RevisionInput => {
   const problems = contentProblems(body.body);
@@ -147,6 +180,7 @@ const revisionOf = (body: RevisionBody): RevisionInput => {
     body: body.body,
     happenedOn,
     byline: optional(body.byline),
+    doubt: doubtOf(body.doubt),
   };
 };
 
@@ -160,6 +194,12 @@ export const contentRoutes =
     scope.get('/content', async (request, reply) =>
       signedIn(request, reply, async (db, actor) => ({
         items: await content(db, actor, (trx) => listContent(trx)),
+      })),
+    );
+
+    scope.get('/doubts', async (request, reply) =>
+      signedIn(request, reply, async (db, actor) => ({
+        doubts: await content(db, actor, (trx) => listDoubts(trx)),
       })),
     );
 

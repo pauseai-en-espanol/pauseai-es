@@ -1164,8 +1164,21 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         where: `id = ${quote(CONTENT.article)}`,
         select: CONTENT_STAFF,
       },
+      {
+        // The assistant writes them as it does the pages: they are never signed (content.spec.ts).
+        id: 'moving a published doubt',
+        where: `id = ${quote(CONTENT.doubt)}`,
+        select: PAGES,
+        update: { set: "path = '/dudas/otra-direccion'", rule: PUBLISHERS },
+        delete: NOBODY,
+      },
     ],
     inserts: [
+      {
+        id: 'a new doubt',
+        sql: `INSERT INTO app.content_items (kind, path) VALUES ('doubt', '/dudas/duda-nueva')`,
+        rule: PAGES,
+      },
       {
         id: 'a new page',
         sql: `INSERT INTO app.content_items (kind, path) VALUES ('page', '/pagina-nueva')`,
@@ -1189,6 +1202,13 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         delete: NOBODY,
       },
       {
+        id: "the doubt's shown revision",
+        where: `id = ${quote(CONTENT.doubtRevision)}`,
+        select: PAGES,
+        update: { set: "answer = 'Otra respuesta'", rule: NOBODY },
+        delete: NOBODY,
+      },
+      {
         id: "the article's draft, signed",
         where: `id = ${quote(CONTENT.articleRevision)}`,
         select: CONTENT_STAFF,
@@ -1207,6 +1227,12 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         sql: `INSERT INTO app.content_revisions (item_id, title, body, byline)
               VALUES (${quote(CONTENT.page)}, 'Página, otra versión', 'Otro texto.', 'Persona de ejemplo')`,
         rule: CONTENT_STAFF,
+      },
+      {
+        id: 'a new draft of the doubt',
+        sql: `INSERT INTO app.content_revisions (item_id, title, body, theme, claim, answer, sources, keywords)
+              VALUES (${quote(CONTENT.doubt)}, '¿Otra?', '', 'Otro tema', 'Otra.', 'Otra respuesta.', 'Otra.', 'otra')`,
+        rule: PAGES,
       },
       {
         id: 'a new draft of the article',
@@ -1253,6 +1279,12 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: 'withdrawing the page',
         where: `item_id = ${quote(CONTENT.page)}`,
+        select: PAGES,
+        update: { set: 'published_revision_id = NULL', rule: PUBLISHERS },
+      },
+      {
+        id: 'withdrawing the doubt',
+        where: `item_id = ${quote(CONTENT.doubt)}`,
         select: PAGES,
         update: { set: 'published_revision_id = NULL', rule: PUBLISHERS },
       },

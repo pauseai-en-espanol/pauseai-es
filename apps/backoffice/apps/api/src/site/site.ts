@@ -1,4 +1,5 @@
 import type { Database } from '@backoffice/db/client';
+import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
 import type { SiteFeed } from '@backoffice/domain/feeds';
 import type { SiteKind } from '@backoffice/domain/site';
 
@@ -15,7 +16,7 @@ import { sql } from 'kysely';
 import { channelName } from '../content/channel-names.js';
 
 /**
- * The site's reads (content spec §6), as pauseai_backoffice_public through the seven functions made for them: only what
+ * The site's reads (content spec §6), as pauseai_backoffice_public through the eight functions made for them: only what
  * is published, never a draft, a schedule or who wrote or published what. Days and instants as the API gives them
  * everywhere: `2026-12-08` and ISO 8601.
  */
@@ -30,10 +31,12 @@ export interface PublishedContent {
   happenedOn: string | null;
   byline: string | null;
   publishedAt: string;
+  /** A doubt's own (content spec §3d); its search words are the explorer's. Null for what isn't one. */
+  doubt: Omit<Doubt, 'keywords'> | null;
 }
 
 /** An entry of a kind's index: what the list, the sitemap and the feed need, without the body. */
-export type IndexEntry = Omit<PublishedContent, 'body'>;
+export type IndexEntry = Omit<PublishedContent, 'body' | 'doubt'>;
 
 export interface Redirect {
   from: string;
@@ -49,7 +52,10 @@ export const publishedContent = async (
 ): Promise<PublishedContent | undefined> => {
   const { rows } = await sql<PublishedContent>`
     SELECT c.kind, c.path, c.title, c.description, c.body, ${day('c.happened_on')} AS "happenedOn", c.byline,
-           ${day('c.published_at')} AS "publishedAt"
+           ${day('c.published_at')} AS "publishedAt",
+           CASE WHEN c.theme IS NOT NULL
+                THEN jsonb_build_object('theme', c.theme, 'claim', c.claim, 'answer', c.answer, 'sources', c.sources)
+           END AS doubt
       FROM private.published_content(${path}) AS c`.execute(db);
   return rows[0];
 };
@@ -64,6 +70,14 @@ export const publishedIndex = async (db: Database, kind: SiteKind): Promise<Inde
            ${day('c.published_at')} AS "publishedAt"
       FROM private.published_index(${kind}) WITH ORDINALITY AS c
      ORDER BY c.ordinality`.execute(db);
+  return rows;
+};
+
+/** Every published doubt with its short answer, by its address. */
+export const publishedDoubts = async (db: Database): Promise<ShownDoubt[]> => {
+  const { rows } = await sql<ShownDoubt>`
+    SELECT d.path, d.title, d.theme, d.claim, d.answer, d.keywords, d.has_more AS "hasMore"
+      FROM private.published_doubts() AS d`.execute(db);
   return rows;
 };
 

@@ -35,7 +35,7 @@ PauseAI España's backoffice: the onboarding and outreach pipelines, for a singl
 - **The bot is closed by default** (ADR-0004): it may do only what a policy opens to `bot_can`, and it never shows
   or keeps contact details.
 - **The writing assistant is closed by default** (ADR-0008): it may do only what a policy opens to `assistant_can`, which
-  is the site's pages as drafts. It never publishes, and never reaches anything about anyone.
+  is the site's pages and doubts as drafts. It never publishes, and never reaches anything about anyone.
 - **Nothing sends on its own:** no WhatsApp message and no outreach email leaves without a person pressing send, and
   an email to members only when an admin presses send (BRIEF, non-goals; ADR-0007).
 - **Accessibility:** WCAG 2.2 AA; stages and states are never shown by colour alone.

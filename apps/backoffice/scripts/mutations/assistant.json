@@ -25,16 +25,16 @@
   },
   {
     "name": "the assistant reads articles",
-    "file": "db/migrations/20261227210000_assistant.sql",
-    "old": "  USING ((SELECT private.assistant_can('redaccion', 'publicacion')) AND kind = 'page');",
+    "file": "db/migrations/20261228170100_doubts.sql",
+    "old": "  USING ((SELECT private.assistant_can('redaccion', 'publicacion')) AND kind IN ('page', 'doubt'));",
     "new": "  USING ((SELECT private.assistant_can('redaccion', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "the assistant adds articles",
-    "file": "db/migrations/20261227210000_assistant.sql",
-    "old": "  WITH CHECK ((SELECT private.assistant_can('redaccion', 'publicacion')) AND kind = 'page');",
+    "file": "db/migrations/20261228170100_doubts.sql",
+    "old": "  WITH CHECK ((SELECT private.assistant_can('redaccion', 'publicacion')) AND kind IN ('page', 'doubt'));",
     "new": "  WITH CHECK ((SELECT private.assistant_can('redaccion', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
     "cwd": "packages/db"

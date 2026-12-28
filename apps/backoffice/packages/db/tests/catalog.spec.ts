@@ -194,6 +194,7 @@ describe('catalog: closed by default', () => {
       'private.current_notice EXECUTE',
       'private.feed_image EXECUTE',
       'private.published_content EXECUTE',
+      'private.published_doubts EXECUTE',
       'private.published_home EXECUTE',
       'private.published_index EXECUTE',
       'private.published_navigation EXECUTE',

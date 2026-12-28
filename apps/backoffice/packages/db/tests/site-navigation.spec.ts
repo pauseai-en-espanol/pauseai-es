@@ -106,14 +106,17 @@ describe('the menu, the footer and the channels (content spec §3b)', () => {
       const [shown] = await read();
       expect(Object.keys(shown ?? {})).toEqual(['document', 'pages']);
       expect(shown?.document.menu).toHaveLength(2);
-      expect(shown?.pages).toEqual({ [CONTENT.page]: '/pagina-de-ejemplo' });
+      expect(shown?.pages).toEqual({
+        [CONTENT.page]: '/pagina-de-ejemplo',
+        [CONTENT.doubt]: '/dudas/duda-de-ejemplo',
+      });
 
       await as(client, USERS.publisher);
       await client.query("UPDATE app.content_items SET path = '/movida' WHERE id = $1", [
         CONTENT.page,
       ]);
       await asSite(client);
-      expect((await read())[0]?.pages).toEqual({ [CONTENT.page]: '/movida' });
+      expect((await read())[0]?.pages).toMatchObject({ [CONTENT.page]: '/movida' });
 
       await as(client, USERS.publisher);
       await client.query('UPDATE app.content_publications SET published_revision_id = NULL');

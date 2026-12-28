@@ -452,13 +452,17 @@ describe('what the site reads (content spec §6)', () => {
         body: 'Texto de ejemplo.',
       });
       expect(Object.keys(page ?? {}).sort()).toEqual([
+        'answer',
         'body',
         'byline',
+        'claim',
         'description',
         'happened_on',
         'kind',
         'path',
         'published_at',
+        'sources',
+        'theme',
         'title',
       ]);
       expect(await read('/articulos/articulo-de-ejemplo')).toEqual([]);

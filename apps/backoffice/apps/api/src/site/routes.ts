@@ -11,13 +11,14 @@ import {
   currentNotice,
   feedPicture,
   publishedContent,
+  publishedDoubts,
   publishedHome,
   publishedIndex,
   publishedNavigation,
 } from './site.js';
 
 export interface SiteRoutesOptions {
-  /** As pauseai_backoffice_public, which may run, of the content's, the site's seven functions alone. */
+  /** As pauseai_backoffice_public, which may run, of the content's, the site's eight functions alone. */
   db: Database;
   /** The secret the site sends with every read. */
   token: string;
@@ -92,6 +93,8 @@ export const siteRoutes =
       },
       async (request) => ({ items: await publishedIndex(db, request.query.kind) }),
     );
+
+    scope.get('/doubts', async () => ({ doubts: await publishedDoubts(db) }));
 
     scope.get('/redirects', async () => ({ redirects: await contentRedirects(db) }));
 

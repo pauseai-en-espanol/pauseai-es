@@ -49,68 +49,68 @@ Each table is listed with its purpose. The M0 tables' columns are in [§4](#4-m0
 specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](accounting.md); Contenido:
 [content spec](content.md); Correos: [member emails spec](member-emails.md)).
 
-| Table                         | Holds                                                                                      | Module     |
-| ----------------------------- | ------------------------------------------------------------------------------------------ | ---------- |
-| `staff`                       | Staff accounts' app side: display name, linked person, active flag                         | Core       |
-| `staff_roles`                 | `(user_id, role)`                                                                          | Core       |
-| `invitations`                 | Invitations to become staff, with their roles                                              | Core       |
-| `settings`                    | Thresholds, community chats list, skills and interests lists, digest time (M1)             | Core       |
-| `audit_log`                   | Every write: actor, channel (web or bot), table, row, what changed. Append-only            | Core       |
-| `people`                      | Profile, stage, owner, next action and due date, `profile_completed_at`, anonymised flag   | Onboarding |
-|                               | "Fecha de alta" (`arrived_on`, null: unknown), "Canal de alta" (`arrival_channel_id`); R58 |            |
-|                               | `summary`: the card's one-line internal summary (≤ 200, personal data; M5, step 4)         |            |
-| `arrival_channels`            | "Canal de alta"'s list, edited by admins in Ajustes; `key` marks the bot's and Global's    | Onboarding |
-| `identities`                  | `(kind, value)` unique, `person_id`, verified, source, first seen; kinds: email, phone,    | Onboarding |
-|                               | Discord username (M5), Airtable record                                                     |            |
-| `person_sources`              | Each source a person came from, with date, reporter and external reference                 | Onboarding |
-| `community_presence`          | Stays: `(person_id, joined_on, left_on, chat, *_reported_by)`; one open at a time (R56)    | Onboarding |
-| `person_events`               | The timeline. Append-only; only anonymisation redacts it. `happened_on`: its day, M5       | Onboarding |
-| `intake_records`              | Every imported or reported record: source, external ID, minimised payload, status, match   | Onboarding |
-| `imports`                     | Each import or sync run: who, when, file hash, counts, dry-run diff                        | Onboarding |
-| `census_links`                | Personal links: person, token hash, expiry, used at; the message it went in (M5)           | Onboarding |
-| `message_templates`           | Mensajes: WhatsApp messages by purpose, the team's or one's own (R71), versions, retired   | Onboarding |
-| `skills`, `interests`         | Lists edited in settings, and the people linked to them                                    | Onboarding |
-| `organisations`               | Outreach organisations (their old `notes` column became their first note, then went)       | Outreach   |
-| `organisation_notes`          | An organisation's timeline of notes. Append-only. `happened_on`: its day (M5, step 6)      | Outreach   |
-| `contacts`                    | Outreach contacts: organisation, person, role, emails, phones, webs, owner, stage (R101)   | Outreach   |
-|                               | `private_to` on these four outreach tables: the one staff member who alone sees a row, or  | Outreach   |
-|                               | null for the team's ("Solo yo", M5, step 6)                                                |            |
-| `campaigns`                   | Goal, language, sender, status, owner                                                      | Outreach   |
-| `campaign_templates`          | A campaign's one letter: subject, body with merge fields, sources, word limit, version     | Outreach   |
-| `campaign_targets`            | Contact × campaign: status, owner, priority, dates, next action                            | Outreach   |
-| `contact_events`              | The outreach timeline. A note's `happened_on`: its day, never to come (M5, step 6)         | Outreach   |
-| `ledger_accounts`             | The chart: code, name, kind, parent's code, treasury flag and IBAN, the year's result      | Cuentas    |
-| `counterparties`              | Who money came from or went to: name, tax ID, province, IBAN (personal data), kind         | Cuentas    |
-| `projects`                    | Money given for a purpose: name, funder (a counterparty), description, active              | Cuentas    |
-| `fiscal_years`                | Calendar years: open, or closed with the assembly's date, by whom and when                 | Cuentas    |
-| `journal_entries`             | Date, concept (personal data), form, draft or posted, number in its year, what it reverses | Cuentas    |
-| `journal_lines`               | An entry's lines: account, debit or credit in cents, project                               | Cuentas    |
-| `receipts`                    | A receipt's row: entry, file name (personal data), type, size, SHA-256; bytes on a volume  | Cuentas    |
-| `bank_statements`             | An imported Norma 43 statement: treasury account, period, balances, the file's SHA-256     | Cuentas    |
-| `bank_statement_lines`        | Its lines: days, amount, the bank's text (personal data), fingerprint, the entry matched   | Cuentas    |
-| `budget_lines`                | A year's budget: an income or expense account (a group or a leaf), its amount              | Cuentas    |
-| `mailings`                    | Emails to members: subject, body, Reply-To (personal data), criteria, state, the press     | Correos    |
-| `mailing_recipients`          | Who an email was meant for: person, identity (never the address), state, tries, token hash | Correos    |
-| `content_items`               | A page or an article of the site, at its address                                           | Contenido  |
-| `content_revisions`           | Every saved version: title, description, Markdown body, day, byline (personal data)        | Contenido  |
-| `content_publications`        | What the site shows of an item and since when; what it will show and when                  | Contenido  |
-| `redirects`                   | An address the site had, sent on to where its page is now (moving a page writes it)        | Contenido  |
-| `site_navigation_revisions`   | Every saved version of the site's menu, footer and icons, as one document                  | Contenido  |
-| `site_navigation_publication` | Which of them the site shows: one row                                                      | Contenido  |
-| `site_home_revisions`         | Every saved version of the site's home page, as one document of blocks                     | Contenido  |
-| `site_home_publication`       | Which of them the site shows: one row                                                      | Contenido  |
-| `site_feeds`                  | What the home page's news and events come from: kind, name, address; taken off, never gone | Contenido  |
-| `site_feed_items`             | What each feed had when last read, with its picture drawn anew; replaced by each reading   | Contenido  |
-| `site_feed_hidden_items`      | The things of a feed's kept off the site, by the feed's own name for each                  | Contenido  |
-| `site_feed_reads`             | How each feed's last reading went, and when it last went well                              | Contenido  |
-| `site_notices`                | A line over the site's header, with its link and its dates                                 | Contenido  |
-| `private.telegram_updates`    | Each processed `update_id`, so redeliveries are harmless; kept a week                      | Bot        |
-| `private.telegram_dialogs`    | A conversation in progress; deleted after an hour                                          | Bot        |
-| `private.telegram_posts`      | Team-group messages per person, so a claim can edit them                                   | Bot        |
-| `auth.telegram_links`         | Telegram user ID ↔ staff account, one each way, and when they were linked                  | Auth       |
-| `auth.telegram_link_codes`    | One-time link codes as SHA-256 hashes: ten minutes, used once                              | Auth       |
-| `auth.assistant_keys`         | A person's keys for their writing assistant, as SHA-256 hashes: 90 days at most (ADR-0008) | Auth       |
-| `auth.*`                      | Better Auth's tables (users, accounts, sessions, two-factor); member tokens in M4          | Auth       |
+| Table                         | Holds                                                                                                     | Module     |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- | ---------- |
+| `staff`                       | Staff accounts' app side: display name, linked person, active flag                                        | Core       |
+| `staff_roles`                 | `(user_id, role)`                                                                                         | Core       |
+| `invitations`                 | Invitations to become staff, with their roles                                                             | Core       |
+| `settings`                    | Thresholds, community chats list, skills and interests lists, digest time (M1)                            | Core       |
+| `audit_log`                   | Every write: actor, channel (web or bot), table, row, what changed. Append-only                           | Core       |
+| `people`                      | Profile, stage, owner, next action and due date, `profile_completed_at`, anonymised flag                  | Onboarding |
+|                               | "Fecha de alta" (`arrived_on`, null: unknown), "Canal de alta" (`arrival_channel_id`); R58                |            |
+|                               | `summary`: the card's one-line internal summary (≤ 200, personal data; M5, step 4)                        |            |
+| `arrival_channels`            | "Canal de alta"'s list, edited by admins in Ajustes; `key` marks the bot's and Global's                   | Onboarding |
+| `identities`                  | `(kind, value)` unique, `person_id`, verified, source, first seen; kinds: email, phone,                   | Onboarding |
+|                               | Discord username (M5), Airtable record                                                                    |            |
+| `person_sources`              | Each source a person came from, with date, reporter and external reference                                | Onboarding |
+| `community_presence`          | Stays: `(person_id, joined_on, left_on, chat, *_reported_by)`; one open at a time (R56)                   | Onboarding |
+| `person_events`               | The timeline. Append-only; only anonymisation redacts it. `happened_on`: its day, M5                      | Onboarding |
+| `intake_records`              | Every imported or reported record: source, external ID, minimised payload, status, match                  | Onboarding |
+| `imports`                     | Each import or sync run: who, when, file hash, counts, dry-run diff                                       | Onboarding |
+| `census_links`                | Personal links: person, token hash, expiry, used at; the message it went in (M5)                          | Onboarding |
+| `message_templates`           | Mensajes: WhatsApp messages by purpose, the team's or one's own (R71), versions, retired                  | Onboarding |
+| `skills`, `interests`         | Lists edited in settings, and the people linked to them                                                   | Onboarding |
+| `organisations`               | Outreach organisations (their old `notes` column became their first note, then went)                      | Outreach   |
+| `organisation_notes`          | An organisation's timeline of notes. Append-only. `happened_on`: its day (M5, step 6)                     | Outreach   |
+| `contacts`                    | Outreach contacts: organisation, person, role, emails, phones, webs, owner, stage (R101)                  | Outreach   |
+|                               | `private_to` on these four outreach tables: the one staff member who alone sees a row, or                 | Outreach   |
+|                               | null for the team's ("Solo yo", M5, step 6)                                                               |            |
+| `campaigns`                   | Goal, language, sender, status, owner                                                                     | Outreach   |
+| `campaign_templates`          | A campaign's one letter: subject, body with merge fields, sources, word limit, version                    | Outreach   |
+| `campaign_targets`            | Contact × campaign: status, owner, priority, dates, next action                                           | Outreach   |
+| `contact_events`              | The outreach timeline. A note's `happened_on`: its day, never to come (M5, step 6)                        | Outreach   |
+| `ledger_accounts`             | The chart: code, name, kind, parent's code, treasury flag and IBAN, the year's result                     | Cuentas    |
+| `counterparties`              | Who money came from or went to: name, tax ID, province, IBAN (personal data), kind                        | Cuentas    |
+| `projects`                    | Money given for a purpose: name, funder (a counterparty), description, active                             | Cuentas    |
+| `fiscal_years`                | Calendar years: open, or closed with the assembly's date, by whom and when                                | Cuentas    |
+| `journal_entries`             | Date, concept (personal data), form, draft or posted, number in its year, what it reverses                | Cuentas    |
+| `journal_lines`               | An entry's lines: account, debit or credit in cents, project                                              | Cuentas    |
+| `receipts`                    | A receipt's row: entry, file name (personal data), type, size, SHA-256; bytes on a volume                 | Cuentas    |
+| `bank_statements`             | An imported Norma 43 statement: treasury account, period, balances, the file's SHA-256                    | Cuentas    |
+| `bank_statement_lines`        | Its lines: days, amount, the bank's text (personal data), fingerprint, the entry matched                  | Cuentas    |
+| `budget_lines`                | A year's budget: an income or expense account (a group or a leaf), its amount                             | Cuentas    |
+| `mailings`                    | Emails to members: subject, body, Reply-To (personal data), criteria, state, the press                    | Correos    |
+| `mailing_recipients`          | Who an email was meant for: person, identity (never the address), state, tries, token hash                | Correos    |
+| `content_items`               | A page, an article or a doubt of the site, at its address                                                 | Contenido  |
+| `content_revisions`           | Every saved version: title, description, Markdown body, day, byline (personal data), a doubt's own fields | Contenido  |
+| `content_publications`        | What the site shows of an item and since when; what it will show and when                                 | Contenido  |
+| `redirects`                   | An address the site had, sent on to where its page is now (moving a page writes it)                       | Contenido  |
+| `site_navigation_revisions`   | Every saved version of the site's menu, footer and icons, as one document                                 | Contenido  |
+| `site_navigation_publication` | Which of them the site shows: one row                                                                     | Contenido  |
+| `site_home_revisions`         | Every saved version of the site's home page, as one document of blocks                                    | Contenido  |
+| `site_home_publication`       | Which of them the site shows: one row                                                                     | Contenido  |
+| `site_feeds`                  | What the home page's news and events come from: kind, name, address; taken off, never gone                | Contenido  |
+| `site_feed_items`             | What each feed had when last read, with its picture drawn anew; replaced by each reading                  | Contenido  |
+| `site_feed_hidden_items`      | The things of a feed's kept off the site, by the feed's own name for each                                 | Contenido  |
+| `site_feed_reads`             | How each feed's last reading went, and when it last went well                                             | Contenido  |
+| `site_notices`                | A line over the site's header, with its link and its dates                                                | Contenido  |
+| `private.telegram_updates`    | Each processed `update_id`, so redeliveries are harmless; kept a week                                     | Bot        |
+| `private.telegram_dialogs`    | A conversation in progress; deleted after an hour                                                         | Bot        |
+| `private.telegram_posts`      | Team-group messages per person, so a claim can edit them                                                  | Bot        |
+| `auth.telegram_links`         | Telegram user ID ↔ staff account, one each way, and when they were linked                                 | Auth       |
+| `auth.telegram_link_codes`    | One-time link codes as SHA-256 hashes: ten minutes, used once                                             | Auth       |
+| `auth.assistant_keys`         | A person's keys for their writing assistant, as SHA-256 hashes: 90 days at most (ADR-0008)                | Auth       |
+| `auth.*`                      | Better Auth's tables (users, accounts, sessions, two-factor); member tokens in M4                         | Auth       |
 
 Tables are in `app` unless their schema is named.
 

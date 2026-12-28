@@ -178,7 +178,8 @@ ALTER TYPE app.contact_stage OWNER TO pauseai_backoffice_owner;
 
 CREATE TYPE app.content_kind AS ENUM (
     'page',
-    'article'
+    'article',
+    'doubt'
 );
 
 
@@ -1517,6 +1518,27 @@ CREATE FUNCTION private.content_redirects() RETURNS TABLE(from_path text, to_pat
 
 
 ALTER FUNCTION private.content_redirects() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: content_revision_kind(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_revision_kind() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF NOT EXISTS (SELECT 1 FROM app.content_items i
+                    WHERE i.id = NEW.item_id AND (i.kind = 'doubt') = (NEW.theme IS NOT NULL)) THEN
+      RAISE EXCEPTION 'a doubt has a theme and an answer, and nothing else does'
+        USING ERRCODE = 'check_violation', HINT = 'doubt';
+    END IF;
+    RETURN NULL;
+  END
+  $$;
+
+
+ALTER FUNCTION private.content_revision_kind() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: content_revision_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -3178,11 +3200,12 @@ ALTER FUNCTION private.private_rules() OWNER TO pauseai_backoffice_owner;
 -- Name: published_content(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, body text, happened_on date, byline text, published_at timestamp with time zone)
+CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, body text, happened_on date, byline text, published_at timestamp with time zone, theme text, claim text, answer text, sources text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-    SELECT i.kind, i.path, r.title, r.description, r.body, r.happened_on, r.byline, p.published_at
+    SELECT i.kind, i.path, r.title, r.description, r.body, r.happened_on, r.byline, p.published_at,
+           r.theme, r.claim, r.answer, r.sources
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
@@ -3191,6 +3214,25 @@ CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind 
 
 
 ALTER FUNCTION private.published_content(content_path text) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: published_doubts(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.published_doubts() RETURNS TABLE(path text, title text, theme text, claim text, answer text, keywords text, has_more boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT i.path, r.title, r.theme, r.claim, r.answer, r.keywords, btrim(r.body) <> ''
+      FROM app.content_items i
+      JOIN app.content_publications p ON p.item_id = i.id
+      JOIN app.content_revisions r ON r.id = p.published_revision_id
+     WHERE i.kind = 'doubt'
+     ORDER BY i.path
+  $$;
+
+
+ALTER FUNCTION private.published_doubts() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: published_home(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -4726,10 +4768,25 @@ CREATE TABLE app.content_revisions (
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     channel text,
+    theme text,
+    claim text,
+    answer text,
+    sources text,
+    keywords text,
+    CONSTRAINT content_revisions_answer_check CHECK (((btrim(answer) <> ''::text) AND (length(answer) <= 3000))),
     CONSTRAINT content_revisions_body_check CHECK ((length(body) <= 200000)),
     CONSTRAINT content_revisions_byline_check CHECK (((btrim(byline) <> ''::text) AND (length(byline) <= 200))),
     CONSTRAINT content_revisions_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
+    CONSTRAINT content_revisions_claim_check CHECK (((btrim(claim) <> ''::text) AND (length(claim) <= 200))),
     CONSTRAINT content_revisions_description_check CHECK (((btrim(description) <> ''::text) AND (length(description) <= 300))),
+    CONSTRAINT content_revisions_doubt CHECK (
+CASE
+    WHEN (theme IS NULL) THEN ((answer IS NULL) AND (claim IS NULL) AND (sources IS NULL) AND (keywords IS NULL))
+    ELSE ((answer IS NOT NULL) AND (description IS NULL) AND (happened_on IS NULL) AND (byline IS NULL))
+END),
+    CONSTRAINT content_revisions_keywords_check CHECK (((btrim(keywords) <> ''::text) AND (length(keywords) <= 300))),
+    CONSTRAINT content_revisions_sources_check CHECK (((btrim(sources) <> ''::text) AND (length(sources) <= 5000))),
+    CONSTRAINT content_revisions_theme_check CHECK (((theme ~ '^[^\s,"{}]([^,"{}]*[^\s,"{}])?$'::text) AND (length(theme) <= 60))),
     CONSTRAINT content_revisions_title_check CHECK (((btrim(title) <> ''::text) AND (length(title) <= 200)))
 );
 
@@ -7841,6 +7898,13 @@ CREATE TRIGGER keep_an_admin AFTER DELETE ON app.staff_roles FOR EACH ROW WHEN (
 
 
 --
+-- Name: content_revisions kind; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER kind AFTER INSERT ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.content_revision_kind();
+
+
+--
 -- Name: content_items moved; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9300,7 +9364,7 @@ ALTER TABLE app.arrival_channels ENABLE ROW LEVEL SECURITY;
 -- Name: content_items assistant_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY assistant_insert ON app.content_items FOR INSERT TO pauseai_backoffice_app WITH CHECK ((( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can) AND (kind = 'page'::app.content_kind)));
+CREATE POLICY assistant_insert ON app.content_items FOR INSERT TO pauseai_backoffice_app WITH CHECK ((( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can) AND (kind = ANY (ARRAY['page'::app.content_kind, 'doubt'::app.content_kind]))));
 
 
 --
@@ -9316,7 +9380,7 @@ CREATE POLICY assistant_insert ON app.content_revisions FOR INSERT TO pauseai_ba
 -- Name: content_items assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
-CREATE POLICY assistant_read ON app.content_items FOR SELECT TO pauseai_backoffice_app USING ((( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can) AND (kind = 'page'::app.content_kind)));
+CREATE POLICY assistant_read ON app.content_items FOR SELECT TO pauseai_backoffice_app USING ((( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can) AND (kind = ANY (ARRAY['page'::app.content_kind, 'doubt'::app.content_kind]))));
 
 
 --
@@ -10757,6 +10821,13 @@ GRANT ALL ON FUNCTION private.content_redirects() TO pauseai_backoffice_public;
 
 
 --
+-- Name: FUNCTION content_revision_kind(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_revision_kind() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION content_revision_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -11101,6 +11172,14 @@ REVOKE ALL ON FUNCTION private.private_rules() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.published_content(content_path text) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.published_content(content_path text) TO pauseai_backoffice_public;
+
+
+--
+-- Name: FUNCTION published_doubts(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.published_doubts() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.published_doubts() TO pauseai_backoffice_public;
 
 
 --
@@ -12209,6 +12288,41 @@ GRANT INSERT(happened_on) ON TABLE app.content_revisions TO pauseai_backoffice_a
 --
 
 GRANT INSERT(byline) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.theme; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(theme) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.claim; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(claim) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.answer; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(answer) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.sources; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(sources) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.keywords; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(keywords) ON TABLE app.content_revisions TO pauseai_backoffice_app;
 
 
 --

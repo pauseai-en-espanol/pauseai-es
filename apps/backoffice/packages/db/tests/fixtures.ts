@@ -162,6 +162,10 @@ export const CONTENT = {
   pageDraft: '0190f8c4-0000-7000-8000-0000000007b2',
   article: '0190f8c4-0000-7000-8000-0000000007a2',
   articleRevision: '0190f8c4-0000-7000-8000-0000000007b3',
+  /** A doubt the site shows, with a later draft. */
+  doubt: '0190f8c4-0000-7000-8000-0000000007a3',
+  doubtRevision: '0190f8c4-0000-7000-8000-0000000007b4',
+  doubtDraft: '0190f8c4-0000-7000-8000-0000000007b5',
   /** The page's old address, sent on to it. */
   redirect: '0190f8c4-0000-7000-8000-0000000007c1',
   /** The menu the site shows, which leads to the page and to the article, never shown. */
@@ -566,8 +570,17 @@ const loadContent = async (client: pg.Client): Promise<void> => {
   await as(USERS.writer);
   await client.query(
     `INSERT INTO app.content_items (id, kind, path) VALUES ($1, 'page', '/pagina-de-ejemplo'),
-                                                         ($2, 'article', '/articulos/articulo-de-ejemplo')`,
-    [C.page, C.article],
+                                                         ($2, 'article', '/articulos/articulo-de-ejemplo'),
+                                                         ($3, 'doubt', '/dudas/duda-de-ejemplo')`,
+    [C.page, C.article, C.doubt],
+  );
+  await client.query(
+    `INSERT INTO app.content_revisions (id, item_id, title, body, theme, claim, answer, sources, keywords)
+     VALUES ($1, $3, '¿Una duda de ejemplo?', '', 'Tema de ejemplo', 'Es una duda.', 'Respuesta de ejemplo.',
+             'Fuente de ejemplo.', 'palabra'),
+            ($2, $3, '¿Una duda de ejemplo, corregida?', 'Más de ejemplo.', 'Tema de ejemplo', NULL,
+             'Respuesta de ejemplo.', NULL, NULL)`,
+    [C.doubtRevision, C.doubtDraft, C.doubt],
   );
   await client.query(
     `INSERT INTO app.content_revisions (id, item_id, title, body, happened_on, byline)
@@ -578,8 +591,8 @@ const loadContent = async (client: pg.Client): Promise<void> => {
   );
   await as(USERS.publisher);
   await client.query(
-    `INSERT INTO app.content_publications (item_id, published_revision_id) VALUES ($1, $2)`,
-    [C.page, C.pageRevision],
+    `INSERT INTO app.content_publications (item_id, published_revision_id) VALUES ($1, $2), ($3, $4)`,
+    [C.page, C.pageRevision, C.doubt, C.doubtRevision],
   );
   await client.query(
     `INSERT INTO app.redirects (id, from_path, to_path) VALUES ($1, '/pagina-antigua', '/pagina-de-ejemplo')`,

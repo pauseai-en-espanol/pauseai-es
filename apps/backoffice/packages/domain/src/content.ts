@@ -45,6 +45,11 @@ export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
    * `orden`, the last part of each one's address (`la-carrera, empleo`), is the order they go in (`inSectionOrder`).
    */
   subpaginas: { form: 'leaf', attributes: { orden: { pattern: SECTION_ORDER } } },
+  /**
+   * Every published doubt (content spec §3d), to look through by theme or by its words. `temas` is the order its themes
+   * go in (`byTheme`).
+   */
+  dudas: { form: 'leaf', attributes: { temas: ANY_TEXT } },
   /** A YouTube video by its id, loaded only when played. */
   video: { form: 'leaf', attributes: { youtube: { pattern: /^[\w-]{11}$/u, required: true } } },
 };
@@ -56,6 +61,7 @@ export type ContentProblem =
   | { kind: 'html'; line: number }
   | { kind: 'unknownBlock'; line: number; name: string }
   | { kind: 'blockForm'; line: number; name: string }
+  | { kind: 'blockHere'; line: number; name: string }
   | { kind: 'blockAttribute'; line: number; name: string; attribute: string }
   | { kind: 'image'; line: number };
 
@@ -67,8 +73,11 @@ const parser = unified().use(remarkParse).use(remarkGfm).use(remarkDirective);
  */
 export const parseContent = (body: string): Root => parser.parse(body);
 
-/** What stops a body from being saved, in the order it's written; none when it's fine. */
-export const contentProblems = (body: string): ContentProblem[] => {
+/**
+ * What stops a body from being saved, in the order it's written; none when it's fine. A text that isn't a page's body,
+ * a doubt's answer, takes no blocks.
+ */
+export const contentProblems = (body: string, blocks = true): ContentProblem[] => {
   const problems: ContentProblem[] = [];
   visit(parseContent(body), (node) => {
     const line = node.position?.start.line ?? 0;
@@ -82,6 +91,10 @@ export const contentProblems = (body: string): ContentProblem[] => {
       const rule = Object.hasOwn(CONTENT_BLOCKS, node.name) ? CONTENT_BLOCKS[node.name] : undefined;
       if (!rule) {
         problems.push({ kind: 'unknownBlock', line, name: node.name });
+        return;
+      }
+      if (!blocks) {
+        problems.push({ kind: 'blockHere', line, name: node.name });
         return;
       }
       if ((rule.form === 'container') !== (node.type === 'containerDirective')) {
@@ -105,6 +118,19 @@ export const contentProblems = (body: string): ContentProblem[] => {
     }
   });
   return problems;
+};
+
+/** A body's words alone, in a line: what it says where only text goes. */
+export const plainText = (body: string): string => {
+  const words: string[] = [];
+  visit(parseContent(body), (node) => {
+    if (node.type === 'text' || node.type === 'inlineCode') {
+      words.push(node.value);
+    } else if (words.length > 0 && (node.type === 'paragraph' || node.type === 'break')) {
+      words.push(' ');
+    }
+  });
+  return words.join('').replaceAll(/\s+/gu, ' ').trim();
 };
 
 /** Whether a body has a block, by its name. */

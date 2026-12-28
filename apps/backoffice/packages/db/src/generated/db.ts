@@ -22,7 +22,7 @@ export type AppContactEventKind =
 
 export type AppContactStage = 'ally' | 'contacted' | 'declined' | 'engaged' | 'to_contact';
 
-export type AppContentKind = 'article' | 'page';
+export type AppContentKind = 'article' | 'doubt' | 'page';
 
 export type AppCounterpartyKind = 'organisation' | 'person';
 
@@ -367,18 +367,23 @@ export interface AppContentPublications {
 }
 
 export interface AppContentRevisions {
+  answer: string | null;
   body: string;
   /**
    * personal data
    */
   byline: string | null;
   channel: string | null;
+  claim: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   description: string | null;
   happened_on: Timestamp | null;
   id: Generated<string>;
   item_id: string;
+  keywords: string | null;
+  sources: string | null;
+  theme: string | null;
   title: string;
 }
 

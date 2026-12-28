@@ -2,6 +2,7 @@
 
 - **Status:** Accepted in outline (Dani, 2026-12-27: "make sure the MCP is ready so that you can regenerate the content
   the right way"), as one that reads the pages, saves drafts and never publishes. The details below are this record's.
+  Amended 2026-12-28: it reads the doubts too, and saves drafts of them ([content](../spec/content.md) §3d)
 - **Date:** 2026-12-27
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) §4; [ADR-0002](0002-authorization-and-data-protection.md) (channels, RLS, public
@@ -46,20 +47,20 @@ build and run.
 
 1. **An MCP server in the API, at `/api/mcp`** on the staff host. No new deployable, port or host. It keeps no
    session: each request stands alone.
-2. **Three tools:** `list_pages`, `read_page` and `save_draft`. Nothing publishes, moves, withdraws or deletes, and
-   nothing reaches the menu, the notices or the redirects. Its instructions say how the site's pages are written, with
-   every block (a test keeps them complete).
+2. **Four tools:** `list_pages`, `read_page`, `save_draft` and, for a doubt, `save_doubt`. Nothing publishes, moves,
+   withdraws or deletes, and nothing reaches the menu, the notices or the redirects. Its instructions say how the
+   site's pages are written, with every block (a test keeps them complete).
 3. **A third channel, `assistant`** (`app.channel`), with its own helper, `private.assistant_can`, true only through it,
    at aal 2, for an active staff member who holds one of the roles. `staff_can` and `bot_can` stay false there, so the
    assistant is closed to everything by default, as the bot is. Policies open to it, on purpose:
-   - `content_items` and `content_revisions`: pages only, never articles, read and added to by `redaccion` or
+   - `content_items` and `content_revisions`: pages and doubts only, never articles, read and added to by `redaccion` or
      `publicacion`; a revision only without a byline;
    - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken.
 4. **Who wrote what:** each revision keeps the channel it came through (`content_revisions.channel`, stamped), and the
    staff app shows "con su asistente" beside its person's name. The audit log keeps the channel too.
 5. **No personal data.** The assistant never gets a byline, nor who saved a version. A signed page is read without its
    byline, and saving over one is refused, so the byline isn't lost: a person does it.
-6. **Nobody's work is overwritten:** `save_draft` names the revision it started from, and is refused if there's a newer
+6. **Nobody's work is overwritten:** a save names the revision it started from, and is refused if there's a newer
    one. Every version is kept in any case.
 7. **Keys** (`auth.assistant_keys`):
    - made in Ajustes by whoever writes the pages, with a second factor of the last 12 hours (PLAN D23), five at most;

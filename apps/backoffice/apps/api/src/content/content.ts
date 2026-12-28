@@ -1,4 +1,5 @@
 import type { DB } from '@backoffice/db/generated/db';
+import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
 import type { Transaction } from 'kysely';
 
 import { sql } from 'kysely';
@@ -13,7 +14,7 @@ export const CONTENT = sql<{
   ok: boolean;
 }>`SELECT private.staff_can('redaccion', 'publicacion') AS ok`;
 
-export const CONTENT_KINDS = ['page', 'article'] as const;
+export const CONTENT_KINDS = ['page', 'article', 'doubt'] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
 /** Where an item is on the site and what it is: what a change to it makes the site refresh. */
@@ -33,6 +34,8 @@ export interface RevisionInput {
   body: string;
   happenedOn: string | null;
   byline: string | null;
+  /** A doubt's own fields (content spec §3d), and null for what isn't one. */
+  doubt: Doubt | null;
 }
 
 export interface ContentSummary {
@@ -42,6 +45,8 @@ export interface ContentSummary {
   /** The draft's title: the latest revision's. */
   title: string;
   description: string | null;
+  /** A doubt's; null for what isn't one. */
+  theme: string | null;
   savedAt: string;
   savedBy: string | null;
   /** Whether the site shows a revision of it, and whether that's the draft. */
@@ -54,7 +59,7 @@ export interface ContentSummary {
 /** Every item, the latest saved first, with its draft's title and what the site shows of it. */
 export const listContent = async (trx: Transaction<DB>): Promise<ContentSummary[]> => {
   const { rows } = await sql<ContentSummary>`
-    SELECT i.id, i.kind, i.path, r.title, r.description, ${instant('r.created_at')} AS "savedAt", s.display_name AS "savedBy",
+    SELECT i.id, i.kind, i.path, r.title, r.description, r.theme, ${instant('r.created_at')} AS "savedAt", s.display_name AS "savedBy",
            p.published_revision_id IS NOT NULL AS published,
            p.published_revision_id IS NOT DISTINCT FROM r.id AS "publishedIsDraft",
            ${instant('p.published_at')} AS "publishedAt", ${instant('p.publish_at')} AS "publishAt"
@@ -103,7 +108,10 @@ export interface ContentItem {
 }
 
 const REVISION_COLUMNS = sql`v.id, v.title, v.description, v.body, to_json(v.happened_on)#>>'{}' AS "happenedOn",
-  v.byline, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
+  v.byline,
+  CASE WHEN v.theme IS NOT NULL THEN jsonb_build_object('theme', v.theme, 'claim', v.claim, 'answer', v.answer,
+                                                        'sources', v.sources, 'keywords', v.keywords)
+  END AS doubt, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
   v.channel = 'assistant' AS "byAssistant"`;
 
 /** An item with its draft and its revisions, or undefined when there's none (or the actor may not see it). */
@@ -174,6 +182,11 @@ const insertRevision = async (
       body: input.body,
       happened_on: input.happenedOn,
       byline: input.byline,
+      theme: input.doubt?.theme ?? null,
+      claim: input.doubt?.claim ?? null,
+      answer: input.doubt?.answer ?? null,
+      sources: input.doubt?.sources ?? null,
+      keywords: input.doubt?.keywords ?? null,
     })
     .returning('id')
     .executeTakeFirstOrThrow();
@@ -207,6 +220,26 @@ export const saveRevision = async (
     .where('id', '=', itemId)
     .executeTakeFirst();
   return exists ? insertRevision(trx, itemId, input) : undefined;
+};
+
+/** A doubt as the site's explorer has it, and whether the site shows it: its latest version where it doesn't. */
+export type DoubtSummary = ShownDoubt & { published: boolean };
+
+/** Every doubt, by its address: what the explorer's block shows in a page's preview (content spec §3d). */
+export const listDoubts = async (trx: Transaction<DB>): Promise<DoubtSummary[]> => {
+  const { rows } = await sql<DoubtSummary>`
+    SELECT i.path, r.title, r.theme, r.claim, r.answer, r.keywords, btrim(r.body) <> '' AS "hasMore",
+           p.published_revision_id IS NOT NULL AS published
+      FROM app.content_items i
+      LEFT JOIN app.content_publications p ON p.item_id = i.id
+      JOIN LATERAL (
+        SELECT * FROM app.content_revisions v
+         WHERE v.item_id = i.id AND (p.published_revision_id IS NULL OR v.id = p.published_revision_id)
+         ORDER BY v.created_at DESC, v.id DESC LIMIT 1
+      ) r ON true
+     WHERE i.kind = 'doubt'
+     ORDER BY i.path`.execute(trx);
+  return rows;
 };
 
 /** Publicación: who decides what the site shows. */

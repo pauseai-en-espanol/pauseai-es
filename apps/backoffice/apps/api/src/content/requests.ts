@@ -37,12 +37,16 @@ export const ID_PARAMS = { type: 'object', properties: { id: UUID }, required: [
 
 /**
  * The refusals the content's rules raise that the API answers in their own words (migration content_site): a redirect
- * from a page's address, or to an address without one; a new page at an address that redirects.
+ * from a page's address, or to an address without one; a new page at an address that redirects. And a version with a
+ * doubt's fields of what isn't one, or without them of one that is (migration doubts).
  */
 const contentRefusal = (error: unknown): Refusal | undefined => {
   const { code, hint } = (error ?? {}) as { code?: unknown; hint?: unknown };
   if (code === '23514' && (hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')) {
     return new Refusal(409, hint);
+  }
+  if (code === '23514' && hint === 'doubt') {
+    return new Refusal(400, 'invalid', { field: 'doubt' });
   }
   return undefined;
 };

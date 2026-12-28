@@ -35,11 +35,11 @@ member does, and nothing else outside the content.
 | The site (read route) | published only         | no                              | read           | served      |
 
 Whoever has one of the two may also connect **a writing assistant** of their own, in Ajustes
-([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages and saves drafts in their name, never
-publishes, and never sees an article, a byline or anything about anyone.
+([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages and the doubts (§3d) and saves drafts of
+them in their name, never publishes, and never sees an article, a byline or anything about anyone.
 
-In the staff app's menu, the Web group (Páginas, Portada, Menú y pie, Fuentes, Avisos) is for whoever holds `redaccion`
-or `publicacion`, who are also the only ones its pages, the API and the database let in. An admin who opens
+In the staff app's menu, the Web group (Páginas, Dudas, Portada, Menú y pie, Fuentes, Avisos) is for whoever holds
+`redaccion` or `publicacion`, who are also the only ones its pages, the API and the database let in. An admin who opens
 `/contenido` without either is told where to give themselves one: Equipo.
 
 Publishing is writing to `app.content_publications` (§3), which only `publicacion` may write: who may
@@ -51,12 +51,12 @@ All in `app`, under the new-table checklist (CONTRIBUTING.md): RLS through `staf
 `private.stamp`, `private.audit`, an RLS matrix entry, data-rule tests (`packages/db/tests/content.spec.ts`) and
 mutations (`scripts/mutations/content.json`). Nothing is deleted.
 
-### `app.content_items`: a page or an article (C1, built)
+### `app.content_items`: a page, an article or a doubt (C1, built)
 
 | Column                     | Type               | Notes                                                                    |
 | -------------------------- | ------------------ | ------------------------------------------------------------------------ |
 | `id`                       | `uuid`             | `uuidv7()`                                                               |
-| `kind`                     | `app.content_kind` | `page` (stands alone) or `article` (dated, in the articles' index)       |
+| `kind`                     | `app.content_kind` | `page` (stands alone), `article` (dated, unused: §3b) or `doubt` (§3d)   |
 | `path`                     | `text`             | Unique: `/pausa`, `/riesgos/empleo`; lower case segments, single hyphens |
 | `created_by`, `created_at` | as everywhere      | Stamped                                                                  |
 
@@ -65,16 +65,17 @@ and its old address then redirects to the new one, in the same transaction (`app
 
 ### `app.content_revisions`: every saved version, append-only (C1, built)
 
-| Column                     | Type          | Notes                                                                  |
-| -------------------------- | ------------- | ---------------------------------------------------------------------- |
-| `id`                       | `uuid`        | `uuidv7()`; the latest of an item's is its draft                       |
-| `item_id`                  | `uuid`        | Its item                                                               |
-| `title`, `description`     | `text`        | `description` is what search engines and social cards show             |
-| `body`                     | `text`        | Markdown with named blocks (§4), which the API checks; at most 200,000 |
-| `happened_on`              | `date`, null  | An article's day, never in the future                                  |
-| `byline`                   | `text`, null  | Optional (C-Q2): a name, with the person's agreement; `personal data`  |
-| `channel`                  | `text`        | `web`, or `assistant` for a writing assistant's (ADR-0008); stamped    |
-| `created_by`, `created_at` | as everywhere | Stamped                                                                |
+| Column                                            | Type          | Notes                                                                  |
+| ------------------------------------------------- | ------------- | ---------------------------------------------------------------------- |
+| `id`                                              | `uuid`        | `uuidv7()`; the latest of an item's is its draft                       |
+| `item_id`                                         | `uuid`        | Its item                                                               |
+| `title`, `description`                            | `text`        | `description` is what search engines and social cards show             |
+| `body`                                            | `text`        | Markdown with named blocks (§4), which the API checks; at most 200,000 |
+| `happened_on`                                     | `date`, null  | An article's day, never in the future                                  |
+| `byline`                                          | `text`, null  | Optional (C-Q2): a name, with the person's agreement; `personal data`  |
+| `theme`, `claim`, `answer`, `sources`, `keywords` | `text`, null  | A doubt's own (§3d), and null for what isn't one                       |
+| `channel`                                         | `text`        | `web`, or `assistant` for a writing assistant's (ADR-0008); stamped    |
+| `created_by`, `created_at`                        | as everywhere | Stamped                                                                |
 
 `private.forbid_mutation()` on `UPDATE`, `DELETE` and `TRUNCATE`, the owner included, and an entry in the catalog
 test's `APPEND_ONLY`: undoing is publishing an earlier revision again, never editing one. Step C4 adds the social
@@ -133,12 +134,12 @@ the staff app (Páginas › Redirecciones), and move a page from its own screen.
 Agreed with Dani on 2026-12-27, once the site's preview showed a menu fixed in its code, seven of its links leading to
 pages nobody had written: whatever a visitor reads or presses is written in the backoffice, and the site's code keeps
 the design and the kinds of block. In the staff app, the Web group is **Páginas** (with a link to **Redirecciones**),
-**Portada** (§3c), **Menú y pie**, **Fuentes** (§3c) and **Avisos**.
+**Dudas** (§3d), **Portada** (§3c), **Menú y pie**, **Fuentes** (§3c) and **Avisos**.
 
-- **One kind of thing to write: a page.** News stays on Substack, so nobody creates an article any more; the kind stays
-  in the database, unused. A **section** is a page with others under its address (`/riesgos`, `/riesgos/empleo`), and
-  the block `subpaginas` (§4) lists them in the order it gives, so `/riesgos` is a page like any other. The label over a
-  page's title is its section's, a link to it.
+- **One kind of thing to write: a page** (and, since 2026-12-28, a doubt: §3d). News stays on Substack, so nobody
+  creates an article any more; the kind stays in the database, unused. A **section** is a page with others under its
+  address (`/riesgos`, `/riesgos/empleo`), and the block `subpaginas` (§4) lists them in the order it gives, so
+  `/riesgos` is a page like any other. The label over a page's title is its section's, a link to it.
 - **The menu, the footer and its icons** are one document, saved in versions and published like a page
   (`app.site_navigation_revisions`, append-only; `app.site_navigation_publication`, one row, Publicación's). A link
   names one of the pages by its id, or another site by its `https://` address. The site gets the published version with
@@ -229,6 +230,41 @@ chooses among them in the blocks. A feed taken off is kept for the versions that
   leads to them, each redirect checked again, with a limit of size and time; it says nothing of who asks. A feed's XML
   that declares entities is refused, and nothing it writes is taken as HTML.
 
+## 3d. The doubts
+
+Agreed with Dani on 2026-12-28 (PLAN R114), from the association's list of classic counterarguments and the "Explorar las
+dudas" prototype it gave rise to: what people usually say against a pause, each turned into a question with a short
+answer, to be looked through. It isn't a page with 24 headings: each doubt is shared, corrected and published on its own.
+
+- **A doubt is content like a page,** at an address of its own (`/dudas/desenchufarla`), with the same versions,
+  publication, redirects and roles. Its `title` is the question and its `body` the long answer, which may be empty: a
+  doubt can be published with its short answer alone. It has no description, day or byline, and has instead:
+
+  | Column     | What it is                                                                                             |
+  | ---------- | ------------------------------------------------------------------------------------------------------ |
+  | `theme`    | What the site groups it under; written by the team, up to 60 letters, without commas or quotes         |
+  | `claim`    | How it's usually said ("Bastaría con desenchufarla"); optional, up to 200                              |
+  | `answer`   | The short answer: about a hundred words, 3,000 letters at most; Markdown without blocks                |
+  | `sources`  | Where it comes from, with the credit and licence of what it adapts; optional, up to 5,000; as `answer` |
+  | `keywords` | Words people look for it with that aren't in it; optional, up to 300; never drawn                      |
+
+  The database keeps the two apart: a doubt's version has a theme and an answer, and no other item's has any of these
+  (`content_revisions_doubt`, the trigger `kind`).
+
+- **The explorer is a block, `dudas`** (§4), so its page is one like any other, with its words and its place in the menu
+  the team's. It has every published doubt by theme, a search, and "Una al azar", which repeats none until all have come
+  out. A doubt opens where it is, with its short answer and a link to its page. All of it is in the page as it's served:
+  without scripts, the doubts are there and each can be opened.
+  - **The search** is the browser's, since they are few and all there: by the start of each word, without accents or
+    plurals, those with every word first, and what is in the question, how it's said, its theme or its search words
+    before what is in its answer (`packages/domain/src/doubts.ts`). What is looked for is told to nobody.
+- **A doubt's page** has the question, how it's said, the short answer, the long one if any, the sources, and the other
+  doubts of its theme. What search engines and social cards say of it is the start of its answer.
+- **Dudas,** in the staff app, lists them by theme. One is written in the editor the pages have (§4), with its own
+  fields; the page with the explorer has them in its preview, those the site doesn't show yet too, marked.
+- **The page of arguments (`/contraargumentos`) became `/dudas`** by a migration (`doubts_address`), its links and its old
+  address with it.
+
 ## 4. Writing: Markdown and named blocks
 
 The body is Markdown (CommonMark and GFM tables), the format the current pages are in, plus a fixed set of named
@@ -249,6 +285,7 @@ Texto del recuadro, en Markdown.
 | `recuadro`                | The info box of the current risk articles                                                          |
 | `formulario-inscripcion`  | The join form (Global's embed until pauseai-es PLAN Q2 is decided)                                 |
 | `subpaginas`              | The published pages right under this one's address, as cards, in the order its `orden` gives (§3b) |
+| `dudas`                   | Every published doubt, to look through, its themes in the order its `temas` gives (§3d)            |
 | `video`                   | A YouTube video, loaded only when played (no third-party request before)                           |
 | `cita`                    | A quote with its source                                                                            |
 | `imagen:<id>` in an image | An uploaded image, with its variants and its `alt`                                                 |
@@ -257,7 +294,9 @@ As built (C1, `packages/domain/src/content.ts`): `recuadro` takes an optional `t
 (each non-blank, 200 characters at most); `video` needs `youtube`, an 11-character video id; `formulario-inscripcion`
 takes nothing. `subpaginas` takes an optional `orden`, the last part of each page's address (`la-carrera, noticias-falsas,
 empleo`), which the editor writes when they are moved up or down in its preview; a page it doesn't name goes after
-those it does, by its title (PLAN R111). Only whole lines are blocks (`:::name` and `::name`): an inline `:name`,
+those it does, by its title (PLAN R111). `dudas` takes an optional `temas`, the themes' names (`Riesgo y urgencia, Reglas
+y empresas`); one it doesn't name goes after those it does. A doubt's short answer and its sources take no blocks. Only
+whole lines are blocks (`:::name` and `::name`): an inline `:name`,
 which the directive syntax also reads, is ordinary text (a time such as 10:30), printed as written. An image's address
 must be an uploaded one, `imagen:<uuid>` (step C4); until then a page has none.
 
@@ -310,12 +349,12 @@ census form has its own:
   stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)` (without bodies, the latest
   first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
   `private.published_navigation()` and `private.current_notice()` (§3b); `private.published_home()` and
-  `private.feed_image(item, version)` (§3c); `private.image(id, variant)` from C4 and
+  `private.feed_image(item, version)` (§3c); `private.published_doubts()` (§3d); `private.image(id, variant)` from C4 and
   `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role): ADR-0002 and the
   catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article` and `GET /site/redirects` (C3b, [staff
   API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/home` and
-  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/images/<id>/<variant>` (C4) and
+  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/doubts` (§3d); `GET /site/images/<id>/<variant>` (C4) and
   `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The site serves the images under its own
   address, so its pages load nothing from another (C-Q5).
 - **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache tags
@@ -353,6 +392,9 @@ Run against a local database first, then in production, with its report kept.
 | C4   | Images: upload, resizing, the persistent volume (the deployment repository's part first)        |
 | C5   | Scheduling and its job; search                                                                  |
 | C6   | The current pages, as drafts, through the writing assistant (ADR-0008), then published          |
+
+Beside these steps, and built: the menu, the footer and the notices (§3b), the home page and its feeds (§3c), and the
+doubts (§3d).
 
 ## 9. Decided (Dani, 2026-12-07)
 

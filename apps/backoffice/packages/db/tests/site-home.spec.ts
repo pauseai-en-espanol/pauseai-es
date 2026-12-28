@@ -97,7 +97,10 @@ describe('the home page (content spec §3c)', () => {
       const shown = await home(client);
       expect(Object.keys(shown ?? {})).toEqual(['document', 'pages', 'feeds']);
       expect(shown?.document.blocks[0]).toMatchObject({ title: 'Portada de ejemplo' });
-      expect(shown?.pages).toEqual({ [CONTENT.page]: '/pagina-de-ejemplo' });
+      expect(shown?.pages).toEqual({
+        [CONTENT.page]: '/pagina-de-ejemplo',
+        [CONTENT.doubt]: '/dudas/duda-de-ejemplo',
+      });
       expect(shown?.feeds).toEqual([
         {
           id: CONTENT.feed,
@@ -138,7 +141,7 @@ describe('the home page (content spec §3c)', () => {
         'UPDATE app.content_publications SET published_revision_id = NULL WHERE item_id = $1',
         [CONTENT.page],
       );
-      expect((await home(client))?.pages).toEqual({});
+      expect((await home(client))?.pages).toEqual({ [CONTENT.doubt]: '/dudas/duda-de-ejemplo' });
     });
   });
 
