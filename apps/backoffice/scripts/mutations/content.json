@@ -206,5 +206,45 @@
     "new": "ALTER POLICY publicacion_update ON app.content_publications\n  USING ((SELECT private.staff_can('admin', 'publicacion'))) WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
+  },
+  {
+    "name": "an English address stays",
+    "file": "db/migrations/20261228081000_spanish_addresses.sql",
+    "old": "         ('/polls-and-surveys', '/encuestas'),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page moves to an address another page took",
+    "file": "db/migrations/20261228081000_spanish_addresses.sql",
+    "old": "   AND NOT EXISTS (SELECT 1 FROM app.content_items other WHERE other.path = m.new_path);",
+    "new": ";",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an old address redirects where there is no page",
+    "file": "db/migrations/20261228081000_spanish_addresses.sql",
+    "old": " WHERE EXISTS (SELECT 1 FROM app.content_items i WHERE i.path = m.to_path)\n   AND NOT EXISTS",
+    "new": " WHERE NOT EXISTS",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an old address redirects over a page that is there",
+    "file": "db/migrations/20261228081000_spanish_addresses.sql",
+    "old": "\n   AND NOT EXISTS (SELECT 1 FROM app.content_items i WHERE i.path = m.from_path)",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the move stops at a redirect someone made",
+    "file": "db/migrations/20261228081000_spanish_addresses.sql",
+    "old": "\nON CONFLICT (from_path) DO NOTHING;",
+    "new": ";",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts",
+    "cwd": "packages/db"
   }
 ]

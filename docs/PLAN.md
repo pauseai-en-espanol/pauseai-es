@@ -256,6 +256,7 @@ repository, where the list of apps would live (Dani, 2026-12-06).
 | **D9**  | The code is MIT; the merchandise's designs stay CC BY-SA 4.0; the presentations' content is CC BY 4.0 ([ADR-0001 §5](adr/0001-monorepo-layout.md#5-licences))                                                                                                                       | Dani, 2026-12-06 |
 | **D10** | The new site keeps 17 of the current site's 91 pages: PauseAI España's own, the proposal, six explainers and the legal pages, rewritten. Gone content is gone: dropped pages answer 404, nothing forwards to Global's ([inventory](site/inventory.md))                              | Dani, 2026-12-07 |
 | **D11** | Content: `redaccion` writes, `publicacion` publishes; optional bylines; nothing recorded about images of people; reads through the `public` role; images on a persistent volume the API owns ([content spec §9](../apps/backoffice/docs/spec/content.md#9-decided-dani-2026-12-07)) | Dani, 2026-12-07 |
+| **D12** | Every address of the site's is in Spanish; the English ones of the current site's kept pages, and the others it redirects to them, redirect to the new ones ([inventory](site/inventory.md#kept-17))                                                                                | Dani, 2026-12-28 |
 
 ## Open questions
 

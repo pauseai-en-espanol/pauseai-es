@@ -84,7 +84,7 @@ describe('the card', () => {
         await (await renderCard({ look: 'risk', path, kicker: 'Riesgos', title })).arrayBuffer(),
       );
 
-    it.each(['/pausa', '/riesgos/empleo', '/riesgos/fake-news', '/riesgos/la-carrera'])(
+    it.each(['/pausa', '/riesgos/empleo', '/riesgos/noticias-falsas', '/riesgos/la-carrera'])(
       'is a 1200 × 630 PNG light enough for WhatsApp: %s',
       async (path) => {
         const png = await draw(path, 'Título 🛑 de ejemplo');

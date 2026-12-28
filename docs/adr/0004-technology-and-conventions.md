@@ -62,8 +62,8 @@ Auth, Zod, use-intl, GlitchTip through the Sentry SDKs. Nothing changes with the
 - **Accessibility:** WCAG 2.2 AA, checked with axe in the Playwright tests, as the backoffice's are.
 - **Speed:** Google's "good" Core Web Vitals as the budget: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1. Images resized
   when uploaded and served as AVIF or WebP.
-- **Search engines:** Next.js's metadata, a sitemap, schema.org data as JSON-LD and social cards. Kept pages keep
-  their addresses; dropped ones answer 404 (PLAN D10).
+- **Search engines:** Next.js's metadata, a sitemap, schema.org data as JSON-LD and social cards. Addresses
+  are in Spanish, and the English ones the current site had redirect to them (PLAN D12); dropped pages answer 404 (D10).
 - **Privacy:** no third-party trackers or cookies the site doesn't need. Errors go to GlitchTip with the
   backoffice's privacy options (its `observability` package). Visits are counted by PauseAI España's own Plausible,
   without cookies; its code is served by the site, and the page sends to it (PLAN Q5).

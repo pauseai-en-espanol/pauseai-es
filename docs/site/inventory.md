@@ -13,25 +13,27 @@ imported from the current site's repository.
 
 ## Kept (17)
 
-| Page                  | Title                                                                       | Origin | Links in | Fate        | Note                                                   |
-| --------------------- | --------------------------------------------------------------------------- | ------ | -------- | ----------- | ------------------------------------------------------ |
-| `/pausa`              | ¿Por qué pausar la IA avanzada?                                             | ES     | 3        | **Keep**    |                                                        |
-| `/nosotros`           | ¿Qué es PauseAI?                                                            | ES     | 0        | **Keep**    |                                                        |
-| `/inscripcion`        | ¡Dale al botón de 'pause'!                                                  | ES     | 16       | **Keep**    | Its form stays Global's embed until PLAN Q2 is decided |
-| `/debate`             | Los países hispanos ante el debate de la IA                                 | ES     | 1        | **Keep**    |                                                        |
-| `/riesgos/la-carrera` | Secretismo y ambición en la carrera armamentística de la IA                 | ES     | 0        | **Keep**    |                                                        |
-| `/riesgos/empleo`     | El gran reemplazo laboral de la IA                                          | ES     | 0        | **Keep**    |                                                        |
-| `/riesgos/fake-news`  | Fake news: la realidad sintética                                            | ES     | 0        | **Keep**    |                                                        |
-| `/proposal`           | Propuesta de PauseAI                                                        | Global | 29       | **Keep**    |                                                        |
-| `/xrisk`              | El riesgo de extinción de la inteligencia artificial superinteligente       | Global | 20       | **Keep**    |                                                        |
-| `/urgency`            | Por qué podríamos tener superinteligencia antes de lo que la mayoría piensa | Global | 13       | **Keep**    |                                                        |
-| `/learn`              | Entiende por qué la seguridad de la IA es importante                        | Global | 5        | **Keep**    |                                                        |
-| `/feasibility`        | La viabilidad de una pausa                                                  | Global | 3        | **Keep**    |                                                        |
-| `/counterarguments`   | Contraargumentos                                                            | Global | 2        | **Keep**    |                                                        |
-| `/polls-and-surveys`  | Encuestas y sondeos                                                         | Global | 8        | **Keep**    |                                                        |
-| `/legal`              | Información legal                                                           | Global | 5        | **Rewrite** | PauseAI España's aviso legal                           |
-| `/privacy`            | Política de privacidad de PauseAI                                           | Global | 1        | **Rewrite** | Who keeps what, depending on PLAN Q2                   |
-| `/terms`              | Términos de servicio                                                        | ES     | 0        | **Rewrite** | With PauseAI España as who runs the site               |
+Their addresses are in Spanish on the new site, and the old ones redirect to them (PLAN D12, 2026-12-28).
+
+| Page                  | New address                | Title                                                                       | Origin | Links in | Fate        | Note                                                   |
+| --------------------- | -------------------------- | --------------------------------------------------------------------------- | ------ | -------- | ----------- | ------------------------------------------------------ |
+| `/pausa`              | The same                   | ¿Por qué pausar la IA avanzada?                                             | ES     | 3        | **Keep**    |                                                        |
+| `/nosotros`           | The same                   | ¿Qué es PauseAI?                                                            | ES     | 0        | **Keep**    |                                                        |
+| `/inscripcion`        | The same                   | ¡Dale al botón de 'pause'!                                                  | ES     | 16       | **Keep**    | Its form stays Global's embed until PLAN Q2 is decided |
+| `/debate`             | The same                   | Los países hispanos ante el debate de la IA                                 | ES     | 1        | **Keep**    |                                                        |
+| `/riesgos/la-carrera` | The same                   | Secretismo y ambición en la carrera armamentística de la IA                 | ES     | 0        | **Keep**    |                                                        |
+| `/riesgos/empleo`     | The same                   | El gran reemplazo laboral de la IA                                          | ES     | 0        | **Keep**    |                                                        |
+| `/riesgos/fake-news`  | `/riesgos/noticias-falsas` | Fake news: la realidad sintética                                            | ES     | 0        | **Keep**    |                                                        |
+| `/proposal`           | `/propuesta`               | Propuesta de PauseAI                                                        | Global | 29       | **Keep**    |                                                        |
+| `/xrisk`              | `/riesgo-existencial`      | El riesgo de extinción de la inteligencia artificial superinteligente       | Global | 20       | **Keep**    |                                                        |
+| `/urgency`            | `/urgencia`                | Por qué podríamos tener superinteligencia antes de lo que la mayoría piensa | Global | 13       | **Keep**    |                                                        |
+| `/learn`              | `/aprender`                | Entiende por qué la seguridad de la IA es importante                        | Global | 5        | **Keep**    |                                                        |
+| `/feasibility`        | `/viabilidad`              | La viabilidad de una pausa                                                  | Global | 3        | **Keep**    |                                                        |
+| `/counterarguments`   | `/contraargumentos`        | Contraargumentos                                                            | Global | 2        | **Keep**    |                                                        |
+| `/polls-and-surveys`  | `/encuestas`               | Encuestas y sondeos                                                         | Global | 8        | **Keep**    |                                                        |
+| `/legal`              | The same                   | Información legal                                                           | Global | 5        | **Rewrite** | PauseAI España's aviso legal                           |
+| `/privacy`            | `/privacidad`              | Política de privacidad de PauseAI                                           | Global | 1        | **Rewrite** | Who keeps what, depending on PLAN Q2                   |
+| `/terms`              | `/terminos`                | Términos de servicio                                                        | ES     | 0        | **Rewrite** | With PauseAI España as who runs the site               |
 
 ## Dropped (74)
 

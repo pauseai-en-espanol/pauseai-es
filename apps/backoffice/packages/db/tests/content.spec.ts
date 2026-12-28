@@ -1,5 +1,6 @@
 import type pg from 'pg';
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { actAs, errorCode, inRolledBackTransaction } from './db.js';
@@ -286,6 +287,75 @@ describe('moving a page leaves its redirect (content spec §3, step C3)', () => 
           [CONTENT.page],
         ),
       ).toBe(UNIQUE);
+    });
+  });
+});
+
+describe('the addresses in Spanish (pauseai-es PLAN D12)', () => {
+  const [, migration = ''] = /-- migrate:up(.*)-- migrate:down/su.exec(
+    readFileSync(
+      new URL('../../../db/migrations/20261228081000_spanish_addresses.sql', import.meta.url),
+      'utf8',
+    ),
+  ) ?? [''];
+  /** The site as it was with these pages and redirects alone, and the migration run on it, as the superuser. */
+  const moved = async (client: pg.Client, paths: string[], redirects: [string, string][] = []) => {
+    await client.query("SET LOCAL session_replication_role = 'replica'");
+    await client.query('DELETE FROM app.redirects');
+    await client.query("SET LOCAL session_replication_role = 'origin'");
+    for (const path of paths) {
+      await client.query("INSERT INTO app.content_items (kind, path) VALUES ('page', $1)", [path]);
+    }
+    for (const redirect of redirects) {
+      await client.query(
+        'INSERT INTO app.redirects (from_path, to_path) VALUES ($1, $2)',
+        redirect,
+      );
+    }
+    await client.query(migration);
+    const { rows } = await client.query<{ path: string }>(
+      'SELECT path FROM app.content_items WHERE id <> ALL($1) ORDER BY path',
+      [Object.values(CONTENT)],
+    );
+    return { paths: rows.map(({ path }) => path), redirects: await redirectsNow(client) };
+  };
+
+  it('move each page, leaving its English address, and those that led to it, redirecting to it', async () => {
+    await inRolledBackTransaction(async (client) => {
+      expect(
+        await moved(client, ['/polls-and-surveys', '/riesgos', '/riesgos/fake-news', '/legal']),
+      ).toEqual({
+        paths: ['/encuestas', '/legal', '/riesgos', '/riesgos/noticias-falsas'],
+        redirects: [
+          '/dangers → /riesgos',
+          '/polls → /encuestas',
+          '/polls-and-surveys → /encuestas',
+          '/riesgos/fake-news → /riesgos/noticias-falsas',
+          '/risks → /riesgos',
+          '/surveys → /encuestas',
+        ],
+      });
+    });
+  });
+
+  it('leave a page where it is when another took its new address, and do nothing without pages', async () => {
+    await inRolledBackTransaction(async (client) => {
+      expect(await moved(client, [])).toEqual({ paths: [], redirects: [] });
+      expect(await moved(client, ['/privacy', '/privacidad'])).toEqual({
+        paths: ['/privacidad', '/privacy'],
+        redirects: [],
+      });
+    });
+  });
+
+  it('leave a page at an address that would redirect, and a redirect someone made, as they are', async () => {
+    await inRolledBackTransaction(async (client) => {
+      expect(
+        await moved(client, ['/polls', '/polls-and-surveys', '/legal'], [['/surveys', '/legal']]),
+      ).toEqual({
+        paths: ['/encuestas', '/legal', '/polls'],
+        redirects: ['/polls-and-surveys → /encuestas', '/surveys → /legal'],
+      });
     });
   });
 });

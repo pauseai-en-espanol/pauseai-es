@@ -60,8 +60,8 @@ mutations (`scripts/mutations/content.json`). Nothing is deleted.
 | `path`                     | `text`             | Unique: `/pausa`, `/riesgos/empleo`; lower case segments, single hyphens |
 | `created_by`, `created_at` | as everywhere      | Stamped                                                                  |
 
-Its kind is fixed once written. Publicación may move it to another address, and its old address then
-redirects to the new one, in the same transaction (`app.redirects`, below).
+Its kind is fixed once written. An address is in Spanish (pauseai-es PLAN D12). Publicación may move it to another,
+and its old address then redirects to the new one, in the same transaction (`app.redirects`, below).
 
 ### `app.content_revisions`: every saved version, append-only (C1, built)
 
@@ -200,7 +200,7 @@ Texto del recuadro, en Markdown.
 
 As built (C1, `packages/domain/src/content.ts`): `recuadro` takes an optional `titulo`, `cita` an optional `fuente`
 (each non-blank, 200 characters at most); `video` needs `youtube`, an 11-character video id; `formulario-inscripcion`
-takes nothing. `subpaginas` takes an optional `orden`, the last part of each page's address (`la-carrera, fake-news,
+takes nothing. `subpaginas` takes an optional `orden`, the last part of each page's address (`la-carrera, noticias-falsas,
 empleo`), which the editor writes when they are moved up or down in its preview; a page it doesn't name goes after
 those it does, by its title (PLAN R111). Only whole lines are blocks (`:::name` and `::name`): an inline `:name`,
 which the directive syntax also reads, is ordinary text (a time such as 10:30), printed as written. An image's address

@@ -17,8 +17,8 @@ const ART: Record<string, { read: () => Promise<string>; place: Art['place'] }> 
     read: () => readFile(new URL('./art/la-carrera.png', import.meta.url), 'base64'),
     place: 'above',
   },
-  '/riesgos/fake-news': {
-    read: () => readFile(new URL('./art/fake-news.png', import.meta.url), 'base64'),
+  '/riesgos/noticias-falsas': {
+    read: () => readFile(new URL('./art/noticias-falsas.png', import.meta.url), 'base64'),
     place: 'beside',
   },
 };
