@@ -24,12 +24,15 @@ test('the home page is changed from a phone, each block in sight above its panel
   await panel.getByLabel('Título del bloque').fill('Desde el móvil');
   const block = page.locator('[data-block]').last();
   await expect(block.getByRole('heading', { name: 'Desde el móvil' })).toBeInViewport();
-  const heading = await block.getByRole('heading', { name: 'Desde el móvil' }).boundingBox();
-  const box = await panel.boundingBox();
   const width = page.viewportSize()?.width ?? 0;
-  expect(box?.width).toBeLessThanOrEqual(width);
-  expect((heading?.y ?? 0) + (heading?.height ?? 0)).toBeLessThanOrEqual(box?.y ?? 0);
-  expect(heading?.y).toBeGreaterThanOrEqual(0);
+  // The page moves there smoothly: what counts is where it stops.
+  await expect(async () => {
+    const heading = await block.getByRole('heading', { name: 'Desde el móvil' }).boundingBox();
+    const box = await panel.boundingBox();
+    expect(box?.width).toBeLessThanOrEqual(width);
+    expect((heading?.y ?? 0) + (heading?.height ?? 0)).toBeLessThanOrEqual(box?.y ?? 0);
+    expect(heading?.y).toBeGreaterThanOrEqual(0);
+  }).toPass({ timeout: 5000 });
   await expectAccessible(page);
 
   // Nothing is wider than the window, so the page never moves sideways.
