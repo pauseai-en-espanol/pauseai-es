@@ -4930,7 +4930,9 @@ CREATE TABLE app.content_images (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    channel text,
     CONSTRAINT content_images_alt_check CHECK (((btrim(alt) = alt) AND (length(alt) <= 300))),
+    CONSTRAINT content_images_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
     CONSTRAINT content_images_height_check CHECK (((height >= 1) AND (height <= 3600))),
     CONSTRAINT content_images_width_check CHECK (((width >= 1) AND (width <= 2400)))
 );
@@ -8773,6 +8775,13 @@ CREATE TRIGGER stamp_channel BEFORE INSERT ON app.contact_events FOR EACH ROW EX
 
 
 --
+-- Name: content_images stamp_channel; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp_channel BEFORE INSERT ON app.content_images FOR EACH ROW EXECUTE FUNCTION private.stamp_channel();
+
+
+--
 -- Name: content_revisions stamp_channel; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9732,6 +9741,13 @@ CREATE POLICY admin_update ON app.staff FOR UPDATE TO pauseai_backoffice_app USI
 --
 
 ALTER TABLE app.arrival_channels ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: content_images assistant_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_insert ON app.content_images FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
 
 --
 -- Name: content_items assistant_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner

@@ -30,6 +30,7 @@ export const imagesText = (t: Translator) => {
     size: raw(n('size')),
     added: raw(n('added')),
     addedBy: raw(n('addedBy')),
+    addedByAssistant: raw(n('addedByAssistant')),
     open: raw(n('open')),
     openDecorative: t(n('openDecorative')),
     used: t(n('used')),

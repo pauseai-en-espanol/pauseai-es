@@ -1136,14 +1136,14 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   where the site shows none, or with any chosen; and it's seen on the page itself, the list being the other way
   (content spec §4). It's still made in the browser and nothing of it is stored: another version is read from the API
   when it's chosen, by the route the version's own page has.
-- **R116. The site's pictures are a library** (Dani, 2026-12-28: "Go for image management"). C4, as the content spec's §3
-  now says: Imágenes in the Web menu, "Poner una imagen" in the editor, a portrait for each quote of the home page and a
-  logo for each outlet. Claude's: WebP alone, since every browser the site is for reads it and AVIF takes the API several
-  times as long to write; the files by the picture's id, so the table keeps no list of them; what is seen in a picture is
-  asked before it goes, and leaving it empty is saying that it only decorates; and one that nothing has can be deleted,
-  the content's one exception, since what is uploaded by mistake may be someone's face. The assistant puts in its drafts
-  those there are, and adds none. The social card's own picture (`image_id`) isn't built: the cards are drawn by the
-  site, and nobody has missed one.
+- **R116. The site's pictures are a library** (Dani, 2026-12-28: "Go for image management"). C4, as the content spec's
+  §3 now says: Imágenes in the Web menu, "Poner una imagen" in the editor, a portrait for each quote of the home page
+  and a logo for each outlet. Claude's: WebP alone, since every browser the site is for reads it and AVIF takes the API
+  several times as long to write; the files by the picture's id, so the table keeps no list of them; what is seen in a
+  picture is asked before it goes, and leaving it empty is saying that it only decorates; and one that nothing has can
+  be deleted, the content's one exception, since what is uploaded by mistake may be someone's face. The assistant puts
+  in its drafts those there are, and adds none (it does since R119). The social card's own picture (`image_id`) isn't
+  built: the cards are drawn by the site, and nobody has missed one.
 - **R117. Every page of the site is light, and its headings have an address** (Dani, 2026-12-28: "debería o bien
   aplicar a todas las secciones o ser configurable", of the look the doubts' page had been given alone; and, of links
   that led to a page's top, "¿por?"). One look for all, and no setting: a page's title is on the paper and its text on
@@ -1160,6 +1160,12 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   in the API, and what the trigger `theme` makes of it) is for the release that carries both, and goes with R110's.
   Also Dani's, of the pages whose description the current site doesn't show: "estaría bien poder elegir con un checkbox".
   It's in each version, ticked by default.
+- **R119. The writing assistant adds pictures** (Dani, 2026-12-28: "quiero que pueda subir imágenes y que genere el
+  borrador con ellas"; [ADR-0008](adr/0008-writing-assistant.md), amended). With `add_image` it asks for an address that
+  takes one file, once and within ten minutes, and its program sends it there; the picture goes into the library in its
+  person's name, and Imágenes says an assistant added it. Claude's: the file doesn't go through the model, which would
+  have to write it out; and the assistant is told to add only pictures its person gave it or chose, since they answer for
+  the licence and for whoever is in them. It changes and deletes none.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

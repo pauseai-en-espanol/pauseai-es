@@ -64,7 +64,7 @@ const DescribeForm = ({ image, text }: { image: LibraryImage; text: ImagesText }
 
 /** A picture of the library: what is seen in it, to be said better, and where it is; with nowhere, to be deleted. */
 export const ImageCard = ({ image, text }: { image: LibraryImage; text: ImagesText }) => {
-  const { id, alt, width, height, addedAt, addedBy, pages, onHome } = image;
+  const { id, alt, width, height, addedAt, addedBy, byAssistant, pages, onHome } = image;
   const date = formatInstantDay(addedAt);
   const isUsed = onHome || pages.length > 0;
   return (
@@ -88,7 +88,7 @@ export const ImageCard = ({ image, text }: { image: LibraryImage; text: ImagesTe
         <br />
         {addedBy === null
           ? fill(text.added, { date })
-          : fill(text.addedBy, { date, name: addedBy })}
+          : fill(byAssistant ? text.addedByAssistant : text.addedBy, { date, name: addedBy })}
       </p>
       {isUsed ? (
         <div>

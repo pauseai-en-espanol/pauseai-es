@@ -2,12 +2,11 @@ import type { FastifyInstance } from 'fastify';
 
 import { MAX_IMAGE_ALT, MAX_IMAGE_BYTES, MAX_IMAGE_WIDTH } from '@backoffice/domain/images';
 import { captureException } from '@sentry/node';
-import { randomUUID } from 'node:crypto';
 
 import type { ImageStore } from './image-store.js';
 
 import { createRateLimiter } from '../rate-limit.js';
-import { drawImage } from './image-drawing.js';
+import { addPicture, altOf } from './image-adding.js';
 import {
   addImage,
   describeImage,
@@ -29,15 +28,6 @@ export interface ImageRoutesOptions extends ContentRoutesOptions {
   /** The pictures' files, on the API's volume; without it, none can be added or read (503). */
   images: ImageStore | undefined;
 }
-
-/** What is seen in a picture, on one line; empty for one that only decorates. */
-const altOf = (said: string): string => {
-  const alt = said.replaceAll(/\s+/gu, ' ').trim();
-  if (alt.length > MAX_IMAGE_ALT) {
-    throw new Refusal(400, 'invalid', { field: 'alt' });
-  }
-  return alt;
-};
 
 const saidIn = (header: string | string[] | undefined): string => {
   try {
@@ -105,21 +95,13 @@ export const imageRoutes =
           if (!allowUpload(actor.userId)) {
             throw new Refusal(429, 'limit');
           }
-          const drawn = await drawImage(request.body);
-          if (typeof drawn === 'string') {
-            throw new Refusal(drawn === 'tooLarge' ? 413 : 415, drawn);
-          }
-          const { width, height, files } = drawn;
-          const image = { id: randomUUID(), alt, width, height };
-          // The files before the row: a row never names a picture that isn't there.
-          await store.put(image.id, files);
-          try {
-            await content(db, actor, (trx) => addImage(trx, image));
-          } catch (error) {
-            await store.remove(image.id).catch(() => undefined);
-            throw error;
-          }
-          return reply.code(201).send(image);
+          return reply
+            .code(201)
+            .send(
+              await addPicture(store, request.body, alt, (image) =>
+                content(db, actor, (trx) => addImage(trx, image)),
+              ),
+            );
         }),
     );
 

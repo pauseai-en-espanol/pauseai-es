@@ -150,9 +150,11 @@ export const BOT_POLICIES: readonly string[] = [];
 
 /**
  * Policies that admit the writing assistant (ADR-0008), as "<table> <policy>": each one names private.assistant_can on
- * purpose. The pages alone: it reads them, adds one and saves versions; it writes no publication, redirect or picture.
+ * purpose. The pages alone: it reads them, adds one, saves versions and adds pictures; it writes no publication or
+ * redirect.
  */
 export const ASSISTANT_POLICIES: readonly string[] = [
+  'content_images assistant_insert',
   'content_images assistant_read',
   'content_items assistant_insert',
   'content_items assistant_read',

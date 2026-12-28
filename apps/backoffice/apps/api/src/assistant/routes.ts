@@ -7,12 +7,16 @@ import { withActor } from '@backoffice/db/actor';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { captureException } from '@sentry/node';
 
+import type { ImageStore } from '../content/image-store.js';
+
 import { RECENT_SECOND_FACTOR } from '../auth/step-up.js';
 import { visitorAddress } from '../auth/visitor.js';
 import { CONTENT } from '../content/content.js';
 import { createRateLimiter, visitorKey } from '../rate-limit.js';
+import { createImageUploads } from './image-uploads.js';
 import { addAssistantKey, keyHolder, listAssistantKeys, revokeAssistantKey } from './keys.js';
 import { createAssistantServer } from './tools.js';
+import { type Doors, imageUploadRoutes } from './upload-routes.js';
 
 type AuthPool = ReturnType<typeof createAuthPool>;
 
@@ -21,6 +25,8 @@ export interface AssistantRoutesOptions {
   /** pauseai_backoffice_auth's pool: the keys are credentials, in `auth`. Without it, every route answers 503. */
   keys: AuthPool | undefined;
   staffOrigin: string;
+  /** The site's pictures' files (content/image-store.ts); without it, an assistant can't add any. */
+  images?: ImageStore | undefined;
   /** Who a browser's request acts for: the signed-in staff member, at aal 2, through the web. */
   actorFor: (request: FastifyRequest) => Promise<Actor | undefined>;
 }
@@ -110,6 +116,20 @@ declare module 'fastify' {
   }
 }
 
+/** 240 requests a minute from an address: enough for an assistant going through every page, not to look for keys. */
+const createDoors = (): Doors => {
+  const allow = createRateLimiter({ limit: 240, windowMs: 60_000 });
+  return {
+    allowRequest: (request) =>
+      allow(
+        visitorKey(
+          visitorAddress(request.headers['x-forwarded-for'], request.socket.remoteAddress) ?? '',
+        ),
+      ),
+    uploads: createImageUploads(),
+  };
+};
+
 /**
  * The writing assistant's way in (ADR-0008): an MCP server, over HTTP and without sessions, at `/api/mcp`. A request
  * carries its person's key and nothing else counts: a browser's is refused (it says its Origin), and a cookie is never
@@ -117,10 +137,8 @@ declare module 'fastify' {
  * channel, which the database closes to everything but the pages' drafts.
  */
 const mcpRoutes =
-  ({ app, keys, staffOrigin }: AssistantRoutesOptions) =>
+  ({ app, keys, staffOrigin, images }: AssistantRoutesOptions, { allowRequest, uploads }: Doors) =>
   async (scope: FastifyInstance): Promise<void> => {
-    // Enough for an assistant going through every page, not to look for keys.
-    const allowRequest = createRateLimiter({ limit: 240, windowMs: 60_000 });
     scope.decorateRequest('assistantOf', undefined);
 
     const report = (error: unknown): void => {
@@ -138,6 +156,7 @@ const mcpRoutes =
               app,
               actor: { userId: authInfo?.clientId ?? '', aal: 2, channel: 'assistant' },
               staffOrigin,
+              uploads: images && uploads,
               onError: report,
             }),
           // Plain answers (to a client of the protocol's older versions, a stream of one message) and nobody waiting on
@@ -159,11 +178,7 @@ const mcpRoutes =
         if (!handler || !keys) {
           return reply.code(503).send({ error: 'unavailable' });
         }
-        const address = visitorAddress(
-          request.headers['x-forwarded-for'],
-          request.socket.remoteAddress,
-        );
-        if (!allowRequest(visitorKey(address ?? ''))) {
+        if (!allowRequest(request)) {
           return reply.code(429).send({ error: 'limit' });
         }
         request.assistantOf = await keyHolder(keys, request.headers.authorization);
@@ -204,6 +219,8 @@ const mcpRoutes =
 export const assistantRoutes =
   (options: AssistantRoutesOptions) =>
   async (scope: FastifyInstance): Promise<void> => {
+    const doors = createDoors();
     await scope.register(keyRoutes(options));
-    await scope.register(mcpRoutes(options));
+    await scope.register(mcpRoutes(options, doors));
+    await scope.register(imageUploadRoutes(options, doors));
   };

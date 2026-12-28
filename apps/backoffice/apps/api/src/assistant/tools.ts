@@ -6,10 +6,13 @@ import type { Transaction } from 'kysely';
 import { withActor } from '@backoffice/db/actor';
 import { type ContentProblem, contentProblems, sectionsOf } from '@backoffice/domain/content';
 import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
+import { MAX_IMAGE_ALT } from '@backoffice/domain/images';
 import { type LinkProblem, linkProblems, lostSections } from '@backoffice/domain/links';
 import { type CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { sql } from 'kysely';
 import { z } from 'zod';
+
+import type { ImageUploads } from './image-uploads.js';
 
 import {
   CONTENT_PATH,
@@ -22,21 +25,23 @@ import {
   saveRevision,
 } from '../content/content.js';
 import { listDoubtPages } from '../content/doubts.js';
+import { altOf } from '../content/image-adding.js';
 import { imagesToUse } from '../content/images.js';
 import { databaseRefusal } from '../database-errors.js';
 import { WRITING_GUIDE } from './guide.js';
+import { UPLOAD_MINUTES } from './image-uploads.js';
 
 /**
  * The writing assistant's tools (ADR-0008): the site's pages and doubts listed, one read, and a draft of either saved;
- * and the pictures there are, to put in one. Each runs in its person's
- * transaction through the `assistant` channel, so what they may do is the database's policies': nothing here
- * publishes, moves or withdraws, and nothing here says who anyone is.
+ * and the pictures there are, to put in one, and another added. Each runs in its person's transaction through the
+ * `assistant` channel, so what they may do is the database's policies': nothing here publishes, moves or withdraws, and
+ * nothing here says who anyone is.
  */
 
 /** Something the assistant can put right, or tell its person: words for the model, never the database's own. */
 class ToolRefusal extends Error {}
 
-const MAY_WRITE = sql<{
+export const MAY_WRITE = sql<{
   ok: boolean;
 }>`SELECT private.assistant_can('redaccion', 'publicacion') AS ok`;
 
@@ -185,6 +190,8 @@ export interface AssistantServerOptions {
   app: Database;
   actor: Actor;
   staffOrigin: string;
+  /** Where a picture is sent (image-uploads.ts); undefined where there's nowhere to keep one. */
+  uploads: ImageUploads | undefined;
   /** Told about a failure that is ours, not the assistant's to put right. */
   onError: (error: unknown) => void;
 }
@@ -194,6 +201,7 @@ export const createAssistantServer = ({
   app,
   actor,
   staffOrigin,
+  uploads,
   onError,
 }: AssistantServerOptions): McpServer => {
   const server = new McpServer(
@@ -335,10 +343,49 @@ export const createAssistantServer = ({
     {
       description:
         'Lists the images of the site’s library, the last added first: the id that puts each in a page, what is seen in ' +
-        'it ("alt", empty for one that only decorates) and how big it is. People add them in the backoffice; you can’t.',
+        'it ("alt", empty for one that only decorates) and how big it is. add_image adds another.',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => act(async (trx) => text(data(await imagesToUse(trx)))),
+  );
+
+  server.registerTool(
+    'add_image',
+    {
+      description:
+        'Adds an image to the site’s library, from a file: a JPEG, PNG, WebP or AVIF (a HEIC, as an iPhone ' +
+        'takes, made a JPEG first), 20 MB at most. It answers with an address that takes that one file, once and within ' +
+        `${UPLOAD_MINUTES} minutes, and the command that sends it; what that answers has the image as a page’s body is ` +
+        'to have it, for save_draft. Call it once for each image, after list_images, since it may be there already, and ' +
+        'after looking at the file, to say what is seen in it. Only an image the person gave you or chose: they answer ' +
+        'for its licence, and for whoever is in it. You can’t change or delete one once it’s there: a person does.',
+      inputSchema: z.object({
+        alt: z
+          .string()
+          .max(MAX_IMAGE_ALT)
+          .describe(
+            'What is seen in it, in Spanish and in one sentence, for whoever can’t see it: "Tres personas con carteles ' +
+              'en una plaza". Not what it means, nor anyone’s name. Empty only for one that merely decorates.',
+          ),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    },
+    async ({ alt }) =>
+      act(async () => {
+        if (!uploads) {
+          throw new ToolRefusal('The backoffice has nowhere to keep images. Tell the person.');
+        }
+        const ticket = uploads.open({ userId: actor.userId, alt: altOf(alt) });
+        const url = `${staffOrigin}/api/mcp/images?ticket=${ticket}`;
+        return text(
+          data({
+            upload_url: url,
+            method: 'PUT',
+            minutes: UPLOAD_MINUTES,
+            command: `curl -sS --upload-file 'FILE' '${url}'`,
+          }),
+        );
+      }),
   );
 
   server.registerTool(

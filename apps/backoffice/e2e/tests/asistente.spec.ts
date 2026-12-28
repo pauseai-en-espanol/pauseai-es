@@ -4,9 +4,9 @@ import { signedInStaff } from '../staff.js';
 import { expect, test } from '../test.js';
 
 /**
- * The writing assistant (ADR-0008), end to end: Redacción makes a key in Ajustes, a program uses it to save a page's
- * draft, which the staff app says an assistant wrote, and the key revoked opens nothing. The program is this test
- * itself, asking as one would: over HTTP, with the key and no browser.
+ * The writing assistant (ADR-0008), end to end: Redacción makes a key in Ajustes, a program uses it to add a picture and
+ * save a page's draft with it, which the staff app says of both, and the key revoked opens nothing. The
+ * program is this test itself, asking as one would: over HTTP, with the key and no browser.
  */
 test('Redacción connects a writing assistant, reads the draft it saves, and revokes its key', async ({
   page,
@@ -51,12 +51,25 @@ test('Redacción connects a writing assistant, reads the draft it saves, and rev
     return { status: response.status, text: result.content[0]?.text ?? '' };
   };
 
-  const path = `/prueba-${crypto.randomUUID().slice(0, 8)}`;
+  // A picture goes to an address of its own, as `curl --upload-file` sends it.
+  const mine = crypto.randomUUID().slice(0, 8);
+  const seen = `Una pancarta ${mine}`;
+  const { upload_url: address } = JSON.parse((await call('add_image', { alt: seen })).text) as {
+    upload_url: string;
+  };
+  const sent = await fetch(address, {
+    method: 'PUT',
+    body: new Uint8Array(await page.screenshot()),
+  });
+  expect(sent.status).toBe(201);
+  const { markdown } = (await sent.json()) as { markdown: string };
+
+  const path = `/prueba-${mine}`;
   const answer = await call('save_draft', {
     path,
     title: 'Página de un asistente',
     description: 'Una descripción de prueba.',
-    body: 'Escrita por un programa.\n\n:::recuadro\nUn recuadro.\n:::',
+    body: `Escrita por un programa.\n\n${markdown}\n\n:::recuadro\nUn recuadro.\n:::`,
     base_revision: null,
   });
   expect(answer.status).toBe(200);
@@ -78,11 +91,21 @@ test('Redacción connects a writing assistant, reads the draft it saves, and rev
     page.getByRole('heading', { level: 1, name: 'Página de un asistente' }),
   ).toBeVisible();
   await expect(page.getByText('La web no la muestra.')).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .getByRole('img', { name: seen })
+        .evaluate((drawn) => (drawn as unknown as { naturalWidth: number }).naturalWidth > 0),
+    )
+    .toBe(true);
   const version = page.getByRole('region', { name: 'Versiones' }).getByRole('listitem');
   await expect(version).toContainText('con su asistente');
   await version.getByRole('link').click();
   await expect(page.getByText('con su asistente')).toBeVisible();
   await expectAccessible(page);
+
+  await page.goto('/contenido/imagenes');
+  await expect(page.getByRole('article', { name: seen })).toContainText('con su asistente');
 
   await page.goto('/ajustes');
   await list.getByRole('button', { name: 'Revocar la clave «Claude de ejemplo»' }).click();

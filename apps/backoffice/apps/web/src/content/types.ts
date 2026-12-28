@@ -489,6 +489,7 @@ export const parseFeeds = (body: unknown): Feed[] | undefined =>
 export interface LibraryImage extends SiteImage {
   addedAt: string;
   addedBy: string | null;
+  byAssistant: boolean;
   /** The pages that have it, as they were last saved or as the site shows them. */
   pages: { id: string; path: string; title: string }[];
   /** Whether the home page has it. */
@@ -522,14 +523,18 @@ export const parseLibrary = (body: unknown): ImageLibrary | undefined => {
         if (!image || !isRecord(value)) {
           return undefined;
         }
-        const { addedAt, addedBy, onHome } = value;
+        const { addedAt, addedBy, byAssistant, onHome } = value;
         const pages = every(value.pages, (page) =>
           isRecord(page) && isString(page.id) && isString(page.path) && isString(page.title)
             ? { id: page.id, path: page.path, title: page.title }
             : undefined,
         );
-        return pages && isString(addedAt) && isNullableString(addedBy) && isBoolean(onHome)
-          ? { ...image, addedAt, addedBy, onHome, pages }
+        return pages &&
+          isString(addedAt) &&
+          isNullableString(addedBy) &&
+          isBoolean(byAssistant) &&
+          isBoolean(onHome)
+          ? { ...image, addedAt, addedBy, byAssistant, onHome, pages }
           : undefined;
       })
     : undefined;

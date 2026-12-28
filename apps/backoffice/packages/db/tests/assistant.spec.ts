@@ -170,6 +170,36 @@ describe('what an assistant writes (ADR-0008)', () => {
     });
   });
 
+  it('says so on a picture it adds, and the caller doesn’t write which way it came', async () => {
+    await inRolledBackTransaction(async (client) => {
+      const add = (id: string) =>
+        client.query<{ created_by: string; channel: string }>(
+          `INSERT INTO app.content_images (id, alt, width, height)
+           VALUES ($1, 'Una imagen', 800, 600) RETURNING created_by, channel`,
+          [id],
+        );
+      await asAssistant(client);
+      expect((await add('0190f8c4-0000-7000-8000-000000000823')).rows).toEqual([
+        { created_by: USERS.writer, channel: 'assistant' },
+      ]);
+      expect(
+        await errorCode(
+          client,
+          `INSERT INTO app.content_images (id, alt, width, height, channel)
+           VALUES (uuidv7(), 'Una imagen', 800, 600, 'web')`,
+        ),
+      ).toBe(NOT_ALLOWED);
+      await actAs(client, 'pauseai_backoffice_app', {
+        userId: USERS.writer,
+        aal: 2,
+        channel: 'web',
+      });
+      expect((await add('0190f8c4-0000-7000-8000-000000000824')).rows).toEqual([
+        { created_by: USERS.writer, channel: 'web' },
+      ]);
+    });
+  });
+
   it('may be a new page or a new doubt, and no article', async () => {
     await inRolledBackTransaction(async (client) => {
       await asAssistant(client);

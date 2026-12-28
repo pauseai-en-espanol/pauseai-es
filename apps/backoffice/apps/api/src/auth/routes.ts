@@ -540,6 +540,7 @@ export const staffApiRoutes =
         app,
         keys: assistantKeys,
         staffOrigin,
+        images,
         actorFor: async (request) => actorOf(await findSession(request)),
       }),
     );

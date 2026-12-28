@@ -1,15 +1,16 @@
 # ADR-0002: Authorization and data protection
 
 - **Status:** Accepted for M0 (Claude's recommendations D5 and D7, taken unless Dani objects; PLAN R1–R5, R13 to
-  review). Amended 2026-10-30 for M6: the `tesoreria` role and the books' policies, and
-  `private.receipts_without_row` ([ADR-0006](0006-accounting.md)). Amended 2026-12-07 for M7: the `redaccion` and
-  `publicacion` roles and the content's policies ([content spec](../spec/content.md)). Amended 2026-12-08 for M7:
-  what the site reads, three functions for `public` on a port of its own (§7), redirects and moving a page (§4).
-  Amended 2026-12-27: the site's menu, footer and notices (§4), and the two functions the site reads them with (§7).
-  Amended 2026-12-28: the site's home page and its feeds (§4), the two functions the site reads them with, the two a
-  feed is read with, and the API's way out to the feeds (§7); and the doubts, a kind of the content's, which the
-  writing assistant drafts too (§4) and the site reads with a function of its own (§7); and the site's pictures, the
-  content's one table with a delete (§4), with a function for the site (§7); and the doubts' themes, a page's (§4)
+  review). Amended 2026-10-30 for M6: the `tesoreria` role and the books' policies, and `private.receipts_without_row`
+  ([ADR-0006](0006-accounting.md)). Amended 2026-12-07 for M7: the `redaccion` and `publicacion` roles and the content's
+  policies ([content spec](../spec/content.md)). Amended 2026-12-08 for M7: what the site reads, three functions for
+  `public` on a port of its own (§7), redirects and moving a page (§4). Amended 2026-12-27: the site's menu, footer and
+  notices (§4), and the two functions the site reads them with (§7). Amended 2026-12-28: the site's home page and its
+  feeds (§4), the two functions the site reads them with, the two a feed is read with, and the API's way out to the
+  feeds (§7); and the doubts, a kind of the content's, which the writing assistant drafts too (§4) and the site reads
+  with a function of its own (§7); and the site's pictures, the content's one table with a delete (§4), with a function
+  for the site (§7); and the doubts' themes, a page's (§4); and the writing assistant adds pictures (§4), through a way
+  in of their own (§7)
 - **Date:** 2026-10-15
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) G5, §3, §5; [ADR-0001](0001-hosting-and-delivery.md),
@@ -140,8 +141,8 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
 - **Closed to the writing assistant by default** too ([ADR-0008](0008-writing-assistant.md), 2026-12-27): neither
   `staff_can` nor `bot_can` is true through it. Policies open to it name `assistant_can`, and the catalog test lists
   them (`ASSISTANT_POLICIES`): the site's pages and their versions, read and added to by `redaccion` or `publicacion`
-  (pages, never articles; a version only without a byline), and what is published and redirected, read. It publishes
-  nothing, and reaches nothing about anyone, the team included.
+  (pages, never articles; a version only without a byline), the pictures, the same, and what is published and
+  redirected, read. It publishes nothing, and reaches nothing about anyone, the team included.
 - A `SECURITY DEFINER` function, which bypasses RLS, checks the channel itself.
 - No channel set: every policy denies.
 - **M1's narrow functions** (migration `intake`), each `SECURITY DEFINER`, each checking its caller and channel
@@ -305,7 +306,8 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   (RFC 8058), and redacted from logs ([member emails](../spec/member-emails.md) §7).
 - **The Telegram webhook** ([ADR-0004](0004-telegram-bot.md)).
 - **The writing assistant's way in** ([ADR-0008](0008-writing-assistant.md)), `/api/mcp` on the staff host: by a
-  person's key alone, checked before the body is read; never a browser's request, nor a session's.
+  person's key alone, checked before the body is read; never a browser's request, nor a session's. The pictures it adds
+  come in at `/api/mcp/images`, by a ticket for one file, asked for with the key and good once, for ten minutes.
 - Each public route is rate-limited per IP at the gateway and in the API. Forms have a honeypot field and a
   minimum fill time. No third-party captcha, so the CSP stays `'self'`.
 - Personal census tokens: 32 random bytes, stored as SHA-256, 30 days, carried in the fragment.

@@ -37,7 +37,7 @@ member does, and nothing else outside the content.
 Whoever has one of the two may also connect **a writing assistant** of their own, in Ajustes
 ([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages and the doubts (§3d) and saves drafts of
 them in their name, never publishes, and never sees an article, a byline or anything about anyone. It also sees which
-pictures there are, to put one in a draft, and adds none.
+pictures there are and adds others, to put them in a draft; it describes none anew and deletes none.
 
 In the staff app's menu, the Web group (Páginas, Portada, Imágenes, Menú y pie, Fuentes, Avisos) is for whoever holds
 `redaccion` or `publicacion`, who are also the only ones its pages, the API and the database let in. An admin who opens
@@ -108,13 +108,14 @@ otherwise. A schedule already due that the job (C5) hasn't acted on yet doesn't 
 | `id`                       | `uuid`        | What a page names it by, `imagen:<id>`, and its folder on the volume                                    |
 | `alt`                      | `text`        | What is seen in it (WCAG 2.2 AA), on one line, up to 300; `''` on purpose for one that only decorates   |
 | `width`, `height`          | `integer`     | Of the widest it's kept in, fixed once written; the others follow from it (`@backoffice/domain/images`) |
+| `channel`                  | `text`        | `web` or `assistant`, stamped: which way it came                                                        |
 | `created_by`, `created_at` | as everywhere | Stamped                                                                                                 |
 
-- **Uploading** (`apps/api/src/content/image-routes.ts`) takes JPEG, PNG, WebP or AVIF, 20 MB at most, and draws it
-  anew, as WebP and in a few widths, never on request. Nothing of the file it came in is kept, neither where a photo was
-  taken nor with what. A GIF is refused, since it would stop moving, and so is an iPhone's HEIC, which the drawing
-  library doesn't read; Safari turns it into a JPEG by itself when it's chosen. One is drawn at a time, whoever asks,
-  and there's a limit of pixels for each kind, for the API not to run out of memory.
+- **Uploading** (`apps/api/src/content/image-routes.ts`; `image-adding.ts` for both ways in) takes JPEG, PNG, WebP or
+  AVIF, 20 MB at most, and draws it anew, as WebP and in a few widths, never on request. Nothing of the file it came in
+  is kept, neither where a photo was taken nor with what. A GIF is refused, since it would stop moving, and so is an
+  iPhone's HEIC, which the drawing library doesn't read; Safari turns it into a JPEG by itself when it's chosen. One is
+  drawn at a time, whoever asks, and there's a limit of pixels for each kind, for the API not to run out of memory.
 - **Its files are on a persistent volume** that the API alone mounts (`IMAGES_ROOT`; C-Q5), behind a small interface
   (`image-store.ts`), so moving them elsewhere changes one module. The backups must copy it. They are written before the
   row, so a row never names a picture that isn't there. Without the volume nothing can be uploaded, the library says so,
@@ -125,6 +126,8 @@ otherwise. A schedule already due that the job (C5) hasn't acted on yet doesn't 
   doubt and home page and in the one the site shows or will show, and Imágenes says which they are. An older version
   that had it is left without it, and says so where it was. A version can't be saved with one that is gone
   (`images_are_there`).
+- **A writing assistant adds them too** ([ADR-0008](../adr/0008-writing-assistant.md)), in its person's name, by the same
+  rules; Imágenes says which ones it added.
 - **A picture of people that can be told apart** needs their agreement, as anywhere, and one someone else made, its
   licence; the backoffice doesn't record either (C-Q3). The caption is where the author goes.
 
@@ -437,8 +440,8 @@ each as a draft, which a person reads and publishes:
    description.
 2. The Svelte in the pages becomes blocks (the info boxes, the join embed); anything else is left out, and the report
    says so.
-3. Pictures come later (C4): a person adds each to the library, once its licence is clear, and the assistant puts it
-   in its page.
+3. Pictures come after (C4): a person says which, once its licence is clear, and the assistant adds it to the library
+   and puts it in its page.
 4. A link to a dropped page becomes plain text, and the report lists it, for the team to rewrite or leave: 34 links in
    10 pages ([inventory](../../../../docs/site/inventory.md#links-from-kept-pages-to-dropped-ones)). No redirects:
    dropped content is gone (pauseai-es PLAN D10).

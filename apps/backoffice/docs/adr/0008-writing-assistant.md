@@ -2,7 +2,9 @@
 
 - **Status:** Accepted in outline (Dani, 2026-12-27: "make sure the MCP is ready so that you can regenerate the content
   the right way"), as one that reads the pages, saves drafts and never publishes. The details below are this record's.
-  Amended 2026-12-28: it reads the doubts too, and saves drafts of them ([content](../spec/content.md) §3d)
+  Amended 2026-12-28: it reads the doubts too, and saves drafts of them ([content](../spec/content.md) §3d); and it adds
+  pictures to the library, for its drafts to have them (Dani: "quiero que pueda subir imágenes y que genere el borrador
+  con ellas")
 - **Date:** 2026-12-27
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) §4; [ADR-0002](0002-authorization-and-data-protection.md) (channels, RLS, public
@@ -42,15 +44,22 @@ build and run.
      to connect a handful of programs. It is what claude.ai's connectors need, which this doesn't serve.
    - (b) **A key its person makes in Ajustes**, sent as a bearer token. Claude Code and most programs take one.
 4. **Whether it publishes.** (a) If its person may. (b) **Never.** A person reads each page first.
+5. **How a picture gets in** (2026-12-28).
+   - (a) By a person, in the backoffice, as since C4: each picture of each page is then two people's work, or one's
+     twice.
+   - (b) In a tool's call, as base64: a photo is millions of characters, which the model would have to write out.
+   - (c) From an address the assistant gives and the API reads: the API would then call wherever a text says, and a
+     picture on someone's laptop has none.
+   - (d) **To an address of its own, asked for with a tool**, which the assistant's program sends the file to. It needs
+     a program that can run a command, as those that write the pages with files at hand are.
 
 ## Decision
 
 1. **An MCP server in the API, at `/api/mcp`** on the staff host. No new deployable, port or host. It keeps no
    session: each request stands alone.
-2. **Five tools:** `list_pages`, `read_page`, `save_draft`, for a doubt `save_doubt` and, since 2026-12-28,
-   `list_images`. Nothing publishes, moves, withdraws, deletes or uploads, and nothing reaches the menu, the notices or
-   the redirects. Its instructions say how the
-   site's pages are written, with every block (a test keeps them complete).
+2. **Six tools:** `list_pages`, `read_page`, `save_draft` and, since 2026-12-28, `save_doubt` for a doubt, `list_images`
+   and `add_image`. Nothing publishes, moves, withdraws or deletes, and nothing reaches the menu, the notices or the
+   redirects. Its instructions say how the site's pages are written, with every block (a test keeps them complete).
 3. **A third channel, `assistant`** (`app.channel`), with its own helper, `private.assistant_can`, true only through it,
    at aal 2, for an active staff member who holds one of the roles. `staff_can` and `bot_can` stay false there, so the
    assistant is closed to everything by default, as the bot is. Policies open to it, on purpose:
@@ -58,9 +67,9 @@ build and run.
      `publicacion`; a revision only without a byline;
    - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken;
    - `doubt_themes`: read, to save a doubt under one that is there. It adds, renames and removes none: a person does;
-   - `content_images`: read, to put in a draft one that is there. It learns what is seen in each and its size, never who
-     added it, and doesn't get the picture itself.
-4. **Who wrote what:** each revision keeps the channel it came through (`content_revisions.channel`, stamped), and the
+   - `content_images`: read and added to, for a draft to have one. It learns what is seen in each and its size, never who
+     added it, and doesn't get the picture itself. It describes none anew and deletes none: a person does.
+4. **Who wrote what:** each revision and each picture keeps the channel it came through (`channel`, stamped), and the
    staff app shows "con su asistente" beside its person's name. The audit log keeps the channel too.
 5. **No personal data.** The assistant never gets a byline, nor who saved a version. A signed page is read without its
    byline, and saving over one is refused, so the byline isn't lost: a person does it.
@@ -76,6 +85,16 @@ build and run.
    in, and cookies are never looked at. 240 requests a minute per address, counted before the key is looked up, under a
    ceiling of the gateway's (`rateLimit.assistant`). Bodies up to 1 MB. The key is never logged, nor passed on to the
    protocol's library.
+9. **A picture's own door** (2026-12-28), `PUT /api/mcp/images?ticket=…`: `add_image` takes what is seen in the picture
+   and answers with this address, for one file, once and within ten minutes.
+   - The ticket, 256 random bits, stands in the place of the key, which the program that has it doesn't show the model.
+     It's kept in memory (the API runs as one copy), taken before the body is read, and in the address's query, which no
+     log of the API's keeps.
+   - The same limit by address as the key's, no browser, 20 MB at most, and 100 pictures an hour for each person.
+   - Their roles are read again as it arrives, and the row is written through the assistant's channel, so the policy
+     decides here too.
+   - The file is drawn anew, as one a person uploads ([content](../spec/content.md) §3): what isn't a picture is
+     refused, and nothing hidden in one is kept.
 
 ## Consequences
 
@@ -89,5 +108,10 @@ build and run.
   - What a page says goes to the assistant's provider, whom its person chose. Nobody should put in a draft what can't
     be public, which was so already.
   - An assistant writes convincing mistakes. The person who publishes answers for the page.
+  - A picture may be someone's face, or someone else's work. The tool asks for those its person gave or chose, and the
+    library says which ones an assistant added; the person answers for them, and nobody outside the team sees one until
+    a page that has it is published. Whoever finds one that shouldn't be there deletes it.
+  - An address given to a picture works for its ten minutes though the key is revoked meanwhile, unless its person no
+    longer writes the pages.
 - **Revisit:** OAuth, if someone wants it from claude.ai or a phone. Anything about people needs D10 decided first, and
   a record of its own.

@@ -350,6 +350,7 @@ export interface AppContacts {
 
 export interface AppContentImages {
   alt: string;
+  channel: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   height: number;

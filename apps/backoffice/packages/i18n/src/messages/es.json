@@ -1245,7 +1245,7 @@
   },
   "assistantKeys": {
     "title": "Asistente de escritura",
-    "intro": "Conecta un asistente de IA, como Claude, para que te ayude con las páginas de la web. Con tu clave puede leerlas y guardar borradores en tu nombre, y nada más: no publica, y no ve los datos de ninguna persona.",
+    "intro": "Conecta un asistente de IA, como Claude, para que te ayude con las páginas de la web. Con tu clave puede leerlas, guardar borradores y subir imágenes en tu nombre, y nada más: no publica, y no ve los datos de ninguna persona.",
     "none": "Aún no has conectado ningún asistente.",
     "listLabel": "Tus claves",
     "addedOn": "Creada el {date}",
@@ -3188,6 +3188,7 @@
       "size": "{width} × {height} píxeles",
       "added": "Subida el {date}",
       "addedBy": "Subida el {date} por {name}",
+      "addedByAssistant": "Subida el {date} por {name}, con su asistente",
       "open": "Abrir «{alt}» en grande",
       "openDecorative": "Abrir la imagen en grande",
       "used": "Está en:",

@@ -1,7 +1,12 @@
 import { createAuthPool } from '@backoffice/db/auth-pool';
 import { createDatabase } from '@backoffice/db/client';
+import { MAX_IMAGE_BYTES } from '@backoffice/domain/images';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { randomBytes } from 'node:crypto';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildApp } from '../src/app.js';
@@ -10,6 +15,7 @@ import { createAuth } from '../src/auth/auth.js';
 import { deleteExpiredAuthRows } from '../src/auth/cleanup.js';
 import { createPasswordLinks } from '../src/auth/password-links.js';
 import { resetAuthenticator } from '../src/auth/reset-authenticator.js';
+import { createImageStore } from '../src/content/image-store.js';
 import {
   browser,
   createAccount,
@@ -57,11 +63,17 @@ const authOptions = {
   staffOrigin: STAFF_ORIGIN,
   totpIssuer: TOTP_ISSUER,
 };
+/** The pictures' volume, a folder of its own for these tests. */
+const volume = await mkdtemp(join(tmpdir(), 'imagenes-asistente-'));
+const apiFor = (images?: ReturnType<typeof createImageStore>) => ({
+  auth: { auth: createAuth(authOptions), staffOrigin: STAFF_ORIGIN },
+  app: appDb,
+  assistantKeys: authPool,
+  images,
+});
 const app = buildApp({
   api: {
-    auth: { auth: createAuth(authOptions), staffOrigin: STAFF_ORIGIN },
-    app: appDb,
-    assistantKeys: authPool,
+    ...apiFor(createImageStore(volume)),
     refreshSite: (tags) => {
       refreshed.push([...tags]);
     },
@@ -145,7 +157,7 @@ const knock = (
   });
 
 /** The protocol's own client, its requests handed to the app as the gateway would. */
-const connect = async (key: string, mode: 'legacy' | 'auto' = 'auto') => {
+const connect = async (key: string, mode: 'legacy' | 'auto' = 'auto', to = app) => {
   const client = new Client({ name: 'prueba', version: '1.0.0' }, { versionNegotiation: { mode } });
   const address = testAddress();
   await client.connect(
@@ -153,7 +165,7 @@ const connect = async (key: string, mode: 'legacy' | 'auto' = 'auto') => {
       requestInit: { headers: { authorization: `Bearer ${key}` } },
       fetch: async (url, init) => {
         const request = new Request(url, init);
-        const response = await app.inject({
+        const response = await to.inject({
           method: request.method as 'GET' | 'POST' | 'DELETE',
           url: new URL(request.url).pathname,
           headers: {
@@ -236,6 +248,10 @@ afterAll(async () => {
   await superuser.query('DELETE FROM app.content_items WHERE created_by = ANY($1::uuid[])', [
     accounts,
   ]);
+  await superuser.query('DELETE FROM app.content_images WHERE created_by = ANY($1::uuid[])', [
+    accounts,
+  ]);
+  await rm(volume, { recursive: true, force: true });
   await superuser.query('DELETE FROM auth.assistant_keys WHERE user_id = ANY($1::uuid[])', [
     accounts,
   ]);
@@ -463,9 +479,10 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     await writer.who.send('DELETE', `/api/assistant/keys/${mine.id}`);
   });
 
-  it('are five, and none publishes or adds a picture', async () => {
+  it('are six, and none publishes', async () => {
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name).sort()).toEqual([
+      'add_image',
       'list_images',
       'list_pages',
       'read_page',
@@ -781,5 +798,148 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
       true,
       expect.stringContaining('redirects'),
     ]);
+  });
+});
+
+describe('a picture an assistant adds (ADR-0008)', () => {
+  let client: Connected;
+  beforeAll(async () => {
+    client = await connect((await addKey(writer)).key);
+  });
+  afterAll(() => client.close());
+
+  const photo = () =>
+    sharp({ create: { width: 1000, height: 500, channels: 3, background: '#ff9416' } })
+      .jpeg()
+      .withExif({ IFD0: { Copyright: 'Persona de ejemplo' } })
+      .toBuffer();
+  const asked = async (alt = 'Una pancarta que dice «Pausa»', by = client) => {
+    const answer = await call(by, 'add_image', { alt });
+    expect(answer.refused, answer.text).toBe(false);
+    return JSON.parse(answer.text) as { upload_url: string; command: string; minutes: number };
+  };
+  /** The file as `curl --upload-file` sends it: a PUT with the bytes and no type, no key nor cookie. */
+  const send = (url: string, bytes: Buffer | undefined, headers: Record<string, string> = {}) =>
+    app.inject({
+      method: 'PUT',
+      url: url.slice(STAFF_ORIGIN.length),
+      headers: { host: STAFF_HOST, 'x-forwarded-for': testAddress(), ...headers },
+      ...(bytes === undefined ? {} : { payload: bytes }),
+    });
+  const listed = async () =>
+    JSON.parse((await call(client, 'list_images')).text) as { id: string; alt: string }[];
+
+  it('is sent once to an address of its own, and goes in a draft', async () => {
+    const refreshes = refreshed.length;
+    const { upload_url: url, command, minutes } = await asked('  Una pancarta\nque dice «Pausa» ');
+    expect(url).toMatch(new RegExp(`^${STAFF_ORIGIN}/api/mcp/images\\?ticket=[\\w-]{43}$`, 'u'));
+    expect([command, minutes]).toEqual([`curl -sS --upload-file 'FILE' '${url}'`, 10]);
+
+    const sent = await send(url, await photo());
+    expect(sent.statusCode, sent.body).toBe(201);
+    const image = sent.json<{ id: string; markdown: string }>();
+    expect(image).toEqual({
+      id: image.id,
+      alt: 'Una pancarta que dice «Pausa»',
+      width: 1000,
+      height: 500,
+      markdown: `![Una pancarta que dice «Pausa»](imagen:${image.id})`,
+    });
+    expect((await readdir(join(volume, 'images', image.id))).sort()).toEqual([
+      '1000.webp',
+      '480.webp',
+      '960.webp',
+    ]);
+    expect((await listed())[0]).toMatchObject({ id: image.id });
+
+    const again = await send(url, await photo());
+    expect([again.statusCode, again.json()]).toEqual([
+      404,
+      { error: 'notFound', help: expect.stringContaining('add_image') },
+    ]);
+
+    const path = freshPath();
+    const drafted = await call(client, 'save_draft', draft(path, { body: image.markdown }));
+    expect(drafted.refused, drafted.text).toBe(false);
+    // In its person's name, and the library says an assistant added it; the site isn't told of anything.
+    const { images } = (await writer.who.send('GET', '/api/images')).json<{
+      images: { id: string; addedBy: string; byAssistant: boolean; pages: { path: string }[] }[];
+    }>();
+    expect(images.find(({ id }) => id === image.id)).toMatchObject({
+      byAssistant: true,
+      pages: [{ path }],
+    });
+    const { rows } = await superuser.query<{ created_by: string }>(
+      'SELECT created_by FROM app.content_images WHERE id = $1',
+      [image.id],
+    );
+    expect(rows).toEqual([{ created_by: writer.id }]);
+    expect(refreshed).toHaveLength(refreshes);
+  });
+
+  it('is a picture, whatever the file says it is, and no bigger than a person’s', async () => {
+    const before = (await listed()).length;
+    const text = await send((await asked()).upload_url, Buffer.from('{"no":"es una imagen"}'), {
+      'content-type': 'application/json',
+    });
+    expect([text.statusCode, text.json()]).toEqual([
+      415,
+      { error: 'fileType', help: expect.stringContaining('JPEG') },
+    ]);
+    expect((await send((await asked()).upload_url, undefined)).statusCode).toBe(415);
+    const big = await send((await asked()).upload_url, Buffer.alloc(MAX_IMAGE_BYTES + 1));
+    expect([big.statusCode, big.json()]).toMatchObject([413, { error: 'tooLarge' }]);
+    expect(await listed()).toHaveLength(before);
+    const typed = await send((await asked()).upload_url, await photo(), {
+      'content-type': 'image/jpeg',
+    });
+    expect(typed.statusCode).toBe(201);
+  });
+
+  it('comes from no browser, nor without a ticket', async () => {
+    const { upload_url: url } = await asked();
+    const browsed = await send(url, await photo(), { origin: STAFF_ORIGIN });
+    expect(browsed.statusCode).toBe(403);
+    // Refused before its ticket was taken.
+    expect((await send(url, await photo())).statusCode).toBe(201);
+    const none = `${STAFF_ORIGIN}/api/mcp/images?ticket=${'a'.repeat(43)}`;
+    expect((await send(none, await photo())).statusCode).toBe(404);
+    for (const bare of ['', '?ticket=', '?ticket=a&ticket=b']) {
+      const url = `${STAFF_ORIGIN}/api/mcp/images${bare}`;
+      expect((await send(url, await photo())).statusCode, bare).toBe(404);
+    }
+  });
+
+  it('is refused once its person no longer writes the pages', async () => {
+    const leaving = await staffMember('redaccion');
+    const theirs = await connect((await addKey(leaving)).key);
+    const { upload_url: url } = await asked('Una', theirs);
+    await superuser.query('DELETE FROM app.staff_roles WHERE user_id = $1', [leaving.id]);
+    const late = await send(url, await photo());
+    expect([late.statusCode, late.json()]).toMatchObject([403, { error: 'forbidden' }]);
+    await theirs.close();
+  });
+
+  it('is counted by address with everything an assistant asks', async () => {
+    const address = testAddress();
+    const url = `${STAFF_ORIGIN}/api/mcp/images?ticket=${'b'.repeat(43)}`;
+    const answers = await Promise.all(
+      Array.from({ length: 241 }, () => send(url, undefined, { 'x-forwarded-for': address })),
+    );
+    expect(answers.filter(({ statusCode }) => statusCode === 429)).toHaveLength(1);
+    expect((await knock(undefined, { address })).statusCode).toBe(429);
+  });
+
+  it('isn’t asked for where there’s nowhere to keep it', async () => {
+    const without = buildApp({ api: apiFor() });
+    const theirs = await connect((await addKey(writer)).key, 'auto', without);
+    const answer = await call(theirs, 'add_image', { alt: 'Una' });
+    expect(answer).toMatchObject({ refused: true, text: expect.stringContaining('nowhere') });
+    await theirs.close();
+    await without.close();
+  });
+
+  it('has no more said of it than the library keeps', async () => {
+    expect((await call(client, 'add_image', { alt: 'x'.repeat(301) })).refused).toBe(true);
   });
 });

@@ -14,6 +14,8 @@ import { sql } from 'kysely';
 export interface StaffImage extends SiteImage {
   addedAt: string;
   addedBy: string | null;
+  /** Whether their writing assistant added it, and said what is seen in it (ADR-0008). */
+  byAssistant: boolean;
   /** The pages whose draft, or what the site shows or will show of them, has it. */
   pages: { id: string; path: string; title: string }[];
   /** Whether the home page has it, in its draft or as the site shows it. */
@@ -24,6 +26,7 @@ export interface StaffImage extends SiteImage {
 export const listImages = async (trx: Transaction<DB>): Promise<StaffImage[]> => {
   const { rows } = await sql<StaffImage>`
     SELECT m.id, m.alt, m.width, m.height, to_json(m.created_at)#>>'{}' AS "addedAt", s.display_name AS "addedBy",
+           m.channel IS NOT DISTINCT FROM 'assistant' AS "byAssistant",
            coalesce((
              SELECT jsonb_agg(jsonb_build_object('id', i.id, 'path', i.path, 'title', latest.title) ORDER BY i.path)
                FROM app.content_items i
