@@ -1,5 +1,19 @@
 # @backoffice/i18n
 
+## 0.26.3
+
+### Patch Changes
+
+- f5eb576: The doubts (PLAN R114): what people usually say against a pause, each a question with a short answer, its sources and,
+  when there is one, a long answer, written and published in Dudas like a page. The site has them all in the page with the
+  new block `::dudas`, by theme, by a search or one at random, and each at its own address. A writing assistant drafts them
+  with a tool of its own, `save_doubt`. The page of counterarguments moves to `/dudas`.
+- a45dc93: The site's home page is written in the backoffice, block by block (PLAN R113): Portada edits it on the site's own
+  drawing, with its versions, and Publicación publishes it. Its news and events come on their own from the feeds in
+  Fuentes: YouTube's videos and Shorts, a Substack, a Luma calendar or any site's RSS, read every half hour once the
+  deployment turns the job on. Each block says how many it shows, in how many columns and in what order, as a carousel, a
+  grid or a list. The pictures are the backoffice's own copies, so a visitor's browser asks nothing of where they are from.
+
 ## 0.26.2
 
 ### Patch Changes
