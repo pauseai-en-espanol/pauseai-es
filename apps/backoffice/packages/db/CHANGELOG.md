@@ -1,5 +1,12 @@
 # @backoffice/db
 
+## 0.14.0
+
+### Minor Changes
+
+- 42ca919: The writing assistant adds pictures to the site's library and puts them in its drafts (ADR-0008): `add_image` answers
+  with an address that takes one file, once and within ten minutes. Imágenes says which ones an assistant added.
+
 ## 0.13.0
 
 ### Minor Changes
