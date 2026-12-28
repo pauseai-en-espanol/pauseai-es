@@ -26,6 +26,7 @@ export interface NavItem {
     | 'content'
     | 'doubts'
     | 'siteHome'
+    | 'images'
     | 'siteMenu'
     | 'feeds'
     | 'notices'
@@ -109,6 +110,7 @@ export const navGroups = (
         { href: '/contenido', label: 'content' },
         { href: '/contenido/dudas', label: 'doubts' },
         { href: '/contenido/portada', label: 'siteHome' },
+        { href: '/contenido/imagenes', label: 'images' },
         { href: '/contenido/menu', label: 'siteMenu' },
         { href: '/contenido/fuentes', label: 'feeds' },
         { href: '/contenido/avisos', label: 'notices' },

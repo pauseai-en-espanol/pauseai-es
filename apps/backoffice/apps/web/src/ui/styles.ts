@@ -564,6 +564,35 @@ export const confirm = css({
   _focusVisible: focusRing,
 });
 
+/** A window over the page (Dialog): as wide as what it holds needs, and the whole screen of a phone. */
+export const dialog = css({
+  '&[open]': { display: 'flex' },
+  flexDirection: 'column',
+  gap: '5',
+  width: { base: '100%', sm: '46rem' },
+  maxWidth: { base: 'none', sm: 'calc(100vw - 2rem)' },
+  height: { base: '100dvh', sm: 'fit-content' },
+  maxHeight: { base: 'none', sm: 'calc(100dvh - 4rem)' },
+  margin: 'auto',
+  padding: '5',
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: 'border.default',
+  borderRadius: { base: '0', sm: 'lg' },
+  bg: 'bg.canvas',
+  color: 'fg.default',
+  _backdrop: { bg: 'rgb(0 0 0 / 0.55)' },
+});
+export const dialogHead = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '4',
+  '& h2': { fontSize: 'xl', fontWeight: 'bold', _focusVisible: focusRing },
+});
+
 export const pager = css({
   display: 'flex',
   flexWrap: 'wrap',

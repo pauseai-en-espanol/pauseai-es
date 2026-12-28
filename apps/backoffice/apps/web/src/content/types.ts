@@ -1,4 +1,5 @@
 import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
+import type { SiteImage } from '@backoffice/domain/images';
 
 import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
 import { homeProblems, type SiteHome } from '@backoffice/domain/home';
@@ -390,6 +391,57 @@ export const parseFeeds = (body: unknown): Feed[] | undefined =>
             };
       })
     : undefined;
+
+/** A picture of the library's (content spec §3), and where it is. */
+export interface LibraryImage extends SiteImage {
+  addedAt: string;
+  addedBy: string | null;
+  /** The pages that have it, as they were last saved or as the site shows them. */
+  pages: { id: string; path: string; title: string }[];
+  /** Whether the home page has it. */
+  onHome: boolean;
+}
+
+export interface ImageLibrary {
+  /** Whether there's where to keep one: with nowhere, none is added. */
+  on: boolean;
+  images: LibraryImage[];
+}
+
+const isSize = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value > 0;
+
+/** A picture alone: what adding one answers. */
+export const parseImage = (value: unknown): SiteImage | undefined =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.alt) &&
+  isSize(value.width) &&
+  isSize(value.height)
+    ? { id: value.id, alt: value.alt, width: value.width, height: value.height }
+    : undefined;
+
+/** `GET /api/images`'s body: the library, the last added first. */
+export const parseLibrary = (body: unknown): ImageLibrary | undefined => {
+  const images = isRecord(body)
+    ? every(body.images, (value): LibraryImage | undefined => {
+        const image = parseImage(value);
+        if (!image || !isRecord(value)) {
+          return undefined;
+        }
+        const { addedAt, addedBy, onHome } = value;
+        const pages = every(value.pages, (page) =>
+          isRecord(page) && isString(page.id) && isString(page.path) && isString(page.title)
+            ? { id: page.id, path: page.path, title: page.title }
+            : undefined,
+        );
+        return pages && isString(addedAt) && isNullableString(addedBy) && isBoolean(onHome)
+          ? { ...image, addedAt, addedBy, onHome, pages }
+          : undefined;
+      })
+    : undefined;
+  return images && isRecord(body) && isBoolean(body.on) ? { on: body.on, images } : undefined;
+};
 
 export const NOTICE_STATES = ['toCome', 'shown', 'hidden', 'ended'] as const;
 export type NoticeState = (typeof NOTICE_STATES)[number];

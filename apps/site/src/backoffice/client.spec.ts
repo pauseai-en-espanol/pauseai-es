@@ -16,6 +16,7 @@ const {
   readEverything,
   redirectFrom,
   siteHome,
+  siteImage,
   siteNavigation,
   siteNotice,
 } = await import('./client');
@@ -31,6 +32,7 @@ const PAGE = {
   byline: null,
   publishedAt: '2026-12-13T10:00:00+01:00',
   doubt: null,
+  images: [{ id: '0193b3c2-0000-7000-8000-000000000009', alt: 'Una', width: 1200, height: 800 }],
 };
 const DOUBT = {
   path: '/dudas/apagarla',
@@ -86,7 +88,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   });
 
   it('reads a kind’s index and finds where an old address leads', async () => {
-    const { body: _, doubt: __, ...entry } = PAGE;
+    const { body: _, doubt: __, images: ___, ...entry } = PAGE;
     vi.stubGlobal('fetch', answer(200, { items: [entry] }));
     expect(await publishedIndex('page')).toEqual([entry]);
     vi.stubGlobal('fetch', answer(200, { redirects: [{ from: '/antigua', to: '/pausa' }] }));
@@ -137,6 +139,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       expect(await siteHome()).toMatchObject({
         blocks: [{ type: 'hero', title: 'PauseAI España' }],
         feeds: [],
+        images: [],
         title: 'PauseAI España',
       });
       expect(askedAgainSoon).toHaveBeenCalledTimes(3);
@@ -216,9 +219,9 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   });
 
   it('reads a page, and an empty list of doubts, from a backoffice of before them', async () => {
-    const { doubt: _, ...before } = PAGE;
+    const { doubt: _, images: __, ...before } = PAGE;
     vi.stubGlobal('fetch', answer(200, before));
-    expect(await publishedContent('/pausa')).toEqual(PAGE);
+    expect(await publishedContent('/pausa')).toEqual({ ...PAGE, images: [] });
     vi.stubGlobal('fetch', answer(404));
     expect(await publishedDoubts()).toEqual([]);
   });
@@ -238,7 +241,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       vi.fn(async (url: URL) => {
         const at = `${url.pathname}${url.search}`;
         asked.push(at);
-        const { body: _, doubt: __, ...entry } = PAGE;
+        const { body: _, doubt: __, images: ___, ...entry } = PAGE;
         const said: Record<string, unknown> = {
           '/site/index?kind=page': { items: [entry] },
           '/site/index?kind=article': { items: [] },
@@ -345,6 +348,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       vi.stubGlobal('fetch', fetch);
       expect(await siteHome()).toEqual({
         ...HOME,
+        images: [],
         title: 'Título de prueba',
         lead: 'Texto de prueba.',
       });
@@ -376,5 +380,19 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       vi.stubGlobal('fetch', answer(404));
       expect(await feedPicture('un-id', '0123456789abcdef')).toBeUndefined();
     });
+  });
+
+  it('asks for a picture of the site’s own each time, for one taken down to be gone at once', async () => {
+    const fetch = vi.fn(async () => new Response(new Uint8Array([1, 2, 3])));
+    vi.stubGlobal('fetch', fetch);
+    expect((await siteImage('un-id', '960'))?.byteLength).toBe(3);
+    const [url, init] = fetch.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(String(url)).toBe('http://api.example.test:3004/site/images/un-id/960');
+    expect(init).toMatchObject({
+      cache: 'no-store',
+      headers: { [SITE_TOKEN_HEADER]: TOKEN, accept: 'image/webp' },
+    });
+    vi.stubGlobal('fetch', answer(404));
+    expect(await siteImage('un-id', '960')).toBeUndefined();
   });
 });

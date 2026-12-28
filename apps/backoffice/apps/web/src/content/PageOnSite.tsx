@@ -39,6 +39,7 @@ export const PageOnSite = ({
       page={page}
       pages={around.pages}
       doubts={around.doubts}
+      images={around.library.images}
       narrow={narrow}
       text={text.blocks}
       {...(before === undefined ? {} : { compared: { before, text: text.changes } })}

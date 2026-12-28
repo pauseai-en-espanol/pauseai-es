@@ -1,4 +1,5 @@
 import type { ShownDoubt } from '@backoffice/domain/doubts';
+import type { SiteImage } from '@backoffice/domain/images';
 
 import { SiteBody } from '@pauseai-es/site-ui/Body';
 
@@ -9,12 +10,15 @@ import { bodyDraw } from './draw';
 /** A page's body (content spec §4), as the backoffice's editor shows it too (@pauseai-es/site-ui). */
 export const Body = ({
   body,
+  images = [],
   subpages = [],
   doubts = [],
 }: {
   body: string;
+  /** The pictures it has. */
+  images?: readonly SiteImage[];
   /** The published pages right under this one, for the block that shows them. */
   subpages?: readonly IndexEntry[];
   /** The published doubts, for the block that looks through them. */
   doubts?: readonly ShownDoubt[];
-}) => <SiteBody body={body} draw={bodyDraw(subpages, doubts)} />;
+}) => <SiteBody body={body} draw={bodyDraw({ images, subpages, doubts })} />;

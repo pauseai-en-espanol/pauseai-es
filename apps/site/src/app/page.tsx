@@ -20,7 +20,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 const HomePage = async () => {
-  const { blocks, feeds } = await siteHome();
+  const { blocks, feeds, images } = await siteHome();
   const now = new Date();
   return blocks.map((block, index) => (
     <HomeBlockView
@@ -43,7 +43,7 @@ const HomePage = async () => {
           href === null ? children : contentLink(href, className, children),
         item: ({ url }, className, children) => contentLink(url, className, children),
         picture: ({ id, image }) => `/api/feed-image/${id}/${image}`,
-        body: bodyDraw(),
+        body: bodyDraw({ images }),
       }}
     />
   ));

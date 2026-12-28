@@ -5,6 +5,9 @@
 {{- if and .Values.receipts.enabled (gt (int .Values.replicaCount) 1) (eq .Values.receipts.accessMode "ReadWriteOnce") }}
 {{- fail "receipts.enabled with a ReadWriteOnce volume needs replicaCount 1: one pod at a time holds the claim" }}
 {{- end }}
+{{- if and .Values.images.enabled (gt (int .Values.replicaCount) 1) (eq .Values.images.accessMode "ReadWriteOnce") }}
+{{- fail "images.enabled with a ReadWriteOnce volume needs replicaCount 1: one pod at a time holds the claim" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,8 +16,9 @@ metadata:
     {{- include "backoffice-api.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
-  {{- if .Values.receipts.enabled }}
-  # The receipts' claim is held by one pod at a time: the old one goes before the new one starts (ADR-0006).
+  {{- if or .Values.receipts.enabled .Values.images.enabled }}
+  # A claim, the receipts' or the pictures', is held by one pod at a time: the old one goes before the new one starts
+  # (ADR-0006).
   strategy:
     type: Recreate
   {{- end }}
@@ -28,7 +32,8 @@ spec:
         app.kubernetes.io/part-of: backoffice
       annotations:
         # Velero's file-system backup (gitops backup plan) copies every pod volume unless told: the scratch volume
-        # `tmp` (below) holds nothing to keep; the receipts' volume, when on, is copied. Rename them together.
+        # `tmp` (below) holds nothing to keep; the receipts' and the pictures' volumes, when on, are copied. Rename them
+        # together.
         backup.velero.io/backup-volumes-excludes: tmp
     spec:
       # preStop sleep + time to drain in-flight requests
@@ -157,6 +162,11 @@ spec:
                   name: {{ required "receipts.keySecret.name is required with receipts" .Values.receipts.keySecret.name }}
                   key: {{ .Values.receipts.keySecret.key }}
             {{- end }}
+            {{- if .Values.images.enabled }}
+            # The site's pictures (content spec §3): the volume's folder.
+            - name: IMAGES_ROOT
+              value: {{ .Values.images.mountPath | quote }}
+            {{- end }}
             {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -192,6 +202,10 @@ spec:
             - name: receipts
               mountPath: {{ .Values.receipts.mountPath }}
             {{- end }}
+            {{- if .Values.images.enabled }}
+            - name: images
+              mountPath: {{ .Values.images.mountPath }}
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir:
@@ -200,4 +214,9 @@ spec:
         - name: receipts
           persistentVolumeClaim:
             claimName: {{ include "backoffice-api.fullname" . }}-receipts
+        {{- end }}
+        {{- if .Values.images.enabled }}
+        - name: images
+          persistentVolumeClaim:
+            claimName: {{ include "backoffice-api.fullname" . }}-images
         {{- end }}

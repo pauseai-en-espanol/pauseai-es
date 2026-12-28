@@ -38,6 +38,7 @@ const SECTIONS = [
     paths: [
       '/contenido',
       '/contenido/nuevo',
+      '/contenido/imagenes',
       '/contenido/menu',
       '/contenido/avisos',
       '/contenido/redirecciones',

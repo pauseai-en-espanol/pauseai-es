@@ -2,14 +2,16 @@
 
 import type { HomeProblem } from '@backoffice/domain/home';
 
+import { imageIdOf } from '@backoffice/domain/images';
 import { cx } from '@styled-system/css';
-import { type PropsWithChildren, useId } from 'react';
+import { type PropsWithChildren, useId, useRef, useState } from 'react';
 
 import { describedBy } from '@/auth/client';
 import { fill } from '@/fill';
 import * as ui from '@/ui/styles';
 
 import type { PageOption } from './navigation-draft';
+import type { ImageLibrary } from './types';
 
 import {
   type BlockDraft,
@@ -24,14 +26,19 @@ import {
 } from './home-draft';
 import * as styles from './home-styles';
 import { type HomeText, itemName } from './home-text';
+import { ImagePicker } from './ImagePicker';
+import * as images from './images-styles';
+import { thumbnailUrl } from './library';
 import { LinkTarget } from './LinkTarget';
 import * as navigation from './navigation-styles';
+import { PutImage } from './PutImage';
 
 /** What every field of a block's form needs: it finds its value, and what's wrong with it, by its place in the block. */
 export interface Form {
   block: BlockDraft;
   problems: readonly HomeProblem[];
   pages: readonly PageOption[];
+  library: ImageLibrary;
   text: HomeText;
   /** The list's thing that is open, `cards.0`. */
   open: string | undefined;
@@ -71,6 +78,7 @@ export const TextField = ({
   most,
   rows,
   isTall = false,
+  hasImages = false,
   type = 'text',
 }: Field & {
   hint?: string;
@@ -78,9 +86,12 @@ export const TextField = ({
   /** Several lines of text. */
   rows?: number;
   isTall?: boolean;
+  /** Whether pictures may be put in it. */
+  hasImages?: boolean;
   type?: 'text' | 'url';
 }) => {
   const id = fieldId(at);
+  const area = useRef<HTMLTextAreaElement>(null);
   const problem = problemOf(form, at);
   const shared = {
     id,
@@ -98,10 +109,25 @@ export const TextField = ({
       <label className={ui.label} htmlFor={id}>
         {label}
       </label>
+      {hasImages ? (
+        <PutImage
+          field={area}
+          value={shared.value}
+          onChange={(value) => form.onChange(at, value)}
+          library={form.library}
+          text={form.text.images}
+        />
+      ) : null}
       {rows === undefined ? (
         <input {...shared} type={type} className={ui.input} autoComplete="off" />
       ) : (
-        <textarea {...shared} rows={rows} data-tall={isTall || undefined} className={styles.area} />
+        <textarea
+          {...shared}
+          ref={area}
+          rows={rows}
+          data-tall={isTall || undefined}
+          className={styles.area}
+        />
       )}
       {hint === undefined ? null : (
         <span id={`${id}-pista`} className={ui.hint}>
@@ -109,6 +135,75 @@ export const TextField = ({
         </span>
       )}
       <Problem id={`${id}-falta`}>{problem}</Problem>
+    </div>
+  );
+};
+
+/** A picture of the library's, which it may go without. */
+export const PictureField = ({ form, at, label, hint }: Field & { hint: string }) => {
+  const { library, text } = form;
+  const [isOpen, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const id = fieldId(at);
+  const named = textAt(form.block, at);
+  const image = library.images.find((one) => one.id === imageIdOf(named));
+  if (!library.on && named === '') {
+    return null;
+  }
+  return (
+    <div
+      role="group"
+      aria-labelledby={`${id}-nombre`}
+      aria-describedby={`${id}-pista`}
+      className={ui.field}
+    >
+      <span id={`${id}-nombre`} className={ui.label}>
+        {label}
+      </span>
+      {image ? (
+        <div className={cx(images.frame, images.portrait)}>
+          {/* oxlint-disable-next-line next/no-img-element -- small, and only for who is signed in */}
+          <img src={thumbnailUrl(image)} alt={image.alt || text.images.isDecorative} />
+        </div>
+      ) : null}
+      <div className={styles.row}>
+        <button
+          ref={opener}
+          id={id}
+          type="button"
+          className={ui.secondaryButton}
+          onClick={() => setOpen(true)}
+        >
+          {named === '' ? text.images.choose : text.images.change}
+        </button>
+        {named === '' ? null : (
+          <button
+            type="button"
+            className={ui.secondaryButton}
+            onClick={() => {
+              form.onChange(at, undefined);
+              opener.current?.focus();
+            }}
+          >
+            {text.images.takeOut}
+          </button>
+        )}
+      </div>
+      <span id={`${id}-pista`} className={ui.hint}>
+        {hint}
+      </span>
+      {isOpen ? (
+        <ImagePicker
+          library={library}
+          isForText={false}
+          text={text.images}
+          onPick={({ image: picked }) => {
+            form.onChange(at, `imagen:${picked.id}`);
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
     </div>
   );
 };

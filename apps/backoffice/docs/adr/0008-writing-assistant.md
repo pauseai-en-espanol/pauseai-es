@@ -47,15 +47,18 @@ build and run.
 
 1. **An MCP server in the API, at `/api/mcp`** on the staff host. No new deployable, port or host. It keeps no
    session: each request stands alone.
-2. **Four tools:** `list_pages`, `read_page`, `save_draft` and, for a doubt, `save_doubt`. Nothing publishes, moves,
-   withdraws or deletes, and nothing reaches the menu, the notices or the redirects. Its instructions say how the
+2. **Five tools:** `list_pages`, `read_page`, `save_draft`, for a doubt `save_doubt` and, since 2026-12-28,
+   `list_images`. Nothing publishes, moves, withdraws, deletes or uploads, and nothing reaches the menu, the notices or
+   the redirects. Its instructions say how the
    site's pages are written, with every block (a test keeps them complete).
 3. **A third channel, `assistant`** (`app.channel`), with its own helper, `private.assistant_can`, true only through it,
    at aal 2, for an active staff member who holds one of the roles. `staff_can` and `bot_can` stay false there, so the
    assistant is closed to everything by default, as the bot is. Policies open to it, on purpose:
    - `content_items` and `content_revisions`: pages and doubts only, never articles, read and added to by `redaccion` or
      `publicacion`; a revision only without a byline;
-   - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken.
+   - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken;
+   - `content_images`: read, to put in a draft one that is there. It learns what is seen in each and its size, never who
+     added it, and doesn't get the picture itself.
 4. **Who wrote what:** each revision keeps the channel it came through (`content_revisions.channel`, stamped), and the
    staff app shows "con su asistente" beside its person's name. The audit log keeps the channel too.
 5. **No personal data.** The assistant never gets a byline, nor who saved a version. A signed page is read without its
@@ -85,5 +88,5 @@ build and run.
   - What a page says goes to the assistant's provider, whom its person chose. Nobody should put in a draft what can't
     be public, which was so already.
   - An assistant writes convincing mistakes. The person who publishes answers for the page.
-- **Revisit:** OAuth, if someone wants it from claude.ai or a phone; images, once the backoffice takes them
-  ([content](../spec/content.md), step C4). Anything about people needs D10 decided first, and a record of its own.
+- **Revisit:** OAuth, if someone wants it from claude.ai or a phone. Anything about people needs D10 decided first, and
+  a record of its own.

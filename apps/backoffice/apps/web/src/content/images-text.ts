@@ -1,0 +1,75 @@
+import type { Translator } from '@backoffice/i18n/messages';
+
+import { onboardingErrors } from '@/onboarding/text';
+
+/** Every word of the pictures' client components, built once by the server page (as contentText is). */
+export const imagesText = (t: Translator) => {
+  const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
+  const n = <K extends string>(key: K) => `content.images.${key}` as const;
+  return {
+    upload: t(n('upload')),
+    uploadHint: t(n('uploadHint')),
+    toUpload: t(n('toUpload')),
+    alt: t(n('alt')),
+    altHint: t(n('altHint')),
+    altMissing: t(n('altMissing')),
+    decorative: t(n('decorative')),
+    isDecorative: t(n('isDecorative')),
+    send: t(n('send')),
+    sendCount: raw(n('sendCount')),
+    sending: raw(n('sending')),
+    leave: t(n('leave')),
+    leaveNamed: raw(n('leaveNamed')),
+    uploaded: t(n('uploaded')),
+    uploadedCount: raw(n('uploadedCount')),
+    search: t(n('search')),
+    searchHint: t(n('searchHint')),
+    none: t(n('none')),
+    one: t(n('one')),
+    count: raw(n('count')),
+    size: raw(n('size')),
+    added: raw(n('added')),
+    addedBy: raw(n('addedBy')),
+    open: raw(n('open')),
+    openDecorative: t(n('openDecorative')),
+    used: t(n('used')),
+    home: t(n('home')),
+    unused: t(n('unused')),
+    describe: t(n('describe')),
+    describeHint: t(n('describeHint')),
+    save: t(n('save')),
+    cancel: t(n('cancel')),
+    described: t(n('described')),
+    remove: t(n('remove')),
+    removeQuestion: t(n('removeQuestion')),
+    removeYes: t(n('removeYes')),
+    removed: t(n('removed')),
+    keeps: t(n('keeps')),
+    put: t(n('put')),
+    choose: t(n('choose')),
+    change: t(n('change')),
+    takeOut: t(n('takeOut')),
+    close: t(n('close')),
+    uploadNew: t(n('uploadNew')),
+    orChoose: t(n('orChoose')),
+    another: t(n('another')),
+    caption: t(n('caption')),
+    captionHint: t(n('captionHint')),
+    captionWrong: t(n('captionWrong')),
+    putThis: t(n('putThis')),
+    uploadAndPut: t(n('uploadAndPut')),
+    uploadAndUse: t(n('uploadAndUse')),
+    putDone: t(n('putDone')),
+    errors: {
+      ...onboardingErrors(t),
+      fileType: t(n('errors.fileType')),
+      tooLarge: t(n('errors.tooLarge')),
+      limit: t(n('errors.limit')),
+      unavailable: t(n('errors.unavailable')),
+      imageUsed: t(n('errors.used')),
+      alt: t(n('altMissing')),
+    } as Readonly<Record<string, string>>,
+  };
+};
+
+export type ImagesText = ReturnType<typeof imagesText>;

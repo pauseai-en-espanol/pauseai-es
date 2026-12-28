@@ -1,4 +1,5 @@
 import type { ShownDoubt } from '@backoffice/domain/doubts';
+import type { SiteImage } from '@backoffice/domain/images';
 
 import { FEED_KINDS, NEWS_ORDERS, type SiteFeed } from '@backoffice/domain/feeds';
 import { emptyHome, HOME_LOOKS, resolveHome, type ShownHomeBlock } from '@backoffice/domain/home';
@@ -46,6 +47,12 @@ const entry = z.object({
   byline: z.string().nullable(),
   publishedAt: z.string(),
 });
+const size = z.number().int().positive();
+/** The pictures something has. A backoffice from before them doesn't say it, while both are released. */
+const images: z.ZodType<SiteImage[], SiteImage[] | undefined> = z
+  .array(z.object({ id: z.uuid(), alt: z.string(), width: size, height: size }))
+  .default([]);
+const image = z.string().optional();
 const doubt = { theme: z.string(), claim: z.string().nullable(), answer: z.string() };
 const content = entry.extend({
   body: z.string(),
@@ -54,6 +61,7 @@ const content = entry.extend({
     .object({ ...doubt, sources: z.string().nullable() })
     .nullable()
     .default(null),
+  images,
 });
 const doubts = z.object({
   doubts: z.array(
@@ -142,7 +150,7 @@ const block: z.ZodType<ShownHomeBlock> = z.discriminatedUnion('type', [
     type: z.literal('quotes'),
     title: z.string(),
     columns,
-    quotes: z.array(z.object({ text: z.string(), who: z.string(), role: z.string() })),
+    quotes: z.array(z.object({ text: z.string(), who: z.string(), role: z.string(), image })),
   }),
   z.object({
     type: z.literal('stats'),
@@ -153,7 +161,7 @@ const block: z.ZodType<ShownHomeBlock> = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('press'),
     title: z.string(),
-    outlets: z.array(z.object({ name: z.string(), url: https })),
+    outlets: z.array(z.object({ name: z.string(), url: https, image })),
   }),
   z.object({ type: z.literal('letter'), title: z.string(), text: z.string(), link: homeLink }),
   z.object({ type: z.literal('text'), title: z.string(), body: z.string() }),
@@ -177,7 +185,7 @@ const feed: z.ZodType<SiteFeed> = z.object({
   ),
 });
 const home = z.object({
-  home: z.object({ blocks: z.array(block), feeds: z.array(feed) }).nullable(),
+  home: z.object({ blocks: z.array(block), feeds: z.array(feed), images }).nullable(),
 });
 
 export type IndexEntry = z.infer<typeof entry>;
@@ -343,6 +351,7 @@ const orWithout = async <T>(error: unknown, without: T): Promise<T> => {
 export interface SiteHomePage {
   blocks: ShownHomeBlock[];
   feeds: SiteFeed[];
+  images: SiteImage[];
   title: string;
   lead: string;
 }
@@ -352,11 +361,15 @@ export interface SiteHomePage {
  * instance.
  */
 export const siteHome = async (): Promise<SiteHomePage> => {
-  const opened = ({ blocks, feeds }: Pick<SiteHomePage, 'blocks' | 'feeds'>): SiteHomePage => {
-    const hero = blocks.find((one) => one.type === 'hero');
-    return { blocks, feeds, title: hero?.title ?? t('site.name'), lead: hero?.lead ?? '' };
+  const opened = (shown: Pick<SiteHomePage, 'blocks' | 'feeds' | 'images'>): SiteHomePage => {
+    const hero = shown.blocks.find((one) => one.type === 'hero');
+    return { ...shown, title: hero?.title ?? t('site.name'), lead: hero?.lead ?? '' };
   };
-  const fallback = opened({ ...resolveHome(emptyHome(t('site.name')), {}), feeds: [] });
+  const fallback = opened({
+    ...resolveHome(emptyHome(t('site.name')), {}),
+    feeds: [],
+    images: [],
+  });
   try {
     const shown = (await read('/site/home', [siteTags.home], home))?.home;
     return shown ? opened(shown) : fallback;
@@ -372,6 +385,13 @@ export const feedPicture = async (id: string, version: string): Promise<ArrayBuf
       next: { tags: [siteTags.home], revalidate: REVALIDATE_SECONDS },
     })
   )?.arrayBuffer();
+
+/**
+ * One of the site's own pictures in one of its widths, while something the site shows has it: never kept here, so one
+ * taken down is gone at once. A browser keeps it.
+ */
+export const siteImage = async (id: string, width: string): Promise<ArrayBuffer | undefined> =>
+  (await call(`/site/images/${id}/${width}`, 'image/webp', { cache: 'no-store' }))?.arrayBuffer();
 
 /**
  * The menu, the footer and its icons as published; none before the first is, or if the backoffice has never answered

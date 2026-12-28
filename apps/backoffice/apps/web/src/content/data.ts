@@ -18,12 +18,14 @@ import {
   type DocumentRevision,
   type DocumentState,
   type DoubtSummary,
+  type ImageLibrary,
   parseContentItem,
   parseContentList,
   parseDoubts,
   parseFeeds,
   parseHome,
   parseHomeRevision,
+  parseLibrary,
   parseNavigation,
   parseNavigationRevision,
   parseNotices,
@@ -107,16 +109,21 @@ export const getHomeRevision = (id: string) =>
 /** Fuentes: every one, with what it brought. */
 export const getFeeds = () => readFromApi('/api/feeds', parseFeeds);
 
+/** Imágenes: every one, the last added first, with where it is. */
+export const getLibrary = () => readFromApi('/api/images', parseLibrary);
+
 /** Avisos: every one, the last to start first. */
 export const getNotices = () => readFromApi('/api/notices', parseNotices);
 
-/** What the site has around a page: its published menu and footer, its pages and the doubts. */
+/** What the site has around a page: its published menu and footer, its pages, the doubts and the pictures. */
 export interface SiteAround {
   pages: PageCard[];
   /** Those it doesn't show yet too. */
   doubts: DoubtSummary[];
   navigation: SiteNavigation;
   drawings: Drawings;
+  /** The pictures it may have. */
+  library: ImageLibrary;
 }
 
 /** The version of a document the site shows, in full; none while it shows none, or where the API doesn't say. */
@@ -146,16 +153,18 @@ const publishedNavigation = async (): Promise<SiteNavigation> => {
 
 /** For a page's preview. What the API doesn't say is left out of it, which stops nobody from writing. */
 export const getSiteAround = async (): Promise<SiteAround> => {
-  const [list, doubts, navigation] = await Promise.all([
+  const [list, doubts, navigation, library] = await Promise.all([
     getContentList(),
     getDoubts(),
     publishedNavigation(),
+    getLibrary(),
   ]);
   return {
     pages: isUnavailable(list) ? [] : pageOptions(list),
     doubts: isUnavailable(doubts) ? [] : doubts,
     navigation,
     drawings: drawingsOf(navigation),
+    library: isUnavailable(library) ? { on: false, images: [] } : library,
   };
 };
 

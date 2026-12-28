@@ -112,6 +112,22 @@ describe('a body with what changes marked in its place', () => {
     );
   });
 
+  it('says what is said of a picture where that is what changes, and draws another whole', () => {
+    const picture = (said: string, last = 1) =>
+      `![${said.split('|')[0]}](imagen:0193b3c2-0000-7000-8000-00000000000${last}${said.includes('|') ? ` "${said.split('|')[1]}"` : ''})`;
+    expect(marked(picture('Una foto'), picture('Una marcha'))).toBe(
+      '[~(«Una foto» → «Una marcha») image()~]',
+    );
+    expect(marked(picture('Una foto'), picture('Una foto|De alguien'))).toBe(
+      '[~(— → «De alguien») image()~]',
+    );
+    expect(marked(picture('Una foto', 1), picture('Una foto', 2))).toBe('[-image()-]|[+image()+]');
+    expect(marked(`Mira ${picture('Una', 1)}`, `Mira ${picture('Una', 2)}`)).toBe(
+      '[~Mira [-image()-][+image()+]~]',
+    );
+    expect(marked('Igual.', `Igual.\n\n${picture('Una')}`)).toBe('Igual.|[+image()+]');
+  });
+
   it('keeps what is printed as it was written, a time in a text', () => {
     expect(marked('A las 10:30 en punto.', 'A las 10:45 en punto.')).toBe(
       '[~A las 10:[-30-][+45+] en punto.~]',

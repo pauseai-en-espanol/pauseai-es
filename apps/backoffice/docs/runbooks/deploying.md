@@ -126,6 +126,10 @@ key of their own ([receipts](receipts.md)):
 3. **The backup plan:** the volume, copied after each database dump, and the key kept outside the cluster too.
 4. **Push gitops**, and check as [receipts](receipts.md) says.
 
+## M7: the site's pictures
+
+A persistent volume of their own, as the receipts': [the site's pictures](site-pictures.md).
+
 ## M7: the site's routes
 
 Off until the new site is deployed (pauseai-es's PLAN, phase 4): without `backoffice-api.siteTokenSecret`, `/site`

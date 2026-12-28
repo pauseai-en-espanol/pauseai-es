@@ -1,9 +1,9 @@
 # Content: the site's pages, written and published in the backoffice
 
 - **Status:** Drafted 2026-12-05 in pauseai-es's docs, its questions decided by Dani on 2026-12-07 (§9; pauseai-es PLAN
-  D11), moved here as building started. **Steps C1 to C3 built** (§8): C1 (migrations `20261207100000` to `100200`, the
-  staff API, the body's check) and C2 (publishing, the editor) released 2026-12-08; C3 (redirects and moving, the site's
-  functions, routes and port, the refresh call) built 2026-12-08.
+  D11), moved here as building started. **Steps C1 to C4 built** (§8): C1 (migrations `20261207100000` to `100200`, the
+  staff API, the body's check), C2 (publishing, the editor) and C3 (redirects and moving, the site's functions, routes
+  and port, the refresh call). C4 (pictures) built 2026-12-28.
 - **Relates to:** pauseai-es [ADR-0003](../../../../docs/adr/0003-site-content.md) (content in the backoffice),
   [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md) (the site's stack), the
   [inventory](../../../../docs/site/inventory.md) (what moves) and [PLAN](../../../../docs/PLAN.md) phase 4; here,
@@ -27,18 +27,19 @@ Two module roles, as `tesoreria` was added for the books (C-Q1, decided: publish
 neither by being one, and holds one of the two to work on the site (PLAN R105). Both see the team, as every staff
 member does, and nothing else outside the content.
 
-| Who                   | Reads and saves drafts | Publishes, schedules, withdraws | Redirects (C3) | Images (C4) |
-| --------------------- | ---------------------- | ------------------------------- | -------------- | ----------- |
-| `redaccion`           | yes                    | no                              | no             | uploads     |
-| `publicacion`         | yes                    | yes                             | yes            | uploads     |
-| Admins, others, bot   | no                     | no                              | no             | no          |
-| The site (read route) | published only         | no                              | read           | served      |
+| Who                   | Reads and saves drafts | Publishes, schedules, withdraws | Redirects (C3) | Pictures (C4)               |
+| --------------------- | ---------------------- | ------------------------------- | -------------- | --------------------------- |
+| `redaccion`           | yes                    | no                              | no             | adds, describes and deletes |
+| `publicacion`         | yes                    | yes                             | yes            | adds, describes and deletes |
+| Admins, others, bot   | no                     | no                              | no             | no                          |
+| The site (read route) | published only         | no                              | read           | those what it shows has     |
 
 Whoever has one of the two may also connect **a writing assistant** of their own, in Ajustes
 ([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages and the doubts (§3d) and saves drafts of
-them in their name, never publishes, and never sees an article, a byline or anything about anyone.
+them in their name, never publishes, and never sees an article, a byline or anything about anyone. It also sees which
+pictures there are, to put one in a draft, and adds none.
 
-In the staff app's menu, the Web group (Páginas, Dudas, Portada, Menú y pie, Fuentes, Avisos) is for whoever holds
+In the staff app's menu, the Web group (Páginas, Dudas, Portada, Imágenes, Menú y pie, Fuentes, Avisos) is for whoever holds
 `redaccion` or `publicacion`, who are also the only ones its pages, the API and the database let in. An admin who opens
 `/contenido` without either is told where to give themselves one: Equipo.
 
@@ -49,7 +50,7 @@ publish is a policy, and no rule inside a trigger needs to know a role.
 
 All in `app`, under the new-table checklist (CONTRIBUTING.md): RLS through `staff_can`, explicit grants,
 `private.stamp`, `private.audit`, an RLS matrix entry, data-rule tests (`packages/db/tests/content.spec.ts`) and
-mutations (`scripts/mutations/content.json`). Nothing is deleted.
+mutations (`scripts/mutations/content.json`). Nothing is deleted, but a picture that nothing has (`app.content_images`).
 
 ### `app.content_items`: a page, an article or a doubt (C1, built)
 
@@ -78,8 +79,8 @@ and its old address then redirects to the new one, in the same transaction (`app
 | `created_by`, `created_at`                        | as everywhere | Stamped                                                                |
 
 `private.forbid_mutation()` on `UPDATE`, `DELETE` and `TRUNCATE`, the owner included, and an entry in the catalog
-test's `APPEND_ONLY`: undoing is publishing an earlier revision again, never editing one. Step C4 adds the social
-card's image (`image_id`), step C5 the search column; neither changes a revision written before.
+test's `APPEND_ONLY`: undoing is publishing an earlier revision again, never editing one. Step C5 adds the search
+column, which changes no revision written before.
 
 ### `app.content_publications`: what the site shows of an item (C1, built)
 
@@ -98,21 +99,37 @@ Both revisions are foreign keys on `(item_id, revision)`, so a publication only 
 its own item. `published_at` is the database's: now when what is shown changes, null when withdrawn, unchanged
 otherwise. A schedule already due that the job (C5) hasn't acted on yet doesn't block other changes.
 
-### `app.content_images`: what the pages show (C4)
+### `app.content_images`: the pictures there are (C4, built)
 
-| Column                     | Type          | Notes                                                                   |
-| -------------------------- | ------------- | ----------------------------------------------------------------------- |
-| `id`                       | `uuid`        | `uuidv7()`                                                              |
-| `storage_key`              | `text`        | Where the original is, on the images volume                             |
-| `alt`                      | `text`        | Required (WCAG 2.2 AA); a decorative image says so with `''` on purpose |
-| `width`, `height`          | `integer`     | Of the original                                                         |
-| `variants`                 | `jsonb`       | The resized AVIF and WebP files, by width                               |
-| `created_by`, `created_at` | as everywhere | Stamped                                                                 |
+| Column                     | Type          | Notes                                                                                                   |
+| -------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
+| `id`                       | `uuid`        | What a page names it by, `imagen:<id>`, and its folder on the volume                                    |
+| `alt`                      | `text`        | What is seen in it (WCAG 2.2 AA), on one line, up to 300; `''` on purpose for one that only decorates   |
+| `width`, `height`          | `integer`     | Of the widest it's kept in, fixed once written; the others follow from it (`@backoffice/domain/images`) |
+| `created_by`, `created_at` | as everywhere | Stamped                                                                                                 |
 
-Images are resized when uploaded (the API, with sharp), never on request. They're kept on a persistent volume that
-the API alone mounts (C-Q5), behind a small storage interface, so moving them to object storage later changes one
-module. The volume is in the cluster's backups. An image of identifiable people needs their agreement, as anywhere;
-the backoffice doesn't record it (C-Q3).
+- **Uploading** (`apps/api/src/content/image-routes.ts`) takes JPEG, PNG, WebP or AVIF, 20 MB at most, and draws it
+  anew, as WebP and in a few widths, never on request. Nothing of the file it came in is kept, neither where a photo was
+  taken nor with what. A GIF is refused, since it would stop moving, and so is an iPhone's HEIC, which the drawing
+  library doesn't read; Safari turns it into a JPEG by itself when it's chosen. One is drawn at a time, whoever asks,
+  and there's a limit of pixels for each kind, for the API not to run out of memory.
+- **Its files are on a persistent volume** that the API alone mounts (`IMAGES_ROOT`; C-Q5), behind a small interface
+  (`image-store.ts`), so moving them elsewhere changes one module. The backups must copy it. They are written before the
+  row, so a row never names a picture that isn't there. Without the volume nothing can be uploaded, the library says so,
+  and the rest goes on.
+- **What a picture says of itself** is where each use starts: a page may say it another way, since the same photo may be
+  there for something else. A quote's portrait and an outlet's logo have the library's words.
+- **One is deleted only when nothing has it:** the trigger `image_is_unused` looks in the latest version of each page,
+  doubt and home page and in the one the site shows or will show, and Imágenes says which they are. An older version
+  that had it is left without it, and says so where it was. A version can't be saved with one that is gone
+  (`images_are_there`).
+- **A picture of people that can be told apart** needs their agreement, as anywhere, and one someone else made, its
+  licence; the backoffice doesn't record either (C-Q3). The caption is where the author goes.
+
+In the staff app, **Imágenes** has them all, the last added first, with what is seen in each, where it is and a search
+by its words. Several can be added at once, and each asks what is seen in it before it goes. In a page's editor,
+**Poner una imagen** shows the same library in a dialog, and puts the one chosen where the cursor is, in a paragraph of
+its own, with a caption if it needs one; a new one can be added from there.
 
 ### `app.redirects` (C3)
 
@@ -134,7 +151,7 @@ the staff app (Páginas › Redirecciones), and move a page from its own screen.
 Agreed with Dani on 2026-12-27, once the site's preview showed a menu fixed in its code, seven of its links leading to
 pages nobody had written: whatever a visitor reads or presses is written in the backoffice, and the site's code keeps
 the design and the kinds of block. In the staff app, the Web group is **Páginas** (with a link to **Redirecciones**),
-**Dudas** (§3d), **Portada** (§3c), **Menú y pie**, **Fuentes** (§3c) and **Avisos**.
+**Dudas** (§3d), **Portada** (§3c), **Imágenes** (§3), **Menú y pie**, **Fuentes** (§3c) and **Avisos**.
 
 - **One kind of thing to write: a page** (and, since 2026-12-28, a doubt: §3d). News stays on Substack, so nobody
   creates an article any more; the kind stays in the database, unused. A **section** is a page with others under its
@@ -190,9 +207,9 @@ first version is a migration's (`home_first_version`), so none of its words is i
 | `cards`, Tarjetas | Short texts, each with a link or none                                                            |
 | `news`, Novedades | The latest of the feeds it names, newsletter, videos or any other                                |
 | `events`, Eventos | The next ones of the calendars it names                                                          |
-| `quotes`, Citas   | What others said, with who and what they are                                                     |
+| `quotes`, Citas   | What others said, with who and what they are, and their picture or none                          |
 | `stats`, Cifras   | A big figure, what it's of, and who measured it                                                  |
-| `press`, Prensa   | Outlets that wrote about it, each a link to its article                                          |
+| `press`, Prensa   | Outlets that wrote about it, each a link to its article, by its name or its logo                 |
 | `letter`, Boletín | An invitation to the newsletter: a link to its own site, which takes the address                 |
 | `text`, Texto     | A title and Markdown, as a page's body (§4)                                                      |
 
@@ -277,7 +294,7 @@ Texto del recuadro, en Markdown.
 
 ::formulario-inscripcion
 
-![Manifestación en Madrid](imagen:0193b3c2-…)
+![Manifestación en Madrid](imagen:0193b3c2-… 'Foto: [Persona de ejemplo](https://ejemplo.test/), CC BY 4.0')
 ```
 
 | Block                     | What the site renders                                                                              |
@@ -288,7 +305,7 @@ Texto del recuadro, en Markdown.
 | `dudas`                   | Every published doubt, to look through, its themes in the order its `temas` gives (§3d)            |
 | `video`                   | A YouTube video, loaded only when played (no third-party request before)                           |
 | `cita`                    | A quote with its source                                                                            |
-| `imagen:<id>` in an image | An uploaded image, with its variants and its `alt`                                                 |
+| `imagen:<id>` in an image | A picture of the library (§3), in the size that fits the screen, with its caption or none          |
 
 As built (C1, `packages/domain/src/content.ts`): `recuadro` takes an optional `titulo`, `cita` an optional `fuente`
 (each non-blank, 200 characters at most); `video` needs `youtube`, an 11-character video id; `formulario-inscripcion`
@@ -297,8 +314,10 @@ empleo`), which the editor writes when they are moved up or down in its preview;
 those it does, by its title (PLAN R111). `dudas` takes an optional `temas`, the themes' names (`Riesgo y urgencia, Reglas
 y empresas`); one it doesn't name goes after those it does. A doubt's short answer and its sources take no blocks. Only
 whole lines are blocks (`:::name` and `::name`): an inline `:name`,
-which the directive syntax also reads, is ordinary text (a time such as 10:30), printed as written. An image's address
-must be an uploaded one, `imagen:<uuid>` (step C4); until then a page has none.
+which the directive syntax also reads, is ordinary text (a time such as 10:30), printed as written. A picture's
+address is one of the library's, `imagen:<uuid>`; what is in its brackets is what is seen in it, and its title, the
+caption, which may have links. One alone in its paragraph is a figure; among words, it's one more of them. A doubt's
+short answer and its sources take none.
 
 Content is data, never code (pauseai-es [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md)): the API
 refuses a body with raw HTML or an unknown block, and the site renders only these. A new block is a change to both,
@@ -357,12 +376,13 @@ census form has its own:
   stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)` (without bodies, the latest
   first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
   `private.published_navigation()` and `private.current_notice()` (§3b); `private.published_home()` and
-  `private.feed_image(item, version)` (§3c); `private.published_doubts()` (§3d); `private.image(id, variant)` from C4 and
-  `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role): ADR-0002 and the
+  `private.feed_image(item, version)` (§3c); `private.published_doubts()` (§3d); `private.published_images(ids)`, from
+  C4, how wide each is and what is seen in it, of those that something published has; and `private.search(query)` from
+  C5. A new grant to a runtime role (C-Q4, decided: the existing role): ADR-0002 and the
   catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article` and `GET /site/redirects` (C3b, [staff
   API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/home` and
-  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/doubts` (§3d); `GET /site/images/<id>/<variant>` (C4) and
+  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/doubts` (§3d); `GET /site/images/<id>/<width>` (C4) and
   `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The site serves the images under its own
   address, so its pages load nothing from another (C-Q5).
 - **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache tags
@@ -383,7 +403,8 @@ each as a draft, which a person reads and publishes:
    description.
 2. The Svelte in the pages becomes blocks (the info boxes, the join embed); anything else is left out, and the report
    says so.
-3. Images wait for step C4.
+3. Pictures come later (C4): a person adds each to the library, once its licence is clear, and the assistant puts it
+   in its page.
 4. A link to a dropped page becomes plain text, and the report lists it, for the team to rewrite or leave: 34 links in
    10 pages ([inventory](../../../../docs/site/inventory.md#links-from-kept-pages-to-dropped-ones)). No redirects:
    dropped content is gone (pauseai-es PLAN D10).
@@ -397,7 +418,7 @@ Run against a local database first, then in production, with its report kept.
 | C1   | The roles, tables, RLS, grants, triggers, matrix and mutations; staff API to save, list (built) |
 | C2   | The editor screen with preview; publish, withdraw, the revisions list (built)                   |
 | C3   | The site's read route and port, the refresh call, redirects (built)                             |
-| C4   | Images: upload, resizing, the persistent volume (the deployment repository's part first)        |
+| C4   | Pictures: upload, resizing, the library, the persistent volume (built)                          |
 | C5   | Scheduling and its job; search                                                                  |
 | C6   | The current pages, as drafts, through the writing assistant (ADR-0008), then published          |
 

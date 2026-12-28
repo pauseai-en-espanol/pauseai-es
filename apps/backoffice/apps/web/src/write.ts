@@ -17,26 +17,19 @@ export interface WriteAnswer {
   body: Record<string, unknown>;
 }
 
-export const send = async (
-  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-  path: string,
-  body?: object,
-): Promise<WriteAnswer> => {
+/** Every write goes through here. */
+const written = async (path: string, init: RequestInit): Promise<WriteAnswer> => {
   let response: Response;
   try {
-    response = await fetch(path, {
-      method,
-      headers: body === undefined ? {} : { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    response = await fetch(path, init);
   } catch {
     return { ok: false, status: 0, error: 'network', body: {} };
   }
   const parsed: unknown = await response.json().catch(() => undefined);
   const record = isRecord(parsed) ? parsed : {};
   if (record.error === 'stepUp') {
-    // One of the riskiest actions, with a second factor over 12 hours old (PLAN D23): every write goes through here,
-    // so this is where the page goes to confirm it's you, and comes back after.
+    // One of the riskiest actions, with a second factor over 12 hours old (PLAN D23): this is where the page goes to
+    // confirm it's you, and comes back after.
     window.location.assign(confirmPath(here()));
   }
   return {
@@ -47,6 +40,29 @@ export const send = async (
     body: record,
   };
 };
+
+export const send = (
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: object,
+): Promise<WriteAnswer> =>
+  written(path, {
+    method,
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+/** A file as its bytes, as the API's routes take one; what goes with it, in headers. */
+export const sendFile = (
+  path: string,
+  file: File,
+  headers: Readonly<Record<string, string>> = {},
+): Promise<WriteAnswer> =>
+  written(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream', ...headers },
+    body: file,
+  });
 
 /** A read from the browser, answered like a write. */
 export const read = async (path: string): Promise<WriteAnswer> => {

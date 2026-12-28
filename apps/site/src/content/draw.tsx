@@ -1,4 +1,5 @@
 import type { ShownDoubt } from '@backoffice/domain/doubts';
+import type { SiteImage } from '@backoffice/domain/images';
 import type { BodyDraw } from '@pauseai-es/site-ui/Body';
 import type { ReactNode } from 'react';
 
@@ -28,12 +29,21 @@ export const contentLink = (href: string, className: string, children: ReactNode
     </a>
   );
 
-/** What a text needs of the site: its links, its form, its section's pages and the doubts. */
-export const bodyDraw = (
-  subpages: readonly IndexEntry[] = [],
-  doubts: readonly ShownDoubt[] = [],
-): BodyDraw => ({
+/** What a text needs of the site: its links, its pictures, its form, its section's pages and the doubts. */
+export const bodyDraw = ({
+  images = [],
+  subpages = [],
+  doubts = [],
+}: {
+  images?: readonly SiteImage[];
+  subpages?: readonly IndexEntry[];
+  doubts?: readonly ShownDoubt[];
+} = {}): BodyDraw => ({
   link: contentLink,
+  image: (id) => {
+    const image = images.find((one) => one.id === id);
+    return image && { ...image, src: (width) => `/api/image/${id}/${width}` };
+  },
   joinForm: () => (
     <JoinForm
       title={t('content.joinTitle')}

@@ -1,7 +1,23 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { loadConfig, readCensus, readMail, readMailing, readReceipts, readSite } from './config.js';
+import {
+  loadConfig,
+  readCensus,
+  readImages,
+  readMail,
+  readMailing,
+  readReceipts,
+  readSite,
+} from './config.js';
+
+describe('readImages (content spec §3)', () => {
+  it('is off without a folder, and takes only one from the root', () => {
+    expect(readImages({})).toBeUndefined();
+    expect(readImages({ IMAGES_ROOT: '/data/images' })).toEqual({ root: '/data/images' });
+    expect(() => readImages({ IMAGES_ROOT: 'data' })).toThrow('absolute');
+  });
+});
 
 describe('readReceipts (ADR-0006 decision 7)', () => {
   const key = randomBytes(32).toString('base64');

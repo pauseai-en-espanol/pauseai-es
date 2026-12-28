@@ -37,7 +37,7 @@ describe('what is wrong with a body', () => {
     expect(lines.map((line) => /^- Line (\d+): /u.exec(line)?.[1])).toEqual(
       contentProblems(body).map(({ line }) => String(line)),
     );
-    for (const part of ['HTML', 'images', '"mapa"', '"video" is written', '"youtube"']) {
+    for (const part of ['HTML', 'list_images', '"mapa"', '"video" is written', '"youtube"']) {
       expect(lines.join('\n')).toContain(part);
     }
   });

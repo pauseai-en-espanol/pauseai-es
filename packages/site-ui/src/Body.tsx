@@ -1,10 +1,13 @@
 import { parseContent } from '@backoffice/domain/content';
+import { imageIdOf } from '@backoffice/domain/images';
 import { Fragment, type ReactNode } from 'react';
 
 import { css, cx } from '../styled-system/css/index.js';
 import { Heading, type Level } from './Heading.js';
+import { type ImageSource, picturesOf } from './images.js';
 import { isLink } from './links.js';
 import * as look from './look.js';
+import { Picture } from './Picture.js';
 
 /**
  * A page's body (backoffice content spec §4): the backoffice's own parsing (@backoffice/domain), drawn as React
@@ -26,6 +29,7 @@ export interface BodyNode {
   start?: number | null;
   url?: string;
   alt?: string | null;
+  title?: string | null;
   name?: string;
   attributes?: Record<string, string | null | undefined> | null;
   align?: ('left' | 'right' | 'center' | null)[] | null;
@@ -58,8 +62,11 @@ export interface BodyDraw {
   subpages: (order: string | null | undefined, written: (block: string) => string) => ReactNode;
   /** Every doubt, to look through, its themes in the order its block gives. */
   doubts: (themes: string | null | undefined) => ReactNode;
-  /** An uploaded image, and raw HTML, which can't be saved: nothing on the site. */
-  image?: (alt: string) => ReactNode;
+  /** A picture of the site's own, by its id; none for one there isn't. */
+  image: (id: string) => ImageSource | undefined;
+  /** In the place of a picture there isn't, with what was seen in it: nothing on the site. */
+  noImage?: (alt: string) => ReactNode;
+  /** Raw HTML, which can't be saved: nothing on the site. */
   html?: (source: string) => ReactNode;
   /** What changes from another version, where a version is compared; none on the site. */
   mark?: (mark: BodyMark, children: ReactNode) => ReactNode;
@@ -118,6 +125,18 @@ const infoBox = css({
   '& > * + *': { mt: '4' },
 });
 const boxTitle = css({ fontFamily: 'heading', fontWeight: '700', fontSize: '1.2rem' });
+/** A picture by itself, with its caption. */
+const figure = css({
+  '&:not(:first-child)': { mt: '8' },
+  mb: '8',
+  '& img': { display: 'block', maxW: 'full', h: 'auto', mx: 'auto', borderRadius: 'lg' },
+  '& figcaption': { mt: '2', color: 'muted', fontSize: '0.9rem', textAlign: 'center' },
+});
+const inText = css({ display: 'inline-block', maxW: 'full', h: 'auto', verticalAlign: 'middle' });
+/** The room a page's sheet leaves its text, and the tallest a picture may be there. */
+const IMAGE_SIZES = '(min-width: 50rem) 46rem, 100vw';
+const IMAGE_SIZES_NARROW = '24rem';
+const IMAGE_MOST = 44;
 const quote = css({ my: '8', '& figcaption': { mt: '2', color: 'muted', fontSize: '0.9rem' } });
 
 export const SiteBody = ({
@@ -146,10 +165,54 @@ export const SiteBody = ({
     return start === undefined || end === undefined ? '' : written.slice(start, end);
   };
 
+  const image = (node: BodyNode, className?: string): ReactNode => {
+    const id = imageIdOf(node.url);
+    const source = id === undefined ? undefined : draw.image(id);
+    // What a page says of a picture is said there; if it says nothing, what the library does.
+    const alt = node.alt || source?.alt || '';
+    return source ? (
+      <Picture
+        image={source}
+        alt={alt}
+        sizes={narrow ? IMAGE_SIZES_NARROW : IMAGE_SIZES}
+        mostRem={IMAGE_MOST}
+        className={className}
+      />
+    ) : (
+      (draw.noImage?.(alt) ?? null)
+    );
+  };
+
+  /** A picture by itself; its caption, which may have links, says who took it. */
+  const withCaption = (node: BodyNode): ReactNode => {
+    const drawn = image(node);
+    const caption = node.title
+      ? ((parseContent(node.title) as unknown as BodyNode).children ?? [])
+      : [];
+    return drawn === null ? null : (
+      <figure className={figure}>
+        {drawn}
+        {caption.length === 0 ? null : (
+          <figcaption>
+            {caption.map((line, index) => (
+              <Fragment key={index}>{children(line)}</Fragment>
+            ))}
+          </figcaption>
+        )}
+      </figure>
+    );
+  };
+
   const render = (node: BodyNode): ReactNode => {
     switch (node.type) {
-      case 'paragraph':
-        return <p>{children(node)}</p>;
+      case 'paragraph': {
+        const pictures = picturesOf(node);
+        return pictures.length > 0 ? (
+          pictures.map((one, index) => <Fragment key={index}>{withCaption(one)}</Fragment>)
+        ) : (
+          <p>{children(node)}</p>
+        );
+      }
       case 'heading': {
         const depth = node.depth ?? 1;
         const types = narrow ? HEADINGS_NARROW : HEADINGS;
@@ -204,7 +267,7 @@ export const SiteBody = ({
       case 'textDirective':
         return source(node);
       case 'image':
-        return draw.image?.(node.alt ?? '') ?? null;
+        return image(node, inText);
       case 'table': {
         const [head, ...rows] = node.children ?? [];
         const align = node.align ?? [];

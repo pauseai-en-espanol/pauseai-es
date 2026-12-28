@@ -32,7 +32,11 @@ The body
 - It is Markdown: CommonMark, with tables, ~~strikethrough~~ and automatic links. HTML is refused.
 - The page already shows its title above the body, so don't repeat it. Start the body's own headings at "#".
 - Link to the site's other pages by their path, as in [la propuesta](/propuesta), and only to paths list_pages shows.
-- Images can't be added yet. Where a page needs one, tell the person instead.
+- An image is one of the library's, which list_images shows. On a line of its own, with what is seen in it and, if it
+  needs one, a caption, where its author and licence go:
+  ![Una pancarta que dice «Pausa»](imagen:0190f8c4-0000-7000-8000-000000000001 "Foto: autoría")
+  Say what is seen, for whoever can't see it, not what it means. If the library has none that fits, tell the person
+  which one the page needs: they add it in the backoffice.
 - These blocks do what Markdown can't. Each marker goes on a line of its own:
 
 :::recuadro{titulo="¿Qué es la interpretabilidad?"}

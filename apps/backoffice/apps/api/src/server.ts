@@ -12,6 +12,7 @@ import { createInvitedAccounts } from './auth/invited-accounts.js';
 import { createPasswordLinks } from './auth/password-links.js';
 import { createPasswordMail } from './auth/password-mail.js';
 import { loadConfig } from './config.js';
+import { createImageStore } from './content/image-store.js';
 import { logsInAs } from './database-roles.js';
 import { initErrorTracking } from './error-tracking.js';
 import { createMailer, mailFailure } from './mail/mailer.js';
@@ -43,7 +44,7 @@ const app = config.appDatabaseUrl
     })
   : undefined;
 // The forms app's and the site's routes (ADR-0002 §7): their own pool, as the public role, which may only run the
-// census form's two functions and the site's three.
+// census form's two functions, the unsubscribe link's and the site's.
 const publicDatabaseUrl = config.forms?.databaseUrl ?? config.site?.databaseUrl;
 const publicDb = publicDatabaseUrl
   ? createDatabase({
@@ -115,6 +116,9 @@ const team = bot?.team;
 const receipts = config.receipts
   ? createReceiptStore(config.receipts.root, config.receipts.key)
   : undefined;
+
+// The site's pictures' files, on a volume of their own (content spec §3).
+const images = config.images ? createImageStore(config.images.root) : undefined;
 
 // Emails to members (member emails spec): their own sender if configured, and the forms app for their links; without
 // either, drafts and previews still work and nothing is sent.
@@ -188,6 +192,7 @@ const server = buildApp({
     telegram: bot?.linking,
     assistantKeys: authPool,
     receipts,
+    images,
     // What the site shows changed: the site drops those pages from its cache (content spec §6).
     refreshSite: config.site?.refreshUrl
       ? siteRefresher({
@@ -249,7 +254,7 @@ const formsServer = buildFormsApp({
 // The site's routes, on a port of their own that only the site's pods reach (ADR-0002 §7, content spec §6).
 const siteServer = buildSiteApp({
   logger: { level: config.logLevel },
-  site: config.site && publicDb ? { db: publicDb, token: config.site.token } : undefined,
+  site: config.site && publicDb ? { db: publicDb, token: config.site.token, images } : undefined,
 });
 
 const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
@@ -303,6 +308,14 @@ if (receipts) {
       );
   }
 }
+
+images?.probe().then(
+  () => server.log.info('Images volume writable'),
+  (error: unknown) => {
+    console.error("The images' volume isn't writable");
+    captureException(error);
+  },
+);
 
 if (bot && config.telegram && config.auth) {
   // Telegram is told where to send updates on every start: the same address and secret, so a restart changes nothing,

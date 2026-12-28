@@ -94,6 +94,7 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 | `content_items`               | A page, an article or a doubt of the site, at its address                                                 | Contenido  |
 | `content_revisions`           | Every saved version: title, description, Markdown body, day, byline (personal data), a doubt's own fields | Contenido  |
 | `content_publications`        | What the site shows of an item and since when; what it will show and when                                 | Contenido  |
+| `content_images`              | The site's pictures: what is seen in each and its size; files on a volume; deleted once unused            | Contenido  |
 | `redirects`                   | An address the site had, sent on to where its page is now (moving a page writes it)                       | Contenido  |
 | `site_navigation_revisions`   | Every saved version of the site's menu, footer and icons, as one document                                 | Contenido  |
 | `site_navigation_publication` | Which of them the site shows: one row                                                                     | Contenido  |

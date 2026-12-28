@@ -1,7 +1,6 @@
 'use client';
 
-import { confirmPath, here } from '@/auth/confirm';
-import { send, type WriteAnswer } from '@/write';
+import { send, sendFile, type WriteAnswer } from '@/write';
 
 import type { AccountKind, FormKind } from './types';
 
@@ -45,38 +44,6 @@ export const updateEntry = (id: string, input: EntryInput) => send('PATCH', at(E
 export const postEntry = (id: string) => send('POST', `${at(ENTRIES, id)}/post`);
 export const reverseEntry = (id: string) => send('POST', `${at(ENTRIES, id)}/reverse`, {});
 export const deleteEntry = (id: string) => send('DELETE', at(ENTRIES, id));
-
-/** A file as its bytes, as the receipts' and the statements' routes take one; answered as `send` answers. */
-const sendFile = async (
-  path: string,
-  file: File,
-  headers: Readonly<Record<string, string>> = {},
-): Promise<WriteAnswer> => {
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/octet-stream', ...headers },
-      body: file,
-    });
-  } catch {
-    return { ok: false, status: 0, error: 'network', body: {} };
-  }
-  const parsed: unknown = await response.json().catch(() => undefined);
-  const body =
-    typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  if (body.error === 'stepUp') {
-    window.location.assign(confirmPath(here()));
-  }
-  return {
-    ok: response.ok,
-    status: response.status,
-    ...(typeof body.error === 'string' ? { error: body.error } : {}),
-    body,
-  };
-};
 
 /** A receipt's file, its name in `X-File-Name` (receipt-routes.ts). */
 export const uploadReceipt = (entryId: string, file: File): Promise<WriteAnswer> =>

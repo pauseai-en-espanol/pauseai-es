@@ -20,3 +20,26 @@ spec:
     requests:
       storage: {{ .Values.receipts.size }}
 {{- end }}
+{{- if .Values.images.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "backoffice-api.fullname" . }}-images
+  labels:
+    {{- include "backoffice-api.labels" . | nindent 4 }}
+  annotations:
+    # It holds what no database dump covers, the site's pictures (content spec §3): never deleted with the release, nor
+    # pruned or deleted by Argo CD.
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    {{- with .Values.images.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  accessModes: [{{ .Values.images.accessMode }}]
+  storageClassName: {{ required "images.storageClass is required with images" .Values.images.storageClass | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.images.size }}
+{{- end }}

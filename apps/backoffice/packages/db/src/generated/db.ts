@@ -348,6 +348,17 @@ export interface AppContacts {
   websites: Generated<string[]>;
 }
 
+export interface AppContentImages {
+  alt: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  height: number;
+  id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  width: number;
+}
+
 export interface AppContentItems {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -924,6 +935,7 @@ export interface DB {
   'app.consents': AppConsents;
   'app.contact_events': AppContactEvents;
   'app.contacts': AppContacts;
+  'app.content_images': AppContentImages;
   'app.content_items': AppContentItems;
   'app.content_publications': AppContentPublications;
   'app.content_revisions': AppContentRevisions;

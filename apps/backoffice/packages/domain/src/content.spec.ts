@@ -103,6 +103,17 @@ describe('contentProblems (content spec §4)', () => {
 
   it('takes an uploaded image and refuses any other', () => {
     expect(contentProblems(`![Manifestación en Madrid](${IMAGE})`)).toEqual([]);
+    expect(
+      contentProblems(`![Una](${IMAGE} "Foto: [autoría](https://ejemplo.test), CC BY")`),
+    ).toEqual([]);
+    expect(
+      contentProblems(`Antes.\n\n![Una](${IMAGE} "<b>no</b>") ![Otra](${IMAGE} "![x](${IMAGE})")`),
+    ).toEqual([
+      { kind: 'html', line: 3 },
+      { kind: 'html', line: 3 },
+      { kind: 'imageHere', line: 3 },
+    ]);
+    expect(contentProblems(`![Una](${IMAGE})`, false)).toEqual([{ kind: 'imageHere', line: 1 }]);
     expect(contentProblems('![Una foto](https://example.org/foto.jpg)')).toEqual([
       { kind: 'image', line: 1 },
     ]);

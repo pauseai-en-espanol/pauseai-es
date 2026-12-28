@@ -1,8 +1,13 @@
 import type { ContentProblem } from '@backoffice/domain/content';
 
+import { useRef } from 'react';
+
 import { describedBy } from '@/auth/client';
 import * as ui from '@/ui/styles';
 
+import type { ImageLibrary } from './types';
+
+import { PutImage } from './PutImage';
 import * as styles from './styles';
 import { type ContentText, problemText } from './text';
 
@@ -17,6 +22,7 @@ export const MarkdownField = ({
   maxLength,
   lines,
   errorId,
+  library,
   text,
 }: {
   id: string;
@@ -30,15 +36,28 @@ export const MarkdownField = ({
   lines?: number;
   /** The form's error, while there is one. */
   errorId: string | undefined;
+  /** The pictures to put in it, where it takes them. */
+  library?: ImageLibrary;
   text: ContentText;
 }) => {
+  const field = useRef<HTMLTextAreaElement>(null);
   const problemsId = `${id}-problemas`;
   return (
     <div className={ui.field}>
       <label className={ui.label} htmlFor={id}>
         {label}
       </label>
+      {library ? (
+        <PutImage
+          field={field}
+          value={value}
+          onChange={onChange}
+          library={library}
+          text={text.images}
+        />
+      ) : null}
       <textarea
+        ref={field}
         id={id}
         className={lines === undefined ? styles.bodyInput : styles.textInput}
         rows={lines}

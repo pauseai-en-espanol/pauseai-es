@@ -5,7 +5,9 @@ import type { FeedKind } from '@backoffice/domain/feeds';
 import type { SiteHome } from '@backoffice/domain/home';
 import type { SiteNavigation } from '@backoffice/domain/navigation';
 
-import { read, send } from '@/write';
+import { MAX_IMAGE_BYTES } from '@backoffice/domain/images';
+
+import { read, send, sendFile, type WriteAnswer } from '@/write';
 
 import { type ContentKind, parseRevision, type Revision } from './types';
 
@@ -98,6 +100,19 @@ export const readFeed = (id: string) => send('POST', `${feedPath(id)}/read`);
 /** Keeps one of a feed's things off the site, or lets it back. */
 export const hideFeedItem = (id: string, hidden: boolean) =>
   send('POST', `/api/feeds/items/${encodeURIComponent(id)}/${hidden ? 'hide' : 'show'}`);
+
+/** A picture for the library, with what is seen in it; one too big is refused here, before a byte is sent. */
+export const addImage = (file: File, alt: string): Promise<WriteAnswer> =>
+  file.size > MAX_IMAGE_BYTES
+    ? Promise.resolve({ ok: false, status: 413, error: 'tooLarge', body: {} })
+    : sendFile('/api/images', file, { 'x-image-alt': encodeURIComponent(alt) });
+
+const imagePath = (id: string): string => `/api/images/${encodeURIComponent(id)}`;
+
+export const describeImage = (id: string, alt: string) => send('PATCH', imagePath(id), { alt });
+
+/** Deletes it for good, once no page has it. */
+export const removeImage = (id: string) => send('DELETE', imagePath(id));
 
 export interface NoticeFields {
   text: string;

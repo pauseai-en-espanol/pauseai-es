@@ -19,13 +19,14 @@ import {
   type RevisionInput,
   saveRevision,
 } from '../content/content.js';
+import { imagesToUse } from '../content/images.js';
 import { databaseRefusal } from '../database-errors.js';
 import { WRITING_GUIDE } from './guide.js';
 
 /**
- * The writing assistant's tools (ADR-0008): the site's pages and doubts listed, one read, and a draft of either saved.
- * Each runs in its
- * person's transaction through the `assistant` channel, so what they may do is the database's policies': nothing here
+ * The writing assistant's tools (ADR-0008): the site's pages and doubts listed, one read, and a draft of either saved;
+ * and the pictures there are, to put in one. Each runs in its person's
+ * transaction through the `assistant` channel, so what they may do is the database's policies': nothing here
  * publishes, moves or withdraws, and nothing here says who anyone is.
  */
 
@@ -50,7 +51,9 @@ const describeProblem = (problem: ContentProblem): string => {
     case 'html':
       return 'HTML is not allowed: write it in Markdown, or leave it out';
     case 'image':
-      return "images can't be added yet: leave it out and tell the person";
+      return 'an image is one of list_images, written ![what is seen in it](imagen:<id>)';
+    case 'imageHere':
+      return "there are no images here: one goes in a page's body, or in a doubt's long answer";
     case 'unknownBlock':
       return `there is no block called "${problem.name}": use only the ones in this server's instructions`;
     case 'blockForm':
@@ -151,6 +154,11 @@ export const createAssistantServer = ({
             'removed in the backoffice first.',
         );
       }
+      if (hint === 'imageGone') {
+        return refuse(
+          'Nothing was saved: it has an image that isn’t in the library. Use only the ones list_images shows.',
+        );
+      }
       const refusal = databaseRefusal(error);
       if (refusal.error === 'taken') {
         return refuse('Something else is already at that address. Choose another one.');
@@ -239,6 +247,17 @@ export const createAssistantServer = ({
           ),
         );
       }),
+  );
+
+  server.registerTool(
+    'list_images',
+    {
+      description:
+        'Lists the images of the site’s library, the last added first: the id that puts each in a page, what is seen in ' +
+        'it ("alt", empty for one that only decorates) and how big it is. People add them in the backoffice; you can’t.',
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async () => act(async (trx) => text(data(await imagesToUse(trx)))),
   );
 
   server.registerTool(

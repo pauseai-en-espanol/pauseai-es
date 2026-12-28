@@ -50,13 +50,14 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_public private.census_form(token_hash text)',
   'pauseai_backoffice_public private.submit_census(token_hash text, answer jsonb)',
   // What the site reads (content spec §6, ADR-0002 §7): what is published, the redirects, the menu, the notice, the
-  // home page with what its feeds brought, and their pictures.
+  // home page with what its feeds brought, and their pictures; and the pages' own.
   'pauseai_backoffice_public private.content_redirects()',
   'pauseai_backoffice_public private.current_notice()',
   'pauseai_backoffice_public private.feed_image(item uuid, version text)',
   'pauseai_backoffice_public private.published_content(content_path text)',
   'pauseai_backoffice_public private.published_doubts()',
   'pauseai_backoffice_public private.published_home()',
+  'pauseai_backoffice_public private.published_images(images uuid[])',
   'pauseai_backoffice_public private.published_index(content_kind app.content_kind)',
   'pauseai_backoffice_public private.published_navigation()',
   // The link at the end of an email to members (ADR-0007): its token says no to email, nothing else.
@@ -108,6 +109,7 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.published_content',
   'private.published_doubts',
   'private.published_home',
+  'private.published_images',
   'private.published_index',
   'private.published_navigation',
   'private.queue_mailing',
@@ -147,9 +149,10 @@ export const BOT_POLICIES: readonly string[] = [];
 
 /**
  * Policies that admit the writing assistant (ADR-0008), as "<table> <policy>": each one names private.assistant_can on
- * purpose. The pages alone: it reads them, adds one and saves versions; it writes no publication and no redirect.
+ * purpose. The pages alone: it reads them, adds one and saves versions; it writes no publication, redirect or picture.
  */
 export const ASSISTANT_POLICIES: readonly string[] = [
+  'content_images assistant_read',
   'content_items assistant_insert',
   'content_items assistant_read',
   'content_publications assistant_read',

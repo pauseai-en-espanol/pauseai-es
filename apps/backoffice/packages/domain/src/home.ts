@@ -1,5 +1,6 @@
 import { contentProblems, usesBlock } from './content.js';
 import { NEWS_ORDERS, type NewsOrder } from './feeds.js';
+import { imageIdOf } from './images.js';
 
 /**
  * The site's home page (content spec §3c): blocks one under another, one document written in the backoffice, saved in
@@ -61,13 +62,15 @@ export interface NewsBlock<L = HomeLink> extends FromFeeds<L> {
 export interface PressBlock extends Hideable {
   type: 'press';
   title: string;
-  outlets: { name: string; url: string }[];
+  /** `image`, its logo, in the place of its name: a picture of the site's own, as a text names one (images.ts). */
+  outlets: { name: string; url: string; image?: string }[];
 }
 
 export interface QuotesBlock extends Hideable, InColumns {
   type: 'quotes';
   title: string;
-  quotes: { text: string; who: string; role: string }[];
+  /** `image`, a portrait of who says it: a picture of the site's own, as a text names one (images.ts). */
+  quotes: { text: string; who: string; role: string; image?: string }[];
 }
 
 export interface StatsBlock<L = HomeLink> extends Hideable, InColumns {
@@ -244,6 +247,12 @@ const link =
       report(`${at}.target`, 'target');
     }
   };
+/** A picture of the site's own; none is no field. */
+const image: Rule = (value, at, report) => {
+  if (typeof value !== 'string' || imageIdOf(value) === undefined) {
+    report(at, 'shape');
+  }
+};
 const orNull =
   (rule: Rule): Rule =>
   (value, at, report) => {
@@ -330,7 +339,10 @@ const BLOCKS: Readonly<Record<HomeBlockType, Rule>> = {
       title: text(title),
       columns,
       quotes: items(
-        record({ text: text(HOME_LIMITS.text, true), who: text(short, true), role: text(short) }),
+        record(
+          { text: text(HOME_LIMITS.text, true), who: text(short, true), role: text(short) },
+          { image },
+        ),
       ),
     },
     hideable,
@@ -355,14 +367,17 @@ const BLOCKS: Readonly<Record<HomeBlockType, Rule>> = {
       type: isType,
       title: text(title),
       outlets: list(
-        record({
-          name: text(label, true),
-          url: (value, at, report) => {
-            if (!isHomeUrl(value)) {
-              report(at, 'target');
-            }
+        record(
+          {
+            name: text(label, true),
+            url: (value, at, report) => {
+              if (!isHomeUrl(value)) {
+                report(at, 'target');
+              }
+            },
           },
-        }),
+          { image },
+        ),
         HOME_LIMITS.outlets,
       ),
     },

@@ -5,6 +5,7 @@ import { fill } from '@/fill';
 import { onboardingErrors } from '@/onboarding/text';
 
 import { type BlockDraft, type ItemsOf, summaryOf } from './home-draft';
+import { imagesText } from './images-text';
 import { contentText } from './text';
 
 /** Every word of Portada's client components, built once by the server page (as contentText is). */
@@ -137,6 +138,10 @@ export const homeText = (t: Translator) => {
       outlet: t(n('field.outlet')),
       article: t(n('field.article')),
       letterHint: t(n('field.letterHint')),
+      portrait: t(n('field.portrait')),
+      portraitHint: t(n('field.portraitHint')),
+      logo: t(n('field.logo')),
+      logoHint: t(n('field.logoHint')),
     },
     linkTarget: {
       target: t('content.navigation.target'),
@@ -186,7 +191,9 @@ export const homeText = (t: Translator) => {
       noPage: t(n('stale')),
       noFeed: t(n('stale')),
       invalidHome: t('errors.invalid'),
+      imageGone: t('content.images.errors.gone'),
     },
+    images: imagesText(t),
   };
 };
 

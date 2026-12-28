@@ -11,6 +11,7 @@ should see.
   first.
 - [Importing the WhatsApp group's history](importing-the-whatsapp-history.md): the group's export and the exporter's
   contacts, converted on their laptop, then Importar.
+- [The site's pictures](site-pictures.md): their files on the API's volume: turning them on, backups, restoring.
 - [Receipts](receipts.md): the books' receipts on the API's volume: turning them on, their key, backups, restoring,
   and the files set aside.
 

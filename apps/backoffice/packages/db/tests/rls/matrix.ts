@@ -1380,6 +1380,33 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
     // One row, there already: the first publication is site-home.spec.ts's.
     inserts: [],
   },
+  'app.content_images': {
+    rows: [
+      {
+        // The assistant sees which there are, to put them in a draft (ADR-0008); a person uploads them.
+        id: 'a picture',
+        where: `id = ${quote(CONTENT.image)}`,
+        select: PAGES,
+        update: { set: `alt = 'Otra descripción'`, rule: CONTENT_STAFF },
+        delete: CONTENT_STAFF,
+      },
+      {
+        // The files are what they are: only what is said of them changes (no grant).
+        id: "a picture's size",
+        where: `id = ${quote(CONTENT.image)}`,
+        select: PAGES,
+        update: { set: 'width = 800', rule: NOBODY },
+      },
+    ],
+    inserts: [
+      {
+        id: 'another picture',
+        sql: `INSERT INTO app.content_images (id, alt, width, height)
+              VALUES ('0190f8c4-0000-7000-8000-000000000822', 'Otra', 800, 600)`,
+        rule: CONTENT_STAFF,
+      },
+    ],
+  },
   'app.site_feeds': {
     rows: [
       {

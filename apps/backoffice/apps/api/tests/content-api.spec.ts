@@ -711,6 +711,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
       byline: null,
       publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u),
       doubt: null,
+      images: [],
     });
     expect(refreshed).toEqual([[`content:${path}`, 'index:page', 'navigation', 'home', 'notice']]);
 

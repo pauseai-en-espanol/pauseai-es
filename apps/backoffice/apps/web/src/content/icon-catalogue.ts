@@ -3,6 +3,8 @@ import { drawingOf, type IconDrawing, iconNames, type IconStyle } from '@pauseai
 
 import { fill } from '@/fill';
 
+import { plain } from './plain';
+
 /**
  * Every icon there is to choose from, with its drawing and what it is called (content spec §3b). Over a megabyte with
  * its drawings: imported when someone goes to choose one, never with the page.
@@ -48,10 +50,6 @@ const COMMON = [
   'solid/shirt',
   'solid/location-dot',
 ];
-
-/** Without accents or capitals, as it's compared. */
-const plain = (text: string): string =>
-  text.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase();
 
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 /** A brand's name out of Font Awesome's: `square-behance` is «Behance (cuadrado)». */

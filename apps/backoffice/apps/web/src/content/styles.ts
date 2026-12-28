@@ -142,6 +142,7 @@ export const changesBar = css({
 
 /** What the site puts in place (the join form, a video, an image): said in words, not loaded. */
 export const placeholder = css({
+  display: 'inline-block',
   padding: '3',
   borderWidth: '1px',
   borderStyle: 'dashed',

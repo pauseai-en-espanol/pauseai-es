@@ -4,6 +4,8 @@ import type { Translator } from '@backoffice/i18n/messages';
 import { fill } from '@/fill';
 import { onboardingErrors } from '@/onboarding/text';
 
+import { imagesText } from './images-text';
+
 /**
  * Every word the content's client components use, built once by the server page. Those with values of their own keep
  * their `{name}` placeholders, which the components fill (fill.ts); the body's help is raw, since it shows the blocks'
@@ -107,12 +109,13 @@ export const contentText = (t: Translator) => {
       blockHere: raw('content.problem.blockHere'),
       blockAttribute: raw('content.problem.blockAttribute'),
       image: raw('content.problem.image'),
+      imageHere: raw('content.problem.imageHere'),
     },
     blocks: {
       siteName: t('content.navigation.site.home'),
       joinForm: t('content.blocks.joinForm'),
       video: t('content.blocks.video'),
-      image: raw('content.blocks.image'),
+      image: t('content.blocks.image'),
       quoteSource: raw('content.blocks.quoteSource'),
       subpages: t('content.blocks.subpages'),
       doubts: {
@@ -157,7 +160,9 @@ export const contentText = (t: Translator) => {
       pageThere: t('content.editor.pageThere'),
       noPage: t('content.editor.noPage'),
       redirected: t('content.editor.redirected'),
+      imageGone: t('content.images.errors.gone'),
     },
+    images: imagesText(t),
     move: {
       title: t('content.move.title'),
       label: t('content.move.label'),

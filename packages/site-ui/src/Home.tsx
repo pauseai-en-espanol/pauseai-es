@@ -23,6 +23,7 @@ import {
   isVideo,
   type SiteFeed,
 } from '@backoffice/domain/feeds';
+import { imageIdOf } from '@backoffice/domain/images';
 import { faSubstack } from '@fortawesome/free-brands-svg-icons/faSubstack';
 import { faYoutube } from '@fortawesome/free-brands-svg-icons/faYoutube';
 import { faCalendarDays } from '@fortawesome/free-solid-svg-icons/faCalendarDays';
@@ -30,6 +31,7 @@ import { faNewspaper } from '@fortawesome/free-solid-svg-icons/faNewspaper';
 import { faPlay } from '@fortawesome/free-solid-svg-icons/faPlay';
 
 import type { BodyDraw } from './Body.js';
+import type { ImageSource } from './images.js';
 
 import { css, cx } from '../styled-system/css/index.js';
 import { SiteBody } from './Body.js';
@@ -37,6 +39,7 @@ import { Carousel } from './Carousel.js';
 import { Heading, type Level } from './Heading.js';
 import { Icon } from './Icon.js';
 import * as look from './look.js';
+import { Picture as SitePicture } from './Picture.js';
 
 /**
  * The home page's blocks (backoffice content spec §3c), for the site and for the backoffice's editor. Each sizes itself
@@ -54,7 +57,7 @@ export interface HomeDraw {
   item: (item: ChosenItem, className: string, children: ReactNode) => ReactNode;
   /** Where a thing's picture is. */
   picture: (item: ChosenItem & { image: string }) => string;
-  /** What a text block's Markdown needs. */
+  /** What a text block's Markdown needs, and the pictures of the site's own that other blocks have. */
   body: BodyDraw;
   /** Words of the block's own, with their place in it. As they are, on the site. */
   text?: (words: string, at: string) => ReactNode;
@@ -292,7 +295,21 @@ const styles = {
     lineHeight: '1.45',
     [TABLET]: { fontSize: '1.55rem' },
   }),
-  quoteWho: css({ mt: '4', '& b': { display: 'block' }, '& span': { color: 'muted' } }),
+  quoteWho: css({
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4',
+    mt: '4',
+    '& b': { display: 'block' },
+    '& span': { color: 'muted' },
+    '& img': {
+      flexShrink: '0',
+      w: '3.5rem',
+      h: '3.5rem',
+      borderRadius: 'full',
+      objectFit: 'cover',
+    },
+  }),
 
   stat: css({ borderTop: '6px solid', borderTopColor: 'brand', pt: '3' }),
   figure: css({
@@ -325,6 +342,14 @@ const styles = {
     color: 'text',
     textDecoration: 'none',
     _hover: { color: 'text', textDecoration: 'underline', textDecorationColor: 'brandEdge' },
+  }),
+
+  outletLogo: css({
+    display: 'block',
+    w: 'auto',
+    h: '2.75rem',
+    maxW: '12rem',
+    objectFit: 'contain',
   }),
 
   letter: css({
@@ -380,6 +405,12 @@ const dayNumber = inMadrid({ day: 'numeric' });
 
 const written = (draw: HomeDraw, words: string, at: string): ReactNode =>
   draw.text ? draw.text(words, at) : words;
+
+/** A block's picture of the site's own; none without one, or if it isn't there. */
+const imageOf = (draw: HomeDraw, named: string | undefined): ImageSource | undefined => {
+  const id = imageIdOf(named);
+  return id === undefined ? undefined : draw.body.image(id);
+};
 
 /** A block's title, one below the page's; nothing without one. */
 const BlockTitle = ({
@@ -665,19 +696,26 @@ const Events = (props: Props<EventsBlock<ShownHomeLink>>) => {
 
 const Quotes = ({ block, level, words, draw }: Props<QuotesBlock>) => {
   const columns = inColumns(block.columns);
-  const quotes = block.quotes.map(({ text, who, role }, index) => (
-    <li key={index}>
-      <blockquote className={styles.quote}>
-        <p className={columns === 1 ? styles.quoteTextAlone : styles.quoteText}>
-          «{written(draw, text, `quotes.${index}.text`)}»
-        </p>
-        <footer className={styles.quoteWho}>
-          <b>{written(draw, who, `quotes.${index}.who`)}</b>
-          {role === '' ? null : <span>{written(draw, role, `quotes.${index}.role`)}</span>}
-        </footer>
-      </blockquote>
-    </li>
-  ));
+  const quotes = block.quotes.map(({ text, who, role, image }, index) => {
+    const portrait = imageOf(draw, image);
+    return (
+      <li key={index}>
+        <blockquote className={styles.quote}>
+          <p className={columns === 1 ? styles.quoteTextAlone : styles.quoteText}>
+            «{written(draw, text, `quotes.${index}.text`)}»
+          </p>
+          <footer className={styles.quoteWho}>
+            {/* Whose face it is, is beside it. */}
+            {portrait ? <SitePicture image={portrait} alt="" sizes="3.5rem" /> : null}
+            <div>
+              <b>{written(draw, who, `quotes.${index}.who`)}</b>
+              {role === '' ? null : <span>{written(draw, role, `quotes.${index}.role`)}</span>}
+            </div>
+          </footer>
+        </blockquote>
+      </li>
+    );
+  });
   return (
     <>
       <BlockTitle block={block} level={level} draw={draw} />
@@ -731,16 +769,23 @@ const Press = ({ block, level, draw }: Props<PressBlock>) => (
       </Heading>
     )}
     <ul className={styles.outlets}>
-      {block.outlets.map(({ name, url }, index) => (
-        <li key={index}>
-          {draw.link(
-            url,
-            styles.outlet,
-            written(draw, name, `outlets.${index}.name`),
-            `outlets.${index}`,
-          )}
-        </li>
-      ))}
+      {block.outlets.map(({ name, url, image }, index) => {
+        const logo = imageOf(draw, image);
+        return (
+          <li key={index}>
+            {draw.link(
+              url,
+              styles.outlet,
+              logo ? (
+                <SitePicture image={logo} alt={name} sizes="12rem" className={styles.outletLogo} />
+              ) : (
+                written(draw, name, `outlets.${index}.name`)
+              ),
+              `outlets.${index}`,
+            )}
+          </li>
+        );
+      })}
     </ul>
   </>
 );

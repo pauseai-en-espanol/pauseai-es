@@ -1,6 +1,7 @@
 import type { BodyMark, BodyNode } from '@pauseai-es/site-ui/Body';
 
 import { parseContent } from '@backoffice/domain/content';
+import { picturesOf } from '@pauseai-es/site-ui/images';
 
 import {
   type Block,
@@ -47,9 +48,9 @@ const formOf = (node: BodyNode | undefined): string =>
   node ? `${node.type} ${node.url ?? ''}` : '';
 const isBlank = ({ leaf }: Word): boolean => leaf.type === 'text' && isSpace(leaf.value ?? '');
 const keyOf = (word: Word): string => {
-  const { type, value, url, alt, identifier } = word.leaf;
+  const { type, value, url, alt, title, identifier } = word.leaf;
   // A line that breaks elsewhere reads the same.
-  const said = isBlank(word) ? [' '] : [type, value, url, alt, identifier];
+  const said = isBlank(word) ? [' '] : [type, value, url, alt, title, identifier];
   return JSON.stringify([word.within.map(formOf), said]);
 };
 
@@ -174,6 +175,20 @@ const kindOf = ({ type, name, depth, ordered, start, attributes, align }: BodyNo
     align,
   ]);
 
+/** Whether two paragraphs are the same picture, alone in each. */
+const areOnePicture = ([old, ...olds]: BodyNode[], [now, ...others]: BodyNode[]): boolean =>
+  old !== undefined && old.url === now?.url && olds.length + others.length === 0;
+
+/** What is said of a picture that changes, before and after: what is seen in it, which nobody sees, or its caption. */
+const pictureChange = ([old]: BodyNode[], [now]: BodyNode[]): string =>
+  [
+    [old?.alt, now?.alt],
+    [old?.title, now?.title],
+  ]
+    .filter(([was, is]) => (was ?? '') !== (is ?? ''))
+    .map((pair) => pair.map((said) => (said ? `«${said}»` : '—')).join(' → '))
+    .join(' · ');
+
 const LINES = new Set(['heading', 'paragraph']);
 const HOLDERS = new Set(['blockquote', 'containerDirective', 'footnoteDefinition', 'list']);
 
@@ -267,7 +282,14 @@ export const markedBody = (before: string, after: string): Marked => {
         nodes.push({ ...node, children: mergedBlocks(pair.old.node, node) });
         continue;
       }
-      const both = merged(pair.old.node, node);
+      const [oldPictures, pictures] = [picturesOf(pair.old.node), picturesOf(node)];
+      if (areOnePicture(oldPictures, pictures)) {
+        nodes.push(mark('changed', true, [node], pictureChange(oldPictures, pictures)));
+        continue;
+      }
+      // Another picture is drawn whole in its place, never within a line of the one there was.
+      const both =
+        oldPictures.length + pictures.length > 0 ? undefined : merged(pair.old.node, node);
       if (both === undefined) {
         nodes.push(marked('removed', pair.old.node), marked('added', node));
         continue;

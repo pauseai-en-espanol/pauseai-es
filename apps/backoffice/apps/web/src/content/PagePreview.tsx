@@ -2,6 +2,7 @@ import '@fontsource/roboto-slab/latin-400.css';
 import '@fontsource/roboto-slab/latin-700.css';
 import '@fontsource/saira-condensed/latin-700.css';
 import '@pauseai-es/site-ui/styles.css';
+import type { SiteImage } from '@backoffice/domain/images';
 import type { ReactNode } from 'react';
 
 import { inSectionOrder, sectionBlock } from '@backoffice/domain/content';
@@ -40,6 +41,7 @@ export const PagePreview = ({
   page,
   pages,
   doubts,
+  images,
   narrow,
   onBody,
   compared,
@@ -51,6 +53,8 @@ export const PagePreview = ({
   pages: readonly PageCard[];
   /** The site's doubts, for the page that has them all and those beside this one. */
   doubts: readonly DoubtSummary[];
+  /** The pictures there are. */
+  images: readonly SiteImage[];
   narrow: boolean;
   /**
    * Where the page is written: gives the body with what was changed in the preview, a section's order. It then has the
@@ -77,7 +81,7 @@ export const PagePreview = ({
   const written = (old: string | null | undefined, now: string): BodyNode | string =>
     compared ? markedBody(old ?? '', now).body : now;
   const draw: BodyDraw = {
-    ...bodyDraw(text),
+    ...bodyDraw(text, images),
     ...(compared
       ? {
           mark: (mark, children) => (
@@ -157,6 +161,7 @@ export const PagePreview = ({
           doubts: (themes) => (
             <DoubtsPreview
               doubts={doubts}
+              images={images}
               themes={themes}
               level={LEVEL}
               isWriting={onBody !== undefined}

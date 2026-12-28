@@ -1957,6 +1957,71 @@ CREATE FUNCTION private.happened_rules() RETURNS trigger
 ALTER FUNCTION private.happened_rules() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: image_is_unused(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.image_is_unused() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  DECLARE
+    named constant text := 'imagen:' || OLD.id;
+  BEGIN
+    IF EXISTS (SELECT 1 FROM app.content_items i
+                CROSS JOIN LATERAL (SELECT r.body FROM app.content_revisions r WHERE r.item_id = i.id
+                                     ORDER BY r.created_at DESC, r.id DESC LIMIT 1) latest
+                WHERE strpos(latest.body, named) > 0)
+       OR EXISTS (SELECT 1 FROM app.content_publications p
+                    JOIN app.content_revisions r ON r.id IN (p.published_revision_id, p.scheduled_revision_id)
+                   WHERE strpos(r.body, named) > 0)
+       OR EXISTS (SELECT 1 FROM (SELECT r.document FROM app.site_home_revisions r
+                                  ORDER BY r.created_at DESC, r.id DESC LIMIT 1) latest
+                   WHERE strpos(latest.document::text, named) > 0)
+       OR EXISTS (SELECT 1 FROM app.site_home_publication p JOIN app.site_home_revisions r ON r.id = p.revision_id
+                   WHERE strpos(r.document::text, named) > 0) THEN
+      RAISE EXCEPTION 'a page has that picture' USING ERRCODE = 'check_violation', HINT = 'imageUsed';
+    END IF;
+    RETURN OLD;
+  END
+  $$;
+
+
+ALTER FUNCTION private.image_is_unused() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: images_are_there(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.images_are_there() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  DECLARE
+    written text;
+  BEGIN
+    CASE TG_TABLE_NAME
+      WHEN 'content_revisions' THEN
+        written := NEW.body;
+      WHEN 'content_publications' THEN
+        SELECT string_agg(r.body, ' ') INTO written FROM app.content_revisions r
+         WHERE r.id IN (NEW.published_revision_id, NEW.scheduled_revision_id);
+      WHEN 'site_home_revisions' THEN
+        written := NEW.document::text;
+      WHEN 'site_home_publication' THEN
+        SELECT r.document::text INTO written FROM app.site_home_revisions r WHERE r.id = NEW.revision_id;
+    END CASE;
+    IF EXISTS (SELECT 1 FROM regexp_matches(written, 'imagen:([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})', 'g') AS m (ids)
+                WHERE NOT EXISTS (SELECT 1 FROM app.content_images i WHERE i.id = m.ids[1]::uuid)) THEN
+      RAISE EXCEPTION 'there is no such picture' USING ERRCODE = 'check_violation', HINT = 'imageGone';
+    END IF;
+    RETURN NULL;
+  END
+  $$;
+
+
+ALTER FUNCTION private.images_are_there() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: import_batch(text, app.source_kind, text, jsonb); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -3271,6 +3336,28 @@ CREATE FUNCTION private.published_home() RETURNS TABLE(document jsonb, pages jso
 
 
 ALTER FUNCTION private.published_home() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: published_images(uuid[]); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.published_images(images uuid[]) RETURNS TABLE(id uuid, alt text, width integer, height integer)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT i.id, i.alt, i.width, i.height
+      FROM app.content_images i
+     WHERE i.id = ANY (images)
+       AND (EXISTS (SELECT 1 FROM app.content_publications p
+                      JOIN app.content_revisions r ON r.id = p.published_revision_id
+                     WHERE strpos(r.body, 'imagen:' || i.id) > 0)
+            OR EXISTS (SELECT 1 FROM app.site_home_publication p
+                         JOIN app.site_home_revisions r ON r.id = p.revision_id
+                        WHERE strpos(r.document::text, 'imagen:' || i.id) > 0))
+  $$;
+
+
+ALTER FUNCTION private.published_images(images uuid[]) OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: published_index(app.content_kind); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -4717,6 +4804,27 @@ COMMENT ON COLUMN app.contacts.phones IS 'personal data';
 
 COMMENT ON COLUMN app.contacts.websites IS 'personal data';
 
+
+--
+-- Name: content_images; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.content_images (
+    id uuid NOT NULL,
+    alt text NOT NULL,
+    width integer NOT NULL,
+    height integer NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT content_images_alt_check CHECK (((btrim(alt) = alt) AND (length(alt) <= 300))),
+    CONSTRAINT content_images_height_check CHECK (((height >= 1) AND (height <= 3600))),
+    CONSTRAINT content_images_width_check CHECK (((width >= 1) AND (width <= 2400)))
+);
+
+
+ALTER TABLE app.content_images OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: content_items; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
@@ -6382,6 +6490,14 @@ ALTER TABLE ONLY app.contacts
 
 
 --
+-- Name: content_images content_images_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_images
+    ADD CONSTRAINT content_images_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: content_items content_items_path_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7436,6 +7552,13 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.contacts FOR EACH R
 
 
 --
+-- Name: content_images audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.content_images FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
 -- Name: content_items audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7884,6 +8007,34 @@ CREATE TRIGGER happened BEFORE INSERT ON app.person_events FOR EACH ROW WHEN ((n
 
 
 --
+-- Name: content_publications images; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER images AFTER INSERT OR UPDATE ON app.content_publications FOR EACH ROW EXECUTE FUNCTION private.images_are_there();
+
+
+--
+-- Name: content_revisions images; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER images AFTER INSERT ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.images_are_there();
+
+
+--
+-- Name: site_home_publication images; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER images AFTER INSERT OR UPDATE ON app.site_home_publication FOR EACH ROW EXECUTE FUNCTION private.images_are_there();
+
+
+--
+-- Name: site_home_revisions images; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER images AFTER INSERT ON app.site_home_revisions FOR EACH ROW EXECUTE FUNCTION private.images_are_there();
+
+
+--
 -- Name: staff keep_an_admin; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8199,6 +8350,13 @@ CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.contacts FOR EACH ROW EXECUT
 
 
 --
+-- Name: content_images stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.content_images FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
+
+
+--
 -- Name: content_items stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8511,6 +8669,13 @@ CREATE TRIGGER unlinks_telegram AFTER UPDATE OF active ON app.staff FOR EACH ROW
 --
 
 CREATE TRIGGER unlinks_telegram AFTER DELETE OR UPDATE ON app.staff_roles FOR EACH ROW WHEN ((old.role = 'onboarding'::app.staff_role)) EXECUTE FUNCTION private.unlink_telegram();
+
+
+--
+-- Name: content_images unused; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER unused BEFORE DELETE ON app.content_images FOR EACH ROW EXECUTE FUNCTION private.image_is_unused();
 
 
 --
@@ -9377,6 +9542,13 @@ CREATE POLICY assistant_insert ON app.content_revisions FOR INSERT TO pauseai_ba
 
 
 --
+-- Name: content_images assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.content_images FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
 -- Name: content_items assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9557,6 +9729,26 @@ ALTER TABLE app.contact_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.contacts ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: content_images content_delete; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_delete ON app.content_images FOR DELETE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: content_images; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.content_images ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: content_images content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_insert ON app.content_images FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: content_items content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9595,6 +9787,13 @@ ALTER TABLE app.content_items ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE app.content_publications ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: content_images content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.content_images FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
 
 --
 -- Name: content_items content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
@@ -9692,6 +9891,13 @@ CREATE POLICY content_read ON app.site_notices FOR SELECT TO pauseai_backoffice_
 --
 
 ALTER TABLE app.content_revisions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: content_images content_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_update ON app.content_images FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
 
 --
 -- Name: counterparties; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
@@ -10942,6 +11148,20 @@ REVOKE ALL ON FUNCTION private.happened_rules() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION image_is_unused(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.image_is_unused() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION images_are_there(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.images_are_there() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION import_batch(kind text, source app.source_kind, file_sha256 text, records jsonb); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -11188,6 +11408,14 @@ GRANT ALL ON FUNCTION private.published_doubts() TO pauseai_backoffice_public;
 
 REVOKE ALL ON FUNCTION private.published_home() FROM PUBLIC;
 GRANT ALL ON FUNCTION private.published_home() TO pauseai_backoffice_public;
+
+
+--
+-- Name: FUNCTION published_images(images uuid[]); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.published_images(images uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.published_images(images uuid[]) TO pauseai_backoffice_public;
 
 
 --
@@ -12183,6 +12411,41 @@ GRANT INSERT(phones),UPDATE(phones) ON TABLE app.contacts TO pauseai_backoffice_
 --
 
 GRANT INSERT(websites),UPDATE(websites) ON TABLE app.contacts TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE content_images; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT,DELETE ON TABLE app.content_images TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_images.id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(id) ON TABLE app.content_images TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_images.alt; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(alt),UPDATE(alt) ON TABLE app.content_images TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_images.width; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(width) ON TABLE app.content_images TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_images.height; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(height) ON TABLE app.content_images TO pauseai_backoffice_app;
 
 
 --

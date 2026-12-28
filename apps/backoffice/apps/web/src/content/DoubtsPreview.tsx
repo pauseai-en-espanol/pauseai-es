@@ -1,3 +1,4 @@
+import type { SiteImage } from '@backoffice/domain/images';
 import type { Level } from '@pauseai-es/site-ui/Heading';
 
 import { SiteBody } from '@pauseai-es/site-ui/Body';
@@ -16,12 +17,14 @@ import * as styles from './styles';
  */
 export const DoubtsPreview = ({
   doubts,
+  images,
   themes,
   level,
   isWriting,
   text,
 }: {
   doubts: readonly DoubtSummary[];
+  images: readonly SiteImage[];
   themes: string | null | undefined;
   /** The page's title's level. */
   level: Level;
@@ -39,7 +42,7 @@ export const DoubtsPreview = ({
       level={level}
       doubts={shown.map(({ hasMore, published, ...doubt }) => ({
         ...doubt,
-        drawn: <SiteBody body={doubt.answer} level={6} draw={bodyDraw(text)} />,
+        drawn: <SiteBody body={doubt.answer} level={6} draw={bodyDraw(text, images)} />,
         link: <span title={doubt.path}>{hasMore ? words.more : words.page}</span>,
         mark: published ? null : <span className={tag}>{text.section.hidden}</span>,
       }))}

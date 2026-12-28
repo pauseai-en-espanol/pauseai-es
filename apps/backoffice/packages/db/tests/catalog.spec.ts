@@ -185,7 +185,7 @@ describe('catalog: closed by default', () => {
     }
   });
 
-  it('gives the ingest role nothing at all since its sync went (ADR-0005, withdrawn), and keeps the public role to the census form’s two, the site’s seven and the unsubscribe link’s one (ADR-0002 §7)', async () => {
+  it('gives the ingest role nothing at all since its sync went (ADR-0005, withdrawn), and keeps the public role to the census form’s two, the site’s nine and the unsubscribe link’s one (ADR-0002 §7)', async () => {
     expect(await reachable('pauseai_backoffice_ingest', SCHEMAS)).toEqual([]);
     expect(await reachable('pauseai_backoffice_public', SCHEMAS)).toEqual([
       'private USAGE',
@@ -196,6 +196,7 @@ describe('catalog: closed by default', () => {
       'private.published_content EXECUTE',
       'private.published_doubts EXECUTE',
       'private.published_home EXECUTE',
+      'private.published_images EXECUTE',
       'private.published_index EXECUTE',
       'private.published_navigation EXECUTE',
       'private.submit_census EXECUTE',

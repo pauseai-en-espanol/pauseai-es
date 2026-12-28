@@ -54,8 +54,8 @@ export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
   video: { form: 'leaf', attributes: { youtube: { pattern: /^[\w-]{11}$/u, required: true } } },
 };
 
-/** An uploaded image (step C4), by its id: `![texto alternativo](imagen:<uuid>)`. */
-const IMAGE_URL = /^imagen:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
+/** A picture of the site's own, by its id (images.ts): `![what is seen in it](imagen:<uuid>)`. */
+export const IMAGE_URL = /^imagen:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 
 export type ContentProblem =
   | { kind: 'html'; line: number }
@@ -63,7 +63,8 @@ export type ContentProblem =
   | { kind: 'blockForm'; line: number; name: string }
   | { kind: 'blockHere'; line: number; name: string }
   | { kind: 'blockAttribute'; line: number; name: string; attribute: string }
-  | { kind: 'image'; line: number };
+  | { kind: 'image'; line: number }
+  | { kind: 'imageHere'; line: number };
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkDirective);
 
@@ -75,7 +76,7 @@ export const parseContent = (body: string): Root => parser.parse(body);
 
 /**
  * What stops a body from being saved, in the order it's written; none when it's fine. A text that isn't a page's body,
- * a doubt's answer, takes no blocks.
+ * a doubt's answer, takes no blocks and no pictures.
  */
 export const contentProblems = (body: string, blocks = true): ContentProblem[] => {
   const problems: ContentProblem[] = [];
@@ -84,9 +85,15 @@ export const contentProblems = (body: string, blocks = true): ContentProblem[] =
     if (node.type === 'html') {
       problems.push({ kind: 'html', line });
     } else if (node.type === 'image') {
+      if (!blocks) {
+        problems.push({ kind: 'imageHere', line });
+        return;
+      }
       if (!IMAGE_URL.test(node.url)) {
         problems.push({ kind: 'image', line });
       }
+      // Its caption may have links, and nothing a line of text doesn't.
+      problems.push(...contentProblems(node.title ?? '', false).map((one) => ({ ...one, line })));
     } else if (node.type === 'containerDirective' || node.type === 'leafDirective') {
       const rule = Object.hasOwn(CONTENT_BLOCKS, node.name) ? CONTENT_BLOCKS[node.name] : undefined;
       if (!rule) {

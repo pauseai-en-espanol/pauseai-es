@@ -1,8 +1,11 @@
 import type { Database } from '@backoffice/db/client';
 import type { FastifyInstance } from 'fastify';
 
+import { MAX_IMAGE_WIDTH } from '@backoffice/domain/images';
 import { SITE_TOKEN_HEADER } from '@backoffice/domain/site';
 import { captureException } from '@sentry/node';
+
+import type { ImageStore } from '../content/image-store.js';
 
 import { CONTENT_KINDS, CONTENT_PATH, type ContentKind } from '../content/content.js';
 import { sameSecret } from '../shared-secret.js';
@@ -13,15 +16,18 @@ import {
   publishedContent,
   publishedDoubts,
   publishedHome,
+  publishedImages,
   publishedIndex,
   publishedNavigation,
 } from './site.js';
 
 export interface SiteRoutesOptions {
-  /** As pauseai_backoffice_public, which may run, of the content's, the site's eight functions alone. */
+  /** As pauseai_backoffice_public, which may run, of the content's, the site's nine functions alone. */
   db: Database;
   /** The secret the site sends with every read. */
   token: string;
+  /** The pictures' files (content spec §3); without them, the site has none. */
+  images?: ImageStore | undefined;
 }
 
 /**
@@ -36,7 +42,7 @@ export const siteRoutes =
       scope.all('/*', async (_request, reply) => reply.code(503).send({ error: 'unavailable' }));
       return;
     }
-    const { db, token } = options;
+    const { db, token, images } = options;
 
     scope.addHook('onRequest', async (request, reply) => {
       void reply.header('cache-control', 'no-store');
@@ -120,6 +126,31 @@ export const siteRoutes =
       },
       async (request, reply) => {
         const picture = await feedPicture(db, request.params.id, request.params.version);
+        return picture
+          ? reply.header('content-type', 'image/webp').send(picture)
+          : reply.code(404).send({ error: 'notFound' });
+      },
+    );
+
+    // Only a picture that something shown has: one of a draft answers as one there isn't.
+    scope.get<{ Params: { id: string; width: number } }>(
+      '/images/:id/:width',
+      {
+        schema: {
+          params: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', format: 'uuid' },
+              width: { type: 'integer', minimum: 1, maximum: MAX_IMAGE_WIDTH },
+            },
+            required: ['id', 'width'],
+          },
+        },
+      },
+      async (request, reply) => {
+        const { id, width } = request.params;
+        const [shown] = await publishedImages(db, [id]);
+        const picture = shown && (await images?.get(shown.id, width));
         return picture
           ? reply.header('content-type', 'image/webp').send(picture)
           : reply.code(404).send({ error: 'notFound' });

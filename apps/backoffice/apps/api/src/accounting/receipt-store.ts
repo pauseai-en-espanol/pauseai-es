@@ -1,8 +1,8 @@
-import type { FileHandle } from 'node:fs/promises';
-
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
-import { link, mkdir, open, readdir, readFile, rm, stat, unlink } from 'node:fs/promises';
+import { link, mkdir, readdir, readFile, rm, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { isMissing, probeFolder, syncDirectory, writeSynced } from '../files.js';
 
 /**
  * Receipts' bytes on the API's volume (ADR-0006 decision 7): each file named by its receipt's id, never by what the
@@ -96,36 +96,12 @@ export interface ReceiptStore {
   probe: () => Promise<void>;
 }
 
-/** Flushes a folder, so a link into it survives a crash. */
-const syncDirectory = async (path: string): Promise<void> => {
-  const handle = await open(path, 'r');
-  try {
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-};
-
-/** Writes the whole file and flushes it to the disk before returning. */
-const writeSynced = async (path: string, bytes: Uint8Array): Promise<void> => {
-  let handle: FileHandle | undefined;
-  try {
-    handle = await open(path, 'wx');
-    await handle.writeFile(bytes);
-    await handle.sync();
-  } finally {
-    await handle?.close();
-  }
-};
-
-const missing = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === 'ENOENT';
-
 /** A folder's receipt ids, or none if it doesn't exist. */
 const idsIn = async (path: string): Promise<string[]> => {
   try {
     return (await readdir(path)).filter((name) => UUID.test(name));
   } catch (error) {
-    if (missing(error)) {
+    if (isMissing(error)) {
       return [];
     }
     throw error;
@@ -196,7 +172,7 @@ export const createReceiptStore = (root: string, key: Buffer): ReceiptStore => {
       try {
         sealed = await readFile(pathOf(receipts, id));
       } catch (error) {
-        if (missing(error)) {
+        if (isMissing(error)) {
           return undefined;
         }
         throw error;
@@ -209,7 +185,7 @@ export const createReceiptStore = (root: string, key: Buffer): ReceiptStore => {
     reconcile: async (withoutRow, startedAt) => {
       let removed = 0;
       for (const name of await readdir(temporary).catch((error: unknown) => {
-        if (missing(error)) {
+        if (isMissing(error)) {
           return [];
         }
         throw error;
@@ -246,14 +222,6 @@ export const createReceiptStore = (root: string, key: Buffer): ReceiptStore => {
       }
       return { setAside, restored, temporary: removed };
     },
-    probe: async () => {
-      await mkdir(temporary, { recursive: true });
-      const path = join(temporary, `probe-${randomUUID()}`);
-      try {
-        await writeSynced(path, new TextEncoder().encode('probe'));
-      } finally {
-        await rm(path, { force: true });
-      }
-    },
+    probe: () => probeFolder(temporary),
   };
 };

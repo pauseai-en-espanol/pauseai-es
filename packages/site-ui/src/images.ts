@@ -1,0 +1,21 @@
+import type { BodyNode } from './Body.js';
+
+/** A picture of the site's own, as each app has it (backoffice content spec §3). */
+export interface ImageSource {
+  /** What is seen in it; empty for one that only decorates. */
+  alt: string;
+  /** Of the widest there is. */
+  width: number;
+  height: number;
+  /** Where it is, in one of its widths. */
+  src: (width: number) => string;
+}
+
+const isBlank = ({ type, value }: BodyNode): boolean =>
+  type === 'break' || (type === 'text' && (value ?? '').trim() === '');
+
+/** The pictures of a paragraph that has nothing else, each drawn whole with its caption; none of any other. */
+export const picturesOf = ({ type, children = [] }: BodyNode): BodyNode[] => {
+  const said = type === 'paragraph' ? children.filter((child) => !isBlank(child)) : [];
+  return said.every((child) => child.type === 'image') ? said : [];
+};

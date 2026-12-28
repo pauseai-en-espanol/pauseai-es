@@ -184,6 +184,8 @@ export const CONTENT = {
   feed: '0190f8c4-0000-7000-8000-000000000801',
   feedItem: '0190f8c4-0000-7000-8000-000000000811',
   feedItemHidden: '0190f8c4-0000-7000-8000-000000000812',
+  /** A picture nothing has. */
+  image: '0190f8c4-0000-7000-8000-000000000821',
 } as const;
 
 /**
@@ -618,6 +620,10 @@ const loadContent = async (client: pg.Client): Promise<void> => {
      VALUES ($1, 'Aviso de ejemplo', $3, now() - interval '1 day', now() + interval '1 day'),
             ($2, 'Aviso por venir', NULL, now() + interval '1 day', NULL)`,
     [C.notice, C.noticeToCome, C.page],
+  );
+  await client.query(
+    `INSERT INTO app.content_images (id, alt, width, height) VALUES ($1, 'Imagen de ejemplo', 1600, 900)`,
+    [C.image],
   );
   await client.query(
     `INSERT INTO app.site_feeds (id, kind, name, url, source_url)

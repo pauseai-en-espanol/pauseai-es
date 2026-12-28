@@ -14,7 +14,6 @@ import { fill } from '@/fill';
 
 import type { SiteAround } from './data';
 import type { HomeText } from './home-text';
-import type { PageOption } from './navigation-draft';
 import type { NavigationText } from './navigation-text';
 import type { Feed } from './types';
 
@@ -80,7 +79,7 @@ export const VisitedHome = ({
   text,
   ...site
 }: { draft: HomeDraft; feeds: readonly SiteFeed[]; now: string; text: HomeText } & OnSite) => {
-  const body = bodyDraw(text.body);
+  const body = bodyDraw(text.body, site.around.library.images);
   return (
     <HomeOnSite {...site}>
       {asVisited(draft, site.around.pages).map((block, index) => (
@@ -105,7 +104,7 @@ export const VisitedHome = ({
 };
 
 /** A block to edit: everything in it as it is, finished or not, and nothing leads anywhere. */
-const editing = (block: BlockDraft, pages: readonly PageOption[], text: HomeText): HomeDraw => ({
+const editing = (block: BlockDraft, { pages, library }: SiteAround, text: HomeText): HomeDraw => ({
   text: (words, at) => (
     <span className={styles.words} data-at={at} data-blank={words.trim() === '' || undefined}>
       {words.trim() === '' ? text.blank : words}
@@ -137,7 +136,7 @@ const editing = (block: BlockDraft, pages: readonly PageOption[], text: HomeText
   },
   item: (_item, className, children) => <span className={className}>{children}</span>,
   picture,
-  body: bodyDraw(text.body, true),
+  body: bodyDraw(text.body, library.images, true),
   nothing: ({ type, feeds }) => (
     <p className={styles.nothing}>
       {feeds.length === 0 ? text.nothing.noFeeds : text.nothing[type]}
@@ -191,7 +190,7 @@ export const EditedHome = ({
                 feeds={feeds}
                 now={new Date(now)}
                 words={words}
-                draw={editing(block, pages, text)}
+                draw={editing(block, site.around, text)}
               />
             </div>
             <button

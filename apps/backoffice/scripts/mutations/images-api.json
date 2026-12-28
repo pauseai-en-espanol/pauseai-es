@@ -1,0 +1,146 @@
+[
+  {
+    "name": "a home page's portrait is any address",
+    "file": "packages/domain/src/home.ts",
+    "old": "if (typeof value !== 'string' || imageIdOf(value) === undefined) {",
+    "new": "if (typeof value !== 'string') {",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a doubt's short answer has a picture",
+    "file": "packages/domain/src/content.ts",
+    "old": "        problems.push({ kind: 'imageHere', line });\n        return;",
+    "new": "        return;",
+    "cmd": "pnpm exec vitest run src/images.spec.ts src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a caption isn't checked",
+    "file": "packages/domain/src/content.ts",
+    "old": "      problems.push(...contentProblems(node.title ?? '', false).map((one) => ({ ...one, line })));",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/images.spec.ts src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "what is said of a picture is Markdown",
+    "file": "packages/domain/src/images.ts",
+    "old": "inALine(alt).replaceAll(/[\\\\[\\]*_`<~!]/gu, String.raw`\\$&`)",
+    "new": "inALine(alt)",
+    "cmd": "pnpm exec vitest run src/images.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a GIF is taken, and stops moving",
+    "file": "apps/api/src/content/image-drawing.ts",
+    "old": "new Set(['jpeg', 'png', 'webp', 'heif'])",
+    "new": "new Set(['gif', 'jpeg', 'png', 'webp', 'heif'])",
+    "cmd": "pnpm exec vitest run src/content/image-drawing.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a photo keeps lying on its side",
+    "file": "apps/api/src/pictures.ts",
+    "old": ": photo.rotate();",
+    "new": ": photo;",
+    "cmd": "pnpm exec vitest run src/content/image-drawing.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a picture has any number of pixels",
+    "file": "apps/api/src/pictures.ts",
+    "old": "return width * height > most ? 'tooLarge' : photo.rotate();",
+    "new": "return most < 0 ? 'tooLarge' : photo.rotate();",
+    "cmd": "pnpm exec vitest run src/content/image-drawing.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a photo keeps where it was taken",
+    "file": "apps/api/src/content/image-drawing.ts",
+    "old": "          .webp({ quality: 80, smartSubsample: true })",
+    "new": "          .withExif({ IFD3: { GPSLatitude: '40/1 0/1 0/1', GPSLatitudeRef: 'N' } })\n          .webp({ quality: 80, smartSubsample: true })",
+    "cmd": "pnpm exec vitest run src/content/image-drawing.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a file is reached by a name that isn't an id",
+    "file": "apps/api/src/content/image-store.ts",
+    "old": "    if (!UUID.test(id)) {",
+    "new": "    if (id === '') {",
+    "cmd": "pnpm exec vitest run src/content/image-store.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "someone without the role has their file drawn",
+    "file": "apps/api/src/content/image-routes.ts",
+    "old": "          await content(db, actor, async () => undefined);\n",
+    "new": "",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a picture is added with nothing said of what is seen in it",
+    "file": "apps/api/src/content/image-routes.ts",
+    "old": "  throw new Refusal(400, 'invalid', { field: 'alt' });\n};\n\n/**",
+    "new": "  return '';\n};\n\n/**",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a deleted picture's files stay",
+    "file": "apps/api/src/content/image-routes.ts",
+    "old": "          await store.remove(id).catch((error: unknown) => {",
+    "new": "          await Promise.resolve().catch((error: unknown) => {",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told that a picture's words changed",
+    "file": "apps/api/src/content/image-routes.ts",
+    "old": "            refreshSite?.(shown);",
+    "new": "            void refreshSite;",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site gets a picture only a draft has",
+    "file": "apps/api/src/site/routes.ts",
+    "old": "        const picture = shown && (await images?.get(shown.id, width));",
+    "new": "        const picture = await images?.get(shown?.id ?? id, width);",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a page isn't told which pictures it has",
+    "file": "apps/api/src/site/site.ts",
+    "old": "images: await publishedImages(db, imagesNamedIn(found.body)) }",
+    "new": "images: [] }",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a picture put in a text breaks the paragraph it's in",
+    "file": "apps/web/src/content/place-block.ts",
+    "old": "  return end === -1 ? text.length : cursor + end;",
+    "new": "  return end === -1 ? cursor : cursor;",
+    "cmd": "pnpm exec vitest run src/content/place-block.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a picture with nothing said of it is sent",
+    "file": "apps/web/src/content/library.ts",
+    "old": "!one.isDecorative && altOf(one) === ''",
+    "new": "!one.isDecorative && altOf(one) === '-'",
+    "cmd": "pnpm exec vitest run src/content/library.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "another picture is drawn as the same one changed",
+    "file": "apps/web/src/content/marked.ts",
+    "old": "old !== undefined && old.url === now?.url && olds",
+    "new": "old !== undefined && now !== undefined && olds",
+    "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  }
+]

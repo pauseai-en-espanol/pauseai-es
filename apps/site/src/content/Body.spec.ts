@@ -96,8 +96,52 @@ describe('a page’s body (content spec §4)', () => {
     expect(out).not.toContain('youtube.com/embed');
   });
 
-  it('shows no image until uploads exist, nothing for a video id that isn’t one, and inline names as written', () => {
-    expect(html('![Una foto](imagen:0193b3c2-0000-7000-8000-000000000001)')).not.toContain('<img');
+  describe('a picture of the site’s own (content spec §3)', () => {
+    const [ONE, SMALL] = [
+      '0193b3c2-0000-7000-8000-000000000001',
+      '0193b3c2-0000-7000-8000-000000000002',
+    ];
+    const images = [
+      { id: ONE, alt: 'Como en la biblioteca', width: 1200, height: 800 },
+      { id: SMALL, alt: '', width: 300, height: 300 },
+    ];
+    const drawn = (body: string) => renderToStaticMarkup(createElement(Body, { body, images }));
+
+    it('is a figure by itself, in every width it has, with its caption and the links it has', () => {
+      const out = drawn(
+        `Antes.\n\n![Una marcha](imagen:${ONE} "Foto: [autoría](https://ejemplo.test/a), CC BY")`,
+      );
+      expect(out).toMatch(/<p>Antes\.<\/p><figure[^>]*><img /u);
+      expect(out).toContain(`src="/api/image/${ONE}/960"`);
+      expect(out).toContain(
+        `srcSet="${[480, 960, 1200].map((width) => `/api/image/${ONE}/${width} ${width}w`).join(', ')}"`,
+      );
+      expect(out).toMatch(/width="1200" height="800" alt="Una marcha" loading="lazy"/u);
+      expect(out).toMatch(
+        /<figcaption>Foto: <a href="https:\/\/ejemplo\.test\/a" class="[^"]+">autoría<\/a>, CC BY<\/figcaption>/u,
+      );
+    });
+
+    it('says what the library says of it where the page says nothing, and nothing if it only decorates', () => {
+      expect(drawn(`![](imagen:${ONE})`)).toContain('alt="Como en la biblioteca"');
+      const decorative = drawn(`![](imagen:${SMALL})`);
+      expect(decorative).toContain('alt=""');
+      expect(decorative).toContain(`src="/api/image/${SMALL}/300"`);
+      expect(decorative).not.toContain('<figcaption');
+    });
+
+    it('goes in a line with its words, and is nothing where there isn’t one', () => {
+      expect(drawn(`Un icono ![pausa](imagen:${SMALL}) aquí.`)).toMatch(
+        /<p>Un icono <img [^>]*alt="pausa"[^>]*\/> aquí\.<\/p>/u,
+      );
+      const none = html(`![Una foto](imagen:${ONE} "Pie")`);
+      expect(none).not.toContain('<img');
+      expect(none).not.toContain('<fig');
+      expect(drawn('![Fuera](https://ejemplo.test/a.png)')).not.toContain('<img');
+    });
+  });
+
+  it('shows nothing for a video id that isn’t one, and inline names as written', () => {
     expect(html('::video{youtube="x"}')).not.toContain('youtube');
     expect(html('A las 10:30, Lugar:Madrid.')).toContain('A las 10:30, Lugar:Madrid.');
   });

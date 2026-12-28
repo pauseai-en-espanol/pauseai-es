@@ -107,7 +107,7 @@ const ContentPage = async ({ params }: Props) => {
         <SiteDoubt
           doubt={doubt}
           body={content.body}
-          draw={bodyDraw()}
+          draw={bodyDraw({ images: content.images })}
           others={others.map((other) => ({
             path: other.path,
             link: (
@@ -160,6 +160,7 @@ const ContentPage = async ({ params }: Props) => {
     >
       <Body
         body={content.body}
+        images={content.images}
         subpages={pagesUnder(path, pages)}
         doubts={usesBlock(content.body, 'dudas') ? await publishedDoubts() : []}
       />

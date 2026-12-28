@@ -402,6 +402,7 @@ export const HomeEditor = ({
                   block,
                   problems: problems.get(block.key) ?? [],
                   pages: around.pages,
+                  library: around.library,
                   text,
                   open,
                   onOpen: setOpen,

@@ -31,7 +31,16 @@ import {
 } from './home-draft';
 import * as styles from './home-styles';
 import { blockName, type HomeText } from './home-text';
-import { Choice, type Form, Items, LinkFields, Stepper, TextField, Tick } from './HomeFields';
+import {
+  Choice,
+  type Form,
+  Items,
+  LinkFields,
+  PictureField,
+  Stepper,
+  TextField,
+  Tick,
+} from './HomeFields';
 
 /** The panel's box: beside the page, or along the foot of a narrow window while there is something open in it. */
 export const HomePanel = ({
@@ -493,6 +502,12 @@ const fieldsOf = (block: BlockDraft, form: Form, feeds: readonly Feed[]): ReactN
                 />
                 <TextField form={form} at={`${at}.who`} label={field.who} most={limits.short} />
                 <TextField form={form} at={`${at}.role`} label={field.role} most={limits.short} />
+                <PictureField
+                  form={form}
+                  at={`${at}.image`}
+                  label={field.portrait}
+                  hint={field.portraitHint}
+                />
               </>
             )}
           </Items>
@@ -561,6 +576,12 @@ const fieldsOf = (block: BlockDraft, form: Form, feeds: readonly Feed[]): ReactN
                   most={limits.url}
                   type="url"
                 />
+                <PictureField
+                  form={form}
+                  at={`${at}.image`}
+                  label={field.logo}
+                  hint={field.logoHint}
+                />
               </>
             )}
           </Items>
@@ -587,6 +608,7 @@ const fieldsOf = (block: BlockDraft, form: Form, feeds: readonly Feed[]): ReactN
             most={limits.body}
             rows={12}
             isTall
+            hasImages
           />
         </>
       );

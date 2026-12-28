@@ -39,6 +39,7 @@ const preview = (body: string, more: Partial<Parameters<typeof PagePreview>[0]> 
       page: { title: 'La pausa', description: 'De qué va.', body },
       pages: PAGES,
       doubts: [],
+      images: [],
       narrow: false,
       text: text.blocks,
       ...more,
@@ -85,16 +86,27 @@ describe('a page’s preview (content spec §4)', () => {
     expect(out).toContain('&lt;script&gt;');
   });
 
-  it('loads nothing: the join form is said in words, a video is a link, and an image its words', () => {
-    const out = preview(
-      '::formulario-inscripcion\n\n::video{youtube="dQw4w9WgXcQ"}\n\n![Una manifestación](imagen:0193b3c2-0000-7000-8000-000000000001)',
-    );
+  it('loads nothing from elsewhere: the join form is said in words, and a video is a link', () => {
+    const out = preview('::formulario-inscripcion\n\n::video{youtube="dQw4w9WgXcQ"}');
     expect(out).toContain('Aquí va el formulario de inscripción.');
     expect(out).toContain('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"');
     expect(out).toContain('Ver el vídeo en YouTube');
-    expect(out).toContain('Aquí va la imagen «Una manifestación».');
     expect(out).not.toContain('<img');
     expect(out).not.toContain('<iframe');
+  });
+
+  it('shows a picture of the library with its caption, and says where one isn’t there', () => {
+    const id = '0193b3c2-0000-7000-8000-000000000001';
+    const body = `![Una marcha](imagen:${id} "Foto de [Persona de ejemplo](https://ejemplo.test/)")`;
+    const images = [{ id, alt: 'Gente', width: 1000, height: 500 }];
+    const out = preview(body, { images });
+    expect(out).toMatch(
+      new RegExp(`<figure[^>]*><img src="/api/images/${id}/960"[^>]*alt="Una marcha"`, 'u'),
+    );
+    expect(out).toMatch(/<figcaption>Foto de <a href="https:\/\/ejemplo\.test\/"/u);
+    const none = preview(body);
+    expect(none).toContain('Aquí va una imagen que no está en la biblioteca.');
+    expect(none).not.toContain('<img');
   });
 
   it('shows a section’s pages as the site does; while it’s written, those to come too, with buttons', () => {
@@ -246,6 +258,7 @@ describe('a version of a page', () => {
             icons: [],
           },
           drawings: {},
+          library: { on: true, images: [] },
         },
         text,
         siteText,

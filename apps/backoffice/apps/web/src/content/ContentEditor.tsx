@@ -187,6 +187,7 @@ export const ContentEditor = ({
       maxLength={200_000}
       {...(isDoubt ? { lines: 14 } : {})}
       errorId={error ? errorId : undefined}
+      library={around.library}
       text={text}
     />
   );
@@ -337,6 +338,7 @@ export const ContentEditor = ({
                       page={written}
                       pages={around.pages}
                       doubts={around.doubts}
+                      images={around.library.images}
                       narrow
                       onBody={changeBody}
                       text={text.blocks}

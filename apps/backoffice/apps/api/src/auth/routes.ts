@@ -7,6 +7,7 @@ import { getAuthenticatorName } from '@better-auth/passkey';
 
 import type { ReceiptStore } from '../accounting/receipt-store.js';
 import type { CensusConfig } from '../config.js';
+import type { ImageStore } from '../content/image-store.js';
 import type { FetchPublic } from '../feeds/fetch.js';
 import type { PasswordLinks } from './password-links.js';
 
@@ -14,6 +15,7 @@ import { accountingRoutes } from '../accounting/routes.js';
 import { assistantRoutes } from '../assistant/routes.js';
 import { censusRoutes } from '../census/routes.js';
 import { homeRoutes } from '../content/home-routes.js';
+import { imageRoutes } from '../content/image-routes.js';
 import { contentRoutes } from '../content/routes.js';
 import { publicFetcher } from '../feeds/fetch.js';
 import { mailingsRoutes, type MailingsRoutesOptions } from '../mailings/routes.js';
@@ -161,6 +163,8 @@ export interface StaffApiOptions {
   assistantKeys?: ReturnType<typeof createAuthPool> | undefined;
   /** Receipts' files on the API's volume (ADR-0006); without them, none can be stored or read. */
   receipts?: ReceiptStore | undefined;
+  /** The site's pictures' files on the API's volume (content spec §3); without them, none can be added or read. */
+  images?: ImageStore | undefined;
   /** Tells the site what it shows has changed (content spec §6); without it, its cache runs out on its own. */
   refreshSite?: RefreshSite | undefined;
   /** The way out to what the site shows from elsewhere (content spec §3c). */
@@ -188,6 +192,7 @@ export const staffApiRoutes =
     telegram,
     assistantKeys,
     receipts,
+    images,
     refreshSite,
     fetchPublic = publicFetcher(),
     mailings,
@@ -504,6 +509,17 @@ export const staffApiRoutes =
         actorFor: async (request) => actorOf(await findSession(request)),
         refreshSite,
         fetchPublic,
+      }),
+    );
+
+    // The site's pictures (content/image-routes.ts): the same people.
+    await scope.register(
+      imageRoutes({
+        app,
+        staffOrigin,
+        actorFor: async (request) => actorOf(await findSession(request)),
+        refreshSite,
+        images,
       }),
     );
 

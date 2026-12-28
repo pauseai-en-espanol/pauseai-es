@@ -16,10 +16,11 @@ resources:
   requests:
     cpu: 100m
     memory: 192Mi
-  # Reading a feed as it's added draws its pictures here (feeds, below).
+  # A picture uploaded, or one of a feed's as it's added, is drawn here, one at a time: the biggest it takes (pictures.ts)
+  # needs some 500 MiB while it's drawn.
   limits:
     cpu: '1'
-    memory: 512Mi
+    memory: 768Mi
 
 podSecurityContext:
   runAsNonRoot: true
@@ -241,6 +242,21 @@ receipts:
   keySecret:
     name: ''
     key: RECEIPTS_KEY
+
+# The site's pictures (content spec §3): a persistent volume mounted in the API alone, where each one uploaded is kept,
+# drawn anew in a few widths, and from where the staff app and the site get it. Not encrypted: once a page that has one
+# is published, anyone may see it. Off by default: none can be uploaded, and pages go without. On, the API mounts the
+# claim at mountPath (IMAGES_ROOT) and deploys with the Recreate strategy, as with receipts, and the backup plan
+# (gitops) must copy it: no database dump covers it.
+images:
+  enabled: false
+  # The claim's size and storage class, from gitops: this chart names no provisioner.
+  size: 5Gi
+  storageClass: ''
+  accessMode: ReadWriteOnce
+  # What the cluster's provisioner reads on the claim, from gitops.
+  annotations: {}
+  mountPath: /data/images
 
 # Who may reach the API's pods, and what they and the jobs' pods may reach (ADR-0001, network policies). Off by
 # default; gitops turns it on with its environment's selectors. On, the API admits only the gateways' Envoy pods, the

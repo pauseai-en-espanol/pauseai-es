@@ -462,9 +462,10 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     await writer.who.send('DELETE', `/api/assistant/keys/${mine.id}`);
   });
 
-  it('are three, and none publishes', async () => {
+  it('are five, and none publishes or adds a picture', async () => {
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name).sort()).toEqual([
+      'list_images',
       'list_pages',
       'read_page',
       'save_doubt',

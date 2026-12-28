@@ -200,6 +200,30 @@ describe('homeProblems', () => {
     ).toEqual(['blocks: tooMany']);
   });
 
+  it('takes for a quote’s portrait and an outlet’s logo a picture of the site’s own, or none', () => {
+    const own = `imagen:${PAUSE}`;
+    const quote = (image: object) =>
+      kindsOf({
+        type: 'quotes',
+        title: '',
+        columns: 1,
+        quotes: [{ text: 'Una frase', who: 'Persona de ejemplo', role: '', ...image }],
+      });
+    const outlet = (image: object) =>
+      kindsOf({
+        type: 'press',
+        title: '',
+        outlets: [{ name: 'Uno', url: 'https://example.org/a', ...image }],
+      });
+    expect(quote({})).toEqual([]);
+    expect(quote({ image: own })).toEqual([]);
+    expect(outlet({ image: own })).toEqual([]);
+    for (const image of [PAUSE, 'https://example.org/foto.png', 'imagen:foto', '', null, 1]) {
+      expect(quote({ image })).toEqual(['.quotes.0.image: shape']);
+      expect(outlet({ image })).toEqual(['.outlets.0.image: shape']);
+    }
+  });
+
   it('takes a text’s Markdown as a page’s, without the block that needs an address', () => {
     const body = (markdown: string) => kindsOf({ type: 'text', title: '', body: markdown });
     expect(body(':::recuadro{titulo="Dato"}\nTexto\n:::')).toEqual([]);

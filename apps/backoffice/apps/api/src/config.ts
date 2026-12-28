@@ -42,6 +42,8 @@ export interface ApiConfig {
   site: SiteConfig | undefined;
   /** Receipts' files on the API's volume (ADR-0006 decision 7). Undefined: none can be stored or read (503). */
   receipts: ReceiptsConfig | undefined;
+  /** The site's pictures' files on the API's volume (content spec §3). Undefined: none can be added or read (503). */
+  images: ImagesConfig | undefined;
 }
 
 export interface SiteConfig {
@@ -54,6 +56,11 @@ export interface SiteConfig {
    * out on its own.
    */
   refreshUrl: string | undefined;
+}
+
+export interface ImagesConfig {
+  /** IMAGES_ROOT: the folder on the volume the API mounts, where the site's pictures are stored. */
+  root: string;
 }
 
 export interface ReceiptsConfig {
@@ -372,6 +379,15 @@ export const readReceipts = (env: NodeJS.ProcessEnv): ReceiptsConfig | undefined
   return { root, key };
 };
 
+/** The pictures' folder, on the volume the API mounts. */
+export const readImages = (env: NodeJS.ProcessEnv): ImagesConfig | undefined => {
+  const root = env.IMAGES_ROOT || undefined;
+  if (root !== undefined && !root.startsWith('/')) {
+    throw new Error('IMAGES_ROOT must be an absolute path, the volume the API mounts');
+  }
+  return root === undefined ? undefined : { root };
+};
+
 /** Reads the API configuration from the environment, failing fast on invalid values. */
 export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
   const port = Number(env.PORT ?? 3001);
@@ -416,5 +432,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
     forms: readForms(env),
     site: readSite(env),
     receipts: readReceipts(env),
+    images: readImages(env),
   };
 };

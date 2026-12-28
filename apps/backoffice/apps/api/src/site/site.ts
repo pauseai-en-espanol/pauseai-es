@@ -4,6 +4,7 @@ import type { SiteFeed } from '@backoffice/domain/feeds';
 import type { SiteKind } from '@backoffice/domain/site';
 
 import { resolveHome, type ShownHome, type SiteHome } from '@backoffice/domain/home';
+import { imagesNamedIn, type SiteImage } from '@backoffice/domain/images';
 import {
   channelsOf,
   currentNavigation,
@@ -16,7 +17,7 @@ import { sql } from 'kysely';
 import { channelName } from '../content/channel-names.js';
 
 /**
- * The site's reads (content spec §6), as pauseai_backoffice_public through the eight functions made for them: only what
+ * The site's reads (content spec §6), as pauseai_backoffice_public through the nine functions made for them: only what
  * is published, never a draft, a schedule or who wrote or published what. Days and instants as the API gives them
  * everywhere: `2026-12-08` and ISO 8601.
  */
@@ -33,10 +34,12 @@ export interface PublishedContent {
   publishedAt: string;
   /** A doubt's own (content spec §3d); its search words are the explorer's. Null for what isn't one. */
   doubt: Omit<Doubt, 'keywords'> | null;
+  /** The pictures its body has. */
+  images: SiteImage[];
 }
 
 /** An entry of a kind's index: what the list, the sitemap and the feed need, without the body. */
-export type IndexEntry = Omit<PublishedContent, 'body' | 'doubt'>;
+export type IndexEntry = Omit<PublishedContent, 'body' | 'doubt' | 'images'>;
 
 export interface Redirect {
   from: string;
@@ -45,19 +48,35 @@ export interface Redirect {
 
 const day = (column: string) => sql.raw(`to_json(${column})#>>'{}'`);
 
+/** Of these pictures, the ones something the site shows has: never one that only a draft does. */
+export const publishedImages = async (
+  db: Database,
+  ids: readonly string[],
+): Promise<SiteImage[]> => {
+  if (ids.length === 0) {
+    return [];
+  }
+  const { rows } = await sql<SiteImage>`
+    SELECT i.id, i.alt, i.width, i.height FROM private.published_images(${[...ids]}::uuid[]) AS i`.execute(
+    db,
+  );
+  return rows;
+};
+
 /** The published page or article at an address, or undefined when there's none. */
 export const publishedContent = async (
   db: Database,
   path: string,
 ): Promise<PublishedContent | undefined> => {
-  const { rows } = await sql<PublishedContent>`
+  const { rows } = await sql<Omit<PublishedContent, 'images'>>`
     SELECT c.kind, c.path, c.title, c.description, c.body, ${day('c.happened_on')} AS "happenedOn", c.byline,
            ${day('c.published_at')} AS "publishedAt",
            CASE WHEN c.theme IS NOT NULL
                 THEN jsonb_build_object('theme', c.theme, 'claim', c.claim, 'answer', c.answer, 'sources', c.sources)
            END AS doubt
       FROM private.published_content(${path}) AS c`.execute(db);
-  return rows[0];
+  const [found] = rows;
+  return found && { ...found, images: await publishedImages(db, imagesNamedIn(found.body)) };
 };
 
 /**
@@ -122,8 +141,8 @@ export const publishedNavigation = async (
   };
 };
 
-/** The home page as the site shows it, with what its feeds have for its blocks to choose from. */
-export type PublishedHome = ShownHome & { feeds: SiteFeed[] };
+/** The home page as the site shows it, with what its feeds have for its blocks to choose from, and its pictures. */
+export type PublishedHome = ShownHome & { feeds: SiteFeed[]; images: SiteImage[] };
 
 /** The published home page, each page by its address; undefined before the first is published. */
 export const publishedHome = async (db: Database): Promise<PublishedHome | undefined> => {
@@ -133,9 +152,15 @@ export const publishedHome = async (db: Database): Promise<PublishedHome | undef
     feeds: SiteFeed[];
   }>`SELECT h.document, h.pages, h.feeds FROM private.published_home() AS h`.execute(db);
   const [published] = rows;
-  return (
-    published && { ...resolveHome(published.document, published.pages), feeds: published.feeds }
-  );
+  if (published === undefined) {
+    return undefined;
+  }
+  const shown = resolveHome(published.document, published.pages);
+  return {
+    ...shown,
+    feeds: published.feeds,
+    images: await publishedImages(db, imagesNamedIn(JSON.stringify(shown))),
+  };
 };
 
 /** The picture of a feed's thing, by the version the home page gave it. */

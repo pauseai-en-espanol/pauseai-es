@@ -43,6 +43,8 @@ const PUBLIC_DATABASE_URL = required('PUBLIC_DATABASE_URL');
 
 // Receipts' files (ADR-0006): a folder of this run's own, as the API's volume would be.
 const RECEIPTS_ROOT = mkdtempSync(join(tmpdir(), 'backoffice-e2e-justificantes-'));
+// The site's pictures (content spec §3), in another.
+const IMAGES_ROOT = mkdtempSync(join(tmpdir(), 'backoffice-e2e-imagenes-'));
 
 // Runs against production builds (turbo builds the apps first), never against dev servers.
 export default defineConfig({
@@ -100,6 +102,7 @@ export default defineConfig({
         // Receipts, encrypted on a folder standing in for the API's volume (ADR-0006).
         RECEIPTS_ROOT,
         RECEIPTS_KEY,
+        IMAGES_ROOT,
       },
     },
     {
