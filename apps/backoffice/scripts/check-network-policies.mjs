@@ -14,6 +14,7 @@
 //   otherwise only DNS and error tracking), or every page would hang;
 // - every job's pods are selected by the jobs' policy, and none carries the API's selector labels, which would let the
 //   API's Service send them requests;
+// - the job that reads the site's feeds reaches the internet, and the site on the port its refresh calls;
 // - the bot can't be turned on without sign-in and the app role, nor the forms app's or the site's routes with half
 //   their settings, nor the site's pods be named without their labels.
 // Usage: node scripts/check-network-policies.mjs (needs helm, and the umbrella's dependencies built)
@@ -111,6 +112,7 @@ const refusals = [
     "the site's refresh route without its secret",
     ['--set', 'site.refreshUrl=http://site.example-site.svc:3000/api/refresh'],
   ],
+  ['apps/api/helm-chart', "the site's feeds without the app role", ['--set', 'feeds.enabled=true']],
   [
     'apps/api/helm-chart',
     "the site's namespace without pod labels",
@@ -284,8 +286,8 @@ for (const [what, deployment] of [
   }
 }
 const cronJobs = documents.filter((doc) => /kind: CronJob\n/.test(doc));
-if (cronJobs.length !== 3) {
-  fail(`the CI values render ${cronJobs.length} CronJobs, not the 3 they turn on`);
+if (cronJobs.length !== 4) {
+  fail(`the CI values render ${cronJobs.length} CronJobs, not the 4 they turn on`);
 }
 for (const job of cronJobs) {
   const template = job.slice(job.indexOf('jobTemplate:'));
@@ -299,5 +301,16 @@ for (const job of cronJobs) {
       `the ${component} job's pods carry the API's name, so the API's Service would send them requests`,
     );
   }
+}
+// The job that reads the site's feeds tells the site as the API does: let out to the same pods on the same port.
+const feedsPolicy = named('NetworkPolicy', 'backoffice-api-site-feeds') ?? '';
+if (
+  !feedsPolicy.includes('app.kubernetes.io/component: site-feeds') ||
+  !feedsPolicy.includes('cidr: 0.0.0.0/0') ||
+  !new RegExp(
+    `name: example-site\\n\\s+podSelector:[^-]+name: example-site\\n\\s+ports:\\n\\s+- port: ${refreshPort}\\n`,
+  ).test(feedsPolicy)
+) {
+  fail(`the feeds' job must reach the internet and the site's pods on ${refreshPort}`);
 }
 console.log('check-network-policies: ok');

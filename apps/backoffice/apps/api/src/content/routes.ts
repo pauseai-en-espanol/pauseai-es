@@ -1,10 +1,5 @@
-import type { Actor } from '@backoffice/db/actor';
-import type { Database } from '@backoffice/db/client';
-import type { DB } from '@backoffice/db/generated/db';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { Transaction } from 'kysely';
+import type { FastifyInstance } from 'fastify';
 
-import { withActor } from '@backoffice/db/actor';
 import { contentProblems } from '@backoffice/domain/content';
 import { madridToday } from '@backoffice/domain/days';
 import {
@@ -13,14 +8,9 @@ import {
   type SiteNavigation,
 } from '@backoffice/domain/navigation';
 import { siteTags } from '@backoffice/domain/site';
-import { captureException } from '@sentry/node';
 
-import { databaseRefusal } from '../database-errors.js';
-import { schemaRefusal } from '../schema-refusal.js';
-import { type RefreshSite } from '../site/refresh.js';
 import {
   addRedirect,
-  CONTENT,
   CONTENT_KINDS,
   CONTENT_PATH,
   type ContentKind,
@@ -39,15 +29,20 @@ import {
   withdrawContent,
 } from './content.js';
 import {
+  contentRequests,
+  type ContentRoutesOptions,
+  ID_PARAMS,
+  Refusal,
+  refuseInvalid,
+  UUID,
+} from './requests.js';
+import {
   addNotice,
   changeNotice,
   endNotice,
-  getNavigation,
-  getNavigationRevision,
   listNotices,
+  navigation,
   type NoticeInput,
-  publishNavigation,
-  saveNavigation,
   unknownPages,
 } from './surroundings.js';
 
@@ -56,50 +51,17 @@ import {
  * save pages and articles; Publicación and admins publish and withdraw them (step C2). The database decides again.
  */
 
-/** A refusal the API decides itself: its status and key, which the staff app shows in words. */
-class Refusal extends Error {
-  constructor(
-    readonly status: number,
-    readonly key: string,
-    readonly extra: Record<string, unknown> = {},
-  ) {
-    super(key);
-  }
-}
-
-export interface ContentRoutesOptions {
-  app: Database | undefined;
-  staffOrigin: string;
-  actorFor: (request: FastifyRequest) => Promise<Actor | undefined>;
-  /** Told what the site shows has changed (content spec §6); undefined, the site's cache runs out on its own. */
-  refreshSite?: RefreshSite | undefined;
-}
-
-/**
- * The refusals the content's rules raise that the API answers in their own words (migration content_site): a redirect
- * from a page's address, or to an address without one; a new page at an address that redirects.
- */
-const contentRefusal = (error: unknown): Refusal | undefined => {
-  const { code, hint } = (error ?? {}) as { code?: unknown; hint?: unknown };
-  if (code === '23514' && (hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')) {
-    return new Refusal(409, hint);
-  }
-  return undefined;
-};
-
 /**
  * What the site reads of an item whose publication changed: its page, its kind's index, and what may link to it, the
- * menu and the notice, whose link comes and goes with it.
+ * menu, the home page and the notice, whose links come and go with it.
  */
 const shownBy = (item: SiteItem): string[] => [
   siteTags.content(item.path),
   siteTags.index(item.kind),
   siteTags.navigation,
+  siteTags.home,
   siteTags.notice,
 ];
-
-const UUID = { type: 'string', format: 'uuid' } as const;
-const ID_PARAMS = { type: 'object', properties: { id: UUID }, required: ['id'] } as const;
 
 /** A revision as the editor sends it; text is trimmed, and empty optional text is none. */
 const REVISION_PROPERTIES = {
@@ -188,102 +150,12 @@ const revisionOf = (body: RevisionBody): RevisionInput => {
   };
 };
 
-/** A revision's body may be 200,000 characters, up to three bytes each, with the other fields: past the 64 KB default. */
-const CONTENT_BODY_LIMIT = 640 * 1024;
-
-const require = async (trx: Transaction<DB>, check = CONTENT): Promise<void> => {
-  if ((await check.execute(trx)).rows[0]?.ok !== true) {
-    throw new Refusal(403, 'forbidden');
-  }
-};
-
 export const contentRoutes =
-  ({ app, staffOrigin, actorFor, refreshSite }: ContentRoutesOptions) =>
+  (options: ContentRoutesOptions) =>
   async (scope: FastifyInstance): Promise<void> => {
-    scope.setErrorHandler(async (error, _request, reply) => {
-      const refusal = schemaRefusal(error);
-      if (!refusal) {
-        throw error;
-      }
-      return reply.code(400).send(refusal);
-    });
-
-    const signedIn = async (
-      request: FastifyRequest,
-      reply: FastifyReply,
-      run: (db: Database, actor: Actor) => Promise<unknown>,
-    ): Promise<unknown> => {
-      if (!app) {
-        return reply.code(503).send({ error: 'unavailable' });
-      }
-      const actor = await actorFor(request);
-      if (!actor) {
-        return reply.code(401).send({ error: 'signIn' });
-      }
-      if (request.method !== 'GET' && request.headers.origin !== staffOrigin) {
-        return reply.code(403).send({ error: 'forbidden' });
-      }
-      try {
-        return await run(app, actor);
-      } catch (error) {
-        const known = error instanceof Refusal ? error : contentRefusal(error);
-        if (known) {
-          return reply.code(known.status).send({ error: known.key, ...known.extra });
-        }
-        const refusal = databaseRefusal(error);
-        if (refusal.report) {
-          const { code, routine } = (error ?? {}) as { code?: unknown; routine?: unknown };
-          request.log.error(
-            { code, routine, constraint: refusal.constraint },
-            'Content request failed',
-          );
-          captureException(
-            typeof code === 'string'
-              ? new Error(`Content request failed: SQLSTATE ${code} in ${String(routine)}`)
-              : error,
-          );
-        }
-        return reply.code(refusal.status).send({
-          error: refusal.error,
-          ...(refusal.constraint === undefined ? {} : { constraint: refusal.constraint }),
-        });
-      }
-    };
-
-    /** Runs `run` in the actor's transaction once they're Redacción, Publicación or an admin (or `check`'s). */
-    const content = <T>(
-      db: Database,
-      actor: Actor,
-      run: (trx: Transaction<DB>) => Promise<T>,
-      check = CONTENT,
-    ) =>
-      withActor(db, actor, async (trx) => {
-        await require(trx, check);
-        return run(trx);
-      });
-
-    /** Up to 640 KB: refused before it is read unless it comes through the staff app from someone signed in. */
-    const guarded = {
-      bodyLimit: CONTENT_BODY_LIMIT,
-      onRequest: async (request: FastifyRequest, reply: FastifyReply) => {
-        if (request.headers.origin !== staffOrigin) {
-          return reply.code(403).send({ error: 'forbidden' });
-        }
-        if (!app) {
-          return reply.code(503).send({ error: 'unavailable' });
-        }
-        if (!(await actorFor(request))) {
-          return reply.code(401).send({ error: 'signIn' });
-        }
-      },
-    };
-
-    const found = <T>(value: T | undefined): T => {
-      if (value === undefined) {
-        throw new Refusal(404, 'notFound');
-      }
-      return value;
-    };
+    const { refreshSite } = options;
+    refuseInvalid(scope);
+    const { signedIn, content, guarded, found } = contentRequests(options);
 
     scope.get('/content', async (request, reply) =>
       signedIn(request, reply, async (db, actor) => ({
@@ -453,6 +325,7 @@ export const contentRoutes =
               siteTags.index(moved.kind),
               siteTags.redirects,
               siteTags.navigation,
+              siteTags.home,
               siteTags.notice,
             ]);
           }
@@ -509,7 +382,7 @@ export const contentRoutes =
     // What surrounds the pages (content spec §3b): both roles write versions of the menu, Publicación publishes one.
     scope.get('/navigation', async (request, reply) =>
       signedIn(request, reply, async (db, actor) =>
-        content(db, actor, (trx) => getNavigation(trx)),
+        content(db, actor, (trx) => navigation.list(trx)),
       ),
     );
 
@@ -533,7 +406,7 @@ export const contentRoutes =
             if (pages.length > 0) {
               throw new Refusal(400, 'noPage', { pages });
             }
-            return saveNavigation(trx, document);
+            return navigation.save(trx, document);
           });
           return reply.code(201).send({ revisionId });
         }),
@@ -544,7 +417,7 @@ export const contentRoutes =
       { schema: { params: ID_PARAMS } },
       async (request, reply) =>
         signedIn(request, reply, async (db, actor) =>
-          found(await content(db, actor, (trx) => getNavigationRevision(trx, request.params.id))),
+          found(await content(db, actor, (trx) => navigation.get(trx, request.params.id))),
         ),
     );
 
@@ -563,7 +436,7 @@ export const contentRoutes =
       async (request, reply) =>
         signedIn(request, reply, async (db, actor) => {
           const { revisionId } = request.body;
-          if (!(await content(db, actor, (trx) => publishNavigation(trx, revisionId), PUBLISH))) {
+          if (!(await content(db, actor, (trx) => navigation.publish(trx, revisionId), PUBLISH))) {
             throw new Refusal(404, 'notFound');
           }
           refreshSite?.([siteTags.navigation]);

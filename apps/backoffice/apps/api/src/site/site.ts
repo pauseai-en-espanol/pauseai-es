@@ -1,6 +1,8 @@
 import type { Database } from '@backoffice/db/client';
+import type { SiteFeed } from '@backoffice/domain/feeds';
 import type { SiteKind } from '@backoffice/domain/site';
 
+import { resolveHome, type ShownHome, type SiteHome } from '@backoffice/domain/home';
 import {
   channelsOf,
   currentNavigation,
@@ -13,7 +15,7 @@ import { sql } from 'kysely';
 import { channelName } from '../content/channel-names.js';
 
 /**
- * The site's reads (content spec §6), as pauseai_backoffice_public through the five functions made for them: only what
+ * The site's reads (content spec §6), as pauseai_backoffice_public through the seven functions made for them: only what
  * is published, never a draft, a schedule or who wrote or published what. Days and instants as the API gives them
  * everywhere: `2026-12-08` and ISO 8601.
  */
@@ -104,6 +106,33 @@ export const publishedNavigation = async (
     footer: { ...shown.footer, button: null },
     channels: channelsOf(document.icons),
   };
+};
+
+/** The home page as the site shows it, with what its feeds have for its blocks to choose from. */
+export type PublishedHome = ShownHome & { feeds: SiteFeed[] };
+
+/** The published home page, each page by its address; undefined before the first is published. */
+export const publishedHome = async (db: Database): Promise<PublishedHome | undefined> => {
+  const { rows } = await sql<{
+    document: SiteHome;
+    pages: Record<string, string>;
+    feeds: SiteFeed[];
+  }>`SELECT h.document, h.pages, h.feeds FROM private.published_home() AS h`.execute(db);
+  const [published] = rows;
+  return (
+    published && { ...resolveHome(published.document, published.pages), feeds: published.feeds }
+  );
+};
+
+/** The picture of a feed's thing, by the version the home page gave it. */
+export const feedPicture = async (
+  db: Database,
+  id: string,
+  version: string,
+): Promise<Buffer | undefined> => {
+  const { rows } = await sql<{ image: Buffer | null }>`
+    SELECT private.feed_image(${id}, ${version}) AS image`.execute(db);
+  return rows[0]?.image ?? undefined;
 };
 
 /** The line over the header at this moment; `href`, where it leads, if anywhere. */

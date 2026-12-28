@@ -19,6 +19,9 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   // Outreach's private records (PLAN M5, step 6): a rights request's export and lookup, and a departed member's
   // records, for admins; sharing one's own private contact into a team one, for its own person.
   'pauseai_backoffice_app private.export_contact(contact uuid)',
+  // Reading the site's feeds (content spec §3c, ADR-0002 §7): what there is to read and what it brought, outside any
+  // actor, on the feeds' tables alone.
+  'pauseai_backoffice_app private.feeds_to_read(only_feed uuid)',
   'pauseai_backoffice_app private.fold_name(input text)',
   'pauseai_backoffice_app private.hand_over_private(departed uuid, heir uuid)',
   'pauseai_backoffice_app private.import_csv(file_sha256 text, rows jsonb)',
@@ -34,6 +37,7 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.queue_mailing(mailing uuid, people uuid[])',
   // Receipts' files without a row (ADR-0006 decision 7): ids in, ids out, at the API's start, without an actor.
   'pauseai_backoffice_app private.receipts_without_row(ids uuid[])',
+  'pauseai_backoffice_app private.record_feed_read(feed uuid, failure text, things jsonb)',
   'pauseai_backoffice_app private.report_leave(person uuid, left_on date)',
   'pauseai_backoffice_app private.resolve_intake(intake_id uuid, decision text, target uuid)',
   'pauseai_backoffice_app private.rights_contacts(query text)',
@@ -45,10 +49,13 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   // The census form's (ADR-0002 §7): its lists and greeting, and one answer at a time; nothing else.
   'pauseai_backoffice_public private.census_form(token_hash text)',
   'pauseai_backoffice_public private.submit_census(token_hash text, answer jsonb)',
-  // What the site reads (content spec §6, ADR-0002 §7): what is published, the redirects, the menu, the notice.
+  // What the site reads (content spec §6, ADR-0002 §7): what is published, the redirects, the menu, the notice, the
+  // home page with what its feeds brought, and their pictures.
   'pauseai_backoffice_public private.content_redirects()',
   'pauseai_backoffice_public private.current_notice()',
+  'pauseai_backoffice_public private.feed_image(item uuid, version text)',
   'pauseai_backoffice_public private.published_content(content_path text)',
+  'pauseai_backoffice_public private.published_home()',
   'pauseai_backoffice_public private.published_index(content_kind app.content_kind)',
   'pauseai_backoffice_public private.published_navigation()',
   // The link at the end of an email to members (ADR-0007): its token says no to email, nothing else.
@@ -82,6 +89,10 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   // export (recorded) and lookup by an exact email, phone or name, and a departed member's records, counted (never
   // shown) and handed to someone in outreach; for a private contact's own person, its merge into a team contact.
   'private.export_contact',
+  // The site's feeds (content spec §3c): a picture for the public role alone; and for the app role outside any actor,
+  // what there is to read and, further down, what a reading brought.
+  'private.feed_image',
+  'private.feeds_to_read',
   'private.hand_over_private',
   'private.import_csv',
   'private.keep_an_admin',
@@ -94,12 +105,14 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.pending_invitation',
   'private.private_records',
   'private.published_content',
+  'private.published_home',
   'private.published_index',
   'private.published_navigation',
   'private.queue_mailing',
   // Which receipt files on the API's volume have no row (ADR-0006 decision 7): ids among those given, nothing else,
   // for the API's start, which has no actor to see the rows with.
   'private.receipts_without_row',
+  'private.record_feed_read',
   'private.report_leave',
   'private.resolve_intake',
   'private.revoke_assistant_keys',

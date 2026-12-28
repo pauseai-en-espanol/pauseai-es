@@ -38,9 +38,9 @@ Whoever has one of the two may also connect **a writing assistant** of their own
 ([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages and saves drafts in their name, never
 publishes, and never sees an article, a byline or anything about anyone.
 
-In the staff app's menu, the Web group (Páginas, Menú y pie, Avisos) is for whoever holds `redaccion` or `publicacion`,
-who are also the only ones its pages, the API and the database let in. An admin who opens `/contenido` without either is
-told where to give themselves one: Equipo.
+In the staff app's menu, the Web group (Páginas, Portada, Menú y pie, Fuentes, Avisos) is for whoever holds `redaccion`
+or `publicacion`, who are also the only ones its pages, the API and the database let in. An admin who opens
+`/contenido` without either is told where to give themselves one: Equipo.
 
 Publishing is writing to `app.content_publications` (§3), which only `publicacion` may write: who may
 publish is a policy, and no rule inside a trigger needs to know a role.
@@ -133,7 +133,7 @@ the staff app (Páginas › Redirecciones), and move a page from its own screen.
 Agreed with Dani on 2026-12-27, once the site's preview showed a menu fixed in its code, seven of its links leading to
 pages nobody had written: whatever a visitor reads or presses is written in the backoffice, and the site's code keeps
 the design and the kinds of block. In the staff app, the Web group is **Páginas** (with a link to **Redirecciones**),
-**Menú y pie** and **Avisos**.
+**Portada** (§3c), **Menú y pie**, **Fuentes** (§3c) and **Avisos**.
 
 - **One kind of thing to write: a page.** News stays on Substack, so nobody creates an article any more; the kind stays
   in the database, unused. A **section** is a page with others under its address (`/riesgos`, `/riesgos/empleo`), and
@@ -172,7 +172,62 @@ the design and the kinds of block. In the staff app, the Web group is **Páginas
   asks again every 30 seconds; a new process of the site takes no visitors until it has read it all once. What was
   withdrawn is forgotten as soon as the site reads that it's gone.
 
-The home page's words and blocks come later, decided with Dani first (pauseai-es PLAN, phase 4, step 2).
+## 3c. The home page and its feeds
+
+Agreed with Dani on 2026-12-28, from a mock-up to click on (PLAN R113). The home page is blocks one under another,
+written in **Portada**; what some of them show comes from elsewhere on its own, from the feeds in **Fuentes**. The code
+keeps how each kind of block looks, and nobody chooses colours or layout.
+
+**The document** (`app.site_home_revisions`, append-only; `app.site_home_publication`, one row, Publicación's) is saved
+in versions and published as the menu is, by the same two roles. It names pages and feeds by id, so a page that moves
+keeps its links; a link to a page the site doesn't show isn't shown (`resolveHome`, `@backoffice/domain/home`). The
+first version is a migration's (`home_first_version`), so none of its words is in the site's code. The kinds of block:
+
+| Block             | What it is                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `hero`, Cabecera  | The page's title, its opening text and up to four buttons. Always there, the first, and only one |
+| `cards`, Tarjetas | Short texts, each with a link or none                                                            |
+| `news`, Novedades | The latest of the feeds it names, newsletter, videos or any other                                |
+| `events`, Eventos | The next ones of the calendars it names                                                          |
+| `quotes`, Citas   | What others said, with who and what they are                                                     |
+| `stats`, Cifras   | A big figure, what it's of, and who measured it                                                  |
+| `press`, Prensa   | Outlets that wrote about it, each a link to its article                                          |
+| `letter`, Boletín | An invitation to the newsletter: a link to its own site, which takes the address                 |
+| `text`, Texto     | A title and Markdown, as a page's body (§4)                                                      |
+
+- Every block but the first may be moved, **hidden** (it stays, out of the site) or taken out, and there may be several
+  of a kind, 20 in all. Cards, news, events, quotes and figures say in **how many columns** they go on a computer; a
+  narrower screen has those that fit.
+- **News and events** say which feeds, how many things (up to 12) and how they look: carousel, grid or list. News also
+  say **which come first**: one of each feed in turns, so one that publishes a lot doesn't cover the rest, or by date
+  alone. A block may end with a link to each of its feeds' own page, and with another. With nothing to show it isn't
+  on the page; an events block may say so instead.
+- **The carousel never moves by itself.** On a computer it has a button at each end, over the pictures; on a phone it's
+  dragged, and the next card is in sight; the keyboard moves it too.
+
+**Portada** is the site's own drawing, edited in place, as Menú y pie is (`packages/site-ui/src/Home.tsx`, which the
+site draws it with): pressing a block, or its words, opens it in the panel beside, or along the foot of a phone's
+screen. The panel's list has every block in order, to drag, or to move, hide and add with buttons (WCAG 2.5.7). What is
+unfinished, hidden or not on the site yet says so where it is, in words. Ordenador and Móvil, Ver como visitante,
+Deshacer, Guardar versión and Publicar do what they do there.
+
+**A feed** (`app.site_feeds`) is a YouTube channel's videos or its Shorts, a Substack, a Luma calendar, or any site's
+RSS or Atom. Publicación adds one by pasting an address: the API finds what is there (`POST /api/feeds/find`) and says
+what its latest things are called, to choose from. It has a name, which a visitor reads over each of its things. What
+it brings is on the site as it comes, so all of it is Publicación's: adding, renaming, taking off, reading it now, and
+**keeping a thing off the site**, which lasts however many times the feed is read. Redacción sees the feeds and
+chooses among them in the blocks. A feed taken off is kept for the versions that name it, which go on without it.
+
+- **Reading** is a job's (`site-feeds`, every half hour), and the API's own when one is added or Publicación asks. It
+  runs without an actor, through two functions that reach these tables alone (ADR-0002 §7). Each reading replaces the
+  copy (`app.site_feed_items`, up to 30 things); one that fails changes nothing, and Fuentes says why and since when.
+- **What is kept** is a title, an address, a summary, a date, a place, and the picture: never an author, nor the people
+  a calendar names. A picture is drawn anew by the API, at most 800 by 1,000, as WebP, without what the file carried
+  (where it was taken, for one), and the site serves it: **a visitor's browser asks nothing of YouTube, Substack or
+  Luma** until they press a link.
+- **The way out** (`apps/api/src/feeds/fetch.ts`) takes `https` addresses on the internet at large alone, whatever name
+  leads to them, each redirect checked again, with a limit of size and time; it says nothing of who asks. A feed's XML
+  that declares entities is refused, and nothing it writes is taken as HTML.
 
 ## 4. Writing: Markdown and named blocks
 
@@ -254,17 +309,20 @@ census form has its own:
 - **As `pauseai_backoffice_public`, through definer functions** that return only what is published, and none of the
   stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)` (without bodies, the latest
   first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
-  `private.published_navigation()` and `private.current_notice()` (§3b); `private.image(id, variant)` from C4 and
+  `private.published_navigation()` and `private.current_notice()` (§3b); `private.published_home()` and
+  `private.feed_image(item, version)` (§3c); `private.image(id, variant)` from C4 and
   `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role): ADR-0002 and the
   catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article` and `GET /site/redirects` (C3b, [staff
-  API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/images/<id>/<variant>` (C4) and
+  API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/home` and
+  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/images/<id>/<variant>` (C4) and
   `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The site serves the images under its own
   address, so its pages load nothing from another (C-Q5).
 - **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache tags
-  to drop (`content:<path>`, `index:<kind>`, `redirects`, `navigation`, `notice`: `@backoffice/domain/site`), once the
-  change is committed and without waiting for it; the site drops them from its cache (Next.js's cache tags) and serves
-  the new pages on the next request. Its cache also runs out on its own, so a refresh that never arrived is put right.
+  to drop (`content:<path>`, `index:<kind>`, `redirects`, `navigation`, `notice`, `home`: `@backoffice/domain/site`),
+  once the change is committed and without waiting for it; the site drops them from its cache (Next.js's cache tags)
+  and serves the new pages on the next request. Its cache also runs out on its own, so a refresh that never arrived is
+  put right.
 - **Search:** Postgres full-text search with the `spanish` configuration over published revisions, ranked, with
   highlighted snippets.
 

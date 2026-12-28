@@ -136,11 +136,13 @@ and six as the usual practice (Código de Comercio art. 30), which the associati
 
 The site's articles may name who wrote them (`content_revisions.byline`, [content spec](content.md) §3): optional, and
 only with that person's agreement (pauseai-es PLAN D11). It is personal data, commented so the audit log never copies
-it, and public once published: the site reads it only from the revision it shows (ADR-0002 §7), so it's served no longer
-once the page is withdrawn or another revision published. Revisions are append-only, so removing a byline is publishing
-a revision without it; erasing it from the older revisions too needs a definer function using `app.redact`, added when
-first asked for. Nothing is recorded about the people in an image (C-Q3): their agreement is the team's to get, as for
-any photo.
+it, and public once published: the site reads it only from the revision it shows (ADR-0002 §7), so it's served no
+longer once the page is withdrawn or another revision published. Revisions are append-only, so removing a byline is
+publishing a revision without it; erasing it from the older revisions too needs a definer function using `app.redact`,
+added when first asked for. The home page's quotes name who said them, in public already, in each of its versions; its
+feeds bring a title, an address, a date and a picture, never an author or the people a calendar names (§3c there), and
+what a picture's file carried, where it was taken for one, isn't kept. Nothing is recorded about the people in an image
+(C-Q3): their agreement is the team's to get, as for any photo.
 
 ## 10. Processors
 

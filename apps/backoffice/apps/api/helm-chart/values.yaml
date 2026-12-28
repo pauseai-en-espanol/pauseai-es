@@ -16,9 +16,10 @@ resources:
   requests:
     cpu: 100m
     memory: 192Mi
+  # Reading a feed as it's added draws its pictures here (feeds, below).
   limits:
     cpu: '1'
-    memory: 384Mi
+    memory: 512Mi
 
 podSecurityContext:
   runAsNonRoot: true
@@ -204,6 +205,24 @@ site:
   # Empty: the site isn't told, and its pages change when its cache runs out.
   refreshUrl: ''
 
+# What the site shows from elsewhere (content spec §3c): the newsletter, the videos and the events, read every half hour
+# by a CronJob, as pauseai_backoffice_app without an actor, which tells the site when any of it changed. On, the API also
+# reaches the internet on 443, to find a feed and read it as it's added. Needs appDatabaseUrlSecret; with
+# siteTokenSecret and site.refreshUrl the site shows it at once, and the site's chart must admit the job's pods
+# (its networkPolicy.backoffice.jobLabels). Off: what was read stays, and nothing new is.
+feeds:
+  enabled: false
+  schedule: '*/30 * * * *'
+  envFrom: []
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+    # Pictures are drawn anew, one at a time.
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
 # Receipts (M6, ADR-0006 decision 7): a persistent volume mounted in the API alone, where each receipt's file is kept
 # encrypted with RECEIPTS_KEY, from its sealed secret (scripts/seal-receipts-key.sh). Off by default. On, the API mounts
 # the claim at mountPath (RECEIPTS_ROOT), reads the key, and deploys with the Recreate strategy: the claim is
@@ -226,8 +245,8 @@ receipts:
 # Who may reach the API's pods, and what they and the jobs' pods may reach (ADR-0001, network policies). Off by
 # default; gitops turns it on with its environment's selectors. On, the API admits only the gateways' Envoy pods, the
 # web app's pods and the forms app's pods, and reaches only the database, DNS, error tracking and mail when set, and
-# the internet on 443 while the bot is on. The jobs admit nothing, and reach the database, DNS and error tracking; the
-# digest also the internet on 443, and mail.
+# the internet on 443 while the bot or the site's feeds are on. The jobs admit nothing, and reach the database, DNS and
+# error tracking; the digest also the internet on 443, and mail; the feeds' reading, the internet on 443 and the site.
 networkPolicy:
   enabled: false
   # Each gateway whose Envoy pods bring requests to /api and /telegram/webhook: their namespace and pods' labels, e.g.

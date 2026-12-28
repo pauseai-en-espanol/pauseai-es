@@ -9,6 +9,7 @@ import {
 import { sql } from 'kysely';
 
 import { channelName } from './channel-names.js';
+import { versionedDocument } from './versions.js';
 
 /**
  * What surrounds the site's pages, as the staff app writes and reads it (content spec §3b): the menu, the footer and
@@ -18,57 +19,11 @@ import { channelName } from './channel-names.js';
 
 const instant = (column: string) => sql.raw(`to_json(${column})#>>'{}'`);
 
-export interface NavigationRevision {
-  id: string;
-  document: SiteNavigation;
-  savedAt: string;
-  savedBy: string | null;
-}
-
-export interface NavigationState {
-  /** The latest saved; null before the first. */
-  draft: NavigationRevision | null;
-  publishedAt: string | null;
-  /** Every version, the latest first, without its document. */
-  revisions: { id: string; savedAt: string; savedBy: string | null; shown: boolean }[];
-}
-
-const revisions = sql`SELECT v.id, v.document, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy"
-  FROM app.site_navigation_revisions v
-  LEFT JOIN app.staff s ON s.user_id = v.created_by`;
-
-/** One version in full, whenever it was saved, or undefined when there's none. */
-export const getNavigationRevision = async (
-  trx: Transaction<DB>,
-  id: string,
-): Promise<NavigationRevision | undefined> => {
-  const { rows } = await sql<
-    Omit<NavigationRevision, 'document'> & { document: StoredNavigation }
-  >`${revisions} WHERE v.id = ${id}`.execute(trx);
-  const [found] = rows;
-  return found && { ...found, document: currentNavigation(found.document, channelName) };
-};
-
-/** The draft in full, what the site shows, and every version. */
-export const getNavigation = async (trx: Transaction<DB>): Promise<NavigationState> => {
-  const { rows: all } = await sql<NavigationState['revisions'][number]>`
-    SELECT v.id, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy", n.revision_id IS NOT NULL AS shown
-      FROM app.site_navigation_revisions v
-      LEFT JOIN app.staff s ON s.user_id = v.created_by
-      LEFT JOIN app.site_navigation_publication n ON n.revision_id = v.id
-     ORDER BY v.created_at DESC, v.id DESC`.execute(trx);
-  const published = (
-    await sql<{
-      at: string;
-    }>`SELECT ${instant('n.updated_at')} AS at FROM app.site_navigation_publication n`.execute(trx)
-  ).rows[0];
-  const latest = all[0];
-  return {
-    draft: latest ? ((await getNavigationRevision(trx, latest.id)) ?? null) : null,
-    publishedAt: published?.at ?? null,
-    revisions: all,
-  };
-};
+/** The menu, the footer and its icons, in versions. */
+export const navigation = versionedDocument<SiteNavigation, StoredNavigation>(
+  'navigation',
+  (stored) => currentNavigation(stored, channelName),
+);
 
 /** The ids among `pages` that aren't a page's: a link to one would lead nowhere for good. */
 export const unknownPages = async (
@@ -79,35 +34,6 @@ export const unknownPages = async (
     SELECT asked.id FROM unnest(${[...pages]}::uuid[]) AS asked(id)
      WHERE NOT EXISTS (SELECT 1 FROM app.content_items i WHERE i.id = asked.id)`.execute(trx);
   return rows.map(({ id }) => id);
-};
-
-/** Saves a version, which becomes the draft: its id. */
-export const saveNavigation = async (
-  trx: Transaction<DB>,
-  document: SiteNavigation,
-): Promise<string> =>
-  (
-    await trx
-      .insertInto('app.site_navigation_revisions')
-      .values({ document: JSON.stringify(document) })
-      .returning('id')
-      .executeTakeFirstOrThrow()
-  ).id;
-
-/** Makes the site show a version, the draft or an earlier one; false when there's no such version. */
-export const publishNavigation = async (
-  trx: Transaction<DB>,
-  revisionId: string,
-): Promise<boolean> => {
-  if (!(await getNavigationRevision(trx, revisionId))) {
-    return false;
-  }
-  await trx
-    .insertInto('app.site_navigation_publication')
-    .values({ revision_id: revisionId })
-    .onConflict((conflict) => conflict.column('singleton').doUpdateSet({ revision_id: revisionId }))
-    .execute();
-  return true;
 };
 
 /** A notice as it's written: its link to a page, to another site, or none. */

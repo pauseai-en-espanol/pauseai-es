@@ -1,0 +1,322 @@
+[
+  {
+    "name": "Redacción adds a feed",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "CREATE POLICY publicacion_insert ON app.site_feeds FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "CREATE POLICY publicacion_insert ON app.site_feeds FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "Redacción hides a thing",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "CREATE POLICY publicacion_insert ON app.site_feed_hidden_items FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "CREATE POLICY publicacion_insert ON app.site_feed_hidden_items FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a feed's address changes",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "UPDATE (name, removed) ON app.site_feeds",
+    "new": "UPDATE (name, removed, source_url) ON app.site_feeds",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts tests/rls",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a feed is there twice",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "source_url  text NOT NULL UNIQUE CHECK",
+    "new": "source_url  text NOT NULL CHECK",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a feed is read over http",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "source_url ~ '^https://[^\\s]+$' AND ",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a feed's page isn't over https",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "  url         text NOT NULL CHECK (url ~ '^https://[^\\s]+$' AND length(url) <= 500),",
+    "new": "  url         text NOT NULL CHECK (length(url) <= 500),",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a feed's name is any length",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": " AND length(name) <= 40",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a feed's thing leads to what a browser would run",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "  url            text NOT NULL CHECK (url ~ '^https://[^\\s]+$' AND length(url) <= 1000),",
+    "new": "  url            text NOT NULL CHECK (length(url) <= 1000),",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "someone signed in reads feeds as the job",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "  BEGIN\n    IF private.current_channel() IS NOT NULL THEN\n      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';\n    END IF;\n    RETURN QUERY",
+    "new": "  BEGIN\n    RETURN QUERY",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "someone signed in writes what a feed brought",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "    IF private.current_channel() IS NOT NULL THEN\n      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';\n    END IF;\n    IF (failure",
+    "new": "    IF (failure",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a removed feed is read",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "WHERE NOT f.removed AND (only_feed",
+    "new": "WHERE (only_feed",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a reading brings any number of things",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": " OR jsonb_array_length(things) > 50",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a reading that failed empties the feed",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "    IF failure IS NOT NULL THEN\n      RETURN false;\n    END IF;\n\n    DELETE FROM app.site_feed_items i\n     WHERE i.feed_id = feed\n       AND",
+    "new": "    DELETE FROM app.site_feed_items i\n     WHERE i.feed_id = feed\n       AND",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "what a feed no longer has stays",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "    DELETE FROM app.site_feed_items i\n     WHERE i.feed_id = feed\n       AND NOT",
+    "new": "    DELETE FROM app.site_feed_items i\n     WHERE false AND i.feed_id = feed\n       AND NOT",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a thing keeps another's picture",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "WHEN excluded.image IS NULL AND i.image_url = excluded.image_url THEN",
+    "new": "WHEN excluded.image IS NULL THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site is told of nothing",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "    RETURN gone + written > 0;",
+    "new": "    RETURN true;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "when it last went well is forgotten",
+    "file": "db/migrations/20261228150000_site_feeds.sql",
+    "old": "succeeded_at = coalesce(excluded.succeeded_at, r.succeeded_at)",
+    "new": "succeeded_at = excluded.succeeded_at",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the API asks its own network",
+    "file": "apps/api/src/feeds/public-address.ts",
+    "old": "  ['10.0.0.0', 8],\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/feeds/public-address.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the API asks its own machine",
+    "file": "apps/api/src/feeds/public-address.ts",
+    "old": "  ['127.0.0.0', 8],\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/feeds/public-address.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the API asks its host's own data",
+    "file": "apps/api/src/feeds/public-address.ts",
+    "old": "  ['169.254.0.0', 16],\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/feeds/public-address.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the API asks addresses only its network has, in IPv6",
+    "file": "apps/api/src/feeds/public-address.ts",
+    "old": "global.check(address, 'ipv6') && ",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/feeds/public-address.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a name leads the API anywhere",
+    "file": "apps/api/src/feeds/fetch.ts",
+    "old": "first === undefined || !addresses.every(({ address }) => isAllowed(address))",
+    "new": "first === undefined",
+    "cmd": "pnpm exec vitest run src/feeds/fetch.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an address written as numbers leads the API anywhere",
+    "file": "apps/api/src/feeds/fetch.ts",
+    "old": "    if (isIP(literal) !== 0 && !isAllowed(literal)) {\n      throw new FeedProblem('address', 'not a public one');\n    }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/feeds/fetch.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a redirect isn't checked",
+    "file": "apps/api/src/feeds/fetch.ts",
+    "old": "url = checked(URL.parse(answer.redirect, url)?.href ?? '');",
+    "new": "url = new URL(answer.redirect, url);",
+    "cmd": "pnpm exec vitest run src/feeds/fetch.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the API asks over http",
+    "file": "apps/api/src/feeds/fetch.ts",
+    "old": "      url.protocol !== 'https:' ||\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/feeds/fetch.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an answer has no end",
+    "file": "apps/api/src/feeds/fetch.ts",
+    "old": "          if (size > maxBytes) {\n            fail(new FeedProblem('tooBig'));\n            return;\n          }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/feeds/fetch.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a drawing that is written is drawn",
+    "file": "apps/api/src/feeds/picture.ts",
+    "old": "    if (!FORMATS.has((await photo.metadata()).format)) {\n      return undefined;\n    }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/feeds/picture.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a small picture is made bigger",
+    "file": "apps/api/src/feeds/picture.ts",
+    "old": ", withoutEnlargement: true",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/feeds/picture.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a picture is asked for every time",
+    "file": "apps/api/src/feeds/reading.ts",
+    "old": "imageUrl === null || (Object.hasOwn(known, item.key) && known[item.key] === imageUrl)",
+    "new": "imageUrl === null",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a feed that fails holds up the rest",
+    "file": "apps/api/src/feeds/reading.ts",
+    "old": "    if (!(error instanceof FeedProblem)) {\n      throw error;\n    }\n    await record(error.kind, null);",
+    "new": "    throw error;\n    await record((error as FeedProblem).kind, null);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Redacción makes the API ask for an address",
+    "file": "apps/api/src/content/home-routes.ts",
+    "old": "          await content(db, actor, async () => undefined, PUBLISH);\n          const feeds = await orRefused",
+    "new": "          const feeds = await orRefused",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a feed is read from anywhere",
+    "file": "apps/api/src/content/home-routes.ts",
+    "old": "          if (!isSourceOf(feed.kind, feed.sourceUrl)) {\n            throw new Refusal(400, 'invalid', { field: 'sourceUrl' });\n          }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a feed that can't be read is added",
+    "file": "apps/api/src/content/home-routes.ts",
+    "old": "          await orRefused(() => fetchFeed(fetchPublic, feed.kind, feed.sourceUrl));\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Redacción has a feed read",
+    "file": "apps/api/src/content/home-routes.ts",
+    "old": "(trx) => isFeed(trx, id), PUBLISH)",
+    "new": "(trx) => isFeed(trx, id))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told a thing is hidden",
+    "file": "apps/api/src/content/home-routes.ts",
+    "old": "              throw new Refusal(404, 'notFound');\n            }\n            refreshSite?.([siteTags.home]);\n",
+    "new": "              throw new Refusal(404, 'notFound');\n            }\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "one that publishes a lot covers the rest",
+    "file": "packages/domain/src/feeds.ts",
+    "old": "  if (order === 'latest') {",
+    "new": "  if (order === 'latest' || order === 'turns') {",
+    "cmd": "pnpm exec vitest run src/feeds.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "an event that is over is still to come",
+    "file": "packages/domain/src/feeds.ts",
+    "old": " > now.getTime(),",
+    "new": " > 0,",
+    "cmd": "pnpm exec vitest run src/feeds.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a channel's videos and Shorts are two links",
+    "file": "packages/domain/src/feeds.ts",
+    "old": "feed !== undefined && !links.has(feed.url)",
+    "new": "feed !== undefined",
+    "cmd": "pnpm exec vitest run src/feeds.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "Fuentes counts a hidden event",
+    "file": "apps/web/src/content/feed-state.ts",
+    "old": "siteFeeds([feed])",
+    "new": "[feed]",
+    "cmd": "pnpm exec vitest run src/content/feed-state.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "Fuentes says only the draft's blocks",
+    "file": "apps/web/src/content/feed-state.ts",
+    "old": "    homes.flatMap(({ blocks }) =>",
+    "new": "    homes.slice(0, 1).flatMap(({ blocks }) =>",
+    "cmd": "pnpm exec vitest run src/content/feed-state.spec.ts",
+    "cwd": "apps/web"
+  }
+]

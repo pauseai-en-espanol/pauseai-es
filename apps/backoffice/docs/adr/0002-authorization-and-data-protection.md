@@ -5,7 +5,9 @@
   `private.receipts_without_row` ([ADR-0006](0006-accounting.md)). Amended 2026-12-07 for M7: the `redaccion` and
   `publicacion` roles and the content's policies ([content spec](../spec/content.md)). Amended 2026-12-08 for M7:
   what the site reads, three functions for `public` on a port of its own (§7), redirects and moving a page (§4).
-  Amended 2026-12-27: the site's menu, footer and notices (§4), and the two functions the site reads them with (§7)
+  Amended 2026-12-27: the site's menu, footer and notices (§4), and the two functions the site reads them with (§7).
+  Amended 2026-12-28: the site's home page and its feeds (§4), the two functions the site reads them with, the two a
+  feed is read with, and the API's way out to the feeds (§7)
 - **Date:** 2026-10-15
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) G5, §3, §5; [ADR-0001](0001-hosting-and-delivery.md),
@@ -62,13 +64,13 @@ name and hostnames still come from config.
 
 ### 2. Database roles
 
-| Role (prefix `pauseai_backoffice_`) | Used by                                                                                             | May                                                                                                                                                                                                                                                           |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`                             | The migration Job only                                                                              | Own the schemas. Never used at run time                                                                                                                                                                                                                       |
-| `app`                               | The API's staff and bot routes, via `withActor`                                                     | Read and write `app` under RLS                                                                                                                                                                                                                                |
-| `auth`                              | Better Auth and the Telegram links, in the API                                                      | Only the `auth` schema                                                                                                                                                                                                                                        |
-| `ingest`                            | Nothing since 2026-12-27: it ran the Airtable sync ([ADR-0005](0005-airtable-intake.md), withdrawn) | Nothing: no schema, table or function                                                                                                                                                                                                                         |
-| `public`                            | The API's census form routes, the site's routes and the unsubscribe link's                          | Execute `private.census_form` and `private.submit_census`; `private.published_content`, `private.published_index`, `private.content_redirects`, `private.published_navigation` and `private.current_notice` (M7); `private.unsubscribe` (M8); no table grants |
+| Role (prefix `pauseai_backoffice_`) | Used by                                                                                             | May                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`                             | The migration Job only                                                                              | Own the schemas. Never used at run time                                                                                                                                                                                                                                                                       |
+| `app`                               | The API's staff and bot routes, via `withActor`                                                     | Read and write `app` under RLS                                                                                                                                                                                                                                                                                |
+| `auth`                              | Better Auth and the Telegram links, in the API                                                      | Only the `auth` schema                                                                                                                                                                                                                                                                                        |
+| `ingest`                            | Nothing since 2026-12-27: it ran the Airtable sync ([ADR-0005](0005-airtable-intake.md), withdrawn) | Nothing: no schema, table or function                                                                                                                                                                                                                                                                         |
+| `public`                            | The API's census form routes, the site's routes and the unsubscribe link's                          | Execute `private.census_form` and `private.submit_census`; `private.published_content`, `private.published_index`, `private.content_redirects`, `private.published_navigation`, `private.current_notice`, `private.published_home` and `private.feed_image` (M7); `private.unsubscribe` (M8); no table grants |
 
 - Every runtime role is `NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB` and owns nothing. A catalog test keeps it
   that way.
@@ -101,8 +103,11 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   `redaccion` or `publicacion`, and what the site shows (`content_publications`) is written by `publicacion` alone,
   as are moving a page and the redirects (`redirects`, read by `redaccion` too). The menu, the footer and its
   icons follow the pages: both write versions, `publicacion` alone decides which is shown; the notices are
-  `publicacion`'s, read by both, since one is on the site when its time comes. An admin has none of it without one
-  of the two (amended 2026-12-26, PLAN R105).
+  `publicacion`'s, read by both, since one is on the site when its time comes. The home page follows the menu, and
+  its feeds the notices: what they bring is on the site as it comes, so `publicacion` alone adds, renames and takes
+  them off and keeps things of theirs off the site (`site_feeds`, `site_feed_hidden_items`), and nobody signed in
+  writes what they brought (`site_feed_items`, `site_feed_reads`). An admin has none of it without one of the two
+  (amended 2026-12-26, PLAN R105).
   Every staff member sees the team (`staff`, `staff_roles`), tesorería, redacción
   and publicación included, and nothing else outside their modules.
 - **Lists edited in Ajustes** (the census's options; "Llegó por", `app.arrival_channels`, PLAN M5) are read by the
@@ -271,6 +276,18 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   the only one the site's pods are admitted to, as the forms app's, for the same reasons; the API tells the site
   which pages to refresh, inside the cluster, with a secret shared with it alone
   ([content spec](../spec/content.md) §6).
+- **The home page's feeds** (M7, [content spec](../spec/content.md) §3c), what the site shows of the newsletter, the
+  videos and the events, are read by the API and its job, never by a visitor's browser. Two `SECURITY DEFINER` functions
+  for the app role outside any actor (they refuse any channel): `private.feeds_to_read(feed)`, the addresses to read
+  and the pictures each has, and `private.record_feed_read(feed, failure, things)`, which replaces what one feed had,
+  or notes why it couldn't be read. They reach the feeds' tables alone, and nothing about anyone passes through them.
+  The site has two more, as `public`: `private.published_home()`, the published version, with the addresses of
+  published pages and what its feeds have without what was hidden, and `private.feed_image(item, version)`.
+  **The API asks for addresses people give it,** so `apps/api/src/feeds/fetch.ts` alone does: only for Publicación,
+  only over `https`, only to public addresses (checked once resolved, and connected to what was checked; each redirect
+  again), with a limit of size and time, and with no cookie, credential or word of who asks. The network policy lets
+  the API and that job out to the internet on 443, and keeps the job from the rest of the cluster but the database and
+  the site. Pictures are drawn anew before they are kept.
 - **The unsubscribe link (M8)** at the end of each email to members goes to the forms app, which posts its token
   to the API's forms port, as `public`, where `private.unsubscribe(token_hash)` records a "no" to email for the person
   it went to, and nothing else; its answer is the same to the visitor whether the token was one or not. The token is

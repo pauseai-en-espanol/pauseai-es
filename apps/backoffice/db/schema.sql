@@ -250,6 +250,21 @@ CREATE TYPE app.event_kind AS ENUM (
 ALTER TYPE app.event_kind OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: feed_kind; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TYPE app.feed_kind AS ENUM (
+    'youtube_videos',
+    'youtube_shorts',
+    'substack',
+    'luma',
+    'rss'
+);
+
+
+ALTER TYPE app.feed_kind OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: fiscal_year_status; Type: TYPE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -1639,6 +1654,49 @@ CREATE FUNCTION private.export_contact(contact uuid) RETURNS jsonb
 
 
 ALTER FUNCTION private.export_contact(contact uuid) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: feed_image(uuid, text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.feed_image(item uuid, version text) RETURNS bytea
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT i.image
+      FROM app.site_feed_items i
+      JOIN app.site_feeds f ON f.id = i.feed_id
+     WHERE i.id = item AND i.image_version = version AND NOT f.removed
+       AND NOT EXISTS (SELECT 1 FROM app.site_feed_hidden_items h WHERE h.feed_id = i.feed_id AND h.key = i.key)
+  $$;
+
+
+ALTER FUNCTION private.feed_image(item uuid, version text) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: feeds_to_read(uuid); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.feeds_to_read(only_feed uuid DEFAULT NULL::uuid) RETURNS TABLE(id uuid, kind text, source_url text, images jsonb)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF private.current_channel() IS NOT NULL THEN
+      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN QUERY
+      SELECT f.id, f.kind::text, f.source_url,
+             coalesce((SELECT jsonb_object_agg(i.key, i.image_url) FROM app.site_feed_items i
+                        WHERE i.feed_id = f.id AND i.image IS NOT NULL), '{}'::jsonb)
+        FROM app.site_feeds f
+       WHERE NOT f.removed AND (only_feed IS NULL OR f.id = only_feed)
+       ORDER BY f.id;
+  END
+  $$;
+
+
+ALTER FUNCTION private.feeds_to_read(only_feed uuid) OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: finish_mailings(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -3135,6 +3193,44 @@ CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind 
 ALTER FUNCTION private.published_content(content_path text) OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: published_home(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.published_home() RETURNS TABLE(document jsonb, pages jsonb, feeds jsonb)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+    SELECT v.document,
+           coalesce((SELECT jsonb_object_agg(i.id, i.path)
+                       FROM app.content_items i
+                       JOIN app.content_publications p ON p.item_id = i.id
+                      WHERE p.published_revision_id IS NOT NULL), '{}'::jsonb),
+           coalesce((SELECT jsonb_agg(jsonb_build_object(
+                              'id', f.id, 'kind', f.kind, 'name', f.name, 'url', f.url,
+                              'items', coalesce((
+                                SELECT jsonb_agg(jsonb_build_object(
+                                         'id', i.id, 'title', i.title, 'url', i.url, 'summary', i.summary,
+                                         'at', i.happens_at, 'endsAt', i.ends_at, 'place', i.place,
+                                         'image', i.image_version) ORDER BY i.happens_at DESC, i.id)
+                                  FROM app.site_feed_items i
+                                 WHERE i.feed_id = f.id
+                                   AND NOT EXISTS (SELECT 1 FROM app.site_feed_hidden_items h
+                                                    WHERE h.feed_id = i.feed_id AND h.key = i.key)), '[]'::jsonb))
+                              ORDER BY f.id)
+                       FROM app.site_feeds f
+                      WHERE NOT f.removed
+                        AND f.id::text IN (
+                              SELECT named #>> '{}'
+                                FROM jsonb_path_query(v.document,
+                                       '$.blocks[*] ? (!(@.hidden == true)).feeds[*]') AS named)), '[]'::jsonb)
+      FROM app.site_home_publication h
+      JOIN app.site_home_revisions v ON v.id = h.revision_id
+  $_$;
+
+
+ALTER FUNCTION private.published_home() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: published_index(app.content_kind); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -3255,6 +3351,67 @@ CREATE FUNCTION private.receipts_without_row(ids uuid[]) RETURNS SETOF uuid
 
 
 ALTER FUNCTION private.receipts_without_row(ids uuid[]) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: record_feed_read(uuid, text, jsonb); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.record_feed_read(feed uuid, failure text, things jsonb) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  DECLARE
+    gone bigint;
+    written bigint;
+  BEGIN
+    IF private.current_channel() IS NOT NULL THEN
+      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF (failure IS NULL) = (things IS NULL)
+       OR (things IS NOT NULL AND (jsonb_typeof(things) <> 'array' OR jsonb_array_length(things) > 50)) THEN
+      RAISE EXCEPTION 'either a problem or up to 50 things' USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+    -- One reading of a feed at a time; nothing of one removed meanwhile.
+    PERFORM 1 FROM app.site_feeds f WHERE f.id = feed AND NOT f.removed FOR UPDATE;
+    IF NOT FOUND THEN
+      RETURN false;
+    END IF;
+
+    INSERT INTO app.site_feed_reads AS r (feed_id, read_at, succeeded_at, problem)
+    VALUES (feed, now(), CASE WHEN failure IS NULL THEN now() END, failure)
+    ON CONFLICT (feed_id) DO UPDATE
+       SET read_at = excluded.read_at, succeeded_at = coalesce(excluded.succeeded_at, r.succeeded_at),
+           problem = excluded.problem;
+    IF failure IS NOT NULL THEN
+      RETURN false;
+    END IF;
+
+    DELETE FROM app.site_feed_items i
+     WHERE i.feed_id = feed
+       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(things) e WHERE e ->> 'key' = i.key);
+    GET DIAGNOSTICS gone = ROW_COUNT;
+
+    INSERT INTO app.site_feed_items AS i
+           (feed_id, key, title, url, summary, happens_at, ends_at, place, image_url, image)
+    SELECT feed, e.key, e.title, e.url, e.summary, e.at, e."endsAt", e.place, e."imageUrl", decode(e.image, 'base64')
+      FROM jsonb_to_recordset(things) AS e (key text, title text, url text, summary text, at timestamptz,
+                                           "endsAt" timestamptz, place text, "imageUrl" text, image text)
+    ON CONFLICT (feed_id, key) DO UPDATE
+       SET title = excluded.title, url = excluded.url, summary = excluded.summary, happens_at = excluded.happens_at,
+           ends_at = excluded.ends_at, place = excluded.place, image_url = excluded.image_url,
+           image = CASE WHEN excluded.image IS NULL AND i.image_url = excluded.image_url THEN i.image
+                        ELSE excluded.image END
+     WHERE (i.title, i.url, i.summary, i.happens_at, i.ends_at, i.place, i.image_url)
+             IS DISTINCT FROM (excluded.title, excluded.url, excluded.summary, excluded.happens_at, excluded.ends_at,
+                               excluded.place, excluded.image_url)
+        OR excluded.image IS NOT NULL;
+    GET DIAGNOSTICS written = ROW_COUNT;
+    RETURN gone + written > 0;
+  END
+  $$;
+
+
+ALTER FUNCTION private.record_feed_read(feed uuid, failure text, things jsonb) OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: redirect_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -5430,6 +5587,118 @@ CREATE TABLE app.redirects (
 ALTER TABLE app.redirects OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: site_feed_hidden_items; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_feed_hidden_items (
+    feed_id uuid NOT NULL,
+    key text NOT NULL,
+    hidden_by uuid,
+    hidden_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT site_feed_hidden_items_key_check CHECK (((key <> ''::text) AND (length(key) <= 500)))
+);
+
+
+ALTER TABLE app.site_feed_hidden_items OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: site_feed_items; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_feed_items (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    feed_id uuid NOT NULL,
+    key text NOT NULL,
+    title text NOT NULL,
+    url text NOT NULL,
+    summary text,
+    happens_at timestamp with time zone NOT NULL,
+    ends_at timestamp with time zone,
+    place text,
+    image_url text,
+    image bytea,
+    image_version text GENERATED ALWAYS AS ("left"(encode(sha256(image), 'hex'::text), 16)) STORED,
+    CONSTRAINT site_feed_items_image_check CHECK ((octet_length(image) <= 300000)),
+    CONSTRAINT site_feed_items_image_url_check CHECK ((length(image_url) <= 2000)),
+    CONSTRAINT site_feed_items_key_check CHECK (((key <> ''::text) AND (length(key) <= 500))),
+    CONSTRAINT site_feed_items_place_check CHECK ((length(place) <= 200)),
+    CONSTRAINT site_feed_items_summary_check CHECK ((length(summary) <= 500)),
+    CONSTRAINT site_feed_items_title_check CHECK (((btrim(title) <> ''::text) AND (length(title) <= 300))),
+    CONSTRAINT site_feed_items_url_check CHECK (((url ~ '^https://[^\s]+$'::text) AND (length(url) <= 1000)))
+);
+
+
+ALTER TABLE app.site_feed_items OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: site_feed_reads; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_feed_reads (
+    feed_id uuid NOT NULL,
+    read_at timestamp with time zone NOT NULL,
+    succeeded_at timestamp with time zone,
+    problem text,
+    CONSTRAINT site_feed_reads_problem_check CHECK ((problem ~ '^[a-zA-Z]{1,40}$'::text))
+);
+
+
+ALTER TABLE app.site_feed_reads OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: site_feeds; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_feeds (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    kind app.feed_kind NOT NULL,
+    name text NOT NULL,
+    url text NOT NULL,
+    source_url text NOT NULL,
+    removed boolean DEFAULT false NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT site_feeds_name_check CHECK (((btrim(name) = name) AND (name <> ''::text) AND (length(name) <= 40))),
+    CONSTRAINT site_feeds_source_url_check CHECK (((source_url ~ '^https://[^\s]+$'::text) AND (length(source_url) <= 500))),
+    CONSTRAINT site_feeds_url_check CHECK (((url ~ '^https://[^\s]+$'::text) AND (length(url) <= 500)))
+);
+
+
+ALTER TABLE app.site_feeds OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: site_home_publication; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_home_publication (
+    singleton boolean DEFAULT true NOT NULL,
+    revision_id uuid NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT site_home_publication_singleton_check CHECK (singleton)
+);
+
+
+ALTER TABLE app.site_home_publication OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: site_home_revisions; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_home_revisions (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    document jsonb NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT site_home_revisions_document_check CHECK (((jsonb_typeof(document) = 'object'::text) AND (length((document)::text) <= 200000)))
+);
+
+
+ALTER TABLE app.site_home_revisions OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: site_navigation_publication; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6376,6 +6645,70 @@ ALTER TABLE ONLY app.settings
 
 
 --
+-- Name: site_feed_hidden_items site_feed_hidden_items_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_feed_hidden_items
+    ADD CONSTRAINT site_feed_hidden_items_pkey PRIMARY KEY (feed_id, key);
+
+
+--
+-- Name: site_feed_items site_feed_items_feed_id_key_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_feed_items
+    ADD CONSTRAINT site_feed_items_feed_id_key_key UNIQUE (feed_id, key);
+
+
+--
+-- Name: site_feed_items site_feed_items_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_feed_items
+    ADD CONSTRAINT site_feed_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: site_feed_reads site_feed_reads_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_feed_reads
+    ADD CONSTRAINT site_feed_reads_pkey PRIMARY KEY (feed_id);
+
+
+--
+-- Name: site_feeds site_feeds_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_feeds
+    ADD CONSTRAINT site_feeds_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: site_feeds site_feeds_source_url_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_feeds
+    ADD CONSTRAINT site_feeds_source_url_key UNIQUE (source_url);
+
+
+--
+-- Name: site_home_publication site_home_publication_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_home_publication
+    ADD CONSTRAINT site_home_publication_pkey PRIMARY KEY (singleton);
+
+
+--
+-- Name: site_home_revisions site_home_revisions_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_home_revisions
+    ADD CONSTRAINT site_home_revisions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: site_navigation_publication site_navigation_publication_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7228,6 +7561,34 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.settings FOR EACH R
 
 
 --
+-- Name: site_feed_hidden_items audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_feed_hidden_items FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: site_feeds audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_feeds FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: site_home_publication audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_home_publication FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: site_home_revisions audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_home_revisions FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
 -- Name: site_navigation_publication audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7375,6 +7736,13 @@ CREATE TRIGGER forbid_mutation BEFORE DELETE OR UPDATE ON app.person_events FOR 
 
 
 --
+-- Name: site_home_revisions forbid_mutation; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER forbid_mutation BEFORE DELETE OR UPDATE ON app.site_home_revisions FOR EACH ROW EXECUTE FUNCTION private.forbid_mutation();
+
+
+--
 -- Name: site_navigation_revisions forbid_mutation; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7421,6 +7789,13 @@ CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.organisation_notes FOR EAC
 --
 
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.person_events FOR EACH STATEMENT EXECUTE FUNCTION private.forbid_mutation();
+
+
+--
+-- Name: site_home_revisions forbid_truncate; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON app.site_home_revisions FOR EACH STATEMENT EXECUTE FUNCTION private.forbid_mutation();
 
 
 --
@@ -7925,6 +8300,34 @@ CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.redirects FOR EACH ROW EXECU
 --
 
 CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.settings FOR EACH ROW EXECUTE FUNCTION private.stamp('updated_by', 'updated_at');
+
+
+--
+-- Name: site_feed_hidden_items stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT ON app.site_feed_hidden_items FOR EACH ROW EXECUTE FUNCTION private.stamp('hidden_by', 'hidden_at');
+
+
+--
+-- Name: site_feeds stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.site_feeds FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
+
+
+--
+-- Name: site_home_publication stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.site_home_publication FOR EACH ROW EXECUTE FUNCTION private.stamp('updated_by', 'updated_at');
+
+
+--
+-- Name: site_home_revisions stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT ON app.site_home_revisions FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at');
 
 
 --
@@ -8588,6 +8991,38 @@ ALTER TABLE ONLY app.receipts
 
 
 --
+-- Name: site_feed_hidden_items site_feed_hidden_items_feed_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_feed_hidden_items
+    ADD CONSTRAINT site_feed_hidden_items_feed_id_fkey FOREIGN KEY (feed_id) REFERENCES app.site_feeds(id);
+
+
+--
+-- Name: site_feed_items site_feed_items_feed_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_feed_items
+    ADD CONSTRAINT site_feed_items_feed_id_fkey FOREIGN KEY (feed_id) REFERENCES app.site_feeds(id);
+
+
+--
+-- Name: site_feed_reads site_feed_reads_feed_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_feed_reads
+    ADD CONSTRAINT site_feed_reads_feed_id_fkey FOREIGN KEY (feed_id) REFERENCES app.site_feeds(id);
+
+
+--
+-- Name: site_home_publication site_home_publication_revision_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_home_publication
+    ADD CONSTRAINT site_home_publication_revision_id_fkey FOREIGN KEY (revision_id) REFERENCES app.site_home_revisions(id);
+
+
+--
 -- Name: site_navigation_publication site_navigation_publication_revision_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9072,6 +9507,13 @@ CREATE POLICY content_insert ON app.content_revisions FOR INSERT TO pauseai_back
 
 
 --
+-- Name: site_home_revisions content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_insert ON app.site_home_revisions FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: site_navigation_revisions content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9116,6 +9558,48 @@ CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backof
 --
 
 CREATE POLICY content_read ON app.redirects FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_feed_hidden_items content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.site_feed_hidden_items FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_feed_items content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.site_feed_items FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_feed_reads content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.site_feed_reads FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_feeds content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.site_feeds FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_home_publication content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.site_home_publication FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_home_revisions content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.site_home_revisions FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
@@ -9589,6 +10073,13 @@ CREATE POLICY publicacion_delete ON app.redirects FOR DELETE TO pauseai_backoffi
 
 
 --
+-- Name: site_feed_hidden_items publicacion_delete; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_delete ON app.site_feed_hidden_items FOR DELETE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: content_publications publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9600,6 +10091,27 @@ CREATE POLICY publicacion_insert ON app.content_publications FOR INSERT TO pause
 --
 
 CREATE POLICY publicacion_insert ON app.redirects FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_feed_hidden_items publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_insert ON app.site_feed_hidden_items FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_feeds publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_insert ON app.site_feeds FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_home_publication publicacion_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_insert ON app.site_home_publication FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
 
 
 --
@@ -9638,6 +10150,20 @@ CREATE POLICY publicacion_update ON app.redirects FOR UPDATE TO pauseai_backoffi
 
 
 --
+-- Name: site_feeds publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_update ON app.site_feeds FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_home_publication publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_update ON app.site_home_publication FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: site_navigation_publication publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9668,6 +10194,42 @@ ALTER TABLE app.redirects ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE app.settings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_feed_hidden_items; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_feed_hidden_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_feed_items; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_feed_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_feed_reads; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_feed_reads ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_feeds; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_feeds ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_home_publication; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_home_publication ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_home_revisions; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_home_revisions ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: site_navigation_publication; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
@@ -10249,6 +10811,22 @@ GRANT ALL ON FUNCTION private.export_contact(contact uuid) TO pauseai_backoffice
 
 
 --
+-- Name: FUNCTION feed_image(item uuid, version text); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.feed_image(item uuid, version text) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.feed_image(item uuid, version text) TO pauseai_backoffice_public;
+
+
+--
+-- Name: FUNCTION feeds_to_read(only_feed uuid); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.feeds_to_read(only_feed uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.feeds_to_read(only_feed uuid) TO pauseai_backoffice_app;
+
+
+--
 -- Name: FUNCTION finish_mailings(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -10526,6 +11104,14 @@ GRANT ALL ON FUNCTION private.published_content(content_path text) TO pauseai_ba
 
 
 --
+-- Name: FUNCTION published_home(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.published_home() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.published_home() TO pauseai_backoffice_public;
+
+
+--
 -- Name: FUNCTION published_index(content_kind app.content_kind); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -10562,6 +11148,14 @@ REVOKE ALL ON FUNCTION private.receipt_rules() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.receipts_without_row(ids uuid[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.receipts_without_row(ids uuid[]) TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION record_feed_read(feed uuid, failure text, things jsonb); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.record_feed_read(feed uuid, failure text, things jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.record_feed_read(feed uuid, failure text, things jsonb) TO pauseai_backoffice_app;
 
 
 --
@@ -12539,6 +13133,111 @@ GRANT INSERT(from_path) ON TABLE app.redirects TO pauseai_backoffice_app;
 --
 
 GRANT INSERT(to_path),UPDATE(to_path) ON TABLE app.redirects TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_feed_hidden_items; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT,DELETE ON TABLE app.site_feed_hidden_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_feed_hidden_items.feed_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(feed_id) ON TABLE app.site_feed_hidden_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_feed_hidden_items.key; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(key) ON TABLE app.site_feed_hidden_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_feed_items; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.site_feed_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_feed_reads; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.site_feed_reads TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_feeds; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.site_feeds TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_feeds.kind; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(kind) ON TABLE app.site_feeds TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_feeds.name; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(name),UPDATE(name) ON TABLE app.site_feeds TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_feeds.url; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(url) ON TABLE app.site_feeds TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_feeds.source_url; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(source_url) ON TABLE app.site_feeds TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_feeds.removed; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT UPDATE(removed) ON TABLE app.site_feeds TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_home_publication; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.site_home_publication TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_home_publication.revision_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(revision_id),UPDATE(revision_id) ON TABLE app.site_home_publication TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_home_revisions; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.site_home_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_home_revisions.document; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(document) ON TABLE app.site_home_revisions TO pauseai_backoffice_app;
 
 
 --

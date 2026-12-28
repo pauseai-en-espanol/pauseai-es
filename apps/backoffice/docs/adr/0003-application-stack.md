@@ -45,6 +45,7 @@ Taken: 1a, 2b (D6), 3b.
 | Public site     | Separate Next app, cache, two replicas                                                                  | Census form app, one replica                          | A few submissions a day                                 |
 | Background work | Worker Deployment fed over HTTP                                                                         | **Kubernetes CronJobs** from the API image            | Only short periodic jobs; one less long-running pod     |
 | Editorial rules | Four-eyes, immutable snapshots, change control                                                          | Dropped                                               | Nothing is published                                    |
+| Feeds, pictures | None                                                                                                    | `fast-xml-parser`, `entities`, `sharp`, in the API    | What the site shows from elsewhere (content spec §3c)   |
 | UI language     | English source, Spanish mandatory                                                                       | **Spanish only**, strings still in message files (D6) | Internal tool; a locale can be added later as a file    |
 | Replicas        | Two for web and API                                                                                     | One each                                              | Internal tool; a short restart is acceptable            |
 

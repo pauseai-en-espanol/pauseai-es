@@ -62,6 +62,21 @@ API's env or envFrom. The script paths are apps/api's build output (dist/jobs/*.
 {{- end }}
 {{ include "backoffice-api.cronjob" (dict "root" . "component" "mailings" "script" "dist/jobs/mailings.js" "schedule" .Values.mailings.schedule "env" $env "envFrom" .Values.mailings.envFrom "resources" .Values.mailings.resources "activeDeadlineSeconds" 3000) }}
 {{- end }}
+{{- if .Values.feeds.enabled }}
+---
+# What the site shows from elsewhere (content spec §3c): every feed read, as pauseai_backoffice_app without an actor,
+# through the two functions made for it alone, and the site told when any changed.
+{{- if not .Values.appDatabaseUrlSecret.name }}
+{{- fail "feeds.enabled needs appDatabaseUrlSecret" }}
+{{- end }}
+{{- $env := include "backoffice-api.secretEnv" (dict "name" "APP_DATABASE_URL" "secret" .Values.appDatabaseUrlSecret) }}
+{{- if and .Values.siteTokenSecret.name .Values.site.refreshUrl }}
+{{- $env = printf "%s\n%s\n- name: SITE_REFRESH_URL\n  value: %s" $env
+      (include "backoffice-api.secretEnv" (dict "name" "SITE_TOKEN" "secret" .Values.siteTokenSecret))
+      (.Values.site.refreshUrl | quote) }}
+{{- end }}
+{{ include "backoffice-api.cronjob" (dict "root" . "component" "site-feeds" "script" "dist/jobs/site-feeds.js" "schedule" .Values.feeds.schedule "env" $env "envFrom" .Values.feeds.envFrom "resources" .Values.feeds.resources) }}
+{{- end }}
 {{- if .Values.dialogCleanup.enabled }}
 ---
 # The bot's conversations in progress expire after an hour (M1, ADR-0004).

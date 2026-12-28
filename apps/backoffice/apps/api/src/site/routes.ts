@@ -9,13 +9,15 @@ import { sameSecret } from '../shared-secret.js';
 import {
   contentRedirects,
   currentNotice,
+  feedPicture,
   publishedContent,
+  publishedHome,
   publishedIndex,
   publishedNavigation,
 } from './site.js';
 
 export interface SiteRoutesOptions {
-  /** As pauseai_backoffice_public, which may run, of the content's, the site's five functions alone. */
+  /** As pauseai_backoffice_public, which may run, of the content's, the site's seven functions alone. */
   db: Database;
   /** The secret the site sends with every read. */
   token: string;
@@ -95,6 +97,31 @@ export const siteRoutes =
 
     // Null when there's none: the site then has no menu, footer links or icons, and no notice.
     scope.get('/navigation', async () => ({ navigation: (await publishedNavigation(db)) ?? null }));
+
+    // Null before the first is published: the site then has its name alone.
+    scope.get('/home', async () => ({ home: (await publishedHome(db)) ?? null }));
+
+    scope.get<{ Params: { id: string; version: string } }>(
+      '/pictures/:id/:version',
+      {
+        schema: {
+          params: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', format: 'uuid' },
+              version: { type: 'string', pattern: '^[\\da-f]{16}$' },
+            },
+            required: ['id', 'version'],
+          },
+        },
+      },
+      async (request, reply) => {
+        const picture = await feedPicture(db, request.params.id, request.params.version);
+        return picture
+          ? reply.header('content-type', 'image/webp').send(picture)
+          : reply.code(404).send({ error: 'notFound' });
+      },
+    );
 
     scope.get('/notice', async () => ({ notice: (await currentNotice(db)) ?? null }));
   };

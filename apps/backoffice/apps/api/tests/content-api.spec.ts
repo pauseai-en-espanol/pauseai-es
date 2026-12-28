@@ -570,7 +570,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
       byline: null,
       publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u),
     });
-    expect(refreshed).toEqual([[`content:${path}`, 'index:page', 'navigation', 'notice']]);
+    expect(refreshed).toEqual([[`content:${path}`, 'index:page', 'navigation', 'home', 'notice']]);
 
     expect((await publish(id, first)).statusCode).toBe(204);
     expect((await read()).json<{ title: string }>().title).toBe('Página de prueba');
@@ -578,7 +578,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
     expect((await publisher.who.send('POST', `/api/content/${id}/withdraw`)).statusCode).toBe(204);
     expect((await read()).statusCode).toBe(404);
     expect(refreshed).toHaveLength(3);
-    expect(refreshed[2]).toEqual([`content:${path}`, 'index:page', 'navigation', 'notice']);
+    expect(refreshed[2]).toEqual([`content:${path}`, 'index:page', 'navigation', 'home', 'notice']);
   });
 
   it("tells the site nothing when nothing changed: a refusal, or a revision that isn't the item's", async () => {
@@ -666,7 +666,15 @@ describe('moving a page and the redirects (content spec §3, step C3c)', () => {
     expect((await site(`/content?path=${encodeURIComponent(to)}`)).statusCode).toBe(200);
     expect((await site(`/content?path=${encodeURIComponent(path)}`)).statusCode).toBe(404);
     expect(refreshed).toEqual([
-      [`content:${path}`, `content:${to}`, 'index:page', 'redirects', 'navigation', 'notice'],
+      [
+        `content:${path}`,
+        `content:${to}`,
+        'index:page',
+        'redirects',
+        'navigation',
+        'home',
+        'notice',
+      ],
     ]);
   });
 
@@ -839,7 +847,7 @@ describe('what surrounds the pages (content spec §3b)', () => {
     expect(await shownMenu()).toEqual([{ label: 'Prueba', href: moved, highlighted: false }]);
     refreshed.length = 0;
     await publisher.who.send('POST', `/api/content/${id}/withdraw`);
-    expect(refreshed.flat()).toEqual(expect.arrayContaining(['navigation', 'notice']));
+    expect(refreshed.flat()).toEqual(expect.arrayContaining(['navigation', 'home', 'notice']));
     expect(await shownMenu()).toEqual([]);
   });
 

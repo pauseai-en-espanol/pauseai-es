@@ -307,10 +307,12 @@ const readForms = (env: NodeJS.ProcessEnv): FormsConfig | undefined => {
 };
 
 /**
- * The site's routes need the public role's connection and the shared secret; the refresh route, the secret too. Never
- * echoed.
+ * The secret shared with the site and, where it's told what changed, its refresh route; none of it, or the secret.
+ * Never echoed. All the feeds' job needs of the site (jobs/site-feeds.ts).
  */
-export const readSite = (env: NodeJS.ProcessEnv): SiteConfig | undefined => {
+export const readSiteLink = (
+  env: NodeJS.ProcessEnv,
+): Pick<SiteConfig, 'token' | 'refreshUrl'> | undefined => {
   const token = env.SITE_TOKEN || undefined;
   const refreshUrl = env.SITE_REFRESH_URL || undefined;
   if (!token) {
@@ -318,10 +320,6 @@ export const readSite = (env: NodeJS.ProcessEnv): SiteConfig | undefined => {
       throw new Error('SITE_REFRESH_URL needs SITE_TOKEN, which the site checks on every refresh');
     }
     return undefined;
-  }
-  const databaseUrl = env.PUBLIC_DATABASE_URL || undefined;
-  if (!databaseUrl) {
-    throw new Error('The site is half configured: PUBLIC_DATABASE_URL not set');
   }
   if (token.length < MIN_SECRET_LENGTH || !/^[\w-]+$/u.test(token)) {
     throw new Error(
@@ -334,7 +332,20 @@ export const readSite = (env: NodeJS.ProcessEnv): SiteConfig | undefined => {
       throw new Error('SITE_REFRESH_URL must be an http or https URL, without credentials');
     }
   }
-  return { databaseUrl, token, refreshUrl };
+  return { token, refreshUrl };
+};
+
+/** The site's routes need the public role's connection too. */
+export const readSite = (env: NodeJS.ProcessEnv): SiteConfig | undefined => {
+  const link = readSiteLink(env);
+  if (!link) {
+    return undefined;
+  }
+  const databaseUrl = env.PUBLIC_DATABASE_URL || undefined;
+  if (!databaseUrl) {
+    throw new Error('The site is half configured: PUBLIC_DATABASE_URL not set');
+  }
+  return { databaseUrl, ...link };
 };
 
 /** Receipts need the volume's folder and the key, or neither: one without the other is a deployment mistake. */

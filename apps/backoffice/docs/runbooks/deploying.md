@@ -141,6 +141,12 @@ its chart:
    they are admitted to the site port alone, and the API is let out to them for the refresh. A namespace without labels
    refuses to render.
 
+**The home page's feeds** (content spec §3c), once the above works: `backoffice-api.feeds.enabled: true` turns on the
+job that reads them and lets it and the API out to the internet on 443. For the site to show what a reading brought at
+once, the site's chart must admit the job's pods as it does the API's: `networkPolicy.backoffice.jobLabels`, the labels
+of the job's pods. Check with `kubectl create job --from=cronjob/…`: its last line says how many were read. Until it's
+on, the home page shows no news or events, and Fuentes says "Todavía sin leer".
+
 ## M8: emails to members
 
 Correos needs mail (M0, step 6) and the census form's origin (M2), which each email's links point to.

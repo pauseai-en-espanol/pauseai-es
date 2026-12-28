@@ -1,0 +1,274 @@
+[
+  {
+    "name": "a home page's version is any JSON",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "jsonb_typeof(document) = 'object' AND ",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a home page has no bound",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": " AND length(document::text) <= 200000",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "two home pages are shown at once",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "singleton    boolean PRIMARY KEY DEFAULT true CHECK (singleton)",
+    "new": "singleton    boolean DEFAULT true",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a home page's version changes",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "CREATE TRIGGER forbid_mutation BEFORE UPDATE OR DELETE ON app.site_home_revisions",
+    "new": "CREATE TRIGGER forbid_mutation BEFORE DELETE ON app.site_home_revisions",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a home page is saved in another's name",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "CREATE TRIGGER stamp BEFORE INSERT ON app.site_home_revisions\n  FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at');",
+    "new": "CREATE TRIGGER stamp BEFORE INSERT ON app.site_home_revisions\n  FOR EACH ROW EXECUTE FUNCTION private.stamp('created_at');",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "Redacción publishes the home page",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "CREATE POLICY publicacion_insert ON app.site_home_publication FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "CREATE POLICY publicacion_insert ON app.site_home_publication FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "Redacción publishes the home page another time",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "CREATE POLICY publicacion_update ON app.site_home_publication FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('publicacion')))\n  WITH CHECK ((SELECT private.staff_can('publicacion')));",
+    "new": "CREATE POLICY publicacion_update ON app.site_home_publication FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('redaccion', 'publicacion')))\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site gets where unpublished pages would be",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "\n                      WHERE p.published_revision_id IS NOT NULL",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site gets what was hidden",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "\n                                   AND NOT EXISTS (SELECT 1 FROM app.site_feed_hidden_items h\n                                                    WHERE h.feed_id = i.feed_id AND h.key = i.key)",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site gets a feed that was removed",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "WHERE NOT f.removed\n                        AND f.id",
+    "new": "WHERE f.id",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site gets feeds no block names",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "\n                        AND f.id::text IN (\n                              SELECT named #>> '{}'\n                                FROM jsonb_path_query(v.document,\n                                       '$.blocks[*] ? (!(@.hidden == true)).feeds[*]') AS named)",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site gets a hidden block's feeds",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "'$.blocks[*] ? (!(@.hidden == true)).feeds[*]'",
+    "new": "'$.blocks[*].feeds[*]'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a hidden thing's picture is still there",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": "\n       AND NOT EXISTS (SELECT 1 FROM app.site_feed_hidden_items h WHERE h.feed_id = i.feed_id AND h.key = i.key)\n",
+    "new": "\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a removed feed's picture is still there",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": " AND NOT f.removed\n       AND NOT EXISTS",
+    "new": "\n       AND NOT EXISTS",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a picture is had by any version",
+    "file": "db/migrations/20261228150100_site_home.sql",
+    "old": " AND i.image_version = version",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-home.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the page's title goes anywhere",
+    "file": "packages/domain/src/home.ts",
+    "old": " || (type === 'hero') !== (index === 0)",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a block has fields no one knows",
+    "file": "packages/domain/src/home.ts",
+    "old": "      !isRecord(value) ||\n      !Object.keys(value).every((key) => Object.hasOwn(fields, key) || Object.hasOwn(optional, key))\n",
+    "new": "      !isRecord(value)\n",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a link leads to what a browser would run",
+    "file": "packages/domain/src/home.ts",
+    "old": "const HTTPS = /^https:\\/\\/[^\\s/.]+\\.\\S+$/u;",
+    "new": "const HTTPS = /^\\S+$/u;",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a link leads nowhere",
+    "file": "packages/domain/src/home.ts",
+    "old": " && (needsTarget || !isNowhere)",
+    "new": " && !isNowhere",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a text has HTML",
+    "file": "packages/domain/src/home.ts",
+    "old": "contentProblems(value).length > 0 || ",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a hidden block is on the site",
+    "file": "packages/domain/src/home.ts",
+    "old": "    if ('hidden' in block && block.hidden === true) {\n      return [];\n    }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a link leads to a page the site doesn't show",
+    "file": "packages/domain/src/home.ts",
+    "old": "return href === undefined ? null : { label: words, href };",
+    "new": "return { label: words, href: href ?? '/' };",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "where a figure comes from goes with its page",
+    "file": "packages/domain/src/home.ts",
+    "old": " ?? { label: stat.source.label, href: null }",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/home.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a home page is saved unchecked",
+    "file": "apps/api/src/content/home-routes.ts",
+    "old": "  if (problems.length > 0) {\n    throw new Refusal(400, 'invalidHome', { problems });\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a home page links to a page that doesn't exist",
+    "file": "apps/api/src/content/home-routes.ts",
+    "old": "            if (pages.length > 0) {\n              throw new Refusal(400, 'noPage', { pages });\n            }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a home page names a feed that doesn't exist",
+    "file": "apps/api/src/content/home-routes.ts",
+    "old": "            if (feeds.length > 0) {\n              throw new Refusal(400, 'noFeed', { feeds });\n            }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told of a new home page",
+    "file": "apps/api/src/content/home-routes.ts",
+    "old": "            throw new Refusal(404, 'notFound');\n          }\n          refreshSite?.([siteTags.home]);\n          return reply.code(204).send();\n        }),\n    );\n\n    scope.get('/feeds'",
+    "new": "            throw new Refusal(404, 'notFound');\n          }\n          return reply.code(204).send();\n        }),\n    );\n\n    scope.get('/feeds'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/home-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the editor saves the spaces typed around a text",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "typeof one === 'string'\n      ? one.trim()",
+    "new": "typeof one === 'string'\n      ? one",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a block goes before the page's title",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "  const at = within(index, 1, others.length);",
+    "new": "  const at = within(index, 0, others.length);",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the page's title is taken out",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": " || isFixed(block)),\n",
+    "new": "),\n",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a block dragged down lands one too far",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "index: gap > from ? gap - 1 : gap",
+    "new": "index: gap",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a visitor's view has blocks that can't be saved",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "isFixed(block) || !problems.has(block.key)",
+    "new": "true",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the editor shows what is kept off the site",
+    "file": "apps/web/src/content/home-draft.ts",
+    "old": "items.filter(({ hidden }) => !hidden)",
+    "new": "items",
+    "cmd": "pnpm exec vitest run src/content/home-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the answer's page isn't checked",
+    "file": "apps/web/src/content/types.ts",
+    "old": "    problems(value.document).length === 0 &&\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/types.spec.ts",
+    "cwd": "apps/web"
+  }
+]

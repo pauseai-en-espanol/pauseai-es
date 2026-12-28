@@ -32,6 +32,8 @@ backoffice-api:
   census:
     formsOrigin: https://unete.example-org.test
     wordingVersion: v1
+  feeds:
+    enabled: true
   receipts:
     enabled: true
     storageClass: example-storage

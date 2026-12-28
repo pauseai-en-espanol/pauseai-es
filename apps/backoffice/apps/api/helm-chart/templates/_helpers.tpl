@@ -204,7 +204,21 @@ spec:
 {{- end }}
 {{- end }}
 
-{{- /* The public internet on 443 only (Telegram's Bot API), never the cluster's or other private ranges. */}}
+{{- /* The site's refresh route (content spec §6): its pods, on their port. Takes networkPolicy.site. */}}
+{{- define "backoffice-api.siteEgress" -}}
+- to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: {{ .namespace }}
+      podSelector:
+        matchLabels:
+          {{- toYaml .podLabels | nindent 10 }}
+  ports:
+    - port: {{ .port | default 3000 }}
+      protocol: TCP
+{{- end }}
+
+{{- /* The public internet on 443 only (Telegram's Bot API, the site's feeds), never the cluster's or other private ranges. */}}
 {{- define "backoffice-api.internetEgress" -}}
 - to:
     - ipBlock:

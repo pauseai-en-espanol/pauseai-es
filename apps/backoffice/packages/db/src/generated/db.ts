@@ -47,6 +47,8 @@ export type AppEventKind =
   | 'reported'
   | 'stage_changed';
 
+export type AppFeedKind = 'luma' | 'rss' | 'substack' | 'youtube_shorts' | 'youtube_videos';
+
 export type AppFiscalYearStatus = 'closed' | 'open';
 
 export type AppIdentityKind = 'airtable' | 'discord' | 'email' | 'phone';
@@ -795,6 +797,62 @@ export interface AppSettings {
   updated_by: string | null;
 }
 
+export interface AppSiteFeedHiddenItems {
+  feed_id: string;
+  hidden_at: Generated<Timestamp>;
+  hidden_by: string | null;
+  key: string;
+}
+
+export interface AppSiteFeedItems {
+  ends_at: Timestamp | null;
+  feed_id: string;
+  happens_at: Timestamp;
+  id: Generated<string>;
+  image: Buffer | null;
+  image_url: string | null;
+  image_version: Generated<string | null>;
+  key: string;
+  place: string | null;
+  summary: string | null;
+  title: string;
+  url: string;
+}
+
+export interface AppSiteFeedReads {
+  feed_id: string;
+  problem: string | null;
+  read_at: Timestamp;
+  succeeded_at: Timestamp | null;
+}
+
+export interface AppSiteFeeds {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  kind: AppFeedKind;
+  name: string;
+  removed: Generated<boolean>;
+  source_url: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  url: string;
+}
+
+export interface AppSiteHomePublication {
+  revision_id: string;
+  singleton: Generated<boolean>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface AppSiteHomeRevisions {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  document: Json;
+  id: Generated<string>;
+}
+
 export interface AppSiteNavigationPublication {
   revision_id: string;
   singleton: Generated<boolean>;
@@ -888,6 +946,12 @@ export interface DB {
   'app.receipts': AppReceipts;
   'app.redirects': AppRedirects;
   'app.settings': AppSettings;
+  'app.site_feed_hidden_items': AppSiteFeedHiddenItems;
+  'app.site_feed_items': AppSiteFeedItems;
+  'app.site_feed_reads': AppSiteFeedReads;
+  'app.site_feeds': AppSiteFeeds;
+  'app.site_home_publication': AppSiteHomePublication;
+  'app.site_home_revisions': AppSiteHomeRevisions;
   'app.site_navigation_publication': AppSiteNavigationPublication;
   'app.site_navigation_revisions': AppSiteNavigationRevisions;
   'app.site_notices': AppSiteNotices;

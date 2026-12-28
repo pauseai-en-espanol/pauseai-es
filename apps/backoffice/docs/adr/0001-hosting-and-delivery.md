@@ -48,7 +48,7 @@ Dani chose 4b (D4). The rest are Claude's recommendations, taken as decided unle
 | -------------------- | ----------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------- |
 | `apps/web`           | Next.js staff UI                                                              | The staff host                              | None; calls the API           |
 | `apps/api`           | Fastify: all data access, Better Auth, staff, bot, public and internal routes | Same host, `/api/*` and `/telegram/webhook` | `app`, `auth`, `public` roles |
-| CronJobs (API image) | Digest, session and dialog cleanup, emails to members                         | —                                           | `app`, `auth`                 |
+| CronJobs (API image) | Digest, session and dialog cleanup, emails to members, the site's feeds       | —                                           | `app`, `auth`                 |
 | `apps/forms` (M2)    | Next.js public census form                                                    | The forms host                              | None; calls the API           |
 | Migration Job        | dbmate, as `owner`                                                            | —                                           | `owner`                       |
 
@@ -66,6 +66,7 @@ credentials only (there is no retention job: D9 decided no automatic erasure):
 | Daily digest             | Daily 09:00                                 | `app` (system actor, read-only)                      | M1        |
 | Dialog cleanup           | Hourly                                      | `app` (system actor)                                 | M1        |
 | Emails to members        | Hourly (and after each press, from the API) | `app` (no actor: delivery's two functions, ADR-0007) | M8        |
+| The site's feeds         | Every half hour (and when one is added)     | `app` (no actor: reading's two functions, ADR-0002)  | M7        |
 
 ### 3. Gitops entries
 

@@ -19,19 +19,13 @@ export interface SiteRefresherOptions {
  * publishing is never held up by the site, nor undone when the site can't be reached: the failure is reported, and
  * the site's own cache lifetime puts it right later.
  */
-export const siteRefresher =
-  ({
-    url,
-    token,
-    onFailure,
-    fetch: send = fetch,
-    timeoutMs = 5_000,
-  }: SiteRefresherOptions): RefreshSite =>
-  (tags) => {
+export const tellSite =
+  ({ url, token, onFailure, fetch: send = fetch, timeoutMs = 5_000 }: SiteRefresherOptions) =>
+  async (tags: readonly string[]): Promise<void> => {
     if (tags.length === 0) {
       return;
     }
-    void send(url, {
+    await send(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', [SITE_TOKEN_HEADER]: token },
       body: JSON.stringify({ tags: [...new Set(tags)] }),
@@ -46,3 +40,11 @@ export const siteRefresher =
       })
       .catch((error: unknown) => onFailure(error));
   };
+
+/** The same, for a route: nothing waits for it. */
+export const siteRefresher = (options: SiteRefresherOptions): RefreshSite => {
+  const tell = tellSite(options);
+  return (tags) => {
+    void tell(tags);
+  };
+};

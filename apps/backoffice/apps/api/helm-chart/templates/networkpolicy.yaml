@@ -23,13 +23,13 @@
 {{- if and $site.namespace (not $site.podLabels) }}
 {{- fail "networkPolicy.site.podLabels is required with its namespace: without them every pod there reaches the site port" }}
 {{- end }}
-{{- $internet := .Values.telegram.enabled }}
+{{- $internet := or .Values.telegram.enabled .Values.feeds.enabled }}
 # The API's pods (ADR-0001, network policies): requests to the staff port only from the gateways' Envoy pods (the staff
 # host's /api and /telegram/webhook) and the web app's pods (its server-side calls), to the forms port only from the
 # forms app's pods (the census, ADR-0002 §7), and to the site port only from the site's pods when set (content spec
 # §6), so a forms or site pod taken over reaches neither sign-in nor the staff routes; out only to the database, DNS,
 # error tracking, mail and the site's refresh route when set, and the internet on 443 while the bot is
-# on (Telegram). The kubelet's probes come from the node, which Cilium always admits.
+# on (Telegram) or the site's feeds are (content spec §3c). The kubelet's probes come from the node, which Cilium always admits.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -85,17 +85,7 @@ spec:
   egress:
     {{- include "backoffice-api.egress" (dict "policy" $policy "mail" true "internet" $internet) | nindent 4 }}
     {{- if $site.namespace }}
-    # The site's refresh route (content spec §6): its pods, on their port.
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ $site.namespace }}
-          podSelector:
-            matchLabels:
-              {{- toYaml $site.podLabels | nindent 14 }}
-      ports:
-        - port: {{ $site.port | default 3000 }}
-          protocol: TCP
+    {{- include "backoffice-api.siteEgress" $site | nindent 4 }}
     {{- end }}
 ---
 # The jobs' pods: nothing may connect to them; they reach the database, DNS and error tracking.
@@ -113,7 +103,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/component
         operator: In
-        values: [session-cleanup, daily-digest, dialog-cleanup, mailings]
+        values: [session-cleanup, daily-digest, dialog-cleanup, mailings, site-feeds]
   policyTypes: [Ingress, Egress]
   ingress: []
   egress:
@@ -139,6 +129,26 @@ spec:
   policyTypes: [Egress]
   egress:
     {{- include "backoffice-api.internetEgress" . | nindent 4 }}
+{{- end }}
+{{- if .Values.feeds.enabled }}
+---
+# What the site shows from elsewhere (content spec §3c): the internet on 443, and the site's refresh route when set.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "backoffice-api.fullname" . }}-site-feeds
+  labels:
+    {{- include "backoffice-api.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "backoffice-api.jobLabels" (dict "root" . "component" "site-feeds") | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    {{- include "backoffice-api.internetEgress" . | nindent 4 }}
+    {{- if $site.namespace }}
+    {{- include "backoffice-api.siteEgress" $site | nindent 4 }}
+    {{- end }}
 {{- end }}
 {{- if and .Values.mailings.enabled $policy.mail.namespace }}
 ---

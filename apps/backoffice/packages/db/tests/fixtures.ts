@@ -172,6 +172,14 @@ export const CONTENT = {
   notice: '0190f8c4-0000-7000-8000-0000000007e1',
   /** Not yet on the site: it starts tomorrow. */
   noticeToCome: '0190f8c4-0000-7000-8000-0000000007e2',
+  /** The home page the site shows, with a block of the feed's news. */
+  home: '0190f8c4-0000-7000-8000-0000000007f1',
+  /** Saved after it, so the home page's draft; not shown. */
+  homeDraft: '0190f8c4-0000-7000-8000-0000000007f2',
+  /** Read well once: it has a post with a picture, and one Publicación hid. */
+  feed: '0190f8c4-0000-7000-8000-000000000801',
+  feedItem: '0190f8c4-0000-7000-8000-000000000811',
+  feedItemHidden: '0190f8c4-0000-7000-8000-000000000812',
 } as const;
 
 /**
@@ -597,6 +605,42 @@ const loadContent = async (client: pg.Client): Promise<void> => {
      VALUES ($1, 'Aviso de ejemplo', $3, now() - interval '1 day', now() + interval '1 day'),
             ($2, 'Aviso por venir', NULL, now() + interval '1 day', NULL)`,
     [C.notice, C.noticeToCome, C.page],
+  );
+  await client.query(
+    `INSERT INTO app.site_feeds (id, kind, name, url, source_url)
+     VALUES ($1, 'rss', 'Fuente de ejemplo', 'https://blog.ejemplo.test', 'https://blog.ejemplo.test/feed')`,
+    [C.feed],
+  );
+  await client.query(
+    `INSERT INTO app.site_feed_hidden_items (feed_id, key) VALUES ($1, 'entrada-oculta')`,
+    [C.feed],
+  );
+  // Written directly: what is read of a feed comes through private.record_feed_read (migration site_feeds).
+  await client.query(
+    `INSERT INTO app.site_feed_items (id, feed_id, key, title, url, happens_at, image_url, image)
+     VALUES ($1, $3, 'entrada', 'Entrada de ejemplo', 'https://blog.ejemplo.test/entrada', now() - interval '1 day',
+             'https://blog.ejemplo.test/foto.jpg', '\\x0102'),
+            ($2, $3, 'entrada-oculta', 'Entrada oculta', 'https://blog.ejemplo.test/oculta', now() - interval '2 days',
+             NULL, NULL)`,
+    [C.feedItem, C.feedItemHidden, C.feed],
+  );
+  await client.query(
+    `INSERT INTO app.site_feed_reads (feed_id, read_at, succeeded_at) VALUES ($1, now(), now())`,
+    [C.feed],
+  );
+  await client.query(
+    `INSERT INTO app.site_home_revisions (id, document)
+     VALUES ($1, jsonb_build_object('blocks', jsonb_build_array(
+                   jsonb_build_object('type', 'hero', 'title', 'Portada de ejemplo'),
+                   jsonb_build_object('type', 'news', 'feeds', jsonb_build_array($3::text))))),
+            ($2, '{"blocks": [{"type": "hero", "title": "Portada de ejemplo, corregida"}]}')`,
+    [C.home, C.homeDraft, C.feed],
+  );
+  // In the place of the first version, as the menu's (home_first_version).
+  await client.query(
+    `INSERT INTO app.site_home_publication (revision_id) VALUES ($1)
+     ON CONFLICT (singleton) DO UPDATE SET revision_id = excluded.revision_id`,
+    [C.home],
   );
 };
 

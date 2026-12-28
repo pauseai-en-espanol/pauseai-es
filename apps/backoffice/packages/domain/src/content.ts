@@ -107,6 +107,16 @@ export const contentProblems = (body: string): ContentProblem[] => {
   return problems;
 };
 
+/** Whether a body has a block, by its name. */
+export const usesBlock = (body: string, name: string): boolean => {
+  let isThere = false;
+  visit(parseContent(body), (node) => {
+    isThere ||=
+      (node.type === 'containerDirective' || node.type === 'leafDirective') && node.name === name;
+  });
+  return isThere;
+};
+
 /** The last part of an address, a page's name in its section: `empleo` for `/riesgos/empleo`. */
 const nameIn = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 

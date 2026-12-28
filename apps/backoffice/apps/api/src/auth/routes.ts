@@ -7,12 +7,15 @@ import { getAuthenticatorName } from '@better-auth/passkey';
 
 import type { ReceiptStore } from '../accounting/receipt-store.js';
 import type { CensusConfig } from '../config.js';
+import type { FetchPublic } from '../feeds/fetch.js';
 import type { PasswordLinks } from './password-links.js';
 
 import { accountingRoutes } from '../accounting/routes.js';
 import { assistantRoutes } from '../assistant/routes.js';
 import { censusRoutes } from '../census/routes.js';
+import { homeRoutes } from '../content/home-routes.js';
 import { contentRoutes } from '../content/routes.js';
+import { publicFetcher } from '../feeds/fetch.js';
 import { mailingsRoutes, type MailingsRoutesOptions } from '../mailings/routes.js';
 import { outreachRoutes } from '../outreach/routes.js';
 import { peopleRoutes } from '../people/routes.js';
@@ -160,6 +163,8 @@ export interface StaffApiOptions {
   receipts?: ReceiptStore | undefined;
   /** Tells the site what it shows has changed (content spec §6); without it, its cache runs out on its own. */
   refreshSite?: RefreshSite | undefined;
+  /** The way out to what the site shows from elsewhere (content spec §3c). */
+  fetchPublic?: FetchPublic | undefined;
   /** Emails to members (member emails spec): sending, the team group's notice, delivery; without them, drafts only. */
   mailings?: Pick<MailingsRoutesOptions, 'sending' | 'onSent' | 'deliver'> | undefined;
 }
@@ -184,6 +189,7 @@ export const staffApiRoutes =
     assistantKeys,
     receipts,
     refreshSite,
+    fetchPublic = publicFetcher(),
     mailings,
   }: StaffApiOptions) =>
   async (scope: FastifyInstance): Promise<void> => {
@@ -487,6 +493,17 @@ export const staffApiRoutes =
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),
         refreshSite,
+      }),
+    );
+
+    // The site's home page and its feeds (content/home-routes.ts): the same people.
+    await scope.register(
+      homeRoutes({
+        app,
+        staffOrigin,
+        actorFor: async (request) => actorOf(await findSession(request)),
+        refreshSite,
+        fetchPublic,
       }),
     );
 

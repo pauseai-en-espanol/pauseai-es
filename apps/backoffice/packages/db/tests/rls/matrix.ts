@@ -1316,6 +1316,113 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       },
     ],
   },
+  'app.site_home_revisions': {
+    rows: [
+      {
+        // Never changed nor deleted, as the menu's.
+        id: 'the home page the site shows',
+        where: `id = ${quote(CONTENT.home)}`,
+        select: CONTENT_STAFF,
+        update: { set: `document = '{}'`, rule: NOBODY },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: "the home page's next draft",
+        sql: `INSERT INTO app.site_home_revisions (document) VALUES ('{"blocks": []}')`,
+        rule: CONTENT_STAFF,
+      },
+    ],
+  },
+  'app.site_home_publication': {
+    rows: [
+      {
+        id: "showing the home page's draft",
+        where: 'singleton',
+        select: CONTENT_STAFF,
+        update: { set: `revision_id = ${quote(CONTENT.homeDraft)}`, rule: PUBLISHERS },
+        delete: NOBODY,
+      },
+    ],
+    // One row, there already: the first publication is site-home.spec.ts's.
+    inserts: [],
+  },
+  'app.site_feeds': {
+    rows: [
+      {
+        id: 'removing the feed',
+        where: `id = ${quote(CONTENT.feed)}`,
+        select: CONTENT_STAFF,
+        update: { set: 'removed = true', rule: PUBLISHERS },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: 'another feed',
+        sql: `INSERT INTO app.site_feeds (kind, name, url, source_url)
+              VALUES ('rss', 'Otra', 'https://otra.ejemplo.test', 'https://otra.ejemplo.test/feed')`,
+        rule: PUBLISHERS,
+      },
+    ],
+  },
+  'app.site_feed_items': {
+    rows: [
+      {
+        // Written by the reading alone, through private.record_feed_read.
+        id: 'the feed’s post',
+        where: `id = ${quote(CONTENT.feedItem)}`,
+        select: CONTENT_STAFF,
+        update: { set: `title = 'Otra cosa'`, rule: NOBODY },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: 'a post nobody published',
+        sql: `INSERT INTO app.site_feed_items (feed_id, key, title, url, happens_at)
+              VALUES (${quote(CONTENT.feed)}, 'x', 'Inventada', 'https://blog.ejemplo.test/x', now())`,
+        rule: NOBODY,
+      },
+    ],
+  },
+  'app.site_feed_hidden_items': {
+    rows: [
+      {
+        id: 'showing the hidden post again',
+        where: `feed_id = ${quote(CONTENT.feed)}`,
+        select: CONTENT_STAFF,
+        update: { set: `key = 'entrada'`, rule: NOBODY },
+        delete: PUBLISHERS,
+      },
+    ],
+    inserts: [
+      {
+        id: 'hiding the post',
+        sql: `INSERT INTO app.site_feed_hidden_items (feed_id, key) VALUES (${quote(CONTENT.feed)}, 'entrada')`,
+        rule: PUBLISHERS,
+      },
+    ],
+  },
+  'app.site_feed_reads': {
+    rows: [
+      {
+        id: "the feed's last reading",
+        where: `feed_id = ${quote(CONTENT.feed)}`,
+        select: CONTENT_STAFF,
+        update: { set: 'problem = NULL', rule: NOBODY },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: 'a reading that never was',
+        sql: `INSERT INTO app.site_feed_reads (feed_id, read_at) VALUES (${quote(CONTENT.feed)}, now())`,
+        rule: NOBODY,
+      },
+    ],
+  },
 };
 
 const APP = 'pauseai_backoffice_app' as const;

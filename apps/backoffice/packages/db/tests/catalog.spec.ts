@@ -185,14 +185,16 @@ describe('catalog: closed by default', () => {
     }
   });
 
-  it('gives the ingest role nothing at all since its sync went (ADR-0005, withdrawn), and keeps the public role to the census form’s two, the site’s five and the unsubscribe link’s one (ADR-0002 §7)', async () => {
+  it('gives the ingest role nothing at all since its sync went (ADR-0005, withdrawn), and keeps the public role to the census form’s two, the site’s seven and the unsubscribe link’s one (ADR-0002 §7)', async () => {
     expect(await reachable('pauseai_backoffice_ingest', SCHEMAS)).toEqual([]);
     expect(await reachable('pauseai_backoffice_public', SCHEMAS)).toEqual([
       'private USAGE',
       'private.census_form EXECUTE',
       'private.content_redirects EXECUTE',
       'private.current_notice EXECUTE',
+      'private.feed_image EXECUTE',
       'private.published_content EXECUTE',
+      'private.published_home EXECUTE',
       'private.published_index EXECUTE',
       'private.published_navigation EXECUTE',
       'private.submit_census EXECUTE',
@@ -490,6 +492,9 @@ const PRIVATE_TABLES: Readonly<Record<string, readonly string[]>> = {
 /** Tables written without an audit trigger, and why. Every other table in app must have one. */
 const NOT_AUDITED: Readonly<Record<string, string>> = {
   audit_log: 'the log itself',
+  site_feed_items:
+    'a copy of what is published elsewhere, its pictures too, written by the reading alone',
+  site_feed_reads: 'how the last reading went, every half hour; nobody at the backoffice writes it',
 };
 
 /** Tables in app whose rows are never updated or deleted, except by anonymisation (data model spec). */
@@ -500,6 +505,7 @@ const APPEND_ONLY = [
   'content_revisions',
   'organisation_notes',
   'person_events',
+  'site_home_revisions',
   'site_navigation_revisions',
 ];
 
