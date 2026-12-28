@@ -69,8 +69,8 @@ pauseai-es/
 - **A library moves to the root `packages/`** when a second app needs it, not before, and keeps its package name.
   The backoffice's UI preset is the first expected to (PLAN, phase 3).
   **Amended (2026-12-27): the first was `packages/site-ui`**, the site's colours, logo, icons, header and footer, once
-  the backoffice's menu editor drew them too (backoffice PLAN R110). It takes the menu's types from
-  `@backoffice/domain`, which is to follow it to the root.
+  the backoffice's menu editor drew them too (backoffice PLAN R110); a page's own drawing followed (R112). It takes the
+  menu's types from `@backoffice/domain`, which is to follow it to the root.
 - **The root** holds the workspace and what every app shares: `package.json`, `pnpm-workspace.yaml`, `turbo.json`,
   the lockfile, Changesets, the CI and release workflows, the lint and format configs, Renovate, and the release
   scripts.

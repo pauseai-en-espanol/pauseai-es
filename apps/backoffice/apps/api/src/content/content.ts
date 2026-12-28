@@ -41,6 +41,7 @@ export interface ContentSummary {
   path: string;
   /** The draft's title: the latest revision's. */
   title: string;
+  description: string | null;
   savedAt: string;
   savedBy: string | null;
   /** Whether the site shows a revision of it, and whether that's the draft. */
@@ -53,7 +54,7 @@ export interface ContentSummary {
 /** Every item, the latest saved first, with its draft's title and what the site shows of it. */
 export const listContent = async (trx: Transaction<DB>): Promise<ContentSummary[]> => {
   const { rows } = await sql<ContentSummary>`
-    SELECT i.id, i.kind, i.path, r.title, ${instant('r.created_at')} AS "savedAt", s.display_name AS "savedBy",
+    SELECT i.id, i.kind, i.path, r.title, r.description, ${instant('r.created_at')} AS "savedAt", s.display_name AS "savedBy",
            p.published_revision_id IS NOT NULL AS published,
            p.published_revision_id IS NOT DISTINCT FROM r.id AS "publishedIsDraft",
            ${instant('p.published_at')} AS "publishedAt", ${instant('p.publish_at')} AS "publishAt"

@@ -5,6 +5,8 @@ import Link from 'next/link';
 
 import { ContentEditor } from '@/content/ContentEditor';
 import { ContentOnly } from '@/content/ContentOnly';
+import { getSiteAround } from '@/content/data';
+import { navigationText } from '@/content/navigation-text';
 import { canWriteContent } from '@/content/roles';
 import { contentText } from '@/content/text';
 import { requireStaff } from '@/session';
@@ -35,7 +37,12 @@ const NewContentPage = async () => {
           </Link>
         </p>
         <h1 className={styles.h1}>{t('content.editor.newTitle')}</h1>
-        <ContentEditor item={null} text={contentText(t)} />
+        <ContentEditor
+          item={null}
+          around={await getSiteAround()}
+          text={contentText(t)}
+          siteText={navigationText(t)}
+        />
       </Announcer>
     </AppShell>
   );

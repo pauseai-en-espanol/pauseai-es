@@ -1,12 +1,16 @@
+import { EMPTY_NAVIGATION, type SiteNavigation } from '@backoffice/domain/navigation';
 import { notFound, redirect } from 'next/navigation';
 
 import { getFromApi } from '@/api';
 import { isUnavailable, readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
 import { forwardedRequest, PAGE_OF } from '@/session';
 
-import type { PageOption } from './navigation-draft';
+import type { PageCard } from './navigation-draft';
+import type { Drawings } from './SiteFrame';
 
+import { drawingsOf } from './drawings';
 import {
+  type ContentItem,
   type ContentSummary,
   parseContentItem,
   parseContentList,
@@ -15,6 +19,7 @@ import {
   parseNotices,
   parseRedirects,
   parseRevision,
+  type Revision,
 } from './types';
 
 /** What the content's pages read (docs/spec/staff-api.md, M7), each checked before a page renders it. */
@@ -78,16 +83,62 @@ export const getNavigationRevision = (id: string) =>
 /** Avisos: every one, the last to start first. */
 export const getNotices = () => readFromApi('/api/notices', parseNotices);
 
-/** The pages right under an address, a section's; none while the API doesn't say, which stops nobody from writing. */
-export const getPagesUnder = async (path: string): Promise<PageOption[]> => {
-  const list = await getContentList();
-  return isUnavailable(list)
-    ? []
-    : pageOptions(list).filter((page) => page.path.slice(0, page.path.lastIndexOf('/')) === path);
+/** What the site has around a page: its published menu and footer, and its pages. */
+export interface SiteAround {
+  pages: PageCard[];
+  navigation: SiteNavigation;
+  drawings: Drawings;
+}
+
+const publishedNavigation = async (): Promise<SiteNavigation> => {
+  const navigation = await getNavigation();
+  const shown = isUnavailable(navigation)
+    ? undefined
+    : navigation.revisions.find((revision) => revision.shown);
+  if (isUnavailable(navigation) || shown === undefined) {
+    return EMPTY_NAVIGATION;
+  }
+  if (navigation.draft?.id === shown.id) {
+    return navigation.draft.document;
+  }
+  const revision = await getNavigationRevision(shown.id);
+  return isUnavailable(revision) ? EMPTY_NAVIGATION : revision.document;
+};
+
+/** For a page's preview. What the API doesn't say is left out of it, which stops nobody from writing. */
+export const getSiteAround = async (): Promise<SiteAround> => {
+  const [list, navigation] = await Promise.all([getContentList(), publishedNavigation()]);
+  return {
+    pages: isUnavailable(list) ? [] : pageOptions(list),
+    navigation,
+    drawings: drawingsOf(navigation),
+  };
+};
+
+/** The version of an item the site shows, for what another would change; none where it shows none. */
+export const getShownRevision = async ({
+  id,
+  publishedRevisionId,
+  draft,
+}: ContentItem): Promise<Revision | null> => {
+  if (publishedRevisionId === null) {
+    return null;
+  }
+  if (publishedRevisionId === draft.id) {
+    return draft;
+  }
+  const revision = await getRevision(id, publishedRevisionId);
+  return isUnavailable(revision) ? null : revision;
 };
 
 /** The site's pages as a link may choose one, by their address. */
-export const pageOptions = (items: readonly ContentSummary[]): PageOption[] =>
+export const pageOptions = (items: readonly ContentSummary[]): PageCard[] =>
   items
-    .map(({ id, title, path, published }) => ({ id, title, path, published }))
+    .map(({ id, title, description, path, published }) => ({
+      id,
+      title,
+      description,
+      path,
+      published,
+    }))
     .toSorted((a, b) => (a.path < b.path ? -1 : 1));

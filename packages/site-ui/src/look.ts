@@ -1,7 +1,7 @@
 import { css, cx } from '../styled-system/css/index.js';
 
 /** What this package's styles hang from: on the header, the footer and whatever shows them outside the site. */
-const ROOT = 'sitio';
+export const ROOT = 'sitio';
 
 /** The page behind the header and the footer, for an app that shows them as the site would: what the site's html has. */
 export const paper = cx(
@@ -32,6 +32,19 @@ export const footer = cx(
   css({ bg: 'text', color: 'surface', '& :focus-visible': { outlineColor: 'brand' } }),
 );
 
+/** What goes between them, a page's or the home page's, as wide as the header; `Narrow` as on a phone. */
+export const content = cx(
+  ROOT,
+  css({
+    w: 'full',
+    maxW: 'wide',
+    mx: 'auto',
+    px: { base: '4', md: '9' },
+    pt: { base: '7', md: '10' },
+  }),
+);
+export const contentNarrow = cx(ROOT, css({ w: 'full', px: '4', pt: '7' }));
+
 /** What every thing of the menu has in common: room for a finger, and bold type. */
 export const entry = {
   display: 'flex',
@@ -61,6 +74,9 @@ const kicker = {
   letterSpacing: '0.07em',
   textTransform: 'uppercase',
 } as const;
+/** A label over a title: a page's, on ink, and a card's number. */
+export const pageLabel = css({ ...kicker, color: 'brand' });
+export const cardLabel = css({ ...kicker, color: 'muted' });
 /** A list's name: a group's where the menu is one list, a column's in the footer. */
 export const groupTitle = css({ ...kicker, color: 'muted', px: '3', py: '1' });
 export const groupTitleAction = css({
@@ -73,3 +89,19 @@ export const groupTitleAction = css({
   color: 'text',
 });
 export const columnTitle = css({ ...kicker, color: 'brand' });
+
+/** Every title's type; its size and its lines' height are its own. */
+export const title = css({
+  fontFamily: 'heading',
+  fontWeight: '700',
+  textWrap: 'balance',
+  // Clear of the sticky header.
+  scrollMarginTop: '6rem',
+});
+/** A link in a page's text. */
+export const textLink = css({
+  color: 'link',
+  textDecoration: 'underline',
+  textUnderlineOffset: '0.2em',
+  _hover: { color: 'text' },
+});

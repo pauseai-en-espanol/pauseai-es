@@ -25,9 +25,10 @@ It runs next to the current site, on a preview, until the switch; the current si
 - **The look** (Dani, 2026-12-27, from the "Explorar las dudas" prototype): ink on warm paper, white sheets with a thin
   rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. What
   pages share is in `src/ui/styles.ts`.
-- **The colours, the logo, the icons, the header and the footer are `@pauseai-es/site-ui`'s** (`packages/site-ui`),
-  since the backoffice's **Menú y pie** draws them too: a change there changes both. Its styles are its own file, with
-  its own prefix (`sitio`), which each app imports. Every colour pairing meets WCAG 2.2 AA (`contrast.spec.ts`, there).
+- **The colours, the logo, the icons, the header, the footer and a page's drawing (its title's band, its text, a
+  section's cards) are `@pauseai-es/site-ui`'s** (`packages/site-ui`), since the backoffice's editors draw them too:
+  a change there changes both. Its styles are its own file, with its own prefix (`sitio`), which each app imports.
+  Every colour pairing meets WCAG 2.2 AA (`contrast.spec.ts`, there).
 - **Icons** are Font Awesome's free sets (icons CC BY 4.0), drawn on the server from their path data: no script or style
   of the package reaches the visitor. The footer's are any of them, by name (`drawingOf`).
 - **Social cards** (`src/social`): every page states its own through `shared()`, and `/api/social/<path>` draws it from

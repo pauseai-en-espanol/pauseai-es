@@ -1109,6 +1109,11 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   legacy site", of `/riesgos`, which sorted them by title). The order is part of the text, `::subpaginas{orden="…"}`, so
   it's drafted, saved in versions and published with it; Páginas shows the section's pages in the preview, with buttons
   to move each one.
+- **R112. A page is previewed as it is on the site, and what a version changes is listed** (Dani, 2026-12-28: "estaría
+  genial poder hacer la vista previa «real»"; "cuando hay cambios no es fácil ver lo que cambia"). The page's drawing
+  moves from the site to the root's `packages/site-ui`, as the header's and the footer's did (R110), and the editor has
+  three views: Escribir, Vista previa and Cambios (content spec §4). The comparison is made in the browser, against the
+  version the site shows, and nothing of it is stored.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

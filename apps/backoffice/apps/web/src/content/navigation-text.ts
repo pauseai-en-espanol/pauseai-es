@@ -23,6 +23,7 @@ export const navigationText = (t: Translator) => {
     incomplete: t(n('incomplete')),
     site: {
       canvas: t(n('site.canvas')),
+      page: t(n('site.page')),
       home: t(n('site.home')),
       menu: t(n('site.menu')),
       open: t(n('site.open')),

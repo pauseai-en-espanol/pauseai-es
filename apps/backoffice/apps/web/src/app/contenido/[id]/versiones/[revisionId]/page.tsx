@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentItem, getPagesUnder, getRevision } from '@/content/data';
-import { Preview } from '@/content/Preview';
+import { getContentItem, getRevision, getShownRevision, getSiteAround } from '@/content/data';
+import { navigationText } from '@/content/navigation-text';
+import { PageVersion } from '@/content/PageViews';
 import { PublishButtons } from '@/content/PublishButtons';
 import { canPublish, canWriteContent } from '@/content/roles';
 import { contentText } from '@/content/text';
@@ -54,9 +55,12 @@ const RevisionPage = async ({
       </AppShell>
     );
   }
-  const subpages = await getPagesUnder(item.path);
   const text = contentText(t);
   const shown = item.publishedRevisionId === revision.id;
+  const [around, onSite] = await Promise.all([
+    getSiteAround(),
+    shown ? null : getShownRevision(item),
+  ]);
   return (
     <AppShell me={me}>
       <Announcer>
@@ -84,10 +88,14 @@ const RevisionPage = async ({
           />
         ) : null}
         <h2 className={styles.h2}>{revision.title}</h2>
-        {revision.description === null ? null : (
-          <p className={styles.hint}>{revision.description}</p>
-        )}
-        <Preview body={revision.body} subpages={subpages} text={text.blocks} />
+        <PageVersion
+          path={item.path}
+          page={revision}
+          shown={onSite}
+          around={around}
+          text={text}
+          siteText={navigationText(t)}
+        />
       </Announcer>
     </AppShell>
   );

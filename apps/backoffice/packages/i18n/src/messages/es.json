@@ -2495,7 +2495,7 @@
       "pathHint": "Empieza por / y usa minúsculas, números y guiones. Para que cuelgue de otra, empieza por la dirección de esa: /riesgos/empleo. Publicación puede cambiarla después.",
       "titleLabel": "Título",
       "description": "Descripción",
-      "descriptionHint": "Lo que muestran los buscadores y las redes sociales. Opcional, hasta 300 caracteres.",
+      "descriptionHint": "Sale bajo el título, y es lo que muestran los buscadores y las redes sociales. Opcional, hasta 300 caracteres.",
       "body": "Texto",
       "bodyHint": "En Markdown. Bloques de la web: :::recuadro{titulo=\"…\"} y :::cita{fuente=\"…\"} (cada uno se cierra con :::), ::formulario-inscripcion, ::video{youtube=\"…\"} y ::subpaginas, que muestra las páginas que cuelgan de esta, en el orden que elijas en la vista previa.",
       "preview": "Vista previa",
@@ -2516,6 +2516,25 @@
       "noPage": "Ninguna página está en esa dirección.",
       "redirected": "Esa dirección redirige a una página. Quita antes la redirección, en Redirecciones."
     },
+    "views": {
+      "label": "Cómo ver la página",
+      "text": "Escribir",
+      "preview": "Vista previa",
+      "changes": "Cambios ({count})"
+    },
+    "changes": {
+      "label": "Cambios",
+      "see": "Ver los cambios",
+      "intro": "Lo que cambiaría en la web al publicar este texto: lo tachado se quita y lo subrayado se añade.",
+      "none": "Nada: el texto es el mismo que muestra la web.",
+      "title": "Título",
+      "description": "Descripción",
+      "heading": "Título de un apartado",
+      "under": "En «{heading}»",
+      "start": "Al principio",
+      "removed": "Se quita:",
+      "added": "Se añade:"
+    },
     "problem": {
       "html": "Línea {line}: lleva HTML, que la web no muestra. Usa Markdown o uno de los bloques.",
       "unknownBlock": "Línea {line}: la web no tiene el bloque «{name}».",
@@ -2525,7 +2544,7 @@
     },
     "blocks": {
       "joinForm": "Aquí va el formulario de inscripción.",
-      "video": "Aquí va el vídeo de YouTube {id}.",
+      "video": "Ver el vídeo en YouTube",
       "image": "Aquí va la imagen «{alt}».",
       "quoteSource": "— {source}",
       "subpages": "Aquí van las páginas publicadas que cuelgan de esta.",
@@ -2615,7 +2634,8 @@
         "home": "PauseAI en Español",
         "menu": "Menú de la web",
         "open": "Menú",
-        "icons": "Iconos del pie"
+        "icons": "Iconos del pie",
+        "page": "La página, dentro de la web"
       },
       "kind": {
         "link": "Enlace",

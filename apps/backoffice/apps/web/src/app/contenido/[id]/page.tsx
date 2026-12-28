@@ -6,8 +6,9 @@ import { notFound } from 'next/navigation';
 
 import { ContentEditor } from '@/content/ContentEditor';
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentItem, getPagesUnder } from '@/content/data';
+import { getContentItem, getShownRevision, getSiteAround } from '@/content/data';
 import { MoveForm } from '@/content/MoveForm';
+import { navigationText } from '@/content/navigation-text';
 import { PublishButtons } from '@/content/PublishButtons';
 import { canPublish, canWriteContent } from '@/content/roles';
 import * as content from '@/content/styles';
@@ -53,7 +54,8 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
       </AppShell>
     );
   }
-  const subpages = await getPagesUnder(item.path);
+  // Compared with what is written, saved or not, so the version the site shows even when it's the draft.
+  const [around, shown] = await Promise.all([getSiteAround(), getShownRevision(item)]);
   const text = contentText(t);
   const publisher = canPublish(me);
   const draftShown = item.publishedRevisionId === item.draft.id;
@@ -82,6 +84,13 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
             {t('content.publish.title')}
           </h2>
           <p className={styles.text}>{state}</p>
+          {shown === null || draftShown ? null : (
+            <p className={styles.text}>
+              <Link href="?vista=cambios#editar" className={styles.link}>
+                {t('content.changes.see')}
+              </Link>
+            </p>
+          )}
           {publisher ? (
             <PublishButtons
               id={item.id}
@@ -93,6 +102,19 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
           ) : (
             <p className={styles.hint}>{t('content.publish.onlyPublishers')}</p>
           )}
+        </section>
+
+        <section aria-labelledby="editar">
+          <h2 id="editar" className={styles.h2}>
+            {fill(raw('content.editor.editTitle'), { title: item.draft.title })}
+          </h2>
+          <ContentEditor
+            item={{ id: item.id, path: item.path, draft: item.draft }}
+            shown={shown}
+            around={around}
+            text={text}
+            siteText={navigationText(t)}
+          />
         </section>
 
         <section aria-labelledby="direccion">
@@ -107,17 +129,6 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
           ) : (
             <p className={styles.hint}>{t('content.move.onlyPublishers')}</p>
           )}
-        </section>
-
-        <section aria-labelledby="editar">
-          <h2 id="editar" className={styles.h2}>
-            {fill(raw('content.editor.editTitle'), { title: item.draft.title })}
-          </h2>
-          <ContentEditor
-            item={{ id: item.id, draft: item.draft }}
-            subpages={subpages}
-            text={text}
-          />
         </section>
 
         <section aria-labelledby="versiones">

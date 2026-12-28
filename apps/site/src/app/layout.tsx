@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import type { PropsWithChildren } from 'react';
 
 import { siteColors } from '@pauseai-es/site-ui/colors';
-import { css } from '@styled-system/css';
+import { content } from '@pauseai-es/site-ui/look';
+import { css, cx } from '@styled-system/css';
 
 import { analytics } from '@/analytics';
 import { siteNavigation, siteNotice } from '@/backoffice/client';
@@ -38,14 +39,7 @@ export const viewport: Viewport = {
 
 // The footer ends the window on a short page. The 8px are the orange line's (theme/preset.ts).
 const page = css({ display: 'flex', flexDirection: 'column', minH: 'calc(100dvh - 8px)' });
-const main = css({
-  flex: '1',
-  w: 'full',
-  maxW: 'wide',
-  mx: 'auto',
-  px: { base: '4', md: '9' },
-  pt: { base: '7', md: '10' },
-});
+const main = cx(content, css({ flex: '1' }));
 
 const skip = css({
   position: 'absolute',

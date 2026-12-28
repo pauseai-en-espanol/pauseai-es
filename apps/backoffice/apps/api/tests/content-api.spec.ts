@@ -258,6 +258,7 @@ describe('creating and saving (content spec §5)', () => {
     expect(items.find((item) => item.id === id)).toMatchObject({
       path: input.path,
       title: 'Página de prueba',
+      description: 'Resumen',
       savedBy: expect.any(String),
       published: false,
       publishedIsDraft: false,

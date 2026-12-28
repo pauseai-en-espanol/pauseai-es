@@ -83,6 +83,9 @@ export const page = css({
   '& span:last-child': { width: '70%' },
 });
 
+/** Under a page, before the footer: what the site leaves. */
+export const pageRoom = css({ paddingBlockEnd: '16' });
+
 /** A thing of the menu's or the footer's that is pressed to change it, and dragged to move it. */
 export const item = css({
   position: 'relative',

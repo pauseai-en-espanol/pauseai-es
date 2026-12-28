@@ -112,7 +112,7 @@ describe('contentProblems (content spec §4)', () => {
   });
 
   it('takes a section’s order as the names of its pages, and nothing else', () => {
-    for (const order of ['empleo', 'la-carrera, fake-news, empleo', 'la-carrera,empleo']) {
+    for (const order of ['empleo', 'la-carrera, noticias-falsas, empleo', 'la-carrera,empleo']) {
       expect(contentProblems(`::subpaginas{orden="${order}"}`), order).toEqual([]);
     }
     for (const order of ['', '/riesgos/empleo', 'Empleo', 'empleo,', 'uno dos', 'a, <b>']) {
@@ -135,7 +135,7 @@ describe('contentProblems (content spec §4)', () => {
 describe('a section’s pages (content spec §3b)', () => {
   const page = (path: string, title: string) => ({ path, title });
   const race = page('/riesgos/la-carrera', 'Secretismo');
-  const news = page('/riesgos/fake-news', 'Fake news');
+  const news = page('/riesgos/noticias-falsas', 'Fake news');
   const work = page('/riesgos/empleo', 'Ámbito laboral');
 
   it('go by their title until they are given an order', () => {
@@ -144,12 +144,12 @@ describe('a section’s pages (content spec §3b)', () => {
   });
 
   it('go in their section’s order, and after them those it doesn’t name', () => {
-    expect(inSectionOrder([work, news, race], 'la-carrera, fake-news,empleo')).toEqual([
+    expect(inSectionOrder([work, news, race], 'la-carrera, noticias-falsas,empleo')).toEqual([
       race,
       news,
       work,
     ]);
-    expect(inSectionOrder([race, news, work], 'fake-news, ya-no-existe')).toEqual([
+    expect(inSectionOrder([race, news, work], 'noticias-falsas, ya-no-existe')).toEqual([
       news,
       work,
       race,
@@ -158,7 +158,7 @@ describe('a section’s pages (content spec §3b)', () => {
 
   it('are written in the block as they are read', () => {
     const block = sectionBlock([race, news, work]);
-    expect(block).toBe('::subpaginas{orden="la-carrera, fake-news, empleo"}');
+    expect(block).toBe('::subpaginas{orden="la-carrera, noticias-falsas, empleo"}');
     expect(contentProblems(block)).toEqual([]);
   });
 });

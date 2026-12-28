@@ -8,7 +8,7 @@ import {
   type SiteNavigation,
 } from '@backoffice/domain/navigation';
 import { type FooterDraw } from '@pauseai-es/site-ui/Footer';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import type { NavigationText } from './navigation-text';
 
@@ -59,12 +59,15 @@ export const NavigationPreview = ({
   drawings,
   narrow,
   text,
+  children,
 }: {
   document: SiteNavigation;
   pages: readonly PageOption[];
   drawings: Drawings;
   narrow: boolean;
   text: NavigationText;
+  /** A page between the header and the footer; bars in its place when what is looked at is them. */
+  children?: ReactNode;
 }) => {
   const [open, setOpen] = useState<string>();
   const menu: MenuDraw = {
@@ -91,8 +94,11 @@ export const NavigationPreview = ({
       narrow={narrow}
       menu={menu}
       footer={footer}
-      text={text.site}
-    />
+      text={children ? { ...text.site, canvas: text.site.page } : text.site}
+      menuOpen={!children}
+    >
+      {children}
+    </SiteFrame>
   );
 };
 

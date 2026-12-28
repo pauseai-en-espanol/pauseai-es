@@ -11,8 +11,8 @@ describe('a page’s body (content spec §4)', () => {
     const out = html(
       '# Sección\n\n## Apartado\n\nTexto con **negrita** y _cursiva_.\n\n1. uno\n2. dos',
     );
-    expect(out).toContain('<h2>Sección</h2>');
-    expect(out).toContain('<h3>Apartado</h3>');
+    expect(out).toMatch(/<h2[^>]*>Sección<\/h2>/u);
+    expect(out).toMatch(/<h3[^>]*>Apartado<\/h3>/u);
     expect(out).toContain('<strong>negrita</strong>');
     expect(out).toContain('<em>cursiva</em>');
     expect(out).toContain('<ol><li>');
@@ -26,7 +26,7 @@ describe('a page’s body (content spec §4)', () => {
     expect(out).not.toContain('<script');
     expect(out).not.toContain('alert(1)</script>');
     expect(out).toContain('href="/riesgos"');
-    expect(out).toContain('<a href="https://pauseai.info/">web</a>');
+    expect(out).toMatch(/<a href="https:\/\/pauseai\.info\/" class="[^"]+">web<\/a>/u);
     expect(out).toContain('href="mailto:hola@ejemplo.test"');
     expect(out).not.toContain('javascript:');
     expect(out).not.toContain('//ejemplo.test');
@@ -53,8 +53,8 @@ describe('a page’s body (content spec §4)', () => {
     expect(out).toContain('<figcaption>— Una fuente</figcaption>');
     expect(out).toContain('src="https://pauseai.info/embed/onboarding-form?bg=fff&amp;locale=es"');
     expect(out).toContain('href="https://pauseai.info/join"');
-    expect(out).toContain(
-      '<a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">Ver el vídeo en YouTube</a>',
+    expect(out).toMatch(
+      /<a href="https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ" class="[^"]+">Ver el vídeo en YouTube<\/a>/u,
     );
     expect(out).not.toContain('youtube.com/embed');
   });
@@ -94,18 +94,22 @@ describe('a page’s body (content spec §4)', () => {
       byline: null,
       publishedAt: '2026-12-13T10:00:00+01:00',
     });
-    const subpages = [page('empleo', 'Empleo'), page('fake-news', 'Fake'), page('la-carrera', 'Z')];
+    const subpages = [
+      page('empleo', 'Empleo'),
+      page('noticias-falsas', 'Fake'),
+      page('la-carrera', 'Z'),
+    ];
     const order = (body: string) =>
       [
         ...renderToStaticMarkup(createElement(Body, { body, subpages })).matchAll(
           /(\d\d)<\/p>.*?href="\/riesgos\/([a-z-]+)"/gu,
         ),
       ].map(([, number, name]) => `${number} ${name}`);
-    expect(order('::subpaginas{orden="la-carrera, fake-news, empleo"}')).toEqual([
+    expect(order('::subpaginas{orden="la-carrera, noticias-falsas, empleo"}')).toEqual([
       '01 la-carrera',
-      '02 fake-news',
+      '02 noticias-falsas',
       '03 empleo',
     ]);
-    expect(order('::subpaginas')).toEqual(['01 empleo', '02 fake-news', '03 la-carrera']);
+    expect(order('::subpaginas')).toEqual(['01 empleo', '02 noticias-falsas', '03 la-carrera']);
   });
 });

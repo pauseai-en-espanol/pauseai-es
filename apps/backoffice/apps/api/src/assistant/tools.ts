@@ -228,8 +228,8 @@ export const createAssistantServer = ({
           .trim()
           .max(300)
           .describe(
-            'One or two sentences on what the page says, for search engines and the cards shown when it is shared: 300 ' +
-              'characters at most, best under 160. It doesn’t appear on the page.',
+            'One or two sentences on what the page says, shown under its title, by search engines and on the cards when it ' +
+              'is shared: 300 characters at most, best under 160.',
           ),
         body: z
           .string()

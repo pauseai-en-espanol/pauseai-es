@@ -16,6 +16,7 @@ export interface ContentSummary {
   kind: ContentKind;
   path: string;
   title: string;
+  description: string | null;
   savedAt: string;
   savedBy: string | null;
   published: boolean;
@@ -81,6 +82,8 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
   isKind(value.kind) &&
   isString(value.path) &&
   isString(value.title) &&
+  // The API says it since 0.29.0: while both are released, one before it may answer.
+  isNullableString(value.description ?? null) &&
   isString(value.savedAt) &&
   isNullableString(value.savedBy) &&
   isBoolean(value.published) &&
@@ -92,6 +95,7 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
         kind: value.kind,
         path: value.path,
         title: value.title,
+        description: isString(value.description) ? value.description : null,
         savedAt: value.savedAt,
         savedBy: value.savedBy,
         published: value.published,

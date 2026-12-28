@@ -29,10 +29,6 @@ const config: KnipConfig = {
       entry: ['editor/app.js', 'lib/alinear.js', 'lib/cortes.js'],
       ignoreExportsUsedInFile: true,
     },
-    'apps/site': {
-      // next/font/local reads their files by path (src/app/fonts.ts), never by import.
-      ignoreDependencies: ['@fontsource/roboto-slab', '@fontsource/saira-condensed'],
-    },
     'packages/site-ui': {
       // Its exports are its modules, one by one, as built in dist/ (package.json, "./*").
       entry: ['src/*.{ts,tsx}'],

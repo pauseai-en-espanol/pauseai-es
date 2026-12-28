@@ -210,16 +210,29 @@ Content is data, never code (pauseai-es [ADR-0004](../../../../docs/adr/0004-tec
 refuses a body with raw HTML or an unknown block, and the site renders only these. A new block is a change to both,
 reviewed as code.
 
-The editor screen in the backoffice's web app: an existing Markdown editor component with a side-by-side preview
-rendered by the same code as the site (a shared package), the list of revisions with who saved each, and the actions
-of §5.
+**The editor** (Páginas; PLAN R112) shows a page three ways, the one in sight in its address (`?vista=`), so a link can
+lead to it. Nothing written is lost between one and another.
+
+- **Escribir:** the fields, and beside the text the page as the site shows it, as it's typed, with the buttons that put
+  a section's pages in order and those it doesn't show yet.
+- **Vista previa:** the whole page within the site, its published menu and footer around it, on a computer's screen or a
+  phone's. The site and the staff app draw it with the same code (`packages/site-ui`), so it can't look other than the
+  site. Links to the site's own pages say where they lead and don't lead there; the join form is said in words, since
+  nothing is loaded from anyone else's site; and a section's cards say each page's latest title and description, which
+  may not be published yet.
+- **Cambios:** what publishing this would change on the site, saved or not, where the site shows the page: its title, its
+  description, and each paragraph or block that isn't the same, under its heading, word by word. The text is compared as
+  it's written, so a link that leads elsewhere is a change too. What goes is struck through and what comes underlined.
+
+The list of pages leads from "Publicada, con cambios sin publicar" to **Cambios**, and so does the page's own state. A
+version already saved is seen the same two last ways. Below are the page's address and its versions, with who saved each.
 
 ## 5. Publishing
 
 | Action   | Who                        | What it does                                                                 |
 | -------- | -------------------------- | ---------------------------------------------------------------------------- |
 | Save     | `redaccion`, `publicacion` | A new revision; the draft moves to it; the site doesn't change               |
-| Preview  | `redaccion`, `publicacion` | The draft, as the site would show it, in the editor                          |
+| Preview  | `redaccion`, `publicacion` | Any version as the site would show it, and what it would change there (§4)   |
 | Publish  | `publicacion`              | The draft (or a chosen earlier revision) is what the site shows, from now on |
 | Schedule | `publicacion`              | The draft goes live at `publish_at`; cancelling it clears both               |
 | Withdraw | `publicacion`              | The site stops showing it: 404, or a redirect if the page moved              |

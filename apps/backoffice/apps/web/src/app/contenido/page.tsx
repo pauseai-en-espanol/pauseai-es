@@ -96,7 +96,18 @@ const ContentPage = async () => {
                   <td>
                     <code>{item.path}</code>
                   </td>
-                  <td>{stateOf(item)}</td>
+                  <td>
+                    {item.published && !item.publishedIsDraft ? (
+                      <Link
+                        href={`/contenido/${item.id}?vista=cambios#editar`}
+                        className={styles.link}
+                      >
+                        {stateOf(item)}
+                      </Link>
+                    ) : (
+                      stateOf(item)
+                    )}
+                  </td>
                   <td>{saved(item)}</td>
                 </tr>
               ))}

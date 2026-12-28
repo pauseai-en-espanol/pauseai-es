@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { SitePage } from '@pauseai-es/site-ui/Page';
 import { css } from '@styled-system/css';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -9,7 +10,6 @@ import { Body } from '@/content/Body';
 import { pagesUnder, sectionOf } from '@/content/section';
 import { t } from '@/i18n';
 import { shared } from '@/social/metadata';
-import { band, kickerOnInk, sheet, sheetBody } from '@/ui/styles';
 
 /**
  * A page or article from the backoffice, at its address (content spec §6). Rendered when first asked for and kept
@@ -43,11 +43,7 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
     : {};
 };
 
-const styles = {
-  lead: css({ mt: '3' }),
-  meta: css({ mt: '3', fontSize: '0.9rem' }),
-  section: css({ color: 'brand', _hover: { color: 'surface' } }),
-};
+const sectionLink = css({ color: 'brand', _hover: { color: 'surface' } });
 
 const day = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'Europe/Madrid' });
 
@@ -68,21 +64,21 @@ const ContentPage = async ({ params }: Props) => {
   const pages = await publishedIndex('page');
   const section = sectionOf(path, pages);
   return (
-    <article className={sheet}>
-      <header className={band}>
-        <p className={kickerOnInk}>
-          {section ? (
-            <Link href={section.path} className={styles.section}>
-              {section.title}
-            </Link>
-          ) : (
-            t(article ? 'content.article' : 'content.page')
-          )}
-        </p>
-        <h1>{content.title}</h1>
-        {content.description ? <p className={styles.lead}>{content.description}</p> : null}
-        {article && (content.happenedOn || content.byline) ? (
-          <p className={styles.meta}>
+    <SitePage
+      label={
+        section ? (
+          <Link href={section.path} className={sectionLink}>
+            {section.title}
+          </Link>
+        ) : (
+          t(article ? 'content.article' : 'content.page')
+        )
+      }
+      title={content.title}
+      lead={content.description}
+      meta={
+        article && (content.happenedOn || content.byline) ? (
+          <>
             {content.happenedOn ? (
               <time dateTime={content.happenedOn}>
                 {day.format(new Date(`${content.happenedOn}T12:00:00Z`))}
@@ -90,13 +86,12 @@ const ContentPage = async ({ params }: Props) => {
             ) : null}
             {content.happenedOn && content.byline ? ' · ' : null}
             {content.byline ? t('content.byline', { byline: content.byline }) : null}
-          </p>
-        ) : null}
-      </header>
-      <div className={sheetBody}>
-        <Body body={content.body} subpages={pagesUnder(path, pages)} />
-      </div>
-    </article>
+          </>
+        ) : null
+      }
+    >
+      <Body body={content.body} subpages={pagesUnder(path, pages)} />
+    </SitePage>
   );
 };
 

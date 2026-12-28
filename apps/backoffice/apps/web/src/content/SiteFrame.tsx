@@ -16,7 +16,7 @@ import {
   SiteHeader,
 } from '@pauseai-es/site-ui/Header';
 import { Logo } from '@pauseai-es/site-ui/Logo';
-import { menuButton, paper } from '@pauseai-es/site-ui/look';
+import { content, contentNarrow, menuButton, paper } from '@pauseai-es/site-ui/look';
 import { cx } from '@styled-system/css';
 import { type ComponentProps, useState } from 'react';
 
@@ -47,7 +47,7 @@ export const SiteSize = ({
 );
 
 /**
- * The site's header and footer around an empty page (content spec §3b), by the site's own drawing (@pauseai-es/site-ui),
+ * The site's header and footer around a page, or an empty one (content spec §3b), by the site's own drawing (@pauseai-es/site-ui),
  * so it can't look other than the site: as links to try, or as things to edit, which is what `menu` and `footer` say.
  */
 export const SiteFrame = ({
@@ -57,7 +57,9 @@ export const SiteFrame = ({
   menu,
   footer,
   text,
+  menuOpen = true,
   className,
+  children,
   ...rest
 }: {
   shown: ShownNavigation;
@@ -66,8 +68,10 @@ export const SiteFrame = ({
   menu: MenuDraw;
   footer: FooterDraw;
   text: NavigationText['site'];
-} & Omit<ComponentProps<'div'>, 'children'>) => {
-  const [isMenuOpen, setMenuOpen] = useState(true);
+  /** Whether a phone's menu starts open. */
+  menuOpen?: boolean;
+} & ComponentProps<'div'>) => {
+  const [isMenuOpen, setMenuOpen] = useState(menuOpen);
   return (
     <div
       {...rest}
@@ -103,12 +107,16 @@ export const SiteFrame = ({
           </nav>
         )}
       </SiteHeader>
-      <div className={styles.page} aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
+      {children ? (
+        <div className={cx(narrow ? contentNarrow : content, styles.pageRoom)}>{children}</div>
+      ) : (
+        <div className={styles.page} aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
       <SiteFooter
         narrow={narrow}
         columns={shown.footer.columns}

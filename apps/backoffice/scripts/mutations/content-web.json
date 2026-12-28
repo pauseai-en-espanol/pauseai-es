@@ -1,50 +1,10 @@
 [
   {
-    "name": "an unsafe link becomes a link",
-    "file": "apps/web/src/content/Preview.tsx",
-    "old": "const SAFE_LINK = /^(?:https?:|mailto:|tel:|\\/|#)/iu;",
-    "new": "const SAFE_LINK = /^/u;",
-    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
-    "cwd": "apps/web"
-  },
-  {
-    "name": "raw HTML is rendered as HTML",
-    "file": "apps/web/src/content/Preview.tsx",
-    "old": "        return <code>{node.value}</code>;\n      default:",
-    "new": "        return <span dangerouslySetInnerHTML={{ __html: node.value ?? '' }} />;\n      default:",
-    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
-    "cwd": "apps/web"
-  },
-  {
-    "name": "the body's headings take the page's levels",
-    "file": "apps/web/src/content/Preview.tsx",
-    "old": "HEADINGS[Math.min(Math.max((node.depth ?? 1) - 1, 0), HEADINGS.length - 1)]",
-    "new": "HEADINGS[Math.min(Math.max(node.depth ?? 1, 0), HEADINGS.length - 1)]",
-    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
-    "cwd": "apps/web"
-  },
-  {
-    "name": "an inline name disappears",
-    "file": "apps/web/src/content/Preview.tsx",
-    "old": "      case 'textDirective':\n        return source(node);",
-    "new": "      case 'textDirective':\n        return null;",
-    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
-    "cwd": "apps/web"
-  },
-  {
-    "name": "a video loads from YouTube",
-    "file": "apps/web/src/content/Preview.tsx",
-    "old": "        <p className={styles.placeholder}>\n          {fill(text.video, { id: node.attributes?.youtube ?? '' })}\n        </p>",
-    "new": "        <iframe title=\"video\" src={`https://www.youtube.com/embed/${node.attributes?.youtube ?? ''}`} />",
-    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
-    "cwd": "apps/web"
-  },
-  {
     "name": "Web is in every admin's menu",
     "file": "apps/web/src/shell/nav.ts",
     "old": "  const writesSite = roles.includes('redaccion') || roles.includes('publicacion');",
     "new": "  const writesSite = admin || roles.includes('redaccion') || roles.includes('publicacion');",
-    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
+    "cmd": "pnpm exec vitest run src/shell/nav.spec.ts",
     "cwd": "apps/web"
   },
   {
@@ -52,7 +12,7 @@
     "file": "apps/web/src/shell/nav.ts",
     "old": "  const writesSite = roles.includes('redaccion') || roles.includes('publicacion');",
     "new": "  const writesSite = true;",
-    "cmd": "pnpm exec vitest run src/content/Preview.spec.ts src/shell/nav.spec.ts",
+    "cmd": "pnpm exec vitest run src/shell/nav.spec.ts",
     "cwd": "apps/web"
   },
   {
@@ -102,5 +62,85 @@
     "new": ");",
     "cmd": "pnpm exec vitest run src/content.spec.ts",
     "cwd": "packages/domain"
+  },
+  {
+    "name": "raw HTML is rendered as HTML",
+    "file": "apps/web/src/content/PagePreview.tsx",
+    "old": "html: (source) => <code>{source}</code>",
+    "new": "html: (source) => <span dangerouslySetInnerHTML={{ __html: source }} />",
+    "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a link to the site's own pages leads out of the staff app",
+    "file": "apps/web/src/content/PagePreview.tsx",
+    "old": "isOwn(href) ? (",
+    "new": "isOwn('') ? (",
+    "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the preview has the pages the site doesn't show",
+    "file": "apps/web/src/content/PagePreview.tsx",
+    "old": "(onBody || one.published)",
+    "new": "true",
+    "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a section not published is over the title",
+    "file": "apps/web/src/content/PagePreview.tsx",
+    "old": "one.published && one.path === above(path)",
+    "new": "one.path === above(path)",
+    "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a paragraph that changes is taken for another",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "const ALIKE = 0.4;",
+    "new": "const ALIKE = 1.4;",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "any paragraph is taken for the one it replaces",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "const ALIKE = 0.4;",
+    "new": "const ALIKE = 0;",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a removed paragraph isn't said",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "  gone(removed.length);\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a phrase that changes is said word by word",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "    if (space !== '') {\n      removed += space;\n      added += space;\n      space = '';\n    }\n",
+    "new": "    if (space !== '') {\n      flush();\n    }\n",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a change of the description isn't said",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "    ...field('description', before.description ?? '', after.description ?? ''),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a long text is compared however long it takes",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "const MOST = 4_000_000;",
+    "new": "const MOST = Number.POSITIVE_INFINITY;",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
   }
 ]

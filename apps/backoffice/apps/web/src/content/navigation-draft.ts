@@ -338,6 +338,11 @@ export interface PageOption {
   published: boolean;
 }
 
+/** The same with its description, which its card has in its section's page. */
+export interface PageCard extends PageOption {
+  description: string | null;
+}
+
 /** The pages the site shows, as `resolveNavigation` takes them. */
 export const publishedPaths = (pages: readonly PageOption[]): Record<string, string> =>
   Object.fromEntries(pages.filter((page) => page.published).map(({ id, path }) => [id, path]));
