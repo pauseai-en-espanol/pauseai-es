@@ -1,5 +1,16 @@
 # site
 
+## 0.8.2
+
+### Patch Changes
+
+- da87c4e: Páginas shows a page as it is on the site, menu and footer around it, on a computer or a phone, and lists what a version
+  would change there, word by word (PLAN R112). The site and the staff app draw a page with the same code; the site looks
+  the same. The list of pages says each one's description.
+- Updated dependencies [da87c4e]
+  - @backoffice/domain@0.11.2
+  - @pauseai-es/site-ui@0.3.0
+
 ## 0.8.1
 
 ### Patch Changes
