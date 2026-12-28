@@ -2,37 +2,15 @@
 
 import type { ContactChannel, ContactOutcome } from '@backoffice/domain/stages';
 
-import { send, type WriteAnswer } from '@/write';
+import { read, send } from '@/write';
 
 /**
  * The onboarding pages' calls to the API from the browser, each one route of docs/spec/staff-api.md (M1), on this
- * same host. Writes go through write.ts; the few reads made as someone types (candidates, the merge search) through
- * `read`, which answers like a write so the pages handle both alike.
+ * same host. They go through write.ts, the few reads made as
+ * someone types (candidates, the merge search) too, so the pages handle both alike.
  */
 
 const person = (id: string) => `/api/people/${encodeURIComponent(id)}`;
-
-/** A GET from the browser to the API, answered like a write (write.ts). */
-export const read = async (path: string): Promise<WriteAnswer> => {
-  let response: Response;
-  try {
-    response = await fetch(path, { headers: { accept: 'application/json' } });
-  } catch {
-    return { ok: false, status: 0, error: 'network', body: {} };
-  }
-  const parsed: unknown = await response.json().catch(() => undefined);
-  const body =
-    typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  return {
-    ok: response.ok,
-    status: response.status,
-    ...(typeof body.error === 'string' ? { error: body.error } : {}),
-    ...(typeof body.field === 'string' ? { field: body.field } : {}),
-    body,
-  };
-};
 
 export interface PersonChange {
   fullName?: string;

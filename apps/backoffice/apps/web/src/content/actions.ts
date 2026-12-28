@@ -5,9 +5,9 @@ import type { FeedKind } from '@backoffice/domain/feeds';
 import type { SiteHome } from '@backoffice/domain/home';
 import type { SiteNavigation } from '@backoffice/domain/navigation';
 
-import { send } from '@/write';
+import { read, send } from '@/write';
 
-import type { ContentKind } from './types';
+import { type ContentKind, parseRevision, type Revision } from './types';
 
 /** The content's calls to the API from the browser (docs/spec/staff-api.md, M7), through write.ts. */
 
@@ -27,6 +27,17 @@ export const createContent = (content: RevisionFields & { kind: ContentKind; pat
 /** A new revision of an item, which becomes its draft. */
 export const saveRevision = (id: string, revision: RevisionFields) =>
   send('POST', `/api/content/${encodeURIComponent(id)}/revisions`, revision);
+
+/** One saved version of an item, in full; none where it can't be read. */
+export const readRevision = async (
+  id: string,
+  revisionId: string,
+): Promise<Revision | undefined> => {
+  const answer = await read(
+    `/api/content/${encodeURIComponent(id)}/revisions/${encodeURIComponent(revisionId)}`,
+  );
+  return answer.ok ? parseRevision(answer.body) : undefined;
+};
 
 /** The site shows `revisionId` of the item: Publicación and admins. */
 export const publishRevision = (id: string, revisionId: string) =>

@@ -2,22 +2,26 @@ import '@fontsource/roboto-slab/latin-400.css';
 import '@fontsource/roboto-slab/latin-700.css';
 import '@fontsource/saira-condensed/latin-700.css';
 import '@pauseai-es/site-ui/styles.css';
+import type { ReactNode } from 'react';
+
 import { inSectionOrder, sectionBlock } from '@backoffice/domain/content';
 import { byTheme } from '@backoffice/domain/doubts';
-import { SiteBody } from '@pauseai-es/site-ui/Body';
+import { type BodyDraw, type BodyNode, SiteBody } from '@pauseai-es/site-ui/Body';
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
 import { SiteDoubt } from '@pauseai-es/site-ui/Doubt';
 import { SitePage } from '@pauseai-es/site-ui/Page';
 
 import { fill } from '@/fill';
 
-import type { Written } from './compare';
 import type { PageCard } from './navigation-draft';
 import type { ContentText } from './text';
 import type { DoubtSummary } from './types';
 
 import { bodyDraw } from './body-draw';
+import { compareWords, type Written } from './compare';
 import { DoubtsPreview } from './DoubtsPreview';
+import { markedBody } from './marked';
+import { Mark, Parts } from './Marks';
 import { SectionPages } from './SectionPages';
 import * as styles from './styles';
 
@@ -38,6 +42,7 @@ export const PagePreview = ({
   doubts,
   narrow,
   onBody,
+  compared,
   text,
 }: {
   path: string;
@@ -52,6 +57,8 @@ export const PagePreview = ({
    * pages the site doesn't show yet too, marked.
    */
   onBody?: ((body: string) => void) | undefined;
+  /** Another version, for what changes from it to be marked in its place. */
+  compared?: { before: Written; text: ContentText['changes'] };
   text: ContentText['blocks'];
 }) => {
   const section = pages.find((one) => one.published && one.path === above(path));
@@ -59,8 +66,32 @@ export const PagePreview = ({
     (one) => one.kind !== 'doubt' && above(one.path) === path && (onBody || one.published),
   );
   const { doubt } = page;
+  const before = compared?.before;
+  /** Words of the page's, and one of its texts, each with what changes in it where another version is compared. */
+  const words = (old: string | undefined, now: string): ReactNode =>
+    compared && old !== undefined ? (
+      <Parts parts={compareWords(old, now)} text={compared.text} />
+    ) : (
+      now
+    );
+  const written = (old: string | null | undefined, now: string): BodyNode | string =>
+    compared ? markedBody(old ?? '', now).body : now;
+  const draw: BodyDraw = {
+    ...bodyDraw(text),
+    ...(compared
+      ? {
+          mark: (mark, children) => (
+            <Mark mark={mark} text={compared.text}>
+              {children}
+            </Mark>
+          ),
+        }
+      : {}),
+  };
   if (doubt) {
-    const words = text.doubts;
+    const said = (claim: string | null | undefined) =>
+      claim ? fill(text.doubts.said, { claim }) : '';
+    const [oldSources, sources] = [before?.doubt?.sources ?? null, doubt.sources];
     const others = byTheme(
       doubts.filter((one) => one.published && one.theme === doubt.theme && one.path !== path),
       null,
@@ -69,22 +100,38 @@ export const PagePreview = ({
       <SitePage
         level={LEVEL}
         narrow={narrow}
-        label={section ? `${section.title} · ${doubt.theme}` : doubt.theme}
-        title={page.title}
-        lead={doubt.claim === null ? null : fill(words.said, { claim: doubt.claim })}
+        label={
+          <>
+            {section ? `${section.title} · ` : null}
+            {words(before?.doubt?.theme, doubt.theme)}
+          </>
+        }
+        title={words(before?.title, page.title)}
+        lead={
+          said(before?.doubt?.claim) || said(doubt.claim)
+            ? words(before && said(before.doubt?.claim), said(doubt.claim))
+            : null
+        }
       >
         <SiteDoubt
-          doubt={doubt}
-          body={page.body}
+          doubt={{
+            answer: written(before?.doubt?.answer, doubt.answer),
+            sources:
+              oldSources === null && sources === null ? null : written(oldSources, sources ?? ''),
+          }}
+          body={written(before?.body, page.body)}
           level={LEVEL}
           narrow={narrow}
-          draw={bodyDraw(text)}
+          draw={draw}
           others={others.map((other) => ({
             path: other.path,
             link: <span title={other.path}>{other.title}</span>,
           }))}
-          all={section ? <span title={section.path}>{words.back}</span> : null}
-          words={{ sources: words.sources, others: fill(words.others, { theme: doubt.theme }) }}
+          all={section ? <span title={section.path}>{text.doubts.back}</span> : null}
+          words={{
+            sources: text.doubts.sources,
+            others: fill(text.doubts.others, { theme: doubt.theme }),
+          }}
         />
       </SitePage>
     );
@@ -94,15 +141,19 @@ export const PagePreview = ({
       level={LEVEL}
       narrow={narrow}
       label={section?.title ?? text.siteName}
-      title={page.title}
-      lead={page.description}
+      title={words(before?.title, page.title)}
+      lead={
+        before?.description || page.description
+          ? words(before && (before.description ?? ''), page.description ?? '')
+          : null
+      }
     >
       <SiteBody
-        body={page.body}
+        body={written(before?.body, page.body)}
         level={LEVEL}
         narrow={narrow}
         draw={{
-          ...bodyDraw(text),
+          ...draw,
           doubts: (themes) => (
             <DoubtsPreview
               doubts={doubts}

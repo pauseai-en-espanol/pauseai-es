@@ -12,25 +12,27 @@ import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
 import { useWrite } from '@/ui/useWrite';
 
+import type { Against } from './against';
 import type { Written } from './compare';
 import type { SiteAround } from './data';
 import type { NavigationText } from './navigation-text';
 import type { ContentKind, Revision } from './types';
 
 import { createContent, type RevisionFields, saveRevision } from './actions';
-import { Changes } from './Changes';
+import { ComparedChanges } from './ComparedChanges';
 import { type DoubtDraft, doubtMissing, doubtOf, draftOf, isSameDoubt } from './doubt-draft';
 import { DoubtHead, DoubtTexts } from './DoubtFields';
 import { MarkdownField } from './MarkdownField';
 import * as navigation from './navigation-styles';
+import { PageOnSite } from './PageOnSite';
 import { PagePreview } from './PagePreview';
-import { PageOnSite, ViewSwitch } from './PageViews';
+import { ViewSwitch } from './PageViews';
 import { SITE_PATH } from './path';
 import { SiteSize } from './SiteFrame';
 import * as styles from './styles';
 import { type ContentText, problemText } from './text';
 import { useSiteSize } from './use-site-size';
-import { useChanges, useView, type View } from './use-view';
+import { useAgainst, useView, type View } from './use-view';
 
 const optional = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
@@ -43,13 +45,13 @@ const doubtsRoot = (doubts: SiteAround['doubts']): string => {
 /**
  * A page or a doubt written in place (content spec §4, step C2, and §3d): for a new one its address; then its title,
  * description and body, or a doubt's own fields, with what the API would refuse listed as it's typed, and beside it the page as the site would show it. The
- * same page can be seen whole, within the site, and by what it would change there, saved or not. Saving is a new
+ * same page can be seen whole, within the site, and by what changes in it from another version, saved or not. Saving is a new
  * revision, which becomes the draft; publishing is separate (PublishButtons).
  */
 export const ContentEditor = ({
   kind = 'page',
   item,
-  shown = null,
+  against = null,
   around,
   text,
   siteText,
@@ -57,8 +59,8 @@ export const ContentEditor = ({
   kind?: ContentKind;
   /** The item edited, with its draft; none for a new one. */
   item: { id: string; path: string; draft: Revision } | null;
-  /** The version the site shows; none where it shows none. */
-  shown?: Written | null;
+  /** What it's compared with; none for a new one. */
+  against?: Against | null;
   around: SiteAround;
   text: ContentText;
   siteText: NavigationText;
@@ -76,7 +78,7 @@ export const ContentEditor = ({
   const base = item ? `contenido-${item.id}` : 'contenido-nuevo';
   const words = text.editor;
 
-  const views: View[] = shown === null ? ['texto', 'previa'] : ['texto', 'previa', 'cambios'];
+  const views: View[] = against === null ? ['texto', 'previa'] : ['texto', 'previa', 'cambios'];
   const [view, setView] = useView(views);
   const { narrow, setNarrow } = useSiteSize();
   // The preview and the changes follow the typing without holding it back.
@@ -91,7 +93,7 @@ export const ContentEditor = ({
       [title, description, body, isDoubt, doubt],
     ),
   );
-  const changes = useChanges(shown, written);
+  const compared = useAgainst(against, written);
   const isUnsaved =
     item !== null &&
     (title.trim() !== item.draft.title ||
@@ -196,7 +198,7 @@ export const ContentEditor = ({
           views={views}
           view={view}
           onView={setView}
-          changes={changes}
+          changes={compared.changes}
           text={text.views}
         />
         {view === 'previa' ? (
@@ -221,9 +223,14 @@ export const ContentEditor = ({
             siteText={siteText}
           />
         </section>
-      ) : view === 'cambios' && changes ? (
+      ) : view === 'cambios' && against ? (
         <section aria-label={text.changes.label}>
-          <Changes changes={changes} text={text.changes} />
+          <ComparedChanges
+            {...{ against, compared, around, narrow, text, siteText }}
+            path={path.trim()}
+            page={written}
+            onNarrow={setNarrow}
+          />
         </section>
       ) : (
         <>

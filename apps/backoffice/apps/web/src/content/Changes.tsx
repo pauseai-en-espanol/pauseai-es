@@ -4,6 +4,7 @@ import * as ui from '@/ui/styles';
 import type { Change } from './compare';
 import type { ContentText } from './text';
 
+import { Parts } from './Marks';
 import * as styles from './styles';
 
 const whereOf = ({ what, under }: Change, text: ContentText['changes']): string =>
@@ -14,8 +15,8 @@ const whereOf = ({ what, under }: Change, text: ContentText['changes']): string 
     : text[what];
 
 /**
- * What would change on the site (content spec §4): each change under the heading it's in, what goes struck through and
- * what comes underlined, each said in words to a screen reader too.
+ * What changes from one version to another (content spec §4), one after another: each under the heading it's in, what
+ * goes struck through and what comes underlined.
  */
 export const Changes = ({
   changes,
@@ -23,35 +24,15 @@ export const Changes = ({
 }: {
   changes: readonly Change[];
   text: ContentText['changes'];
-}) =>
-  changes.length === 0 ? (
-    <p className={ui.text}>{text.none}</p>
-  ) : (
-    <>
-      <p className={ui.text}>{text.intro}</p>
-      <ol className={styles.changes}>
-        {changes.map((change, index) => (
-          <li key={index}>
-            <p className={ui.hint}>{whereOf(change, text)}</p>
-            <p>
-              {change.parts.map((part, place) =>
-                part.kind === 'same' ? (
-                  <span key={place}>{part.text}</span>
-                ) : part.kind === 'removed' ? (
-                  <del key={place}>
-                    <span className={ui.srOnly}>{text.removed} </span>
-                    {part.text}
-                  </del>
-                ) : (
-                  <ins key={place}>
-                    <span className={ui.srOnly}>{text.added} </span>
-                    {part.text}
-                  </ins>
-                ),
-              )}
-            </p>
-          </li>
-        ))}
-      </ol>
-    </>
-  );
+}) => (
+  <ol className={styles.changes}>
+    {changes.map((change, index) => (
+      <li key={index}>
+        <p className={ui.hint}>{whereOf(change, text)}</p>
+        <p>
+          <Parts parts={change.parts} text={text} />
+        </p>
+      </li>
+    ))}
+  </ol>
+);

@@ -48,6 +48,25 @@ export const send = async (
   };
 };
 
+/** A read from the browser, answered like a write. */
+export const read = async (path: string): Promise<WriteAnswer> => {
+  let response: Response;
+  try {
+    response = await fetch(path, { headers: { accept: 'application/json' } });
+  } catch {
+    return { ok: false, status: 0, error: 'network', body: {} };
+  }
+  const parsed: unknown = await response.json().catch(() => undefined);
+  const body = isRecord(parsed) ? parsed : {};
+  return {
+    ok: response.ok,
+    status: response.status,
+    ...(typeof body.error === 'string' ? { error: body.error } : {}),
+    ...(typeof body.field === 'string' ? { field: body.field } : {}),
+    body,
+  };
+};
+
 /** What a status means when the API gave no code of its own, or one the page doesn't know. */
 const BY_STATUS: Readonly<Record<number, string>> = {
   0: 'network',

@@ -56,8 +56,11 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
   await expect(page.getByText('Solo Publicación publica y retira.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publicar la última versión' })).toHaveCount(0);
 
-  // Nothing is on the site to compare with yet.
-  await expect(page.getByRole('button', { name: /^Cambios/u })).toHaveCount(0);
+  // Neither the site nor an earlier version to compare with yet.
+  await page.getByRole('button', { name: 'Cambios (0)' }).click();
+  await expect(page.getByText('Es la única versión guardada')).toBeVisible();
+  await expect(page.getByLabel('Comparar con')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Escribir' }).click();
 
   await page.getByLabel('Texto', { exact: true }).fill('Primer párrafo, corregido.');
   await expect(page.getByText('Hay cambios sin guardar.')).toBeVisible();
@@ -188,7 +191,14 @@ test('the list leads to what a page would change on the site, saved or not', asy
     .getByRole('row', { name: new RegExp(title, 'u') })
     .getByRole('link', { name: 'Publicada, con cambios sin publicar' })
     .click();
+  // Over the page as it would be, and one after another.
   const changes = page.getByRole('region', { name: 'Cambios' });
+  await expect(changes.getByRole('article')).toContainText('La estafa Se quita: fué');
+  await expect(changes.getByRole('deletion')).toHaveText('Se quita: fué');
+  await expect(changes.getByRole('insertion')).toHaveText('Se añade: fue');
+  await expectAccessible(page);
+  await changes.getByRole('button', { name: 'En una lista' }).click();
+  await expect(changes.getByRole('article')).toHaveCount(0);
   await expect(changes.getByRole('listitem')).toHaveCount(1);
   await expect(changes.getByRole('listitem')).toContainText('En «Dos»');
   await expect(changes.getByRole('deletion')).toHaveText('Se quita: fué');
@@ -200,7 +210,7 @@ test('the list leads to what a page would change on the site, saved or not', asy
   await page.getByLabel('Descripción').fill('De qué va.');
   await page.getByRole('link', { name: 'Ver los cambios' }).click();
   await expect(page.getByRole('button', { name: 'Cambios (2)' })).toBeVisible();
-  await expect(changes.getByRole('listitem').first()).toContainText('Descripción');
+  await expect(changes.getByRole('insertion').first()).toHaveText('Se añade: De qué va.');
 
   await page.goto(`/contenido/${id}?vista=cambios`);
   await page.getByRole('button', { name: 'Publicar la última versión' }).click();
@@ -217,6 +227,51 @@ test('the list leads to what a page would change on the site, saved or not', asy
   await page.getByRole('button', { name: 'Cambios (1)' }).click();
   await expect(page.getByRole('insertion')).toHaveText('Se añade: fué');
   await expectAccessible(page);
+});
+
+/** What the assistant and people have saved, before the site shows any of it (content spec §4). */
+test('a page the site doesn’t show is compared with the version before, or with any other', async ({
+  page,
+}) => {
+  await signedInStaff(page, ['redaccion']);
+  const fields = { title: `Borrador ${tag()}`, description: null, happenedOn: null, byline: null };
+  const post = async (path: string, data: object) => {
+    const answer = await page.request.post(path, {
+      headers: { origin: new URL(page.url()).origin },
+      data,
+    });
+    expect(answer.ok(), await answer.text()).toBe(true);
+    return (await answer.json()) as Record<string, string>;
+  };
+  const path = `/borrador-${tag()}`;
+  const { id } = await post('/api/content', { kind: 'page', path, ...fields, body: 'Uno solo.' });
+  for (const body of ['Uno doble.', 'Uno triple.']) {
+    await post(`/api/content/${id}/revisions`, { ...fields, body });
+  }
+
+  await page.goto(`/contenido/${id}?vista=cambios`);
+  const changes = page.getByRole('region', { name: 'Cambios' });
+  await expect(changes.getByText('Lo que cambia desde esa versión')).toBeVisible();
+  await expect(changes.getByRole('deletion')).toHaveText('Se quita: doble');
+  await expect(changes.getByRole('insertion')).toHaveText('Se añade: triple');
+
+  const against = changes.getByLabel('Comparar con');
+  await expect(against.getByRole('option')).toHaveCount(3);
+  await against.selectOption({ index: 2 });
+  await expect(changes.getByRole('deletion')).toHaveText('Se quita: solo');
+  await against.selectOption({ index: 0 });
+  await expect(
+    changes.getByText('Nada: el texto es el mismo que el de esa versión.'),
+  ).toBeVisible();
+
+  // One that can't be read says so, and is read when asked again.
+  await page.reload();
+  await page.route('**/api/content/*/revisions/*', (route) => route.abort(), { times: 1 });
+  await against.selectOption({ index: 2 });
+  await expect(changes.getByText('No se ha podido leer esa versión.')).toBeVisible();
+  await expectAccessible(page);
+  await changes.getByRole('button', { name: 'Volver a intentarlo' }).click();
+  await expect(changes.getByRole('deletion')).toHaveText('Se quita: solo');
 });
 
 test('an admin without Redacción or Publicación is told where to get them, and sees no content', async ({

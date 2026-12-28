@@ -1,8 +1,7 @@
-import type { Doubt } from '@backoffice/domain/doubts';
 import type { ReactNode } from 'react';
 
 import { css, cx } from '../styled-system/css/index.js';
-import { type BodyDraw, SiteBody } from './Body.js';
+import { type BodyDraw, type BodyNode, SiteBody } from './Body.js';
 import { Heading, type Level } from './Heading.js';
 import * as look from './look.js';
 
@@ -21,6 +20,9 @@ const styles = {
   all: css({ mt: '4' }),
 };
 
+const isEmpty = (body: string | BodyNode): boolean =>
+  typeof body === 'string' ? body.trim() === '' : (body.children ?? []).length === 0;
+
 /**
  * What a doubt's page says (content spec §3d), within the page's sheet (Page.tsx), whose title is the question: the
  * short answer, the long one if there is one, the sources, and the other doubts of its theme.
@@ -35,9 +37,10 @@ export const SiteDoubt = ({
   all,
   words,
 }: {
-  doubt: Pick<Doubt, 'answer' | 'sources'>;
+  /** Each as it's written, or parsed already. */
+  doubt: { answer: string | BodyNode; sources: string | BodyNode | null };
   /** The long answer; empty for none. */
-  body: string;
+  body: string | BodyNode;
   /** The question's level. */
   level?: Level;
   narrow?: boolean;
@@ -59,7 +62,7 @@ export const SiteDoubt = ({
       <div className={styles.answer}>
         <SiteBody body={doubt.answer} {...text} />
       </div>
-      {body.trim() === '' ? null : (
+      {isEmpty(body) ? null : (
         <div className={styles.more}>
           <SiteBody body={body} {...text} />
         </div>

@@ -65,7 +65,7 @@
   },
   {
     "name": "raw HTML is rendered as HTML",
-    "file": "apps/web/src/content/PagePreview.tsx",
+    "file": "apps/web/src/content/body-draw.tsx",
     "old": "html: (source) => <code>{source}</code>",
     "new": "html: (source) => <span dangerouslySetInnerHTML={{ __html: source }} />",
     "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
@@ -73,7 +73,7 @@
   },
   {
     "name": "a link to the site's own pages leads out of the staff app",
-    "file": "apps/web/src/content/PagePreview.tsx",
+    "file": "apps/web/src/content/body-draw.tsx",
     "old": "isOwn(href) ? (",
     "new": "isOwn('') ? (",
     "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
@@ -122,8 +122,8 @@
   {
     "name": "a phrase that changes is said word by word",
     "file": "apps/web/src/content/compare.ts",
-    "old": "    if (space !== '') {\n      removed += space;\n      added += space;\n      space = '';\n    }\n",
-    "new": "    if (space !== '') {\n      flush();\n    }\n",
+    "old": "    if (space.length > 0) {\n      removed.push(...space);\n      added.push(...space);\n      space = [];\n    }\n",
+    "new": "    if (space.length > 0) {\n      flush();\n    }\n",
     "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
     "cwd": "apps/web"
   },
@@ -141,6 +141,118 @@
     "old": "const MOST = 4_000_000;",
     "new": "const MOST = Number.POSITIVE_INFINITY;",
     "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a heading is taken for the first one there is, not the one with its words",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "const HEADINGS = 0.01;",
+    "new": "const HEADINGS = 3;",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a heading of other words is a new one",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "const HEADINGS = 0.01;",
+    "new": "const HEADINGS = 0;",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "what goes comes after what is new in its place",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "    pairs.push(\n      ...removed.slice(next, until).map((block) => ({ kind: 'removed' as const, block })),\n      ...isNew.map((block) => ({ kind: 'added' as const, block })),\n    );",
+    "new": "    pairs.push(\n      ...isNew.map((block) => ({ kind: 'added' as const, block })),\n      ...removed.slice(next, until).map((block) => ({ kind: 'removed' as const, block })),\n    );",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a link that leads elsewhere isn't marked",
+    "file": "apps/web/src/content/marked.ts",
+    "old": "`${node.type} ${node.url ?? ''}`",
+    "new": "`${node.type}`",
+    "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "where a link leads now isn't said",
+    "file": "apps/web/src/content/marked.ts",
+    "old": "areLinks || saidBy(old.words) === saidBy(now.words)",
+    "new": "false",
+    "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a list's items are others once their numbers change",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "node.type === 'listItem' ?",
+    "new": "node.type === 'none' ?",
+    "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a heading's level changes and nothing says so",
+    "file": "apps/web/src/content/marked.ts",
+    "old": "const isOther = kindOf(pair.old.node) !== kindOf(node);",
+    "new": "const isOther = false;",
+    "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "what changes and looks the same isn't said",
+    "file": "apps/web/src/content/marked.ts",
+    "old": "      hasUnseen ||= !hasMark(both);\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a doubt's search words change and nothing says so",
+    "file": "apps/web/src/content/marked.ts",
+    "old": "(before.doubt?.keywords ?? null) !== (after.doubt?.keywords ?? null) ||",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a time in a text is lost where versions are compared",
+    "file": "apps/web/src/content/marked.ts",
+    "old": "  if (AS_WRITTEN.has(node.type)) {",
+    "new": "  if (AS_WRITTEN.has('')) {",
+    "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a version is compared with the one before and not with the site's",
+    "file": "apps/web/src/content/against.ts",
+    "old": "shown ?? revisions[at + 1] ?? others[0]",
+    "new": "revisions[at + 1] ?? shown ?? others[0]",
+    "cmd": "pnpm exec vitest run src/content/against.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a version is compared with itself",
+    "file": "apps/web/src/content/against.ts",
+    "old": "revisions.filter(({ id }) => id !== seen)",
+    "new": "[...revisions]",
+    "cmd": "pnpm exec vitest run src/content/against.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a comparison with another version is said to be with the site",
+    "file": "apps/web/src/content/ComparedChanges.tsx",
+    "old": "version.id === id && version.isShown",
+    "new": "version.id === id",
+    "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "sources that go aren't seen going",
+    "file": "apps/web/src/content/PagePreview.tsx",
+    "old": "oldSources === null && sources === null",
+    "new": "sources === null",
+    "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
     "cwd": "apps/web"
   }
 ]

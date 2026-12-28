@@ -107,12 +107,22 @@ describe('what a version changes (content spec §4)', () => {
   it('takes a paragraph for a new one when it shares little with the one it replaces', () => {
     expect(
       changes(
-        'Uno.\n\nEl perro ladra fuerte.\n\nTres.',
+        'Uno.\n\nEl perro ladra en casa.\n\nTres.',
         'Uno.\n\nMañana lloverá en Vigo.\n\nTres.',
       ),
     ).toEqual([
+      ['text', null, '[-El perro ladra en casa.-]'],
       ['text', null, '{+Mañana lloverá en Vigo.+}'],
-      ['text', null, '[-El perro ladra fuerte.-]'],
+    ]);
+  });
+
+  it('takes a heading for the one with its words, past a new one', () => {
+    expect(
+      changes('Uno.\n\n# Fuentes\n\nDos.', 'Uno.\n\n# Apoyos\n\nTres.\n\n## Fuentes\n\nDos.'),
+    ).toEqual([
+      ['heading', null, '{+# Apoyos+}'],
+      ['text', 'Apoyos', '{+Tres.+}'],
+      ['heading', null, '#{+#+} Fuentes'],
     ]);
   });
 

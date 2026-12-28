@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 
 import { ContentEditor } from '@/content/ContentEditor';
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentItem, getShownRevision, getSiteAround } from '@/content/data';
+import { getAgainst, getContentItem, getSiteAround } from '@/content/data';
 import { MoveForm } from '@/content/MoveForm';
 import { navigationText } from '@/content/navigation-text';
 import { PublishButtons } from '@/content/PublishButtons';
@@ -54,8 +54,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
       </AppShell>
     );
   }
-  // Compared with what is written, saved or not, so the version the site shows even when it's the draft.
-  const [around, shown] = await Promise.all([getSiteAround(), getShownRevision(item)]);
+  const [around, against] = await Promise.all([getSiteAround(), getAgainst(item, item.draft)]);
   const text = contentText(t);
   const publisher = canPublish(me);
   const draftShown = item.publishedRevisionId === item.draft.id;
@@ -87,7 +86,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
             {t('content.publish.title')}
           </h2>
           <p className={styles.text}>{state}</p>
-          {shown === null || draftShown ? null : (
+          {item.publishedRevisionId === null || draftShown ? null : (
             <p className={styles.text}>
               <Link href="?vista=cambios#editar" className={styles.link}>
                 {t('content.changes.see')}
@@ -114,7 +113,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
           <ContentEditor
             kind={item.kind}
             item={{ id: item.id, path: item.path, draft: item.draft }}
-            shown={shown}
+            against={against}
             around={around}
             text={text}
             siteText={navigationText(t)}

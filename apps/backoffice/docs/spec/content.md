@@ -314,19 +314,27 @@ lead to it. Nothing written is lost between one and another.
   site. Links to the site's own pages say where they lead and don't lead there; the join form is said in words, since
   nothing is loaded from anyone else's site; and a section's cards say each page's latest title and description, which
   may not be published yet.
-- **Cambios:** what publishing this would change on the site, saved or not, where the site shows the page: its title, its
-  description, and each paragraph or block that isn't the same, under its heading, word by word. The text is compared as
-  it's written, so a link that leads elsewhere is a change too. What goes is struck through and what comes underlined.
+- **Cambios** (PLAN R115): what changes in this, saved or not, from another version: the one the site shows, so what
+  publishing this would change there; where it shows none, or that very one, the version saved before; or any other,
+  chosen in "Comparar con". A page saved once has none before, and says so. What goes is struck through and what comes
+  underlined, word by word, seen in either of two ways:
+  - **En la página:** in its place, over the page as it would be. A paragraph or block that comes or goes is beside a
+    rule, with what happens to it said over it; where the words don't tell what changes (a link's address, a heading's
+    level, a block's options), how it was is said too.
+  - **En una lista:** the title, the description, and each paragraph or block that isn't the same, under its heading, as
+    it's written. What the page doesn't show, a doubt's search words or the same thing written another way, is only
+    here, and the page says when there's some.
 
 The list of pages leads from "Publicada, con cambios sin publicar" to **Cambios**, and so does the page's own state. A
-version already saved is seen the same two last ways. Below are the page's address and its versions, with who saved each.
+version already saved is seen the same two last ways, compared with any other. Below are the page's address and its
+versions, with who saved each.
 
 ## 5. Publishing
 
 | Action   | Who                        | What it does                                                                 |
 | -------- | -------------------------- | ---------------------------------------------------------------------------- |
 | Save     | `redaccion`, `publicacion` | A new revision; the draft moves to it; the site doesn't change               |
-| Preview  | `redaccion`, `publicacion` | Any version as the site would show it, and what it would change there (§4)   |
+| Preview  | `redaccion`, `publicacion` | Any version as the site would show it, and what changes from another (§4)    |
 | Publish  | `publicacion`              | The draft (or a chosen earlier revision) is what the site shows, from now on |
 | Schedule | `publicacion`              | The draft goes live at `publish_at`; cancelling it clears both               |
 | Withdraw | `publicacion`              | The site stops showing it: 404, or a redirect if the page moved              |

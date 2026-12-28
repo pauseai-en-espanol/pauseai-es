@@ -2,18 +2,20 @@
 
 import { fill } from '@/fill';
 
+import type { Against } from './against';
 import type { Change, Written } from './compare';
 import type { SiteAround } from './data';
 import type { NavigationText } from './navigation-text';
 import type { ContentText } from './text';
 
-import { Changes } from './Changes';
+import { ComparedChanges } from './ComparedChanges';
 import * as navigation from './navigation-styles';
-import { NavigationPreview } from './NavigationPreview';
-import { PagePreview } from './PagePreview';
+import { PageOnSite } from './PageOnSite';
 import { SiteSize } from './SiteFrame';
 import { useSiteSize } from './use-site-size';
-import { useChanges, useView, type View } from './use-view';
+import { useAgainst, useView, type View } from './use-view';
+
+const VIEWS: readonly View[] = ['previa', 'cambios'];
 
 export const ViewSwitch = ({
   views,
@@ -31,88 +33,54 @@ export const ViewSwitch = ({
   <div role="group" aria-label={text.label} className={navigation.segments}>
     {views.map((one) => (
       <button key={one} type="button" aria-pressed={view === one} onClick={() => onView(one)}>
-        {one === 'cambios'
-          ? fill(text.cambios, { count: String(changes?.length ?? 0) })
-          : text[one]}
+        {one !== 'cambios'
+          ? text[one]
+          : changes === undefined
+            ? text.unread
+            : fill(text.cambios, { count: String(changes.length) })}
       </button>
     ))}
   </div>
 );
 
-/** A page within the site, its menu and footer around it, in either size; what's beside the size's buttons is `bar`. */
-export const PageOnSite = ({
-  path,
-  page,
-  around,
-  narrow,
-  text,
-  siteText,
-}: {
-  path: string;
-  page: Written;
-  around: SiteAround;
-  narrow: boolean;
-  text: ContentText;
-  siteText: NavigationText;
-}) => (
-  <NavigationPreview
-    // A size of its own: a phone's menu starts closed in each.
-    key={String(narrow)}
-    document={around.navigation}
-    pages={around.pages}
-    drawings={around.drawings}
-    narrow={narrow}
-    text={siteText}
-  >
-    <PagePreview
-      path={path}
-      page={page}
-      pages={around.pages}
-      doubts={around.doubts}
-      narrow={narrow}
-      text={text.blocks}
-    />
-  </NavigationPreview>
-);
-
-/** A version already saved: as the site would show it, and what it would change there. */
+/** A version already saved: as the site would show it, and what changes in it from another. */
 export const PageVersion = ({
   path,
   page,
-  shown,
+  against,
   around,
   text,
   siteText,
 }: {
   path: string;
   page: Written;
-  shown: Written | null;
+  against: Against;
   around: SiteAround;
   text: ContentText;
   siteText: NavigationText;
 }) => {
-  const views: View[] = shown === null ? ['previa'] : ['previa', 'cambios'];
-  const [view, setView] = useView(views);
-  const changes = useChanges(shown, page);
+  const [view, setView] = useView(VIEWS);
+  const compared = useAgainst(against, page);
   const { narrow, setNarrow } = useSiteSize();
   return (
     <>
       <div className={navigation.toolbar}>
-        {views.length > 1 ? (
-          <ViewSwitch
-            views={views}
-            view={view}
-            onView={setView}
-            changes={changes}
-            text={text.views}
-          />
-        ) : null}
+        <ViewSwitch
+          views={VIEWS}
+          view={view}
+          onView={setView}
+          changes={compared.changes}
+          text={text.views}
+        />
         {view === 'previa' ? (
           <SiteSize narrow={narrow} onChange={setNarrow} text={siteText} />
         ) : null}
       </div>
-      {view === 'cambios' && changes ? (
-        <Changes changes={changes} text={text.changes} />
+      {view === 'cambios' ? (
+        <ComparedChanges
+          {...{ against, compared, path, page, around, narrow, text, siteText }}
+          onNarrow={setNarrow}
+        />
       ) : (
         <PageOnSite {...{ path, page, around, narrow, text, siteText }} />
       )}

@@ -68,8 +68,10 @@ test('a doubt is written, seen as the site shows it and changed, and a page look
   await expect(page.getByText('Hay cambios sin guardar.')).toBeVisible();
   await page.getByRole('button', { name: 'Cambios (1)' }).click();
   const changes = page.getByRole('region', { name: 'Cambios' });
+  await expect(changes.getByRole('article').getByRole('deletion')).toContainText('eso');
+  await expectAccessible(page);
+  await changes.getByRole('button', { name: 'En una lista' }).click();
   await expect(changes.getByText('Respuesta corta')).toBeVisible();
-  await expect(changes.getByRole('deletion')).toContainText('eso');
   await page.getByRole('button', { name: 'Guardar versión' }).click();
   await expect(page.getByText('Versión guardada.')).toBeVisible();
 

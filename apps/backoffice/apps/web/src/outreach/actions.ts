@@ -1,7 +1,6 @@
 'use client';
 
-import { read } from '@/onboarding/actions';
-import { send } from '@/write';
+import { read, send } from '@/write';
 
 import type { ContactFilters } from './filters';
 import type {

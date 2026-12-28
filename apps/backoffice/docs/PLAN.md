@@ -1130,6 +1130,12 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   ciego"), which describe whoever asks. They open with their short answers, without waiting for the long ones. The
   writing assistant drafts them, as it does the pages, which is how the list's 24 come in; the page of
   counterarguments, never published, becomes theirs.
+- **R115. Changes are seen over the page, and from any version** (Dani, 2026-12-28: "el preview me gusta, pero ¿hemos
+  trabajado algo en lo que respecta al diff?"). R112's list was only there for a page the site shows, and most drafts,
+  the assistant's too, are of pages it doesn't show yet. Cambios is now always there, compared with the version before
+  where the site shows none, or with any chosen; and it's seen on the page itself, the list being the other way
+  (content spec §4). It's still made in the browser and nothing of it is stored: another version is read from the API
+  when it's chosen, by the route the version's own page has.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

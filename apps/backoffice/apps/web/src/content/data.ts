@@ -10,6 +10,7 @@ import { forwardedRequest, PAGE_OF } from '@/session';
 import type { PageCard } from './navigation-draft';
 import type { Drawings } from './SiteFrame';
 
+import { type Against, againstOf } from './against';
 import { drawingsOf } from './drawings';
 import {
   type ContentItem,
@@ -158,20 +159,24 @@ export const getSiteAround = async (): Promise<SiteAround> => {
   };
 };
 
-/** The version of an item the site shows, for what another would change; none where it shows none. */
-export const getShownRevision = async ({
-  id,
-  publishedRevisionId,
-  draft,
-}: ContentItem): Promise<Revision | null> => {
-  if (publishedRevisionId === null) {
-    return null;
-  }
-  if (publishedRevisionId === draft.id) {
-    return draft;
-  }
-  const revision = await getRevision(id, publishedRevisionId);
-  return isUnavailable(revision) ? null : revision;
+/**
+ * What a version of an item is compared with, the one it starts with already read: for one saved, `isSaved`, any other;
+ * for what is being written on top of it, it too.
+ */
+export const getAgainst = async (
+  { id, revisions }: ContentItem,
+  seen: Revision,
+  isSaved = false,
+): Promise<Against> => {
+  const against = againstOf(id, revisions, isSaved ? seen.id : null);
+  const { first } = against;
+  const start = first === null || first === seen.id ? seen : await getRevision(id, first);
+  return {
+    ...against,
+    read: Object.fromEntries(
+      [seen, ...(isUnavailable(start) ? [] : [start])].map((one) => [one.id, one]),
+    ),
+  };
 };
 
 /** The site's pages as a link may choose one, by their address. */

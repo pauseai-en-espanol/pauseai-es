@@ -1,4 +1,5 @@
 import type { Doubt } from '@backoffice/domain/doubts';
+import type { BodyNode } from '@pauseai-es/site-ui/Body';
 
 import { parseContent } from '@backoffice/domain/content';
 
@@ -90,55 +91,82 @@ const steps = <T>(before: readonly T[], after: readonly T[]): Step<T>[] => {
   ];
 };
 
+/** The same, of things told apart by their `key`; what is kept is as it is in `after`. */
+export const align = <T>(
+  before: readonly T[],
+  after: readonly T[],
+  key: (item: T) => string,
+): Step<T>[] => {
+  let [i, j] = [0, 0];
+  return steps(before.map(key), after.map(key)).map(({ kind }) => {
+    const item = (kind === 'removed' ? before[i] : after[j]) as T;
+    i += kind === 'added' ? 0 : 1;
+    j += kind === 'removed' ? 0 : 1;
+    return { kind, item };
+  });
+};
+
 const WORDS = /\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu;
-const wordsOf = (text: string): string[] => text.match(WORDS) ?? [];
+export const wordsOf = (text: string): string[] => text.match(WORDS) ?? [];
+export const isSpace = (word: string): boolean => /^\s+$/u.test(word);
+
+export interface Phrase<T> {
+  kind: Part['kind'];
+  words: T[];
+}
 
 /** Two texts word by word: what was removed before what was added in its place, a phrase whole and not word by word. */
-export const compareWords = (before: string, after: string): Part[] => {
-  const parts: Part[] = [];
-  let [removed, added, space] = ['', '', ''];
+export const comparePhrases = <T>(
+  before: readonly T[],
+  after: readonly T[],
+  key: (word: T) => string,
+  isBlank: (word: T) => boolean,
+): Phrase<T>[] => {
+  const phrases: Phrase<T>[] = [];
+  let [removed, added, space]: [T[], T[], T[]] = [[], [], []];
   const flush = () => {
-    if (removed !== '') {
-      parts.push({ kind: 'removed', text: removed });
+    for (const phrase of [
+      { kind: 'removed' as const, words: removed },
+      { kind: 'added' as const, words: added },
+      { kind: 'same' as const, words: space },
+    ]) {
+      if (phrase.words.length > 0) {
+        phrases.push(phrase);
+      }
     }
-    if (added !== '') {
-      parts.push({ kind: 'added', text: added });
-    }
-    if (space !== '') {
-      parts.push({ kind: 'same', text: space });
-    }
-    [removed, added, space] = ['', '', ''];
+    [removed, added, space] = [[], [], []];
   };
-  for (const { kind, item } of steps(wordsOf(before), wordsOf(after))) {
+  for (const { kind, item } of align(before, after, key)) {
     if (kind === 'same') {
-      if (/^\s+$/u.test(item) && (removed !== '' || added !== '')) {
+      if (isBlank(item) && (removed.length > 0 || added.length > 0)) {
         // Between two words that change, the space is part of the phrase; before one that doesn't, it isn't.
-        space += item;
+        space.push(item);
         continue;
       }
       flush();
-      const last = parts.at(-1);
+      const last = phrases.at(-1);
       if (last?.kind === 'same') {
-        last.text += item;
+        last.words.push(item);
       } else {
-        parts.push({ kind: 'same', text: item });
+        phrases.push({ kind: 'same', words: [item] });
       }
       continue;
     }
-    if (space !== '') {
-      removed += space;
-      added += space;
-      space = '';
+    if (space.length > 0) {
+      removed.push(...space);
+      added.push(...space);
+      space = [];
     }
-    if (kind === 'removed') {
-      removed += item;
-    } else {
-      added += item;
-    }
+    (kind === 'removed' ? removed : added).push(item);
   }
   flush();
-  return parts;
+  return phrases;
 };
+
+export const compareWords = (before: string, after: string): Part[] =>
+  comparePhrases(wordsOf(before), wordsOf(after), (word) => word, isSpace).map(
+    ({ kind, words }) => ({ kind, text: words.join('') }),
+  );
 
 /** How many words of what stays the same are kept beside what changes. */
 const BESIDE = 12;
@@ -165,28 +193,33 @@ export const aroundChanges = (parts: readonly Part[]): Part[] =>
     };
   });
 
-interface Block {
+/** A block of a body, or of one of its blocks. */
+export interface Block {
+  node: BodyNode;
   source: string;
   /** A heading's own words. */
   heading: string | null;
   under: string | null;
 }
 
-interface Node {
-  type: string;
-  value?: string;
-  children?: Node[];
-  position?: { start: { offset?: number }; end: { offset?: number } };
-}
-const wordsIn = (node: Node): string =>
+const wordsIn = (node: BodyNode): string =>
   node.value ?? (node.children ?? []).map((child) => wordsIn(child)).join('');
 
-const blocksOf = (body: string): Block[] => {
+/** A block as it's written; an item without its number, which changes with those before it. */
+const sourceOf = (node: BodyNode, body: string): string => {
+  const [first, last] =
+    node.type === 'listItem' ? [node.children?.[0], node.children?.at(-1)] : [node, node];
+  return body.slice(first?.position?.start.offset ?? 0, last?.position?.end.offset ?? 0);
+};
+
+/** `nodes`, blocks of `body`, each as it's written there. */
+export const blocksIn = (nodes: readonly BodyNode[], body: string): Block[] => {
   let under: string | null = null;
-  return (parseContent(body).children as Node[]).map((node) => {
+  return nodes.map((node) => {
     const heading = node.type === 'heading' ? wordsIn(node) : null;
     const block = {
-      source: body.slice(node.position?.start.offset, node.position?.end.offset),
+      node,
+      source: sourceOf(node, body),
       heading,
       under,
     };
@@ -194,14 +227,16 @@ const blocksOf = (body: string): Block[] => {
     return block;
   });
 };
+export const blocksOf = (body: string): Block[] =>
+  blocksIn((parseContent(body) as BodyNode).children ?? [], body);
 
-/** How alike two blocks are, by the words they share: 1 with the same ones, 0 with none. */
-const likeness = (a: string, b: string): number => {
-  const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  const [ours, theirs] = [words(a), words(b)];
-  if (ours.length + theirs.length === 0) {
-    return 0;
-  }
+/** From here on, a block is another one rewritten: how many of their words they share, 1 with all of them. */
+const ALIKE = 0.4;
+/** A heading may be a word or two, all of them others now: still the one it replaces, if there's none more alike. */
+const HEADINGS = 0.01;
+
+const wordsKept = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const likeness = (ours: readonly string[], theirs: readonly string[]): number => {
   const left = new Map<string, number>();
   for (const word of ours) {
     left.set(word, (left.get(word) ?? 0) + 1);
@@ -214,84 +249,131 @@ const likeness = (a: string, b: string): number => {
       left.set(word, count - 1);
     }
   }
-  return (2 * shared) / (ours.length + theirs.length);
+  return shared === 0 ? 0 : (2 * shared) / (ours.length + theirs.length);
 };
-/** From here on, a block is another one rewritten. */
-const ALIKE = 0.4;
 
-const change = (block: Block, parts: Part[]): Change => ({
-  what: block.heading === null ? 'text' : 'heading',
-  under: block.heading === null ? block.under : null,
-  parts,
-});
+/** Past this many, blocks one after another are all taken as others: it would take too long to pair them. */
+const MOST_PAIRS = 40_000;
 
-/** Blocks removed and added in the same place: each one added is the first alike of those removed, or a new one. */
-const rewritten = (removed: readonly Block[], added: readonly Block[]): Change[] => {
-  const changes: Change[] = [];
-  let next = 0;
-  const gone = (until: number) => {
-    for (const block of removed.slice(next, until)) {
-      changes.push(change(block, [{ kind: 'removed', text: block.source }]));
+/** Which of the blocks removed each one added rewrites, by its place: the most alike they can be, in their order. */
+const rewrites = (removed: readonly Block[], added: readonly Block[]): Map<number, number> => {
+  const pairs = new Map<number, number>();
+  if (removed.length * added.length > MOST_PAIRS) {
+    return pairs;
+  }
+  const [ours, theirs] = [removed, added].map((blocks) =>
+    blocks.map(({ source }) => wordsKept(source)),
+  ) as [string[][], string[][]];
+  const width = added.length + 1;
+  const alike = new Float64Array(removed.length * width);
+  const best = new Float64Array((removed.length + 1) * width);
+  const at = (values: Float64Array, row: number, column: number) =>
+    values[row * width + column] ?? 0;
+  for (let row = removed.length - 1; row >= 0; row -= 1) {
+    for (let column = added.length - 1; column >= 0; column -= 1) {
+      const much = likeness(ours[row] ?? [], theirs[column] ?? []);
+      const areHeadings = removed[row]?.heading !== null && added[column]?.heading !== null;
+      const worth = much >= ALIKE ? much : areHeadings ? HEADINGS : 0;
+      alike[row * width + column] = worth;
+      best[row * width + column] = Math.max(
+        at(best, row + 1, column),
+        at(best, row, column + 1),
+        worth === 0 ? 0 : worth + at(best, row + 1, column + 1),
+      );
     }
-    next = until;
-  };
-  for (const block of added) {
-    const alike = removed.findIndex(
-      (old, index) => index >= next && likeness(old.source, block.source) >= ALIKE,
+  }
+  let [row, column] = [0, 0];
+  while (row < removed.length && column < added.length) {
+    const worth = at(alike, row, column);
+    if (worth > 0 && at(best, row, column) === worth + at(best, row + 1, column + 1)) {
+      pairs.set(column, row);
+      row += 1;
+      column += 1;
+    } else if (at(best, row, column) === at(best, row + 1, column)) {
+      row += 1;
+    } else {
+      column += 1;
+    }
+  }
+  return pairs;
+};
+
+/** A block in both versions, or in one of them alone. */
+export type Pair =
+  | { kind: 'same'; block: Block }
+  | { kind: 'added'; block: Block }
+  | { kind: 'removed'; block: Block }
+  | { kind: 'rewritten'; old: Block; block: Block };
+
+/**
+ * Blocks removed and added in the same place: each one added is another rewritten, or a new one. What goes comes before
+ * what is new in its place.
+ */
+const rewritten = (removed: readonly Block[], added: readonly Block[]): Pair[] => {
+  const pairsOf = rewrites(removed, added);
+  const pairs: Pair[] = [];
+  let next = 0;
+  let isNew: Block[] = [];
+  const gone = (until: number) => {
+    pairs.push(
+      ...removed.slice(next, until).map((block) => ({ kind: 'removed' as const, block })),
+      ...isNew.map((block) => ({ kind: 'added' as const, block })),
     );
-    // A heading may be a word or two, all of them others now.
-    const found =
-      alike === -1 && block.heading !== null
-        ? removed.findIndex((old, index) => index >= next && old.heading !== null)
-        : alike;
-    if (found === -1) {
-      changes.push(change(block, [{ kind: 'added', text: block.source }]));
+    next = until;
+    isNew = [];
+  };
+  for (const [index, block] of added.entries()) {
+    const found = pairsOf.get(index);
+    const old = found === undefined ? undefined : removed[found];
+    if (found === undefined || old === undefined) {
+      isNew.push(block);
       continue;
     }
     gone(found);
     next = found + 1;
-    changes.push(
-      change(block, aroundChanges(compareWords(removed[found]?.source ?? '', block.source))),
-    );
+    pairs.push({ kind: 'rewritten', old, block });
   }
   gone(removed.length);
-  return changes;
+  return pairs;
 };
 
-const bodyChanges = (before: string, after: string): Change[] => {
-  const [old, now] = [blocksOf(before), blocksOf(after)];
-  const changes: Change[] = [];
+/** The blocks of both versions in the order of the page, each with the one it rewrites. */
+export const compareBlocks = (before: readonly Block[], after: readonly Block[]): Pair[] => {
+  const pairs: Pair[] = [];
   let [removed, added]: [Block[], Block[]] = [[], []];
-  let [i, j] = [0, 0];
   const flush = () => {
-    changes.push(...rewritten(removed, added));
+    pairs.push(...rewritten(removed, added));
     [removed, added] = [[], []];
   };
-  for (const { kind } of steps(
-    old.map(({ source }) => source),
-    now.map(({ source }) => source),
-  )) {
+  for (const { kind, item } of align(before, after, ({ source }) => source)) {
     if (kind === 'same') {
       flush();
-    }
-    if (kind !== 'added') {
-      const block = old[i];
-      i += 1;
-      if (kind === 'removed' && block) {
-        removed.push(block);
-      }
-    }
-    if (kind !== 'removed') {
-      const block = now[j];
-      j += 1;
-      if (kind === 'added' && block) {
-        added.push(block);
-      }
+      pairs.push({ kind, block: item });
+    } else {
+      (kind === 'removed' ? removed : added).push(item);
     }
   }
   flush();
-  return changes;
+  return pairs;
 };
+
+const partsOf = (pair: Exclude<Pair, { kind: 'same' }>): Part[] =>
+  pair.kind === 'rewritten'
+    ? aroundChanges(compareWords(pair.old.source, pair.block.source))
+    : [{ kind: pair.kind, text: pair.block.source }];
+
+const bodyChanges = (before: string, after: string): Change[] =>
+  compareBlocks(blocksOf(before), blocksOf(after)).flatMap((pair) =>
+    pair.kind === 'same'
+      ? []
+      : [
+          {
+            what: pair.block.heading === null ? ('text' as const) : ('heading' as const),
+            under: pair.block.heading === null ? pair.block.under : null,
+            parts: partsOf(pair),
+          },
+        ],
+  );
 
 /** Every change from one version to another, in the order of the page. */
 export const contentChanges = (before: Written, after: Written): Change[] => {

@@ -80,15 +80,64 @@ export const changes = css({
     borderRadius: 'md',
   },
   '& > li > p + p': { marginBlockStart: '1', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
-  '& del, & ins': { paddingInline: '0.5', borderRadius: 'sm' },
-  '& del': { bg: 'bg.negative', color: 'fg.negative', textDecoration: 'line-through' },
-  '& ins': {
-    bg: 'bg.positive',
-    color: 'fg.positive',
-    fontWeight: 'bold',
-    textDecoration: 'underline',
-  },
-  '& del + ins': { marginInlineStart: '1' },
+});
+
+/** Words that go and words that come, in the list and over the page. */
+export const wordsRemoved = css({
+  paddingInline: '0.5',
+  borderRadius: 'sm',
+  bg: 'bg.negative',
+  color: 'fg.negative',
+  textDecoration: 'line-through',
+  '& + ins': { marginInlineStart: '1' },
+});
+export const wordsAdded = css({
+  paddingInline: '0.5',
+  borderRadius: 'sm',
+  bg: 'bg.positive',
+  color: 'fg.positive',
+  fontWeight: 'bold',
+  textDecoration: 'underline',
+});
+
+/** Whole blocks of the page that go, come or change: beside a rule, with what happens to them over it. */
+export const blockMark = css({
+  borderInlineStartWidth: '4px',
+  borderInlineStartStyle: 'solid',
+  borderInlineStartColor: 'border.default',
+  paddingInlineStart: '3',
+  '&[data-kind=removed]': { borderInlineStartColor: 'fg.negative' },
+  '&[data-kind=added]': { borderInlineStartColor: 'fg.positive' },
+  '&[data-kind=removed] > p': { bg: 'bg.negative', color: 'fg.negative' },
+  '&[data-kind=added] > p': { bg: 'bg.positive', color: 'fg.positive' },
+});
+export const blockMarkLabel = css({
+  width: 'fit-content',
+  marginBlockEnd: '2',
+  paddingInline: '1.5',
+  borderRadius: 'sm',
+  bg: 'bg.subtle',
+  color: 'fg.default',
+  fontSize: 'sm',
+  fontWeight: 'bold',
+  overflowWrap: 'anywhere',
+});
+export const blockMarkBody = css({
+  display: 'block',
+  'del&': { textDecoration: 'line-through' },
+  'ins&': { textDecoration: 'none' },
+  '& > * + *': { marginBlockStart: '4' },
+});
+
+/** The bar over the changes: what they are compared with, and how they are seen. */
+export const changesBar = css({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'end',
+  gap: '3',
+  marginBlockEnd: '3',
+  '& > div': { minWidth: '0', maxWidth: '100%' },
+  '& select': { width: '100%', minWidth: '0' },
 });
 
 /** What the site puts in place (the join form, a video, an image): said in words, not loaded. */

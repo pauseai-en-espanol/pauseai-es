@@ -12,9 +12,14 @@ import * as look from './look.js';
  * become anything but text.
  */
 
-interface MdNode {
+/**
+ * A piece of a body, as the backoffice's parsing gives it. A `mark` is no Markdown's: the backoffice puts it around what
+ * changes from one version to another (`BodyDraw.mark`), and a body as it's written has none.
+ */
+export interface BodyNode {
   type: string;
-  children?: MdNode[];
+  children?: BodyNode[];
+  mark?: BodyMark;
   value?: string;
   depth?: number;
   ordered?: boolean | null;
@@ -27,6 +32,14 @@ interface MdNode {
   label?: string | null;
   identifier?: string;
   position?: { start: { offset?: number }; end: { offset?: number } };
+}
+
+export interface BodyMark {
+  kind: 'added' | 'changed' | 'removed';
+  /** Whether it is around whole blocks, or words of one. */
+  isBlock: boolean;
+  /** How it was written, where what changes isn't in its words. */
+  was?: string | null;
 }
 
 const YOUTUBE_ID = /^[\w-]{11}$/u;
@@ -48,6 +61,8 @@ export interface BodyDraw {
   /** An uploaded image, and raw HTML, which can't be saved: nothing on the site. */
   image?: (alt: string) => ReactNode;
   html?: (source: string) => ReactNode;
+  /** What changes from another version, where a version is compared; none on the site. */
+  mark?: (mark: BodyMark, children: ReactNode) => ReactNode;
 }
 
 const prose = css({
@@ -111,25 +126,27 @@ export const SiteBody = ({
   narrow = false,
   draw,
 }: {
-  body: string;
+  /** As it's written, or parsed already. */
+  body: string | BodyNode;
   /** The page's title's level: the body's headings start one below. */
   level?: Level;
   narrow?: boolean;
   draw: BodyDraw;
 }) => {
-  const root = parseContent(body) as unknown as MdNode;
+  const written = typeof body === 'string' ? body : '';
+  const root = typeof body === 'string' ? (parseContent(body) as unknown as BodyNode) : body;
 
-  const children = (node: MdNode): ReactNode =>
+  const children = (node: BodyNode): ReactNode =>
     (node.children ?? []).map((child, index) => <Fragment key={index}>{render(child)}</Fragment>);
 
   /** An inline `:name` is text (content.ts): printed as it was written. */
-  const source = (node: MdNode): string => {
+  const source = (node: BodyNode): string => {
     const start = node.position?.start.offset;
     const end = node.position?.end.offset;
-    return start === undefined || end === undefined ? '' : body.slice(start, end);
+    return start === undefined || end === undefined ? '' : written.slice(start, end);
   };
 
-  const render = (node: MdNode): ReactNode => {
+  const render = (node: BodyNode): ReactNode => {
     switch (node.type) {
       case 'paragraph':
         return <p>{children(node)}</p>;
@@ -191,7 +208,7 @@ export const SiteBody = ({
       case 'table': {
         const [head, ...rows] = node.children ?? [];
         const align = node.align ?? [];
-        const cells = (row: MdNode, Cell: 'th' | 'td') =>
+        const cells = (row: BodyNode, Cell: 'th' | 'td') =>
           (row.children ?? []).map((cell, index) => (
             <Cell key={index} style={align[index] ? { textAlign: align[index] } : undefined}>
               {children(cell)}
@@ -224,6 +241,8 @@ export const SiteBody = ({
         return renderContainer(node);
       case 'leafDirective':
         return renderLeaf(node);
+      case 'mark':
+        return node.mark ? (draw.mark?.(node.mark, children(node)) ?? null) : null;
       case 'html':
         // Refused when saved (content.ts), and never passed through.
         return draw.html?.(node.value ?? '') ?? null;
@@ -232,7 +251,7 @@ export const SiteBody = ({
     }
   };
 
-  const renderContainer = (node: MdNode): ReactNode => {
+  const renderContainer = (node: BodyNode): ReactNode => {
     const attributes = node.attributes ?? {};
     if (node.name === 'recuadro') {
       return (
@@ -255,7 +274,7 @@ export const SiteBody = ({
     return <div>{children(node)}</div>;
   };
 
-  const renderLeaf = (node: MdNode): ReactNode => {
+  const renderLeaf = (node: BodyNode): ReactNode => {
     if (node.name === 'formulario-inscripcion') {
       return draw.joinForm();
     }
@@ -267,7 +286,7 @@ export const SiteBody = ({
       const end = node.position?.end.offset ?? start;
       return draw.subpages(
         node.attributes?.orden,
-        (block) => body.slice(0, start) + block + body.slice(end),
+        (block) => written.slice(0, start) + block + written.slice(end),
       );
     }
     const id = node.attributes?.youtube ?? '';

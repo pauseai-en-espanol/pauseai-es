@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentItem, getRevision, getShownRevision, getSiteAround } from '@/content/data';
+import { getAgainst, getContentItem, getRevision, getSiteAround } from '@/content/data';
 import { navigationText } from '@/content/navigation-text';
 import { PageVersion } from '@/content/PageViews';
 import { PublishButtons } from '@/content/PublishButtons';
@@ -57,10 +57,7 @@ const RevisionPage = async ({
   }
   const text = contentText(t);
   const shown = item.publishedRevisionId === revision.id;
-  const [around, onSite] = await Promise.all([
-    getSiteAround(),
-    shown ? null : getShownRevision(item),
-  ]);
+  const [around, against] = await Promise.all([getSiteAround(), getAgainst(item, revision, true)]);
   return (
     <AppShell me={me} section={item.kind === 'doubt' ? '/contenido/dudas' : undefined}>
       <Announcer>
@@ -91,7 +88,7 @@ const RevisionPage = async ({
         <PageVersion
           path={item.path}
           page={revision}
-          shown={onSite}
+          against={against}
           around={around}
           text={text}
           siteText={navigationText(t)}

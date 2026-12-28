@@ -4,9 +4,8 @@ import { useRef, useState } from 'react';
 
 import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
-import { messageFor } from '@/write';
+import { messageFor, read } from '@/write';
 
-import { read } from './actions';
 import { type PersonLabels, PersonRow } from './PersonItem';
 import * as styles from './styles';
 import { parsePeople, type PersonSummary } from './types';

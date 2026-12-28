@@ -10,12 +10,12 @@ import { useRouter } from 'next/navigation';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 
 import { fill } from '@/fill';
-import { read } from '@/onboarding/actions';
 import { personName } from '@/onboarding/names';
 import { parseSummary, type PersonSummary } from '@/onboarding/types';
 import { Icon } from '@/ui/Icon';
 import { icons } from '@/ui/icons';
 import { srOnly } from '@/ui/styles';
+import { read } from '@/write';
 
 import * as styles from './search-styles';
 import { isSearchShortcut, searchShortcutAria, useApple } from './shortcut';

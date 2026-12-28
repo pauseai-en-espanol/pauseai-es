@@ -3,8 +3,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { Against } from './against';
+
 import { Changes } from './Changes';
-import { contentChanges } from './compare';
+import { contentChanges, type Written } from './compare';
 import { navigationText } from './navigation-text';
 import { PagePreview } from './PagePreview';
 import { PageVersion } from './PageViews';
@@ -175,14 +177,66 @@ describe('the doubts in a preview (content spec §3d)', () => {
   });
 });
 
+describe('a page with what changes in it from another version (content spec §4)', () => {
+  const compared = (before: Written, page: Written, more = {}) =>
+    preview('', { page, compared: { before, text: text.changes }, ...more });
+  const goes = (words: string) => `<del[^>]*><span[^>]*>Se quita: </span>${words}</del>`;
+  const comes = (words: string) => `<ins[^>]*><span[^>]*>Se añade: </span>${words}</ins>`;
+  const at = (...parts: string[]) => new RegExp(parts.join(''), 'u');
+
+  it('has it in its place: in its title, its description and its text', () => {
+    const out = compared(
+      { title: 'La pausa', description: 'De qué va.', body: 'Uno dos.\n\nSobra.' },
+      { title: 'Una pausa', description: 'De qué va.', body: 'Uno tres.\n\n# Más' },
+    );
+    expect(out).toMatch(at('<h3[^>]*>', goes('La'), comes('Una'), '<span> pausa</span></h3>'));
+    expect(out).toMatch(at('<p>Uno ', goes('dos'), comes('tres'), '\\.</p>'));
+    expect(out).toMatch(/<p[^>]*>Se quita<\/p><del[^>]*><p>Sobra\.<\/p><\/del>/u);
+    expect(out).toMatch(/<p[^>]*>Se añade<\/p><ins[^>]*><h4[^>]*>Más<\/h4><\/ins>/u);
+    expect(out).not.toMatch(/<(?:del|ins)[^>]*>[^<]*De qué va/u);
+  });
+
+  it('has a description that comes or goes whole', () => {
+    const page = { title: 'La pausa', description: null, body: 'Uno.' };
+    const said = { ...page, description: 'De qué va.' };
+    expect(compared(page, said)).toMatch(at('<p[^>]*>', comes('De qué va\\.'), '</p></header>'));
+    expect(compared(said, page)).toMatch(at('<p[^>]*>', goes('De qué va\\.'), '</p></header>'));
+    expect(compared(page, page)).not.toMatch(/<\/h3><p/u);
+  });
+
+  it('says how it was written where the words don’t tell', () => {
+    const page = { title: 'La pausa', description: null, body: '## Fuentes' };
+    const out = compared({ ...page, body: '# Fuentes' }, page);
+    expect(out).toMatch(/Cambia\. Antes era: <code># Fuentes<\/code>.*<h5[^>]*>Fuentes<\/h5>/u);
+  });
+
+  it('has a doubt’s own fields, sources that go too', () => {
+    const doubt = {
+      theme: 'Reglas',
+      claim: 'Ya hay.',
+      answer: 'No basta.',
+      sources: '- Una',
+      keywords: '',
+    };
+    const page = { title: '¿Una?', description: null, body: '', doubt };
+    const next = { ...doubt, theme: 'Control', claim: null, answer: 'No alcanza.', sources: null };
+    const out = compared(page, { ...page, doubt: next });
+    expect(out).toMatch(at(goes('Reglas'), comes('Control'), '</p><h3'));
+    expect(out).toMatch(at(goes('Se suele decir: «Ya hay\\.»')));
+    expect(out).toMatch(at(goes('basta'), comes('alcanza')));
+    expect(out).toMatch(/Fuentes<\/h4>.*Se quita<\/p><del[^>]*><ul>.*Una/u);
+  });
+});
+
 describe('a version of a page', () => {
-  const version = (view: string, shown: string | null): string => {
+  const written = (body: string): Written => ({ title: 'La pausa', description: null, body });
+  const version = (view: string, against: Partial<Against>): string => {
     asked.view = view;
     return renderToStaticMarkup(
       createElement(PageVersion, {
         path: '/pausa',
-        page: { title: 'La pausa', description: null, body: 'Texto nuevo.' },
-        shown: shown === null ? null : { title: 'La pausa', description: null, body: shown },
+        page: written('Texto nuevo.'),
+        against: { item: 'i', versions: [], first: null, isOnly: true, read: {}, ...against },
         around: {
           pages: PAGES,
           doubts: [],
@@ -198,27 +252,59 @@ describe('a version of a page', () => {
       }),
     );
   };
+  const one = (id: string, isShown = false) => ({
+    id,
+    isShown,
+    isLatest: false,
+    savedAt: '2026-12-01T10:00:00Z',
+  });
+  const old = { a: written('Texto viejo.') };
+  const site = { versions: [one('a', true), one('b')], first: 'a', isOnly: false, read: old };
 
   it('is seen within the site, with its published menu', () => {
-    const out = version('', 'Texto viejo.');
+    const out = version('', site);
     expect(out).toContain('aria-label="La página, dentro de la web"');
     expect(out).toMatch(/<nav aria-label="Menú de la web">.*Los riesgos.*<article/u);
     expect(out).toContain('aria-pressed="false">Cambios (1)</button>');
+    expect(out).not.toMatch(/<del/u);
   });
 
-  it('is seen by what it would change there, where the site shows another', () => {
-    const out = version('cambios', 'Texto viejo.');
-    expect(out).toMatch(/<del><span[^>]*>Se quita: <\/span>viejo<\/del>/u);
-    expect(out).toMatch(/<ins><span[^>]*>Se añade: <\/span>nuevo<\/ins>/u);
-    expect(out).not.toContain('<article');
-    const only = version('cambios', null);
-    expect(only).toContain('<article');
-    expect(only).not.toContain('Cambios (');
+  it('is seen by what changes from the one the site shows, over the page, and others to choose', () => {
+    const out = version('cambios', site);
+    expect(out).toMatch(
+      /<option value="a" selected="">Lo que muestra la web \(del 1 dic 2026, 11:00\)<\/option>/u,
+    );
+    expect(out).toContain('La versión del 1 dic 2026, 11:00');
+    expect(out).toContain('Lo que cambiaría en la web al publicar este texto');
+    expect(out).toMatch(/<article.*<del[^>]*><span[^>]*>Se quita: <\/span>viejo<\/del>/u);
+  });
+
+  it('is said to change from that version, and not on the site, where it’s another', () => {
+    const out = version('cambios', { ...site, versions: [one('a')] });
+    expect(out).toContain('Lo que cambia desde esa versión');
+    expect(out).not.toContain('Lo que cambiaría en la web');
+    const same = version('cambios', {
+      ...site,
+      versions: [one('a')],
+      read: { a: written('Texto nuevo.') },
+    });
+    expect(same).toContain('Nada: el texto es el mismo que el de esa versión.');
+    expect(same).not.toContain('<article');
+  });
+
+  it('says so when it’s the only one, or the other can’t be read', () => {
+    const only = version('cambios', {});
+    expect(only).toContain('no hay otra con la que compararla');
+    expect(only).toContain('aria-pressed="true">Cambios</button>');
+    const unread = version('cambios', { ...site, read: {} });
+    expect(unread).toContain('No se ha podido leer esa versión.');
+    expect(unread).toContain('Volver a intentarlo');
+    expect(unread).toContain('aria-pressed="true">Cambios</button>');
   });
 });
 
 describe('the changes in words', () => {
-  it('says where each one is, and when there are none', () => {
+  it('says where each one is', () => {
     const before = { title: 'A', description: null, body: 'Uno dos.\n\n# Riesgos\n\nTres cuatro.' };
     const after = { title: 'B', description: 'C', body: 'Uno tres.\n\n# Riesgo\n\nTres cinco.' };
     const out = (changes: Parameters<typeof Changes>[0]['changes']) =>
@@ -231,6 +317,5 @@ describe('the changes in words', () => {
       'Título de un apartado',
       'En «Riesgo»',
     ]);
-    expect(out([])).toContain('Nada: el texto es el mismo que muestra la web.');
   });
 });
