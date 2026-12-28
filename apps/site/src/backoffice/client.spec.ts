@@ -12,6 +12,7 @@ const {
   feedPicture,
   publishedContent,
   publishedDoubts,
+  publishedDoubtsOf,
   publishedIndex,
   readEverything,
   redirectFrom,
@@ -27,6 +28,7 @@ const PAGE = {
   path: '/pausa',
   title: '¿Por qué pausar la IA avanzada?',
   description: null,
+  descriptionShown: true,
   body: 'Texto.',
   happenedOn: null,
   byline: null,
@@ -37,7 +39,9 @@ const PAGE = {
 const DOUBT = {
   path: '/dudas/apagarla',
   title: '¿Bastaría con apagarla?',
+  page: '/dudas',
   theme: 'Control',
+  position: 2,
   claim: 'Se desenchufa y ya está.',
   answer: 'No basta.',
   keywords: 'interruptor',
@@ -88,7 +92,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   });
 
   it('reads a kind’s index and finds where an old address leads', async () => {
-    const { body: _, doubt: __, images: ___, ...entry } = PAGE;
+    const { body: _, descriptionShown: ____, doubt: __, images: ___, ...entry } = PAGE;
     vi.stubGlobal('fetch', answer(200, { items: [entry] }));
     expect(await publishedIndex('page')).toEqual([entry]);
     vi.stubGlobal('fetch', answer(200, { redirects: [{ from: '/antigua', to: '/pausa' }] }));
@@ -219,11 +223,22 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   });
 
   it('reads a page, and an empty list of doubts, from a backoffice of before them', async () => {
-    const { doubt: _, images: __, ...before } = PAGE;
+    const { descriptionShown: _, doubt: __, images: ___, ...before } = PAGE;
     vi.stubGlobal('fetch', answer(200, before));
     expect(await publishedContent('/pausa')).toEqual({ ...PAGE, images: [] });
     vi.stubGlobal('fetch', answer(404));
     expect(await publishedDoubts()).toEqual([]);
+    // One that doesn't say whose they are yet: every page with the block has them all, as then.
+    const { page: _page, position: _position, ...old } = DOUBT;
+    vi.stubGlobal('fetch', answer(200, { doubts: [old] }));
+    expect(await publishedDoubtsOf('/preguntas')).toEqual([{ ...old, position: 0 }]);
+  });
+
+  it('gives a page its own doubts alone', async () => {
+    const lost = { ...DOUBT, path: '/dudas/otra', page: null };
+    vi.stubGlobal('fetch', answer(200, { doubts: [DOUBT, lost] }));
+    expect(await publishedDoubtsOf('/dudas')).toEqual([DOUBT]);
+    expect(await publishedDoubtsOf('/preguntas')).toEqual([]);
   });
 
   it('reads the doubts, dropped when one is published or withdrawn', async () => {
@@ -241,7 +256,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       vi.fn(async (url: URL) => {
         const at = `${url.pathname}${url.search}`;
         asked.push(at);
-        const { body: _, doubt: __, images: ___, ...entry } = PAGE;
+        const { body: _, descriptionShown: ____, doubt: __, images: ___, ...entry } = PAGE;
         const said: Record<string, unknown> = {
           '/site/index?kind=page': { items: [entry] },
           '/site/index?kind=article': { items: [] },

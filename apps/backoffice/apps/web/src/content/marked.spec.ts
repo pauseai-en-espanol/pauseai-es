@@ -151,7 +151,14 @@ describe('a body with what changes marked in its place', () => {
 
 describe('what the page doesn’t show', () => {
   const page = { title: 'A', description: null, body: 'Una **palabra** más.' };
-  const doubt = { theme: 'T', claim: null, answer: 'Sí.', sources: null, keywords: 'una' };
+  const doubt = {
+    theme: 'T',
+    themeId: 't',
+    claim: null,
+    answer: 'Sí.',
+    sources: null,
+    keywords: 'una',
+  };
 
   it('is said: the same text written another way, and what a doubt is found by', () => {
     expect(hasUnseenChanges(page, page)).toBe(false);

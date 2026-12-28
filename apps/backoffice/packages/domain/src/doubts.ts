@@ -2,13 +2,16 @@ import { type ContentProblem, contentProblems } from './content.js';
 
 /**
  * The doubts the site answers (content spec §3d): a question, how it's usually said, and a short answer, each under one
- * of the themes its writers give them. What the site's explorer and the backoffice's editor share: what may be saved,
+ * of the themes of the page that shows it. What the site's explorer and the backoffice's editor share: what may be saved,
  * the order they go in, and the search.
  */
 
 /** What a version of a doubt has besides a page's title, the question, and body, the long answer, which may be empty. */
 export interface Doubt {
+  /** Its theme, by the name it has now. */
   theme: string;
+  /** Which one it is; null for a version from before the themes were a page's, under none of them. */
+  themeId: string | null;
   /** The words it's usually said with, which the question turns into one. */
   claim: string | null;
   /** The short answer, in Markdown without blocks: about a hundred words. */
@@ -20,15 +23,33 @@ export interface Doubt {
 }
 
 /** A doubt in the explorer. */
-export interface ShownDoubt extends Omit<Doubt, 'sources'> {
+export interface ShownDoubt extends Omit<Doubt, 'sources' | 'themeId'> {
   path: string;
   title: string;
+  /** The page that shows it, its theme's, by its address; null where the site doesn't show that one. */
+  page: string | null;
+  /** Its theme's place among the page's. */
+  position: number;
   /** Whether its page says more than the short answer. */
   hasMore: boolean;
 }
 
-/** A theme's name: one that the explorer's block can list with others (`temas`), so without its commas and quotes. */
-export const THEME = /^[^\s,"{}](?:[^,"{}]{0,58}[^\s,"{}])?$/u;
+/** A theme of a page's, for the doubts it shows. */
+export interface DoubtTheme {
+  id: string;
+  name: string;
+}
+
+/** A page that shows doubts, and its themes in their order (content spec §3d). */
+export interface DoubtPage {
+  id: string;
+  path: string;
+  title: string;
+  themes: DoubtTheme[];
+}
+
+/** A theme's name: up to 60 letters, in a line. */
+export const THEME = /^\S(?:.{0,58}\S)?$/u;
 
 /** What stops a doubt's own texts from being saved, by the field they're in; none when they're fine. */
 export const doubtProblems = ({
@@ -46,22 +67,14 @@ export const doubtProblems = ({
 const byLetters = (a: string, b: string): number =>
   a.localeCompare(b, 'es', { ignorePunctuation: true });
 
-/**
- * The doubts by theme: the themes in the order given (`temas`, `Uno, Otro`), any it doesn't name after them, and each
- * theme's doubts by their question.
- */
-export const byTheme = <T extends { theme: string; title: string }>(
+/** The doubts by theme: a page's themes in their order, and each one's doubts by their question. */
+export const byTheme = <T extends { theme: string; position: number; title: string }>(
   doubts: readonly T[],
-  order: string | null | undefined,
 ): { theme: string; doubts: T[] }[] => {
-  const names = (order ?? '').split(',').map((name) => name.trim());
-  const place = (theme: string): number => {
-    const index = names.indexOf(theme);
-    return index === -1 ? names.length : index;
-  };
-  return [...new Set(doubts.map(({ theme }) => theme))]
-    .sort((a, b) => place(a) - place(b) || byLetters(a, b))
-    .map((theme) => ({
+  const places = new Map(doubts.map(({ theme, position }) => [theme, position]));
+  return [...places]
+    .sort(([a, first], [b, second]) => first - second || byLetters(a, b))
+    .map(([theme]) => ({
       theme,
       doubts: doubts
         .filter((doubt) => doubt.theme === theme)

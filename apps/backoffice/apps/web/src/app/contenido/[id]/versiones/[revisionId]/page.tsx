@@ -59,7 +59,7 @@ const RevisionPage = async ({
   const shown = item.publishedRevisionId === revision.id;
   const [around, against] = await Promise.all([getSiteAround(), getAgainst(item, revision, true)]);
   return (
-    <AppShell me={me} section={item.kind === 'doubt' ? '/contenido/dudas' : undefined}>
+    <AppShell me={me}>
       <Announcer>
         <p>
           <Link href={`/contenido/${item.id}`} className={styles.link}>

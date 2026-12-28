@@ -16,6 +16,7 @@ import { type ContentKind, parseRevision, type Revision } from './types';
 export interface RevisionFields {
   title: string;
   description: string | null;
+  descriptionShown: boolean;
   body: string;
   happenedOn: string | null;
   byline: string | null;
@@ -52,6 +53,21 @@ export const withdrawContent = (id: string) =>
 /** Moves the item to `path`; its old address redirects there (step C3c): Publicación and admins. */
 export const moveContent = (id: string, path: string) =>
   send('POST', `/api/content/${encodeURIComponent(id)}/move`, { path });
+
+/** A new theme of a page's, for its doubts (content spec §3d), after those it has. */
+export const addTheme = (pageId: string, name: string) =>
+  send('POST', '/api/doubts/themes', { pageId, name });
+
+const themePath = (id: string): string => `/api/doubts/themes/${encodeURIComponent(id)}`;
+
+/** Its name in every doubt under it, on the site at once, as its place and its going are: Publicación. */
+export const renameTheme = (id: string, name: string) => send('PATCH', themePath(id), { name });
+
+export const orderThemes = (pageId: string, themes: readonly string[]) =>
+  send('PUT', '/api/doubts/themes', { pageId, themes });
+
+/** Takes it off its page, once no doubt is under it. */
+export const removeTheme = (id: string) => send('DELETE', themePath(id));
 
 /** A redirect from an address the site had to a page's: Publicación and admins. */
 export const addRedirect = (from: string, to: string) =>

@@ -1,3 +1,4 @@
+import type { DoubtPage } from '@backoffice/domain/doubts';
 import type { SiteHome } from '@backoffice/domain/home';
 import type { LinkedSite } from '@backoffice/domain/links';
 
@@ -41,7 +42,7 @@ import {
 /** Páginas y artículos: every one, the latest saved first. */
 export const getContentList = () => readFromApi('/api/content', parseContentList);
 
-/** Dudas: every one with its short answer, for the explorer's preview. */
+/** The doubts, each with its short answer, and the pages that show them with their themes. */
 export const getDoubts = () => readFromApi('/api/doubts', parseDoubts);
 
 /** What a page's links may lead to, and the links to it. */
@@ -125,6 +126,8 @@ export interface SiteAround {
   pages: PageCard[];
   /** Those it doesn't show yet too. */
   doubts: DoubtSummary[];
+  /** The pages that show doubts, with their themes. */
+  doubtPages: DoubtPage[];
   navigation: SiteNavigation;
   drawings: Drawings;
   /** The pictures it may have. */
@@ -169,7 +172,8 @@ export const getSiteAround = async (): Promise<SiteAround> => {
   ]);
   return {
     pages: isUnavailable(list) ? [] : pageOptions(list),
-    doubts: isUnavailable(doubts) ? [] : doubts,
+    doubts: isUnavailable(doubts) ? [] : doubts.doubts,
+    doubtPages: isUnavailable(doubts) ? [] : doubts.pages,
     navigation,
     drawings: drawingsOf(navigation),
     library: isUnavailable(library) ? { on: false, images: [] } : library,

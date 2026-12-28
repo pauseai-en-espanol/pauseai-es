@@ -55,6 +55,8 @@ const images: z.ZodType<SiteImage[], SiteImage[] | undefined> = z
 const image = z.string().optional();
 const doubt = { theme: z.string(), claim: z.string().nullable(), answer: z.string() };
 const content = entry.extend({
+  /** Whether it's under the title. A backoffice from before that was asked doesn't say it, while both are released. */
+  descriptionShown: z.boolean().default(true),
   body: z.string(),
   /** A doubt's own (content spec §3d). A backoffice from before them doesn't say it, while both are released. */
   doubt: z
@@ -71,6 +73,9 @@ const doubts = z.object({
       ...doubt,
       keywords: z.string().nullable(),
       hasMore: z.boolean(),
+      // A backoffice from before the themes were a page's doesn't say them, while both are released.
+      page: z.string().regex(SITE_PATH).nullable().optional(),
+      position: z.number().int().default(0),
     }),
   ),
 });
@@ -330,9 +335,15 @@ export const publishedContent = (path: string): Promise<PublishedContent | undef
 export const publishedIndex = async (of: SiteKind): Promise<IndexEntry[]> =>
   (await read(`/site/index?kind=${of}`, [siteTags.index(of)], index))?.items ?? [];
 
+type PublishedDoubt = Omit<ShownDoubt, 'page'> & Partial<Pick<ShownDoubt, 'page'>>;
+
 /** Every published doubt with its short answer (content spec §3d). */
-export const publishedDoubts = async (): Promise<ShownDoubt[]> =>
+export const publishedDoubts = async (): Promise<PublishedDoubt[]> =>
   (await read('/site/doubts', [siteTags.index('doubt')], doubts))?.doubts ?? [];
+
+/** Those a page shows; all of them while the backoffice doesn't say whose they are. */
+export const publishedDoubtsOf = async (path: string): Promise<PublishedDoubt[]> =>
+  (await publishedDoubts()).filter(({ page }) => page === undefined || page === path);
 
 /** Where an address the site had leads now, or undefined. */
 export const redirectFrom = async (path: string): Promise<string | undefined> =>

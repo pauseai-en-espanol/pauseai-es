@@ -104,11 +104,11 @@ test('Redacción prepares the menu and the footer on the site’s own drawing; P
 }) => {
   test.setTimeout(90_000);
   await signedInStaff(page, ['redaccion']);
-  await page.goto('/contenido/nuevo');
+  await page.goto('/contenido/nuevo?tipo=pagina');
   const path = `/prueba-${tag()}`;
   const title = `Página del menú ${tag()}`;
   await page.getByLabel('Dirección en la web').fill(path);
-  await page.getByLabel('Título').fill(title);
+  await page.getByLabel('Título', { exact: true }).fill(title);
   await page.getByLabel('Texto', { exact: true }).fill('Texto.');
   await page.getByRole('button', { name: 'Crear' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();

@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import { getTranslator } from '@backoffice/i18n/messages';
 import Link from 'next/link';
 
+import type { ContentSummary } from '@/content/types';
+
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
 import { getContentList } from '@/content/data';
 import { ItemCells } from '@/content/ItemCells';
@@ -18,9 +20,21 @@ const t = getTranslator();
 
 export const metadata: Metadata = { title: t('content.title') };
 
+/** How many doubts a page has, and how many of them the site doesn't show as they are now. */
+const doubtsOf = (doubts: readonly ContentSummary[]): string => {
+  const pending = doubts.filter((one) => !one.published || !one.publishedIsDraft).length;
+  return [
+    doubts.length === 1
+      ? t('content.doubtsOne')
+      : t('content.doubtsMany', { count: doubts.length }),
+    ...(pending === 0 ? [] : [t('content.doubtsPending', { pending })]),
+  ].join(', ');
+};
+
 /**
- * Páginas (content spec, step C2): every page, the doubts apart (Dudas), by its address, each under the one it hangs from, with what the site
- * shows of it. Redacción and Publicación; anyone else learns whom to ask.
+ * Páginas (content spec, step C2): every page by its address, each under the one it hangs from, with what the site
+ * shows of it. A page's doubts are on its own screen (§3d); one that no page shows is here. Redacción and Publicación;
+ * anyone else learns whom to ask.
  */
 const ContentPage = async () => {
   const me = await requireStaff();
@@ -39,7 +53,8 @@ const ContentPage = async () => {
       </AppShell>
     );
   }
-  const pages = items.filter(({ kind }) => kind !== 'doubt');
+  const pages = items.filter(({ doubtPageId }) => doubtPageId === null);
+  const doubts = Map.groupBy(items, ({ doubtPageId }) => doubtPageId);
   return (
     <AppShell me={me}>
       <h1 className={styles.h1}>{t('content.title')}</h1>
@@ -72,6 +87,14 @@ const ContentPage = async () => {
                     <Link href={`/contenido/${item.id}`} className={styles.link}>
                       {item.title}
                     </Link>
+                    {doubts.has(item.id) ? (
+                      <>
+                        {' · '}
+                        <Link href={`/contenido/${item.id}#dudas`} className={content.doubtsLink}>
+                          {doubtsOf(doubts.get(item.id) ?? [])}
+                        </Link>
+                      </>
+                    ) : null}
                   </th>
                   <td>
                     <code>{item.path}</code>

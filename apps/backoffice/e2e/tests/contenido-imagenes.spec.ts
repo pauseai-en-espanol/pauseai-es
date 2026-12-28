@@ -71,9 +71,10 @@ test('Redacción uploads pictures, puts them in a page, and deletes the one no p
   // In a page: one of the library's, with its caption, where the cursor is.
   await page.goto('/contenido');
   await page.getByRole('link', { name: 'Nueva página' }).click();
+  await page.getByRole('link', { name: 'Página', exact: true }).click();
   const title = `Página con fotos ${mine}`;
   await page.getByLabel('Dirección en la web').fill(`/fotos-${mine}`);
-  await page.getByLabel('Título').fill(title);
+  await page.getByLabel('Título', { exact: true }).fill(title);
   const body = page.getByLabel('Texto', { exact: true });
   await body.fill('Primer párrafo.\n\nSegundo párrafo.');
   await body.evaluate((area) => {

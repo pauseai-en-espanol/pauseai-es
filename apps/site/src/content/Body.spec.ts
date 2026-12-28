@@ -11,6 +11,7 @@ describe('the doubts in a page (content spec §3d)', () => {
     path,
     title,
     theme,
+    position: theme === 'Reglas' ? 0 : 1,
     claim: null,
     answer: `Respuesta de **${title}**.`,
     keywords: null,
@@ -23,8 +24,8 @@ describe('the doubts in a page (content spec §3d)', () => {
   const drawn = (body: string, all: typeof doubts = doubts) =>
     renderToStaticMarkup(createElement(Body, { body, doubts: all }));
 
-  it('are all there without scripts, by theme in the block’s order, each with its answer and its address', () => {
-    const out = drawn('::dudas{temas="Reglas, Control"}');
+  it('are all there without scripts, by theme in their page’s order, each with its answer and its address', () => {
+    const out = drawn('::dudas{temas="Control, Reglas"}');
     const listed = [...out.matchAll(/<span[^>]*>([^<]*)<\/span><h2[^>]*>([^<]*)<\/h2>/gu)];
     expect(listed.map(([, theme, question]) => [theme, question])).toEqual([
       ['Reglas', '¿Una?'],
@@ -37,6 +38,12 @@ describe('the doubts in a page (content spec §3d)', () => {
     expect(out).toContain('2 dudas');
     expect(out.match(/<details/gu)).toHaveLength(2);
     expect(out).not.toContain('<details open');
+  });
+
+  it('say their theme only where there are more', () => {
+    const card = /<span[^>]*>Reglas<\/span><h2/u;
+    expect(drawn('::dudas')).toMatch(card);
+    expect(drawn('::dudas', doubts.slice(0, 1))).not.toMatch(card);
   });
 
   it('are nothing while none is published', () => {

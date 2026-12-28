@@ -167,6 +167,7 @@ describe('two versions of a doubt (content spec §3d)', () => {
   it('differ by its own fields too, in the order they are written', () => {
     const doubt = {
       theme: 'Control',
+      themeId: 'c',
       claim: null,
       answer: 'Una respuesta que no cambia salvo aquí: vieja.',
       sources: null,
@@ -177,6 +178,7 @@ describe('two versions of a doubt (content spec §3d)', () => {
     const after = page('La otra.', {
       doubt: {
         theme: 'Reglas',
+        themeId: 'r',
         claim: 'Se dice.',
         answer: 'Una respuesta que no cambia salvo aquí: nueva.',
         sources: 'De ahí.',
@@ -191,5 +193,16 @@ describe('two versions of a doubt (content spec §3d)', () => {
       'sources',
       'keywords',
     ]);
+  });
+});
+
+describe('whether a description is under the title', () => {
+  it('is a change of its own, whichever way it goes, and one that doesn’t say has it', () => {
+    const [shown, kept] = [page('Uno.'), page('Uno.', { descriptionShown: false })];
+    const what = (before: Written, after: Written) =>
+      contentChanges(before, after).map((change) => [change.what, change.parts[0]?.kind]);
+    expect(what(shown, kept)).toEqual([['descriptionShown', 'removed']]);
+    expect(what(kept, shown)).toEqual([['descriptionShown', 'added']]);
+    expect(what(shown, { ...shown, descriptionShown: true })).toEqual([]);
   });
 });

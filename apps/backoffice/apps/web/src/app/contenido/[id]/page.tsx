@@ -6,9 +6,11 @@ import { notFound } from 'next/navigation';
 
 import { ContentEditor } from '@/content/ContentEditor';
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getAgainst, getContentItem, getSiteAround } from '@/content/data';
+import { getAgainst, getContentItem, getContentList, getSiteAround } from '@/content/data';
+import { themeIn } from '@/content/doubt-draft';
 import { MoveForm } from '@/content/MoveForm';
 import { navigationText } from '@/content/navigation-text';
+import { PageDoubts } from '@/content/PageDoubts';
 import { PublishButtons } from '@/content/PublishButtons';
 import { canPublish, canWriteContent } from '@/content/roles';
 import * as content from '@/content/styles';
@@ -54,7 +56,21 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
       </AppShell>
     );
   }
-  const [around, against] = await Promise.all([getSiteAround(), getAgainst(item, item.draft)]);
+  const [around, against, items] = await Promise.all([
+    getSiteAround(),
+    getAgainst(item, item.draft),
+    getContentList(),
+  ]);
+  if (isUnavailable(items)) {
+    return (
+      <AppShell me={me}>
+        <ContentUnavailable />
+      </AppShell>
+    );
+  }
+  // The page that shows it, a doubt's; and the doubts it shows, a page's.
+  const showing = themeIn(around.doubtPages, item.draft.doubt?.themeId ?? null)?.page;
+  const shows = around.doubtPages.find((page) => page.id === item.id);
   const text = contentText(t);
   const publisher = canPublish(me);
   const draftShown = item.publishedRevisionId === item.draft.id;
@@ -66,15 +82,18 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
           date: shownSince,
         });
   return (
-    <AppShell me={me} section={item.kind === 'doubt' ? '/contenido/dudas' : undefined}>
+    <AppShell me={me}>
       <Announcer>
         <p>
-          <Link
-            href={item.kind === 'doubt' ? '/contenido/dudas' : '/contenido'}
-            className={styles.link}
-          >
-            {t(item.kind === 'doubt' ? 'content.doubts.back' : 'content.editor.back')}
-          </Link>
+          {showing ? (
+            <Link href={`/contenido/${showing.id}#dudas`} className={styles.link}>
+              ← {showing.title}
+            </Link>
+          ) : (
+            <Link href="/contenido" className={styles.link}>
+              {t('content.editor.back')}
+            </Link>
+          )}
         </p>
         <h1 className={styles.h1}>{item.draft.title}</h1>
         <p className={styles.text}>
@@ -105,6 +124,8 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
             <p className={styles.hint}>{t('content.publish.onlyPublishers')}</p>
           )}
         </section>
+
+        {shows ? <PageDoubts page={shows} items={items} canChange={publisher} /> : null}
 
         <section aria-labelledby="editar">
           <h2 id="editar" className={styles.h2}>

@@ -14,6 +14,7 @@ import type { PasswordLinks } from './password-links.js';
 import { accountingRoutes } from '../accounting/routes.js';
 import { assistantRoutes } from '../assistant/routes.js';
 import { censusRoutes } from '../census/routes.js';
+import { doubtRoutes } from '../content/doubt-routes.js';
 import { homeRoutes } from '../content/home-routes.js';
 import { imageRoutes } from '../content/image-routes.js';
 import { contentRoutes } from '../content/routes.js';
@@ -494,6 +495,16 @@ export const staffApiRoutes =
     // The site's content (content/routes.ts): redacción, publicación and admins, as the database decides.
     await scope.register(
       contentRoutes({
+        app,
+        staffOrigin,
+        actorFor: async (request) => actorOf(await findSession(request)),
+        refreshSite,
+      }),
+    );
+
+    // The doubts and their pages' themes (content/doubt-routes.ts): the same people.
+    await scope.register(
+      doubtRoutes({
         app,
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),

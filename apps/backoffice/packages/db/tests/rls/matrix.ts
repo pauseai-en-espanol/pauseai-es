@@ -1230,14 +1230,54 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       },
       {
         id: 'a new draft of the doubt',
-        sql: `INSERT INTO app.content_revisions (item_id, title, body, theme, claim, answer, sources, keywords)
-              VALUES (${quote(CONTENT.doubt)}, '¿Otra?', '', 'Otro tema', 'Otra.', 'Otra respuesta.', 'Otra.', 'otra')`,
+        sql: `INSERT INTO app.content_revisions (item_id, title, body, theme_id, claim, answer, sources, keywords)
+              VALUES (${quote(CONTENT.doubt)}, '¿Otra?', '', ${quote(CONTENT.themeToFill)}, 'Otra.', 'Otra respuesta.',
+                      'Otra.', 'otra')`,
         rule: PAGES,
       },
       {
         id: 'a new draft of the article',
         sql: `INSERT INTO app.content_revisions (item_id, title, body)
               VALUES (${quote(CONTENT.article)}, 'Artículo, otra versión', 'Otro texto.')`,
+        rule: CONTENT_STAFF,
+      },
+    ],
+  },
+  'app.doubt_themes': {
+    rows: [
+      {
+        // What is changed in one is on the site at once.
+        id: 'renaming the theme',
+        where: `id = ${quote(CONTENT.theme)}`,
+        select: PAGES,
+        update: { set: "name = 'Otro nombre'", rule: PUBLISHERS },
+        delete: NOBODY,
+      },
+      {
+        id: 'moving the theme among the page’s',
+        where: `id = ${quote(CONTENT.theme)}`,
+        select: PAGES,
+        update: { set: 'position = 5', rule: PUBLISHERS },
+      },
+      {
+        id: 'removing the theme no doubt has',
+        where: `id = ${quote(CONTENT.themeToFill)}`,
+        select: PAGES,
+        update: { set: 'removed = true', rule: PUBLISHERS },
+      },
+      {
+        // The page it's of is fixed once written (no grant).
+        id: "the theme's page",
+        where: `id = ${quote(CONTENT.theme)}`,
+        select: PAGES,
+        update: { set: `page_id = ${quote(CONTENT.page)}`, rule: NOBODY },
+      },
+    ],
+    inserts: [
+      {
+        // Nobody sees it until a doubt is published under it. The assistant takes those there are (ADR-0008).
+        id: 'another theme',
+        sql: `INSERT INTO app.doubt_themes (page_id, name) VALUES (${quote(CONTENT.page)}, 'Otro tema')`,
         rule: CONTENT_STAFF,
       },
     ],

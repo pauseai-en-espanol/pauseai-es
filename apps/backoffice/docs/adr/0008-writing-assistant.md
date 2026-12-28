@@ -57,6 +57,7 @@ build and run.
    - `content_items` and `content_revisions`: pages and doubts only, never articles, read and added to by `redaccion` or
      `publicacion`; a revision only without a byline;
    - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken;
+   - `doubt_themes`: read, to save a doubt under one that is there. It adds, renames and removes none: a person does;
    - `content_images`: read, to put in a draft one that is there. It learns what is seen in each and its size, never who
      added it, and doesn't get the picture itself.
 4. **Who wrote what:** each revision keeps the channel it came through (`content_revisions.channel`, stamped), and the

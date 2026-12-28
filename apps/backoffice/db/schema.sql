@@ -1506,6 +1506,26 @@ CREATE FUNCTION private.content_publication_rules() RETURNS trigger
 ALTER FUNCTION private.content_publication_rules() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: content_publication_theme(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_publication_theme() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF EXISTS (SELECT 1 FROM app.content_revisions v JOIN app.doubt_themes t ON t.id = v.theme_id
+                WHERE v.id IN (NEW.published_revision_id, NEW.scheduled_revision_id) AND t.removed) THEN
+      RAISE EXCEPTION 'its theme is gone' USING ERRCODE = 'check_violation', HINT = 'themeGone';
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+
+
+ALTER FUNCTION private.content_publication_theme() OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: content_redirects(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -1558,6 +1578,31 @@ CREATE FUNCTION private.content_revision_rules() RETURNS trigger
 
 
 ALTER FUNCTION private.content_revision_rules() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: content_revision_theme(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_revision_theme() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $_$
+  BEGIN
+    IF NEW.theme_id IS NOT NULL THEN
+      SELECT t.name INTO NEW.theme FROM app.doubt_themes t WHERE t.id = NEW.theme_id AND NOT t.removed;
+    ELSIF NEW.theme IS NOT NULL THEN
+      SELECT t.id INTO NEW.theme_id
+        FROM app.content_items i
+        JOIN app.content_items page ON page.path = regexp_replace(i.path, '/[^/]*$', '')
+        JOIN app.doubt_themes t ON t.page_id = page.id AND NOT t.removed AND lower(t.name) = lower(NEW.theme)
+       WHERE i.id = NEW.item_id;
+    END IF;
+    RETURN NEW;
+  END
+  $_$;
+
+
+ALTER FUNCTION private.content_revision_theme() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: current_aal(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -1617,6 +1662,68 @@ CREATE FUNCTION private.current_user_id() RETURNS uuid
 
 
 ALTER FUNCTION private.current_user_id() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: doubt_theme_page(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.doubt_theme_page() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF NOT EXISTS (SELECT 1 FROM app.content_items i WHERE i.id = NEW.page_id AND i.kind = 'page') THEN
+      RAISE EXCEPTION 'a theme is a page''s' USING ERRCODE = 'check_violation', HINT = 'noPage';
+    END IF;
+    RETURN NULL;
+  END
+  $$;
+
+
+ALTER FUNCTION private.doubt_theme_page() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: doubt_theme_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.doubt_theme_rules() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF TG_OP = 'INSERT' THEN
+      NEW.position := coalesce((SELECT max(t.position) + 1 FROM app.doubt_themes t WHERE t.page_id = NEW.page_id), 0);
+    ELSIF NEW.removed AND NOT OLD.removed AND private.doubt_theme_used(NEW.id) THEN
+      RAISE EXCEPTION 'a doubt is under this theme' USING ERRCODE = 'check_violation', HINT = 'themeUsed';
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+
+
+ALTER FUNCTION private.doubt_theme_rules() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: doubt_theme_used(uuid); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.doubt_theme_used(theme uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+    SELECT EXISTS (
+      SELECT 1
+        FROM app.content_items i
+        LEFT JOIN app.content_publications p ON p.item_id = i.id
+        JOIN LATERAL (
+          SELECT v.id FROM app.content_revisions v WHERE v.item_id = i.id ORDER BY v.created_at DESC, v.id DESC LIMIT 1
+        ) draft ON true
+        JOIN app.content_revisions v ON v.id IN (draft.id, p.published_revision_id, p.scheduled_revision_id)
+       WHERE i.kind = 'doubt' AND v.theme_id = doubt_theme_used.theme)
+  $$;
+
+
+ALTER FUNCTION private.doubt_theme_used(theme uuid) OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: erased_ref(app.source_kind, text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -3265,15 +3372,16 @@ ALTER FUNCTION private.private_rules() OWNER TO pauseai_backoffice_owner;
 -- Name: published_content(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, body text, happened_on date, byline text, published_at timestamp with time zone, theme text, claim text, answer text, sources text)
+CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, description_shown boolean, body text, happened_on date, byline text, published_at timestamp with time zone, theme text, claim text, answer text, sources text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-    SELECT i.kind, i.path, r.title, r.description, r.body, r.happened_on, r.byline, p.published_at,
-           r.theme, r.claim, r.answer, r.sources
+    SELECT i.kind, i.path, r.title, r.description, r.description_shown, r.body, r.happened_on, r.byline, p.published_at,
+           coalesce(t.name, r.theme), r.claim, r.answer, r.sources
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
+      LEFT JOIN app.doubt_themes t ON t.id = r.theme_id
      WHERE i.path = published_content.content_path
   $$;
 
@@ -3284,14 +3392,18 @@ ALTER FUNCTION private.published_content(content_path text) OWNER TO pauseai_bac
 -- Name: published_doubts(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_doubts() RETURNS TABLE(path text, title text, theme text, claim text, answer text, keywords text, has_more boolean)
+CREATE FUNCTION private.published_doubts() RETURNS TABLE(path text, title text, theme text, claim text, answer text, keywords text, has_more boolean, page text, "position" integer)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-    SELECT i.path, r.title, r.theme, r.claim, r.answer, r.keywords, btrim(r.body) <> ''
+    SELECT i.path, r.title, coalesce(t.name, r.theme), r.claim, r.answer, r.keywords, btrim(r.body) <> '',
+           CASE WHEN shown.published_revision_id IS NOT NULL THEN page.path END, coalesce(t.position, 0)
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
+      LEFT JOIN app.doubt_themes t ON t.id = r.theme_id
+      LEFT JOIN app.content_items page ON page.id = t.page_id
+      LEFT JOIN app.content_publications shown ON shown.item_id = page.id
      WHERE i.kind = 'doubt'
      ORDER BY i.path
   $$;
@@ -4881,6 +4993,8 @@ CREATE TABLE app.content_revisions (
     answer text,
     sources text,
     keywords text,
+    theme_id uuid,
+    description_shown boolean DEFAULT true NOT NULL,
     CONSTRAINT content_revisions_answer_check CHECK (((btrim(answer) <> ''::text) AND (length(answer) <= 3000))),
     CONSTRAINT content_revisions_body_check CHECK ((length(body) <= 200000)),
     CONSTRAINT content_revisions_byline_check CHECK (((btrim(byline) <> ''::text) AND (length(byline) <= 200))),
@@ -4894,7 +5008,8 @@ CASE
 END),
     CONSTRAINT content_revisions_keywords_check CHECK (((btrim(keywords) <> ''::text) AND (length(keywords) <= 300))),
     CONSTRAINT content_revisions_sources_check CHECK (((btrim(sources) <> ''::text) AND (length(sources) <= 5000))),
-    CONSTRAINT content_revisions_theme_check CHECK (((theme ~ '^[^\s,"{}]([^,"{}]*[^\s,"{}])?$'::text) AND (length(theme) <= 60))),
+    CONSTRAINT content_revisions_theme_check CHECK (((btrim(theme) = theme) AND (theme <> ''::text) AND (length(theme) <= 60))),
+    CONSTRAINT content_revisions_theme_id_check CHECK (((theme_id IS NULL) OR (theme IS NOT NULL))),
     CONSTRAINT content_revisions_title_check CHECK (((btrim(title) <> ''::text) AND (length(title) <= 200)))
 );
 
@@ -4959,6 +5074,26 @@ COMMENT ON COLUMN app.counterparties.province IS 'personal data';
 
 COMMENT ON COLUMN app.counterparties.iban IS 'personal data';
 
+
+--
+-- Name: doubt_themes; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.doubt_themes (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    page_id uuid NOT NULL,
+    name text NOT NULL,
+    "position" integer DEFAULT 0 NOT NULL,
+    removed boolean DEFAULT false NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT doubt_themes_name_check CHECK (((btrim(name) = name) AND (name <> ''::text) AND (length(name) <= 60)))
+);
+
+
+ALTER TABLE app.doubt_themes OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: exports; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
@@ -6546,6 +6681,14 @@ ALTER TABLE ONLY app.counterparties
 
 
 --
+-- Name: doubt_themes doubt_themes_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.doubt_themes
+    ADD CONSTRAINT doubt_themes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: exports exports_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7209,6 +7352,13 @@ CREATE INDEX content_revisions_item_idx ON app.content_revisions USING btree (it
 
 
 --
+-- Name: doubt_themes_name; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE UNIQUE INDEX doubt_themes_name ON app.doubt_themes USING btree (page_id, lower(name)) WHERE (NOT removed);
+
+
+--
 -- Name: identities_person_id_idx; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7584,6 +7734,13 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.content_revisions F
 --
 
 CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.counterparties FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: doubt_themes audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.doubt_themes FOR EACH ROW EXECUTE FUNCTION private.audit();
 
 
 --
@@ -8070,6 +8227,13 @@ CREATE TRIGGER own_display_name BEFORE UPDATE OF display_name ON app.staff FOR E
 
 
 --
+-- Name: doubt_themes page; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER page AFTER INSERT ON app.doubt_themes FOR EACH ROW EXECUTE FUNCTION private.doubt_theme_page();
+
+
+--
 -- Name: staff person_is_live; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8165,6 +8329,13 @@ CREATE TRIGGER rules BEFORE INSERT OR UPDATE ON app.content_publications FOR EAC
 --
 
 CREATE TRIGGER rules BEFORE INSERT ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.content_revision_rules();
+
+
+--
+-- Name: doubt_themes rules; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER rules BEFORE INSERT OR UPDATE ON app.doubt_themes FOR EACH ROW EXECUTE FUNCTION private.doubt_theme_rules();
 
 
 --
@@ -8382,6 +8553,13 @@ CREATE TRIGGER stamp BEFORE INSERT ON app.content_revisions FOR EACH ROW EXECUTE
 --
 
 CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.counterparties FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
+
+
+--
+-- Name: doubt_themes stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.doubt_themes FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
 
 
 --
@@ -8620,6 +8798,20 @@ CREATE TRIGGER stamp_channel BEFORE INSERT ON app.person_events FOR EACH ROW EXE
 --
 
 CREATE TRIGGER template BEFORE INSERT ON app.census_links FOR EACH ROW EXECUTE FUNCTION private.census_link_template();
+
+
+--
+-- Name: content_publications theme; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER theme BEFORE INSERT OR UPDATE ON app.content_publications FOR EACH ROW EXECUTE FUNCTION private.content_publication_theme();
+
+
+--
+-- Name: content_revisions theme; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER theme BEFORE INSERT ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.content_revision_theme();
 
 
 --
@@ -8961,6 +9153,22 @@ ALTER TABLE ONLY app.content_publications
 
 ALTER TABLE ONLY app.content_revisions
     ADD CONSTRAINT content_revisions_item_id_fkey FOREIGN KEY (item_id) REFERENCES app.content_items(id);
+
+
+--
+-- Name: content_revisions content_revisions_theme_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_revisions
+    ADD CONSTRAINT content_revisions_theme_id_fkey FOREIGN KEY (theme_id) REFERENCES app.doubt_themes(id);
+
+
+--
+-- Name: doubt_themes doubt_themes_page_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.doubt_themes
+    ADD CONSTRAINT doubt_themes_page_id_fkey FOREIGN KEY (page_id) REFERENCES app.content_items(id);
 
 
 --
@@ -9574,6 +9782,13 @@ CREATE POLICY assistant_read ON app.content_revisions FOR SELECT TO pauseai_back
 
 
 --
+-- Name: doubt_themes assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.doubt_themes FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
 -- Name: redirects assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9763,6 +9978,13 @@ CREATE POLICY content_insert ON app.content_revisions FOR INSERT TO pauseai_back
 
 
 --
+-- Name: doubt_themes content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_insert ON app.doubt_themes FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: site_home_revisions content_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9814,6 +10036,13 @@ CREATE POLICY content_read ON app.content_publications FOR SELECT TO pauseai_bac
 --
 
 CREATE POLICY content_read ON app.content_revisions FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: doubt_themes content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.doubt_themes FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
 
 
 --
@@ -9904,6 +10133,12 @@ CREATE POLICY content_update ON app.content_images FOR UPDATE TO pauseai_backoff
 --
 
 ALTER TABLE app.counterparties ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: doubt_themes; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.doubt_themes ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: exports; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
@@ -10410,6 +10645,13 @@ CREATE POLICY publicacion_update ON app.content_items FOR UPDATE TO pauseai_back
 --
 
 CREATE POLICY publicacion_update ON app.content_publications FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: doubt_themes publicacion_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY publicacion_update ON app.doubt_themes FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
 
 
 --
@@ -11019,6 +11261,13 @@ REVOKE ALL ON FUNCTION private.content_publication_rules() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION content_publication_theme(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_publication_theme() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION content_redirects(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -11038,6 +11287,13 @@ REVOKE ALL ON FUNCTION private.content_revision_kind() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.content_revision_rules() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION content_revision_theme(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_revision_theme() FROM PUBLIC;
 
 
 --
@@ -11070,6 +11326,28 @@ GRANT ALL ON FUNCTION private.current_notice() TO pauseai_backoffice_public;
 
 REVOKE ALL ON FUNCTION private.current_user_id() FROM PUBLIC;
 GRANT ALL ON FUNCTION private.current_user_id() TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION doubt_theme_page(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.doubt_theme_page() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION doubt_theme_rules(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.doubt_theme_rules() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION doubt_theme_used(theme uuid); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.doubt_theme_used(theme uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.doubt_theme_used(theme uuid) TO pauseai_backoffice_app;
 
 
 --
@@ -12589,6 +12867,20 @@ GRANT INSERT(keywords) ON TABLE app.content_revisions TO pauseai_backoffice_app;
 
 
 --
+-- Name: COLUMN content_revisions.theme_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(theme_id) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.description_shown; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(description_shown) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
 -- Name: TABLE counterparties; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -12628,6 +12920,41 @@ GRANT INSERT(province),UPDATE(province) ON TABLE app.counterparties TO pauseai_b
 --
 
 GRANT INSERT(iban),UPDATE(iban) ON TABLE app.counterparties TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE doubt_themes; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.doubt_themes TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN doubt_themes.page_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(page_id) ON TABLE app.doubt_themes TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN doubt_themes.name; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(name),UPDATE(name) ON TABLE app.doubt_themes TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN doubt_themes."position"; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT UPDATE("position") ON TABLE app.doubt_themes TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN doubt_themes.removed; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT UPDATE(removed) ON TABLE app.doubt_themes TO pauseai_backoffice_app;
 
 
 --

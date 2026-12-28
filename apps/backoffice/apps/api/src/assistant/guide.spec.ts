@@ -12,8 +12,8 @@ describe('the writing guide', () => {
         (written) => written === marker || written.startsWith(`${marker}{`),
       );
       expect(line, name).toBeDefined();
-      for (const attribute of Object.keys(attributes)) {
-        expect(line, name).toContain(`${attribute}="`);
+      for (const [attribute, { retired = false }] of Object.entries(attributes)) {
+        expect(line?.includes(`${attribute}="`), `${name}, ${attribute}`).toBe(!retired);
       }
     }
   });

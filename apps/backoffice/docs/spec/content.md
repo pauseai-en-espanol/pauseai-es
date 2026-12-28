@@ -39,7 +39,7 @@ Whoever has one of the two may also connect **a writing assistant** of their own
 them in their name, never publishes, and never sees an article, a byline or anything about anyone. It also sees which
 pictures there are, to put one in a draft, and adds none.
 
-In the staff app's menu, the Web group (Páginas, Dudas, Portada, Imágenes, Menú y pie, Fuentes, Avisos) is for whoever holds
+In the staff app's menu, the Web group (Páginas, Portada, Imágenes, Menú y pie, Fuentes, Avisos) is for whoever holds
 `redaccion` or `publicacion`, who are also the only ones its pages, the API and the database let in. An admin who opens
 `/contenido` without either is told where to give themselves one: Equipo.
 
@@ -74,6 +74,8 @@ and its old address then redirects to the new one, in the same transaction (`app
 | `body`                                            | `text`        | Markdown with named blocks (§4), which the API checks; at most 200,000 |
 | `happened_on`                                     | `date`, null  | An article's day, never in the future                                  |
 | `byline`                                          | `text`, null  | Optional (C-Q2): a name, with the person's agreement; `personal data`  |
+| `description_shown`                               | `boolean`     | Whether the page has its description under its title too; it does      |
+| `theme_id`                                        | `uuid`, null  | The theme a doubt is under (§3d)                                       |
 | `theme`, `claim`, `answer`, `sources`, `keywords` | `text`, null  | A doubt's own (§3d), and null for what isn't one                       |
 | `channel`                                         | `text`        | `web`, or `assistant` for a writing assistant's (ADR-0008); stamped    |
 | `created_by`, `created_at`                        | as everywhere | Stamped                                                                |
@@ -151,7 +153,7 @@ the staff app (Páginas › Redirecciones), and move a page from its own screen.
 Agreed with Dani on 2026-12-27, once the site's preview showed a menu fixed in its code, seven of its links leading to
 pages nobody had written: whatever a visitor reads or presses is written in the backoffice, and the site's code keeps
 the design and the kinds of block. In the staff app, the Web group is **Páginas** (with a link to **Redirecciones**),
-**Dudas** (§3d), **Portada** (§3c), **Imágenes** (§3), **Menú y pie**, **Fuentes** (§3c) and **Avisos**.
+**Portada** (§3c), **Imágenes** (§3), **Menú y pie**, **Fuentes** (§3c) and **Avisos**.
 
 - **One kind of thing to write: a page** (and, since 2026-12-28, a doubt: §3d). News stays on Substack, so nobody
   creates an article any more; the kind stays in the database, unused. A **section** is a page with others under its
@@ -257,11 +259,12 @@ answer, to be looked through. It isn't a page with 24 headings: each doubt is sh
 
 - **A doubt is content like a page,** at an address of its own (`/dudas/desenchufarla`), with the same versions,
   publication, redirects and roles. Its `title` is the question and its `body` the long answer, which may be empty: a
-  doubt can be published with its short answer alone. It has no description, day or byline, and has instead:
+  doubt can be published with its short answer alone. It's made where a page is, choosing «Duda» instead of «Página»,
+  and has no screen of its own (PLAN R118). It has no description, day or byline, and has instead:
 
   | Column     | What it is                                                                                             |
   | ---------- | ------------------------------------------------------------------------------------------------------ |
-  | `theme`    | What the site groups it under; written by the team, up to 60 letters, without commas or quotes         |
+  | `theme_id` | The theme it's under, one of those of the page that shows it; `theme` keeps what it was called then    |
   | `claim`    | How it's usually said ("Bastaría con desenchufarla"); optional, up to 200                              |
   | `answer`   | The short answer: about a hundred words, 3,000 letters at most; Markdown without blocks                |
   | `sources`  | Where it comes from, with the credit and licence of what it adapts; optional, up to 5,000; as `answer` |
@@ -270,11 +273,21 @@ answer, to be looked through. It isn't a page with 24 headings: each doubt is sh
   The database keeps the two apart: a doubt's version has a theme and an answer, and no other item's has any of these
   (`content_revisions_doubt`, the trigger `kind`).
 
+- **The themes are a page's** (`app.doubt_themes`; Dani, 2026-12-28: PLAN R118), for the doubts it shows, so another page
+  may have its own: some frequent questions, say. Each has a name of up to 60 letters, no two alike in a page, and a
+  place among them. They are managed where the page is edited, in «Temas y dudas», with each one's doubts under it:
+  - **What changes there is on the site at once,** without a version: a theme renamed has its new name in all its
+    doubts. So Publicación renames, orders and removes them; Redacción may add one, which the site doesn't show until a
+    doubt is published under it.
+  - **One that a doubt has isn't removed,** by its draft or by what the site shows of it: its doubts go to another
+    first. It's never deleted, since older versions are under it, and none of those is shown again once it's gone.
+  - **A doubt is shown by its theme's page,** whatever its address. The address starts with that page's, by custom.
+  - A migration (`doubt_themes`) made the first ones of the names the doubts had, in the order their page's block gave.
 - **The explorer is a block, `dudas`** (§4), so its page is one like any other, with its words and its place in the menu
-  the team's. It has every published doubt in its themes' order, each with its theme over it, a search, the themes to
-  choose one, and "Una al azar", which repeats none until all have come out. A doubt opens where it is, with its short
-  answer and a link to its page. All of it is in the page as it's served: without scripts, the doubts are there and each
-  can be opened.
+  the team's. It has the page's published doubts in its themes' order, each with its theme over it where there are
+  several, a search, the themes to choose one, and "Una al azar", which repeats none until all have come out. A doubt
+  opens where it is, with its short answer and a link to its page. All of it is in the page as it's served: without
+  scripts, the doubts are there and each can be opened.
   - **Its page is one to look through, not to read** (Dani, 2026-12-28: the prototype's first option), so its sheet
     is as wide as the header, as a section's is. Having the block is what makes it so (`isToLookThrough`).
   - **The search** is the browser's, since they are few and all there: by the start of each word, without accents or
@@ -282,8 +295,9 @@ answer, to be looked through. It isn't a page with 24 headings: each doubt is sh
     before what is in its answer (`packages/domain/src/doubts.ts`). What is looked for is told to nobody.
 - **A doubt's page** has the question, how it's said, the short answer, the long one if any, the sources, and the other
   doubts of its theme. What search engines and social cards say of it is the start of its answer.
-- **Dudas,** in the staff app, lists them by theme. One is written in the editor the pages have (§4), with its own
-  fields; the page with the explorer has them in its preview, those the site doesn't show yet too, marked.
+- **In the staff app,** Páginas says beside a page how many doubts it has and how many have something unpublished, and
+  leads to them. One is written in the editor the pages have (§4), with its own fields; the page with the explorer has
+  its own in its preview, those the site doesn't show yet too, marked. One that no page shows is a line of Páginas.
 - **The page of arguments (`/contraargumentos`) became `/dudas`** by a migration (`doubts_address`), its links and its old
   address with it.
 
@@ -307,22 +321,22 @@ Texto del recuadro, en Markdown.
 | `recuadro`                | The info box of the current risk articles                                                          |
 | `formulario-inscripcion`  | The join form (Global's embed until pauseai-es PLAN Q2 is decided)                                 |
 | `subpaginas`              | The published pages right under this one's address, as cards, in the order its `orden` gives (§3b) |
-| `dudas`                   | Every published doubt, to look through, its themes in the order its `temas` gives (§3d)            |
+| `dudas`                   | The page's published doubts, to look through by its themes (§3d)                                   |
 | `video`                   | A YouTube video, loaded only when played (no third-party request before)                           |
 | `cita`                    | A quote with its source                                                                            |
 | `imagen:<id>` in an image | A picture of the library (§3), in the size that fits the screen, with its caption or none          |
 
 As built (C1, `packages/domain/src/content.ts`): `recuadro` takes an optional `titulo`, `cita` an optional `fuente`
 (each non-blank, 200 characters at most); `video` needs `youtube`, an 11-character video id; `formulario-inscripcion`
-takes nothing. `subpaginas` takes an optional `orden`, the last part of each page's address (`la-carrera, noticias-falsas,
-empleo`), which the editor writes when they are moved up or down in its preview; a page it doesn't name goes after
-those it does, by its title (PLAN R111). `dudas` takes an optional `temas`, the themes' names (`Riesgo y urgencia, Reglas
-y empresas`); one it doesn't name goes after those it does. A doubt's short answer and its sources take no blocks. Only
-whole lines are blocks (`:::name` and `::name`): an inline `:name`,
-which the directive syntax also reads, is ordinary text (a time such as 10:30), printed as written. A picture's
-address is one of the library's, `imagen:<uuid>`; what is in its brackets is what is seen in it, and its title, the
-caption, which may have links. One alone in its paragraph is a figure; among words, it's one more of them. A doubt's
-short answer and its sources take none.
+takes nothing. `subpaginas` takes an optional `orden`, the last part of each page's address (`la-carrera,
+noticias-falsas, empleo`), which the editor writes when they are moved up or down in its preview; a page it doesn't name
+goes after those it does, by its title (PLAN R111). `dudas` takes nothing: `temas`, the themes' order before they were
+the page's own, is still in the versions of then, accepted and ignored. A doubt's short answer and its sources take no
+blocks. Only whole lines are blocks (`:::name` and `::name`): an inline `:name`, which the directive syntax also reads,
+is ordinary text (a time such as 10:30), printed as written. A picture's address is one of the library's,
+`imagen:<uuid>`; what is in its brackets is what is seen in it, and its title, the caption, which may have links. One
+alone in its paragraph is a figure; among words, it's one more of them. A doubt's short answer and its sources take
+none.
 
 **Every heading of a page, and of a doubt's long answer, has an address** (Dani, 2026-12-28), which its words give:
 `# Resumen de los riesgos` is `/pausa#resumen-de-los-riesgos`, and a second one alike has `-2` after
@@ -345,8 +359,8 @@ reviewed as code.
 **The editor** (Páginas; PLAN R112) shows a page three ways, the one in sight in its address (`?vista=`), so a link can
 lead to it. Nothing written is lost between one and another.
 
-- **Escribir:** the fields, and beside the text the page as the site shows it, as it's typed, with the buttons that put
-  a section's pages in order and those it doesn't show yet.
+- **Escribir:** the fields, whether the description is under the title too (PLAN R118), and beside the text the page as
+  the site shows it, as it's typed, with the buttons that put a section's pages in order and those it doesn't show yet.
 - **Vista previa:** the whole page within the site, its published menu and footer around it, on a computer's screen or a
   phone's. The site and the staff app draw it with the same code (`packages/site-ui`), so it can't look other than the
   site. Links to the site's own pages say where they lead and don't lead there; the join form is said in words, since
@@ -359,9 +373,9 @@ lead to it. Nothing written is lost between one and another.
   - **En la página:** in its place, over the page as it would be. A paragraph or block that comes or goes is beside a
     rule, with what happens to it said over it; where the words don't tell what changes (a link's address, a heading's
     level, a block's options), how it was is said too.
-  - **En una lista:** the title, the description, and each paragraph or block that isn't the same, under its heading, as
-    it's written. What the page doesn't show, a doubt's search words or the same thing written another way, is only
-    here, and the page says when there's some.
+  - **En una lista:** the title, the description, whether it's under the title, and each paragraph or block that isn't
+    the same, under its heading, as it's written. What the page doesn't show, a doubt's search words or the same thing
+    written another way, is only here, and the page says when there's some.
 
 The list of pages leads from "Publicada, con cambios sin publicar" to **Cambios**, and so does the page's own state. A
 version already saved is seen the same two last ways, compared with any other. Below are the page's address and its
@@ -407,8 +421,9 @@ census form has its own:
 - **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache tags
   to drop (`content:<path>`, `index:<kind>`, `redirects`, `navigation`, `notice`, `home`: `@backoffice/domain/site`),
   once the change is committed and without waiting for it; the site drops them from its cache (Next.js's cache tags)
-  and serves the new pages on the next request. Its cache also runs out on its own, so a refresh that never arrived is
-  put right.
+  and serves the new pages on the next request. It drops them once more three seconds later: Next.js dates an answer
+  when it's kept, so a visit being served at that moment would leave the old one as new. Its cache also runs out on
+  its own, so a refresh that never arrived is put right.
 - **Search:** Postgres full-text search with the `spanish` configuration over published revisions, ranked, with
   highlighted snippets.
 

@@ -1,7 +1,8 @@
 'use client';
 
-import { doubtProblems } from '@backoffice/domain/doubts';
-import { type ReactNode, useState } from 'react';
+import { type DoubtPage, doubtProblems } from '@backoffice/domain/doubts';
+import Link from 'next/link';
+import { Fragment, type ReactNode } from 'react';
 
 import { describedBy } from '@/auth/client';
 import { fill } from '@/fill';
@@ -9,7 +10,7 @@ import * as ui from '@/ui/styles';
 
 import type { ContentText } from './text';
 
-import { type DoubtDraft, doubtOf, wordCount } from './doubt-draft';
+import { type DoubtDraft, doubtOf, themeIn, wordCount } from './doubt-draft';
 import { MarkdownField } from './MarkdownField';
 import * as styles from './styles';
 
@@ -21,34 +22,23 @@ interface Fields {
   text: ContentText;
 }
 
-/** The list's own value for a theme that isn't in it: no theme has a comma. */
-const OTHER = ',';
-
-/** How a doubt is usually said, and the theme it's under: one there is already, or a new one. */
+/** How a doubt is usually said, and the theme it's under: one of those of the pages that show doubts. */
 export const DoubtHead = ({
   id,
   draft,
   onChange,
   errorId,
-  themes,
+  pages,
   text,
-}: Fields & {
-  /** Those the doubts have, by their letters. */
-  themes: readonly string[];
-}) => {
+}: Fields & { pages: readonly DoubtPage[] }) => {
   const words = text.doubt;
-  const [isNew, setNew] = useState(themes.length === 0);
-  const themeInput = (
-    <input
-      id={isNew && themes.length > 0 ? `${id}-tema-nuevo` : `${id}-tema`}
-      className={ui.input}
-      value={draft.theme}
-      onChange={(event) => onChange({ ...draft, theme: event.target.value })}
-      maxLength={60}
-      required
-      aria-describedby={describedBy(`${id}-tema-pista`, errorId)}
-    />
-  );
+  const withThemes = pages.filter(({ themes }) => themes.length > 0);
+  const options = ({ themes }: DoubtPage) =>
+    themes.map((theme) => (
+      <option key={theme.id} value={theme.id}>
+        {theme.name}
+      </option>
+    ));
   return (
     <>
       <div className={ui.field}>
@@ -71,37 +61,40 @@ export const DoubtHead = ({
         <label className={ui.label} htmlFor={`${id}-tema`}>
           {words.theme}
         </label>
-        {themes.length === 0 ? (
-          themeInput
-        ) : (
-          <select
-            id={`${id}-tema`}
-            className={ui.input}
-            value={isNew ? OTHER : draft.theme}
-            onChange={(event) => {
-              setNew(event.target.value === OTHER);
-              onChange({ ...draft, theme: event.target.value === OTHER ? '' : event.target.value });
-            }}
-            required
-            aria-describedby={describedBy(`${id}-tema-pista`, errorId)}
-          >
-            {draft.theme === '' && !isNew ? <option value="">{words.themeChoose}</option> : null}
-            {themes.map((theme) => (
-              <option key={theme}>{theme}</option>
-            ))}
-            <option value={OTHER}>{words.themeOther}</option>
-          </select>
-        )}
-        {isNew && themes.length > 0 ? (
-          <>
-            <label className={ui.label} htmlFor={`${id}-tema-nuevo`}>
-              {words.themeNew}
-            </label>
-            {themeInput}
-          </>
-        ) : null}
+        <select
+          id={`${id}-tema`}
+          className={ui.input}
+          value={draft.themeId}
+          onChange={({ target }) =>
+            onChange({
+              ...draft,
+              themeId: target.value,
+              theme: themeIn(pages, target.value)?.theme.name ?? '',
+            })
+          }
+          required
+          aria-describedby={describedBy(`${id}-tema-pista`, errorId)}
+        >
+          {draft.themeId === '' ? <option value="">{words.themeChoose}</option> : null}
+          {withThemes.length > 1
+            ? withThemes.map((page) => (
+                <optgroup key={page.id} label={page.title}>
+                  {options(page)}
+                </optgroup>
+              ))
+            : withThemes.map(options)}
+        </select>
         <span id={`${id}-tema-pista`} className={ui.hint}>
-          {words.themeHint}
+          {words.themeHint}{' '}
+          {pages.map((page, index) => (
+            <Fragment key={page.id}>
+              {index === 0 ? null : ', '}
+              <Link href={`/contenido/${page.id}#dudas`} className={ui.link}>
+                {page.title}
+              </Link>
+            </Fragment>
+          ))}
+          .
         </span>
       </div>
     </>

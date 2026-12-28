@@ -29,6 +29,10 @@ import * as styles from './styles';
 /** The page's title on this screen, under its own heading. */
 const LEVEL = 3;
 
+/** What is under a page's title. */
+const leadOf = ({ description, descriptionShown }: Written): string =>
+  descriptionShown === false ? '' : (description ?? '');
+
 const above = (path: string): string => path.slice(0, path.lastIndexOf('/'));
 
 /**
@@ -51,7 +55,7 @@ export const PagePreview = ({
   page: Written;
   /** The site's pages, for the section this one is in and those under it. */
   pages: readonly PageCard[];
-  /** The site's doubts, for the page that has them all and those beside this one. */
+  /** The site's doubts, for a page that shows its own and for those beside this one. */
   doubts: readonly DoubtSummary[];
   /** The pictures there are. */
   images: readonly SiteImage[];
@@ -97,8 +101,7 @@ export const PagePreview = ({
       claim ? fill(text.doubts.said, { claim }) : '';
     const [oldSources, sources] = [before?.doubt?.sources ?? null, doubt.sources];
     const others = byTheme(
-      doubts.filter((one) => one.published && one.theme === doubt.theme && one.path !== path),
-      null,
+      doubts.filter((one) => one.published && one.themeId === doubt.themeId && one.path !== path),
     ).flatMap((group) => group.doubts);
     return (
       <SitePage
@@ -148,8 +151,8 @@ export const PagePreview = ({
       label={section?.title}
       title={words(before?.title, page.title)}
       lead={
-        before?.description || page.description
-          ? words(before && (before.description ?? ''), page.description ?? '')
+        (before && leadOf(before)) || leadOf(page)
+          ? words(before && leadOf(before), leadOf(page))
           : null
       }
     >
@@ -159,11 +162,10 @@ export const PagePreview = ({
         narrow={narrow}
         draw={{
           ...draw,
-          doubts: (themes) => (
+          doubts: () => (
             <DoubtsPreview
-              doubts={doubts}
+              doubts={doubts.filter((one) => one.page === path)}
               images={images}
-              themes={themes}
               level={LEVEL}
               isWriting={onBody !== undefined}
               text={text}

@@ -20,6 +20,8 @@ import { visit } from 'unist-util-visit';
 interface AttributeRule {
   pattern: RegExp;
   required?: boolean;
+  /** Written once, and in versions that are kept: accepted, and says nothing now. */
+  retired?: boolean;
 }
 
 interface BlockRule {
@@ -46,10 +48,10 @@ export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
    */
   subpaginas: { form: 'leaf', attributes: { orden: { pattern: SECTION_ORDER } } },
   /**
-   * Every published doubt (content spec §3d), to look through by theme or by its words. `temas` is the order its themes
-   * go in (`byTheme`).
+   * The page's published doubts (content spec §3d), to look through by theme or by its words. `temas`, which gave the
+   * themes' order before they were the page's own, is still in the versions of then, and says nothing now.
    */
-  dudas: { form: 'leaf', attributes: { temas: ANY_TEXT } },
+  dudas: { form: 'leaf', attributes: { temas: { ...ANY_TEXT, retired: true } } },
   /** A YouTube video by its id, loaded only when played. */
   video: { form: 'leaf', attributes: { youtube: { pattern: /^[\w-]{11}$/u, required: true } } },
 };

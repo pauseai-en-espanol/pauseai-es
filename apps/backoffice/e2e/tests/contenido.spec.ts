@@ -19,12 +19,13 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
   await page.goto('/contenido');
   await expect(page.getByRole('heading', { level: 1, name: 'Páginas' })).toBeVisible();
   await page.getByRole('link', { name: 'Nueva página' }).click();
+  await page.getByRole('link', { name: 'Página', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Nueva página' })).toBeVisible();
 
   const path = `/prueba-${tag()}`;
   const title = `Página de prueba ${tag()}`;
   await page.getByLabel('Dirección en la web').fill(path);
-  await page.getByLabel('Título').fill(title);
+  await page.getByLabel('Título', { exact: true }).fill(title);
   const body = page.getByLabel('Texto', { exact: true });
   await body.fill('Primer párrafo.\n\n<div class="info-box">Algo</div>');
   await expect(
@@ -108,9 +109,9 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
 test('a link to a page’s heading says when it leads nowhere, in both pages', async ({ page }) => {
   await signedInStaff(page, ['redaccion']);
   const write = async (path: string, title: string, body: string) => {
-    await page.goto('/contenido/nuevo');
+    await page.goto('/contenido/nuevo?tipo=pagina');
     await page.getByLabel('Dirección en la web').fill(path);
-    await page.getByLabel('Título').fill(title);
+    await page.getByLabel('Título', { exact: true }).fill(title);
     await page.getByLabel('Texto', { exact: true }).fill(body);
   };
   const create = async (title: string) => {
@@ -245,7 +246,7 @@ test('the list leads to what a page would change on the site, saved or not', asy
 
   // What is written and not saved counts too, and survives looking at it.
   await page.getByRole('button', { name: 'Escribir' }).click();
-  await page.getByLabel('Descripción').fill('De qué va.');
+  await page.getByLabel('Descripción', { exact: true }).fill('De qué va.');
   await page.getByRole('link', { name: 'Ver los cambios' }).click();
   await expect(page.getByRole('button', { name: 'Cambios (2)' })).toBeVisible();
   await expect(changes.getByRole('insertion').first()).toHaveText('Se añade: De qué va.');
@@ -345,11 +346,11 @@ test('Publicación moves a page, whose old address redirects, and adds and remov
   // Two people sign in and enrol a second factor: room for a busy runner.
   test.setTimeout(60_000);
   await signedInStaff(page, ['publicacion']);
-  await page.goto('/contenido/nuevo');
+  await page.goto('/contenido/nuevo?tipo=pagina');
   const path = `/prueba-${tag()}`;
   const title = `Página que se mueve ${tag()}`;
   await page.getByLabel('Dirección en la web').fill(path);
-  await page.getByLabel('Título').fill(title);
+  await page.getByLabel('Título', { exact: true }).fill(title);
   await page.getByLabel('Texto', { exact: true }).fill('Texto.');
   await page.getByRole('button', { name: 'Crear' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();

@@ -282,8 +282,8 @@
   {
     "name": "a new page is made where another was expected",
     "file": "apps/api/src/assistant/tools.ts",
-    "old": "          if (base !== null) {\n",
-    "new": "          if (base === '') {\n",
+    "old": "      if (base !== null) {\n",
+    "new": "      if (base === '') {\n",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
     "cwd": "apps/api"
   },

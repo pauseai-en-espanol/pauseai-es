@@ -9,7 +9,7 @@
   Amended 2026-12-28: the site's home page and its feeds (§4), the two functions the site reads them with, the two a
   feed is read with, and the API's way out to the feeds (§7); and the doubts, a kind of the content's, which the
   writing assistant drafts too (§4) and the site reads with a function of its own (§7); and the site's pictures, the
-  content's one table with a delete (§4), with a function for the site (§7)
+  content's one table with a delete (§4), with a function for the site (§7); and the doubts' themes, a page's (§4)
 - **Date:** 2026-10-15
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) G5, §3, §5; [ADR-0001](0001-hosting-and-delivery.md),
@@ -109,8 +109,11 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   on the site as it comes, so `publicacion` alone adds, renames and takes them off and keeps things of theirs off the
   site (`site_feeds`, `site_feed_hidden_items`), and nobody signed in writes what they brought (`site_feed_items`,
   `site_feed_reads`). The pictures (`content_images`) are both roles', to add, describe and delete; a trigger refuses to
-  delete one that a latest, published or scheduled version has. An admin has none of it without one of the two (amended
-  2026-12-26, PLAN R105). Every staff member sees the team (`staff`, `staff_roles`), tesorería, redacción and
+  delete one that a latest, published or scheduled version has. The themes of a page's doubts (`doubt_themes`) are read
+  by both and by the writing assistant, and added by both; since the site shows what changes in them at once,
+  `publicacion` alone renames, orders and removes them, and none that a doubt is under, which the policies' caller asks
+  with `private.doubt_theme_used` (not a definer: it sees what they see). An admin has none of it without one of the two
+  (amended 2026-12-26, PLAN R105). Every staff member sees the team (`staff`, `staff_roles`), tesorería, redacción and
   publicación included, and nothing else outside their modules.
 - **Lists edited in Ajustes** (the census's options; "Llegó por", `app.arrival_channels`, PLAN M5) are read by the
   staff who choose from them and changed by admins only, never deleted. "Llegó por" adds no function the runtime

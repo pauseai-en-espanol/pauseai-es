@@ -96,7 +96,7 @@ const styles = {
 };
 
 /** A doubt as it's listed: what it says, for the search, and what is drawn of it. */
-export interface ListedDoubt extends Omit<ShownDoubt, 'hasMore'> {
+export interface ListedDoubt extends Omit<ShownDoubt, 'hasMore' | 'page'> {
   /** The short answer, drawn. */
   drawn: ReactNode;
   /** The link to its page, with its sources and the rest of its answer. */
@@ -120,18 +120,15 @@ export interface DoubtsWords {
 }
 
 /**
- * Every doubt, to look through (content spec §3d, `dudas`): by theme, by its words, or one at random. Each opens where
+ * A page's doubts, to look through (content spec §3d, `dudas`): by theme, by its words, or one at random. Each opens where
  * it is, with its short answer. Without scripts they are all there and open all the same.
  */
 export const SiteDoubts = ({
   doubts,
-  themes,
   level = 1,
   words,
 }: {
   doubts: readonly ListedDoubt[];
-  /** The order of the themes, as the block gives it. */
-  themes: string | null | undefined;
   /** The page's title's level: a question's is one below. */
   level?: Level;
   words: DoubtsWords;
@@ -144,7 +141,7 @@ export const SiteDoubts = ({
   const [drawn, setDrawn] = useState<{ path: string; turn: number }>();
   const seen = useRef(new Set<string>());
 
-  const groups = byTheme(doubts, themes);
+  const groups = byTheme(doubts);
   const found = searchDoubts(doubts, query);
   const listed =
     found ??
@@ -187,7 +184,7 @@ export const SiteDoubts = ({
       <details data-path={doubt.path}>
         <summary className={styles.summary}>
           <span>
-            <span className={look.cardLabel}>{doubt.theme}</span>
+            {groups.length < 2 ? null : <span className={look.cardLabel}>{doubt.theme}</span>}
             <Heading level={level} below={1} className={cx(look.title, styles.question)}>
               {doubt.title}
             </Heading>

@@ -1151,6 +1151,15 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   doubts', which are looked through, take the header's width (`isToLookThrough`). The current site's links to a part
   of a page work again, with the heading's own words as its address, and those that lead nowhere are said where they
   are written (content spec §4).
+- **R118. A doubt is a kind of content, and its themes are the team's** (Dani, 2026-12-28: "dudas … es demasiado
+  estática, las secciones … no son definibles, y creo que sería buena idea que no fuera una sección específica sino un
+  tipo de contenido"). «Dudas» leaves the menu; something new is a page or a doubt; and each page that shows doubts has
+  its own themes, managed where it's edited (content spec §3d). Agreed before it was built: the 24 doubts, their texts
+  and their addresses stay as they are, and a migration makes the five themes of the names they had. Claude's: what
+  changes in a theme is on the site at once, so all but adding one is Publicación's. The by-name way in (`doubt.theme`
+  in the API, and what the trigger `theme` makes of it) is for the release that carries both, and goes with R110's.
+  Also Dani's, of the pages whose description the current site doesn't show: "estaría bien poder elegir con un checkbox".
+  It's in each version, ticked by default.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

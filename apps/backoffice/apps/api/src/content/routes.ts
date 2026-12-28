@@ -1,8 +1,10 @@
+import type { DB } from '@backoffice/db/generated/db';
 import type { FastifyInstance } from 'fastify';
+import type { Transaction } from 'kysely';
 
 import { contentProblems } from '@backoffice/domain/content';
 import { madridToday } from '@backoffice/domain/days';
-import { type Doubt, doubtProblems, THEME } from '@backoffice/domain/doubts';
+import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
 import {
   type NavigationProblem,
   navigationProblems,
@@ -19,7 +21,6 @@ import {
   getContent,
   getRevision,
   listContent,
-  listDoubts,
   listLinks,
   listRedirects,
   moveContent,
@@ -31,6 +32,7 @@ import {
   type SiteItem,
   withdrawContent,
 } from './content.js';
+import { isTheme } from './doubts.js';
 import {
   contentRequests,
   type ContentRoutesOptions,
@@ -61,6 +63,8 @@ import {
 const shownBy = (item: SiteItem): string[] => [
   siteTags.content(item.path),
   siteTags.index(item.kind),
+  // What the site says of a page's doubts is where they are, while it shows it.
+  ...(item.kind === 'page' ? [siteTags.index('doubt')] : []),
   siteTags.navigation,
   siteTags.home,
   siteTags.notice,
@@ -70,19 +74,22 @@ const shownBy = (item: SiteItem): string[] => [
 const REVISION_PROPERTIES = {
   title: { type: 'string', minLength: 1, maxLength: 200, pattern: '\\S' },
   description: { type: ['string', 'null'], maxLength: 300 },
+  descriptionShown: { type: 'boolean' },
   body: { type: 'string', maxLength: 200_000 },
   happenedOn: { type: ['string', 'null'], format: 'date' },
   byline: { type: ['string', 'null'], maxLength: 200 },
   doubt: {
     type: ['object', 'null'],
     properties: {
-      theme: { type: 'string', maxLength: 60, pattern: THEME.source },
+      themeId: UUID,
+      // By its name alone: a staff app from before the themes, while both are released (PLAN R118).
+      theme: { type: 'string', maxLength: 60 },
       claim: { type: ['string', 'null'], maxLength: 200 },
       answer: { type: 'string', minLength: 1, maxLength: 3000, pattern: '\\S' },
       sources: { type: ['string', 'null'], maxLength: 5000 },
       keywords: { type: ['string', 'null'], maxLength: 300 },
     },
-    required: ['theme', 'answer'],
+    required: ['answer'],
     additionalProperties: false,
   },
 } as const;
@@ -91,10 +98,12 @@ const REVISION_REQUIRED = ['title', 'body'] as const;
 interface RevisionBody {
   title: string;
   description?: string | null;
+  /** Under the title, unless it says not. */
+  descriptionShown?: boolean;
   body: string;
   happenedOn?: string | null;
   byline?: string | null;
-  doubt?: (Pick<Doubt, 'answer' | 'theme'> & Partial<Doubt>) | null;
+  doubt?: (Pick<Doubt, 'answer'> & Partial<Doubt>) | null;
 }
 
 /** Every page a menu links to, once each. */
@@ -152,8 +161,13 @@ const doubtOf = (given: RevisionBody['doubt']): Doubt | null => {
   if (!given) {
     return null;
   }
+  const { themeId = null, theme = '' } = given;
+  if (themeId === null && theme.trim() === '') {
+    throw new Refusal(400, 'invalid', { field: 'doubt' });
+  }
   const doubt = {
-    theme: given.theme,
+    theme,
+    themeId,
     claim: optional(given.claim),
     answer: given.answer.trim(),
     sources: optional(given.sources),
@@ -163,6 +177,13 @@ const doubtOf = (given: RevisionBody['doubt']): Doubt | null => {
     throw new Refusal(400, 'invalidBody', { field, problems });
   }
   return doubt;
+};
+
+/** A doubt is saved under a theme there is: someone may have removed it since. */
+const themeThere = async (trx: Transaction<DB>, { doubt }: RevisionInput): Promise<void> => {
+  if (doubt?.themeId && !(await isTheme(trx, doubt.themeId))) {
+    throw new Refusal(409, 'themeGone');
+  }
 };
 
 /** The revision to save, once its body and day pass; refused otherwise, before the database is reached. */
@@ -178,6 +199,7 @@ const revisionOf = (body: RevisionBody): RevisionInput => {
   return {
     title: body.title.trim(),
     description: optional(body.description),
+    descriptionShown: body.descriptionShown ?? true,
     body: body.body,
     happenedOn,
     byline: optional(body.byline),
@@ -202,12 +224,6 @@ export const contentRoutes =
       signedIn(request, reply, async (db, actor) => content(db, actor, (trx) => listLinks(trx))),
     );
 
-    scope.get('/doubts', async (request, reply) =>
-      signedIn(request, reply, async (db, actor) => ({
-        doubts: await content(db, actor, (trx) => listDoubts(trx)),
-      })),
-    );
-
     scope.post<{ Body: RevisionBody & { kind: ContentKind; path: string } }>(
       '/content',
       {
@@ -228,9 +244,10 @@ export const contentRoutes =
       async (request, reply) =>
         signedIn(request, reply, async (db, actor) => {
           const revision = revisionOf(request.body);
-          const created = await content(db, actor, (trx) =>
-            createContent(trx, request.body.kind, request.body.path, revision),
-          );
+          const created = await content(db, actor, async (trx) => {
+            await themeThere(trx, revision);
+            return createContent(trx, request.body.kind, request.body.path, revision);
+          });
           return reply.code(201).send(created);
         }),
     );
@@ -262,7 +279,10 @@ export const contentRoutes =
         signedIn(request, reply, async (db, actor) => {
           const revision = revisionOf(request.body);
           const revisionId = found(
-            await content(db, actor, (trx) => saveRevision(trx, request.params.id, revision)),
+            await content(db, actor, async (trx) => {
+              await themeThere(trx, revision);
+              return saveRevision(trx, request.params.id, revision);
+            }),
           );
           return reply.code(201).send({ revisionId });
         }),
@@ -368,6 +388,7 @@ export const contentRoutes =
               siteTags.content(moved.from),
               siteTags.content(moved.to),
               siteTags.index(moved.kind),
+              ...(moved.kind === 'page' ? [siteTags.index('doubt')] : []),
               siteTags.redirects,
               siteTags.navigation,
               siteTags.home,

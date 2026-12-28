@@ -42,7 +42,7 @@
   },
   {
     "name": "a redirect from a page's address is 'incomplete'",
-    "file": "apps/api/src/content/routes.ts",
+    "file": "apps/api/src/content/requests.ts",
     "old": "(hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')",
     "new": "(hint === 'noPage' || hint === 'redirected')",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
@@ -50,7 +50,7 @@
   },
   {
     "name": "a redirect to no page is 'incomplete'",
-    "file": "apps/api/src/content/routes.ts",
+    "file": "apps/api/src/content/requests.ts",
     "old": "(hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')",
     "new": "(hint === 'pageThere' || hint === 'redirected')",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
@@ -58,7 +58,7 @@
   },
   {
     "name": "a page at a redirected address is 'incomplete'",
-    "file": "apps/api/src/content/routes.ts",
+    "file": "apps/api/src/content/requests.ts",
     "old": "(hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')",
     "new": "(hint === 'pageThere' || hint === 'noPage')",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
@@ -83,8 +83,8 @@
   {
     "name": "the site isn't told of the redirects a move leaves",
     "file": "apps/api/src/content/routes.ts",
-    "old": "              siteTags.index(moved.kind),\n              siteTags.redirects,\n",
-    "new": "              siteTags.index(moved.kind),\n",
+    "old": "              ...(moved.kind === 'page' ? [siteTags.index('doubt')] : []),\n              siteTags.redirects,\n",
+    "new": "              ...(moved.kind === 'page' ? [siteTags.index('doubt')] : []),\n",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
   },

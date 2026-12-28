@@ -1,5 +1,5 @@
 import type { DB } from '@backoffice/db/generated/db';
-import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
+import type { Doubt } from '@backoffice/domain/doubts';
 import type { Transaction } from 'kysely';
 
 import { sectionsOf } from '@backoffice/domain/content';
@@ -33,6 +33,8 @@ const instant = (column: string) => sql.raw(`to_json(${column})#>>'{}'`);
 export interface RevisionInput {
   title: string;
   description: string | null;
+  /** Whether the site has its description under its title, or keeps it for search engines and cards. */
+  descriptionShown: boolean;
   body: string;
   happenedOn: string | null;
   byline: string | null;
@@ -47,8 +49,9 @@ export interface ContentSummary {
   /** The draft's title: the latest revision's. */
   title: string;
   description: string | null;
-  /** A doubt's; null for what isn't one. */
+  /** A doubt's theme, by the name it has now, and the page that shows it; null for what isn't one. */
   theme: string | null;
+  doubtPageId: string | null;
   savedAt: string;
   savedBy: string | null;
   /** Whether the site shows a revision of it, and whether that's the draft. */
@@ -61,7 +64,8 @@ export interface ContentSummary {
 /** Every item, the latest saved first, with its draft's title and what the site shows of it. */
 export const listContent = async (trx: Transaction<DB>): Promise<ContentSummary[]> => {
   const { rows } = await sql<ContentSummary>`
-    SELECT i.id, i.kind, i.path, r.title, r.description, r.theme, ${instant('r.created_at')} AS "savedAt", s.display_name AS "savedBy",
+    SELECT i.id, i.kind, i.path, r.title, r.description, coalesce(t.name, r.theme) AS theme, t.page_id AS "doubtPageId",
+           ${instant('r.created_at')} AS "savedAt", s.display_name AS "savedBy",
            p.published_revision_id IS NOT NULL AS published,
            p.published_revision_id IS NOT DISTINCT FROM r.id AS "publishedIsDraft",
            ${instant('p.published_at')} AS "publishedAt", ${instant('p.publish_at')} AS "publishAt"
@@ -69,6 +73,7 @@ export const listContent = async (trx: Transaction<DB>): Promise<ContentSummary[
       JOIN LATERAL (
         SELECT * FROM app.content_revisions v WHERE v.item_id = i.id ORDER BY v.created_at DESC, v.id DESC LIMIT 1
       ) r ON true
+      LEFT JOIN app.doubt_themes t ON t.id = r.theme_id
       LEFT JOIN app.content_publications p ON p.item_id = i.id
       LEFT JOIN app.staff s ON s.user_id = r.created_by
      ORDER BY r.created_at DESC, r.id DESC`.execute(trx);
@@ -109,10 +114,10 @@ export interface ContentItem {
   revisions: RevisionSummary[];
 }
 
-const REVISION_COLUMNS = sql`v.id, v.title, v.description, v.body, to_json(v.happened_on)#>>'{}' AS "happenedOn",
+const REVISION_COLUMNS = sql`v.id, v.title, v.description, v.description_shown AS "descriptionShown", v.body, to_json(v.happened_on)#>>'{}' AS "happenedOn",
   v.byline,
-  CASE WHEN v.theme IS NOT NULL THEN jsonb_build_object('theme', v.theme, 'claim', v.claim, 'answer', v.answer,
-                                                        'sources', v.sources, 'keywords', v.keywords)
+  CASE WHEN v.theme IS NOT NULL THEN jsonb_build_object('theme', coalesce(t.name, v.theme), 'themeId', v.theme_id, 'claim', v.claim,
+                                                        'answer', v.answer, 'sources', v.sources, 'keywords', v.keywords)
   END AS doubt, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
   v.channel = 'assistant' AS "byAssistant"`;
 
@@ -166,6 +171,7 @@ export const getRevision = async (
     await sql<Revision>`
       SELECT ${REVISION_COLUMNS}
         FROM app.content_revisions v
+        LEFT JOIN app.doubt_themes t ON t.id = v.theme_id
         LEFT JOIN app.staff s ON s.user_id = v.created_by
        WHERE v.item_id = ${itemId} AND v.id = ${revisionId}`.execute(trx)
   ).rows[0];
@@ -181,10 +187,13 @@ const insertRevision = async (
       item_id: itemId,
       title: input.title,
       description: input.description,
+      description_shown: input.descriptionShown,
       body: input.body,
       happened_on: input.happenedOn,
       byline: input.byline,
-      theme: input.doubt?.theme ?? null,
+      // The database gives it the name its theme has.
+      theme_id: input.doubt?.themeId ?? null,
+      theme: input.doubt?.themeId ? null : (input.doubt?.theme ?? null),
       claim: input.doubt?.claim ?? null,
       answer: input.doubt?.answer ?? null,
       sources: input.doubt?.sources ?? null,
@@ -222,26 +231,6 @@ export const saveRevision = async (
     .where('id', '=', itemId)
     .executeTakeFirst();
   return exists ? insertRevision(trx, itemId, input) : undefined;
-};
-
-/** A doubt as the site's explorer has it, and whether the site shows it: its latest version where it doesn't. */
-export type DoubtSummary = ShownDoubt & { published: boolean };
-
-/** Every doubt, by its address: what the explorer's block shows in a page's preview (content spec §3d). */
-export const listDoubts = async (trx: Transaction<DB>): Promise<DoubtSummary[]> => {
-  const { rows } = await sql<DoubtSummary>`
-    SELECT i.path, r.title, r.theme, r.claim, r.answer, r.keywords, btrim(r.body) <> '' AS "hasMore",
-           p.published_revision_id IS NOT NULL AS published
-      FROM app.content_items i
-      LEFT JOIN app.content_publications p ON p.item_id = i.id
-      JOIN LATERAL (
-        SELECT * FROM app.content_revisions v
-         WHERE v.item_id = i.id AND (p.published_revision_id IS NULL OR v.id = p.published_revision_id)
-         ORDER BY v.created_at DESC, v.id DESC LIMIT 1
-      ) r ON true
-     WHERE i.kind = 'doubt'
-     ORDER BY i.path`.execute(trx);
-  return rows;
 };
 
 /** Publicación: who decides what the site shows. */

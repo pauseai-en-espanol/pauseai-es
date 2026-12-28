@@ -457,6 +457,7 @@ describe('what the site reads (content spec §6)', () => {
         'byline',
         'claim',
         'description',
+        'description_shown',
         'happened_on',
         'kind',
         'path',
@@ -467,6 +468,27 @@ describe('what the site reads (content spec §6)', () => {
       ]);
       expect(await read('/articulos/articulo-de-ejemplo')).toEqual([]);
       expect(await read('/no-existe')).toEqual([]);
+    });
+  });
+
+  it('is told whether a page’s description is under its title, which whoever writes it says', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.publisher);
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO app.content_revisions (item_id, title, description, description_shown, body)
+         VALUES ($1, 'T', 'De qué va.', false, 'B') RETURNING id`,
+        [CONTENT.page],
+      );
+      await client.query(
+        'UPDATE app.content_publications SET published_revision_id = $1 WHERE item_id = $2',
+        [rows[0]?.id, CONTENT.page],
+      );
+      await asSite(client);
+      const shown = await client.query(
+        'SELECT description, description_shown FROM private.published_content($1)',
+        ['/pagina-de-ejemplo'],
+      );
+      expect(shown.rows).toEqual([{ description: 'De qué va.', description_shown: false }]);
     });
   });
 

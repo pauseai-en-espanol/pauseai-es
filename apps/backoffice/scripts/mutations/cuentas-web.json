@@ -124,8 +124,8 @@
   {
     "name": "Movimientos is current on every Cuentas page",
     "file": "apps/web/src/shell/NavLink.tsx",
-    "old": "const current = currentHref(usePathname(), hrefs) === href;",
-    "new": "const current = usePathname().startsWith(href);",
+    "old": "const current = currentHref(path, hrefs) === href;",
+    "new": "const current = path.startsWith(href);",
     "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
     "cmd": "pnpm exec playwright test tests/cuentas.spec.ts -g 'records an income'",
     "cwd": "e2e",

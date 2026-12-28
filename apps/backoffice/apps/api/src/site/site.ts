@@ -28,18 +28,20 @@ export interface PublishedContent {
   path: string;
   title: string;
   description: string | null;
+  /** Whether it's under its title, or for search engines and cards alone. */
+  descriptionShown: boolean;
   body: string;
   happenedOn: string | null;
   byline: string | null;
   publishedAt: string;
   /** A doubt's own (content spec §3d); its search words are the explorer's. Null for what isn't one. */
-  doubt: Omit<Doubt, 'keywords'> | null;
+  doubt: Omit<Doubt, 'keywords' | 'themeId'> | null;
   /** The pictures its body has. */
   images: SiteImage[];
 }
 
 /** An entry of a kind's index: what the list, the sitemap and the feed need, without the body. */
-export type IndexEntry = Omit<PublishedContent, 'body' | 'doubt' | 'images'>;
+export type IndexEntry = Omit<PublishedContent, 'body' | 'descriptionShown' | 'doubt' | 'images'>;
 
 export interface Redirect {
   from: string;
@@ -69,7 +71,7 @@ export const publishedContent = async (
   path: string,
 ): Promise<PublishedContent | undefined> => {
   const { rows } = await sql<Omit<PublishedContent, 'images'>>`
-    SELECT c.kind, c.path, c.title, c.description, c.body, ${day('c.happened_on')} AS "happenedOn", c.byline,
+    SELECT c.kind, c.path, c.title, c.description, c.description_shown AS "descriptionShown", c.body, ${day('c.happened_on')} AS "happenedOn", c.byline,
            ${day('c.published_at')} AS "publishedAt",
            CASE WHEN c.theme IS NOT NULL
                 THEN jsonb_build_object('theme', c.theme, 'claim', c.claim, 'answer', c.answer, 'sources', c.sources)
@@ -95,7 +97,8 @@ export const publishedIndex = async (db: Database, kind: SiteKind): Promise<Inde
 /** Every published doubt with its short answer, by its address. */
 export const publishedDoubts = async (db: Database): Promise<ShownDoubt[]> => {
   const { rows } = await sql<ShownDoubt>`
-    SELECT d.path, d.title, d.theme, d.claim, d.answer, d.keywords, d.has_more AS "hasMore"
+    SELECT d.path, d.title, d.theme, d.claim, d.answer, d.keywords, d.has_more AS "hasMore",
+           d.page, d.position
       FROM private.published_doubts() AS d`.execute(db);
   return rows;
 };

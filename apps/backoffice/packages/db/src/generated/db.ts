@@ -389,12 +389,14 @@ export interface AppContentRevisions {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   description: string | null;
+  description_shown: Generated<boolean>;
   happened_on: Timestamp | null;
   id: Generated<string>;
   item_id: string;
   keywords: string | null;
   sources: string | null;
   theme: string | null;
+  theme_id: string | null;
   title: string;
 }
 
@@ -419,6 +421,18 @@ export interface AppCounterparties {
    * personal data
    */
   tax_id: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface AppDoubtThemes {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  name: string;
+  page_id: string;
+  position: Generated<number>;
+  removed: Generated<boolean>;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
 }
@@ -940,6 +954,7 @@ export interface DB {
   'app.content_publications': AppContentPublications;
   'app.content_revisions': AppContentRevisions;
   'app.counterparties': AppCounterparties;
+  'app.doubt_themes': AppDoubtThemes;
   'app.exports': AppExports;
   'app.fiscal_years': AppFiscalYears;
   'app.identities': AppIdentities;

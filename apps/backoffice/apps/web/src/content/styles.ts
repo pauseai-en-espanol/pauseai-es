@@ -218,6 +218,13 @@ export const treeTitle = css({
   '&[data-depth="3"]': { paddingInlineStart: '18' },
 });
 
+/** A page's doubts, after its title. */
+export const doubtsLink = css({
+  fontWeight: 'normal',
+  textDecoration: 'underline',
+  _focusVisible: focusRing,
+});
+
 /** A page's address after its title, in the list a link chooses it from. */
 export const targetPath = css({
   display: 'block',

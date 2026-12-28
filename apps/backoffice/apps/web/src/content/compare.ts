@@ -11,7 +11,13 @@ import { parseContent } from '@backoffice/domain/content';
 
 export interface Change {
   /** What changes: a field, one of the body's headings, or a paragraph or block of it. */
-  what: 'title' | 'description' | 'heading' | 'text' | keyof Doubt;
+  what:
+    | 'title'
+    | 'description'
+    | 'descriptionShown'
+    | 'heading'
+    | 'text'
+    | Exclude<keyof Doubt, 'themeId'>;
   /** The heading a paragraph or block is under; null before the first. */
   under: string | null;
   parts: Part[];
@@ -23,6 +29,8 @@ export interface Part {
 export interface Written {
   title: string;
   description: string | null;
+  /** Under its title, unless it says not. */
+  descriptionShown?: boolean;
   body: string;
   /** A doubt's own fields (content spec §3d); none for what isn't one. */
   doubt?: Doubt | null;
@@ -379,13 +387,28 @@ const bodyChanges = (before: string, after: string): Change[] =>
 export const contentChanges = (before: Written, after: Written): Change[] => {
   const field = (what: Change['what'], old: string, now: string): Change[] =>
     old === now ? [] : [{ what, under: null, parts: compareWords(old, now) }];
-  const ofDoubt = (what: keyof Doubt): Change[] =>
+  const ofDoubt = (what: Exclude<keyof Doubt, 'themeId'>): Change[] =>
     field(what, before.doubt?.[what] ?? '', after.doubt?.[what] ?? '').map(
       ({ parts, ...change }) => ({ ...change, parts: aroundChanges(parts) }),
     );
   return [
     ...field('title', before.title, after.title),
     ...field('description', before.description ?? '', after.description ?? ''),
+    // Whether it is or not is said in words where it's listed (Changes.tsx).
+    ...((before.descriptionShown ?? true) === (after.descriptionShown ?? true)
+      ? []
+      : [
+          {
+            what: 'descriptionShown' as const,
+            under: null,
+            parts: [
+              {
+                kind: (after.descriptionShown ?? true) ? ('added' as const) : ('removed' as const),
+                text: '',
+              },
+            ],
+          },
+        ]),
     ...ofDoubt('claim'),
     ...ofDoubt('theme'),
     ...ofDoubt('answer'),

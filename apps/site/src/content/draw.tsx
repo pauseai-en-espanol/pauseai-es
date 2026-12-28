@@ -37,7 +37,7 @@ export const bodyDraw = ({
 }: {
   images?: readonly SiteImage[];
   subpages?: readonly IndexEntry[];
-  doubts?: readonly ShownDoubt[];
+  doubts?: readonly Omit<ShownDoubt, 'page'>[];
 } = {}): BodyDraw => ({
   link: contentLink,
   image: (id) => {
@@ -58,10 +58,9 @@ export const bodyDraw = ({
     </a>
   ),
   quoteSource: (source) => t('content.quoteSource', { source }),
-  doubts: (themes) =>
+  doubts: () =>
     doubts.length === 0 ? null : (
       <SiteDoubts
-        themes={themes}
         doubts={doubts.map(({ hasMore, ...doubt }) => ({
           ...doubt,
           drawn: <SiteBody body={doubt.answer} level={3} draw={bodyDraw()} />,

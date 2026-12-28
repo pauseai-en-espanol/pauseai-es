@@ -232,6 +232,7 @@ afterAll(async () => {
     accounts,
   ]);
   await superuser.query(`DELETE FROM app.content_revisions WHERE item_id IN ${made}`, [accounts]);
+  await superuser.query(`DELETE FROM app.doubt_themes WHERE page_id IN ${made}`, [accounts]);
   await superuser.query('DELETE FROM app.content_items WHERE created_by = ANY($1::uuid[])', [
     accounts,
   ]);
@@ -640,8 +641,20 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     expect((await call(client, 'read_page', { path })).refused).toBe(true);
   });
 
-  it('save a doubt, unpublished, and read it back with its own fields', async () => {
+  /** A page that shows doubts, made in the staff app with these themes: its address. */
+  const pageWithThemes = async (...themes: string[]) => {
     const path = `/dudas${freshPath()}`;
+    const { id } = await pageByHand(writer, path, { body: '::dudas' });
+    for (const name of themes) {
+      const response = await writer.who.send('POST', '/api/doubts/themes', { pageId: id, name });
+      expect(response.statusCode, response.body).toBe(201);
+    }
+    return path;
+  };
+
+  it('save a doubt, unpublished, and read it back with its own fields', async () => {
+    const shows = await pageWithThemes('Otro', 'Tema de prueba');
+    const path = `${shows}${freshPath()}`;
     const added = await call(client, 'save_doubt', doubtDraft(path));
     expect(added.refused, added.text).toBe(false);
     const { draft_revision: revision, review_at: review } = saved(added.text);
@@ -663,6 +676,9 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     expect(pages.find((page) => page.path === path)).toMatchObject({
       doubt_theme: 'Tema de prueba',
     });
+    expect(pages.find((page) => page.path === shows)).toMatchObject({
+      doubt_themes: ['Otro', 'Tema de prueba'],
+    });
     const next = await call(
       client,
       'save_doubt',
@@ -672,8 +688,54 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     expect((await call(client, 'save_doubt', doubtDraft(path))).text).toContain('already a doubt');
   });
 
+  it('put a doubt under a theme of its page, never under one that isn’t there', async () => {
+    const shows = await pageWithThemes('Uno', 'Dos');
+    const path = `${shows}${freshPath()}`;
+    const unknown = await call(client, 'save_doubt', doubtDraft(path, { theme: 'Tres' }));
+    expect(unknown.refused).toBe(true);
+    expect(unknown.text).toContain(`${shows} has no theme "Tres". It has "Uno", "Dos".`);
+    const nowhere = await call(client, 'save_doubt', doubtDraft(`${freshPath()}/una`));
+    expect(nowhere.refused).toBe(true);
+    expect(nowhere.text).toContain('no page shows doubts at');
+    expect(nowhere.text).toContain(shows);
+    const added = await call(client, 'save_doubt', doubtDraft(path, { theme: 'dos' }));
+    expect(added.refused, added.text).toBe(false);
+    const read = JSON.parse((await call(client, 'read_page', { path })).parts[0] ?? '') as {
+      doubt: object;
+    };
+    expect(read.doubt).toMatchObject({ theme: 'Dos' });
+    expect(read.doubt).not.toHaveProperty('themeId');
+  });
+
+  it('keep whether a page’s description is under its title, unless told', async () => {
+    const path = freshPath();
+    const { revisionId } = await pageByHand(writer, path, {
+      description: 'De qué va.',
+      descriptionShown: false,
+    });
+    const shown = async () =>
+      (
+        JSON.parse((await call(client, 'read_page', { path })).parts[0] ?? '') as {
+          description_shown: boolean;
+        }
+      ).description_shown;
+    expect(await shown()).toBe(false);
+    const next = await call(client, 'save_draft', draft(path, { base_revision: revisionId }));
+    expect(await shown()).toBe(false);
+    await call(
+      client,
+      'save_draft',
+      draft(path, {
+        base_revision: saved(next.text).draft_revision,
+        description_shown: true,
+      }),
+    );
+    expect(await shown()).toBe(true);
+  });
+
   it('keep doubts and pages apart, and say what to fix in each of a doubt’s texts', async () => {
-    const [page, doubt] = [freshPath(), `/dudas${freshPath()}`];
+    const shows = await pageWithThemes('Tema de prueba');
+    const [page, doubt] = [freshPath(), `${shows}${freshPath()}`];
     const { revisionId } = await pageByHand(writer, page);
     const added = saved((await call(client, 'save_doubt', doubtDraft(doubt))).text);
     const asDoubt = await call(
@@ -689,7 +751,7 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     );
     expect([asPage.refused, asPage.text]).toEqual([true, expect.stringContaining('save_doubt')]);
 
-    const path = `/dudas${freshPath()}`;
+    const path = `${shows}${freshPath()}`;
     const wrong = await call(
       client,
       'save_doubt',
@@ -699,9 +761,6 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     expect(wrong.text).toContain('In answer:\n- Line 3: there are no blocks here');
     expect(wrong.text).toContain('In sources:\n- Line 1: HTML');
     expect(wrong.text).toContain('In body:\n- Line 1: there is no block called "mapa"');
-    expect(
-      (await call(client, 'save_doubt', doubtDraft(path, { theme: 'Uno, dos' }))).refused,
-    ).toBe(true);
     expect((await call(client, 'read_page', { path })).refused).toBe(true);
   });
 

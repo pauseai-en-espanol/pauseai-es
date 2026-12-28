@@ -1,4 +1,4 @@
-import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
+import type { Doubt, DoubtPage, DoubtTheme, ShownDoubt } from '@backoffice/domain/doubts';
 import type { SiteImage } from '@backoffice/domain/images';
 import type { LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
 
@@ -25,6 +25,8 @@ export interface ContentSummary {
   description: string | null;
   /** A doubt's; null for what isn't one. */
   theme: string | null;
+  /** The page that shows it, a doubt's; null for one no page does. */
+  doubtPageId: string | null;
   savedAt: string;
   savedBy: string | null;
   published: boolean;
@@ -37,6 +39,8 @@ export interface Revision {
   id: string;
   title: string;
   description: string | null;
+  /** Whether it's under the title too, or for search engines and cards alone. */
+  descriptionShown: boolean;
   body: string;
   happenedOn: string | null;
   byline: string | null;
@@ -95,6 +99,7 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
   // The API says it since 0.29.0: while both are released, one before it may answer.
   isNullableString(value.description ?? null) &&
   isNullableString(value.theme ?? null) &&
+  isNullableString(value.doubtPageId ?? null) &&
   isString(value.savedAt) &&
   isNullableString(value.savedBy) &&
   isBoolean(value.published) &&
@@ -108,6 +113,7 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
         title: value.title,
         description: isString(value.description) ? value.description : null,
         theme: isString(value.theme) ? value.theme : null,
+        doubtPageId: isString(value.doubtPageId) ? value.doubtPageId : null,
         savedAt: value.savedAt,
         savedBy: value.savedBy,
         published: value.published,
@@ -124,12 +130,15 @@ export const parseContentList = (body: unknown): ContentSummary[] | undefined =>
 const parseDoubtFields = (value: unknown): Doubt | undefined =>
   isRecord(value) &&
   isString(value.theme) &&
+  isNullableString(value.themeId ?? null) &&
   isNullableString(value.claim) &&
   isString(value.answer) &&
   isNullableString(value.sources) &&
   isNullableString(value.keywords)
     ? {
         theme: value.theme,
+        // The API says it since the themes are a page's: while both are released, one before may answer.
+        themeId: isString(value.themeId) ? value.themeId : null,
         claim: value.claim,
         answer: value.answer,
         sources: value.sources,
@@ -138,31 +147,64 @@ const parseDoubtFields = (value: unknown): Doubt | undefined =>
     : undefined;
 
 /** A doubt as the site's explorer has it, and whether the site shows it. */
-export type DoubtSummary = ShownDoubt & { published: boolean };
+export type DoubtSummary = ShownDoubt & { themeId: string | null; published: boolean };
 
-/** `GET /api/doubts`'s body: every one, as the site shows it or, where it doesn't, as last saved. */
-export const parseDoubts = (body: unknown): DoubtSummary[] | undefined =>
-  isRecord(body)
-    ? every(body.doubts, (value) => {
-        const fields = isRecord(value) && parseDoubtFields({ sources: null, ...value });
-        return fields &&
-          isString(value.path) &&
-          isString(value.title) &&
-          isBoolean(value.hasMore) &&
-          isBoolean(value.published)
-          ? {
-              path: value.path,
-              title: value.title,
-              theme: fields.theme,
-              claim: fields.claim,
-              answer: fields.answer,
-              keywords: fields.keywords,
-              hasMore: value.hasMore,
-              published: value.published,
-            }
-          : undefined;
-      })
+const parseDoubt = (value: unknown): DoubtSummary | undefined => {
+  const fields = isRecord(value) && parseDoubtFields({ sources: null, ...value });
+  return fields &&
+    isString(value.path) &&
+    isString(value.title) &&
+    isNullableString(value.page ?? null) &&
+    typeof (value.position ?? 0) === 'number' &&
+    isBoolean(value.hasMore) &&
+    isBoolean(value.published)
+    ? {
+        path: value.path,
+        title: value.title,
+        page: isString(value.page) ? value.page : null,
+        theme: fields.theme,
+        themeId: fields.themeId,
+        position: Number(value.position ?? 0),
+        claim: fields.claim,
+        answer: fields.answer,
+        keywords: fields.keywords,
+        hasMore: value.hasMore,
+        published: value.published,
+      }
     : undefined;
+};
+
+const parseTheme = (value: unknown): DoubtTheme | undefined =>
+  isRecord(value) && isString(value.id) && isString(value.name)
+    ? { id: value.id, name: value.name }
+    : undefined;
+
+const parseDoubtPage = (value: unknown): DoubtPage | undefined => {
+  if (!isRecord(value) || !isString(value.id) || !isString(value.path) || !isString(value.title)) {
+    return undefined;
+  }
+  const themes = every(value.themes, parseTheme);
+  return themes && { id: value.id, path: value.path, title: value.title, themes };
+};
+
+/** The doubts, and the pages that show them with their themes. */
+export interface SiteDoubts {
+  doubts: DoubtSummary[];
+  pages: DoubtPage[];
+}
+
+/**
+ * `GET /api/doubts`'s body: every doubt, as the site shows it or, where it doesn't, as last saved; and the pages that
+ * show them.
+ */
+export const parseDoubts = (body: unknown): SiteDoubts | undefined => {
+  if (!isRecord(body)) {
+    return undefined;
+  }
+  const doubts = every(body.doubts, parseDoubt);
+  const pages = every(body.pages ?? [], parseDoubtPage);
+  return doubts && pages && { doubts, pages };
+};
 
 /** A revision in full: `GET /api/content/:id/revisions/:revisionId`'s body, and an item's draft. */
 export const parseRevision = (value: unknown): Revision | undefined =>
@@ -182,6 +224,7 @@ export const parseRevision = (value: unknown): Revision | undefined =>
         id: value.id,
         title: value.title,
         description: value.description,
+        descriptionShown: value.descriptionShown !== false,
         body: value.body,
         happenedOn: value.happenedOn,
         byline: value.byline,

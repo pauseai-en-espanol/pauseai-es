@@ -5,7 +5,7 @@ import type { Transaction } from 'kysely';
 
 import { withActor } from '@backoffice/db/actor';
 import { type ContentProblem, contentProblems, sectionsOf } from '@backoffice/domain/content';
-import { type Doubt, doubtProblems, THEME } from '@backoffice/domain/doubts';
+import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
 import { type LinkProblem, linkProblems, lostSections } from '@backoffice/domain/links';
 import { type CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { sql } from 'kysely';
@@ -21,6 +21,7 @@ import {
   type RevisionInput,
   saveRevision,
 } from '../content/content.js';
+import { listDoubtPages } from '../content/doubts.js';
 import { imagesToUse } from '../content/images.js';
 import { databaseRefusal } from '../database-errors.js';
 import { WRITING_GUIDE } from './guide.js';
@@ -122,6 +123,47 @@ const pageAt = async (trx: Transaction<DB>, path: string): Promise<ContentItem |
   return id === undefined ? undefined : getContent(trx, id);
 };
 
+/** A doubt's own fields, as save_doubt takes them. */
+const doubtTexts = ({ theme, claim, answer, sources, keywords }: Doubt) => ({
+  theme,
+  claim,
+  answer,
+  sources,
+  keywords,
+});
+
+/**
+ * The theme so called of the page that shows the doubt at `path`: the one its draft is under or, for a new one, the one
+ * its address hangs from.
+ */
+const themeFor = async (
+  trx: Transaction<DB>,
+  path: string,
+  now: string | null | undefined,
+  name: string,
+): Promise<Pick<Doubt, 'theme' | 'themeId'>> => {
+  const pages = await listDoubtPages(trx);
+  const above = path.slice(0, path.lastIndexOf('/'));
+  const page =
+    pages.find(({ themes }) => themes.some(({ id }) => id === now)) ??
+    pages.find((one) => one.path === above);
+  if (!page) {
+    const at = pages.map((one) => one.path).join(', ');
+    throw new ToolRefusal(
+      `Nothing was saved: no page shows doubts at "${above}". ${at === '' ? 'None does yet.' : `These do: ${at}.`}`,
+    );
+  }
+  const theme = page.themes.find((one) => one.name.toLowerCase() === name.toLowerCase());
+  if (!theme) {
+    const themes = page.themes.map((one) => `"${one.name}"`).join(', ');
+    throw new ToolRefusal(
+      `Nothing was saved: ${page.path} has no theme "${name}". ${themes === '' ? 'It has none yet' : `It has ${themes}`}. ` +
+        'If none fits, tell the person: they add one where they edit that page.',
+    );
+  }
+  return { theme: theme.name, themeId: theme.id };
+};
+
 const PATH = z
   .string()
   .max(200)
@@ -196,13 +238,16 @@ export const createAssistantServer = ({
     }
   };
 
-  /** Saves the next version of what is at `path`, once it's of that kind and nobody saved another since. */
+  /**
+   * Saves the next version of what is at `path`, once it's of that kind and nobody saved another since: what `write`
+   * makes of the one before, if there is one.
+   */
   const save = async (
     trx: Transaction<DB>,
     kind: 'doubt' | 'page',
     path: string,
     base: string | null,
-    revision: RevisionInput,
+    write: (before: ContentItem['draft'] | undefined) => Promise<RevisionInput> | RevisionInput,
   ): Promise<CallToolResult> => {
     const saved = async (id: string, revisionId: string) => {
       const links = await linksToCheck(trx, path);
@@ -222,7 +267,7 @@ export const createAssistantServer = ({
           `Nothing was saved: there is no ${kind} at ${path}. To add it, send base_revision as null.`,
         );
       }
-      const created = await createContent(trx, kind, path, revision);
+      const created = await createContent(trx, kind, path, await write(undefined));
       return saved(created.id, created.revisionId);
     }
     if (page.kind !== kind) {
@@ -245,7 +290,7 @@ export const createAssistantServer = ({
           'text so they save it in the backoffice.',
       );
     }
-    const revisionId = await saveRevision(trx, page.id, revision);
+    const revisionId = await saveRevision(trx, page.id, await write(page.draft));
     if (revisionId === undefined) {
       throw new ToolRefusal(`Nothing was saved: there is no ${kind} at ${path}.`);
     }
@@ -258,12 +303,16 @@ export const createAssistantServer = ({
       description:
         'Lists every page of the site, drafts included: its path, its draft’s title, when that was saved, and what ' +
         'visitors see of it ("not shown", "shows the draft" or "shows an earlier version"). Call it first, to see what ' +
-        'exists before you write, link to or change a page. A doubt has its theme too, and is saved with save_doubt.',
+        'exists before you write, link to or change a page. A doubt has its theme too, and is saved with save_doubt; ' +
+        'a page that shows doubts has the themes there are, in "doubt_themes".',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () =>
       act(async (trx) => {
         const pages = await listContent(trx);
+        const themes = new Map(
+          (await listDoubtPages(trx)).map((page) => [page.id, page.themes.map(({ name }) => name)]),
+        );
         return text(
           data(
             pages
@@ -271,6 +320,7 @@ export const createAssistantServer = ({
                 path: page.path,
                 title: page.title,
                 ...(page.theme === null ? {} : { doubt_theme: page.theme }),
+                ...(themes.has(page.id) ? { doubt_themes: themes.get(page.id) } : {}),
                 draft_saved_at: page.savedAt,
                 on_the_site: onTheSite(page.published, page.publishedIsDraft),
               }))
@@ -318,8 +368,8 @@ export const createAssistantServer = ({
             path: page.path,
             title: draft.title,
             ...(draft.doubt === null
-              ? { description: draft.description }
-              : { doubt: draft.doubt satisfies Doubt }),
+              ? { description: draft.description, description_shown: draft.descriptionShown }
+              : { doubt: doubtTexts(draft.doubt) }),
             draft_revision: draft.id,
             draft_saved_at: draft.savedAt,
             on_the_site: onTheSite(publishedRevisionId !== null, publishedRevisionId === draft.id),
@@ -361,11 +411,18 @@ export const createAssistantServer = ({
           .string()
           .max(200_000)
           .describe('The whole body, in Markdown with the site’s blocks, without the title.'),
+        description_shown: z
+          .boolean()
+          .optional()
+          .describe(
+            'Whether the description is under the title too, or for search engines and cards alone. Leave it out to keep ' +
+              'it as it is; a new page has it there.',
+          ),
         base_revision: BASE,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
-    async ({ path, title, description, body, base_revision: base }) =>
+    async ({ path, title, description, description_shown, body, base_revision: base }) =>
       act(async (trx) => {
         const problems = contentProblems(body);
         if (problems.length > 0) {
@@ -373,14 +430,16 @@ export const createAssistantServer = ({
             `Nothing was saved. Fix this and save again:\n${describeProblems(problems)}`,
           );
         }
-        return save(trx, 'page', path, base, {
+        return save(trx, 'page', path, base, (before) => ({
           title,
           description: description === '' ? null : description,
+          // What it doesn't say stays as it was.
+          descriptionShown: description_shown ?? before?.descriptionShown ?? true,
           body,
           happenedOn: null,
           byline: null,
           doubt: null,
-        });
+        }));
       }),
   );
 
@@ -395,7 +454,7 @@ export const createAssistantServer = ({
         'publishes it, it replaces the whole doubt, and it needs the draft_revision read_page gave you.',
       inputSchema: z.object({
         path: PATH.describe(
-          'The doubt’s address: "/dudas/" and two or three words of it, as in "/dudas/desenchufarla".',
+          'The doubt’s address: that of the page that shows it and two or three words, as in "/dudas/desenchufarla".',
         ),
         question: z
           .string()
@@ -411,9 +470,9 @@ export const createAssistantServer = ({
         theme: z
           .string()
           .trim()
-          .regex(THEME)
+          .max(60)
           .describe(
-            'One of the themes list_pages shows, spelled the same, unless the person wants a new one.',
+            'One of the page’s "doubt_themes", which list_pages gives. You can’t add one: a person does, in the backoffice.',
           ),
         answer: z
           .string()
@@ -448,15 +507,14 @@ export const createAssistantServer = ({
     },
     async ({ path, question, body, base_revision: base, ...fields }) =>
       act(async (trx) => {
-        const doubt: Doubt = {
-          theme: fields.theme,
+        const texts = {
           claim: given(fields.claim),
           answer: fields.answer,
           sources: given(fields.sources),
           keywords: given(fields.keywords),
         };
         const wrong = Object.entries({
-          ...doubtProblems(doubt),
+          ...doubtProblems(texts),
           ...(contentProblems(body).length > 0 ? { body: contentProblems(body) } : {}),
         });
         if (wrong.length > 0) {
@@ -466,14 +524,18 @@ export const createAssistantServer = ({
               .join('\n')}`,
           );
         }
-        return save(trx, 'doubt', path, base, {
+        return save(trx, 'doubt', path, base, async (before) => ({
           title: question,
           description: null,
+          descriptionShown: true,
           body,
           happenedOn: null,
           byline: null,
-          doubt,
-        });
+          doubt: {
+            ...(await themeFor(trx, path, before?.doubt?.themeId, fields.theme)),
+            ...texts,
+          },
+        }));
       }),
   );
 

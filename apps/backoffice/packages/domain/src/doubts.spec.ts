@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { plainText } from './content.js';
 import { byTheme, doubtProblems, searchDoubts, THEME } from './doubts.js';
 
-const doubt = (title: string, over: Partial<Parameters<typeof searchDoubts>[0][number]> = {}) => ({
+const doubt = (
+  title: string,
+  over: Partial<Parameters<typeof searchDoubts>[0][number] & { position: number }> = {},
+) => ({
   title,
   theme: 'Capacidades y control',
+  position: 0,
   claim: null,
   answer: '',
   keywords: null,
@@ -29,39 +33,33 @@ describe('what a doubt’s texts may have (content spec §3d)', () => {
     });
   });
 
-  it('is under a theme the explorer’s block can name beside others', () => {
-    for (const name of ['Europa', 'Reglas y empresas', 'a'.repeat(60)]) {
+  it('is under a theme with a name of a line', () => {
+    for (const name of ['E', 'Europa', 'Uno, dos y «tres»', 'a'.repeat(60)]) {
       expect(THEME.test(name), name).toBe(true);
     }
-    for (const name of ['', ' Europa', 'Europa ', 'Uno, dos', 'Un "tema"', 'a'.repeat(61)]) {
+    for (const name of ['', ' Europa', 'Europa ', 'Uno\ndos', 'a'.repeat(61)]) {
       expect(THEME.test(name), name).toBe(false);
     }
   });
 });
 
 describe('the doubts by theme', () => {
-  const doubts = [
-    doubt('¿Zeta?', { theme: 'Urgencia' }),
-    doubt('¿Ámbar?', { theme: 'Urgencia' }),
-    doubt('Beta', { theme: 'Urgencia' }),
-    doubt('¿Uno?', { theme: 'Europa' }),
-    doubt('¿Otra?', { theme: 'Ámbitos' }),
-  ];
-  const shown = (order?: string) =>
-    byTheme(doubts, order).map(({ theme, doubts: own }) => [theme, ...own.map((one) => one.title)]);
-
-  it('go in the order given, the themes it doesn’t name after, and each question by its letters', () => {
-    expect(shown('Urgencia, Europa')).toEqual([
+  it('go in their page’s order, those in the same place and each question by its letters', () => {
+    const doubts = [
+      doubt('¿Otra?', { theme: 'Ámbitos', position: 2 }),
+      doubt('¿Uno?', { theme: 'Europa', position: 2 }),
+      doubt('¿Zeta?', { theme: 'Urgencia', position: 1 }),
+      doubt('¿Ámbar?', { theme: 'Urgencia', position: 1 }),
+      doubt('Beta', { theme: 'Urgencia', position: 1 }),
+    ];
+    expect(
+      byTheme(doubts).map(({ theme, doubts: own }) => [theme, ...own.map((one) => one.title)]),
+    ).toEqual([
       ['Urgencia', '¿Ámbar?', 'Beta', '¿Zeta?'],
-      ['Europa', '¿Uno?'],
       ['Ámbitos', '¿Otra?'],
+      ['Europa', '¿Uno?'],
     ]);
-    expect(shown('Nadie,Europa').map(([theme]) => theme)).toEqual([
-      'Europa',
-      'Ámbitos',
-      'Urgencia',
-    ]);
-    expect(shown().map(([theme]) => theme)).toEqual(['Ámbitos', 'Europa', 'Urgencia']);
+    expect(byTheme([])).toEqual([]);
   });
 });
 

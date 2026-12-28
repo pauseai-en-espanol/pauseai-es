@@ -166,6 +166,9 @@ export const CONTENT = {
   doubt: '0190f8c4-0000-7000-8000-0000000007a3',
   doubtRevision: '0190f8c4-0000-7000-8000-0000000007b4',
   doubtDraft: '0190f8c4-0000-7000-8000-0000000007b5',
+  /** The page's themes: the doubt's, and one that no doubt is under. */
+  theme: '0190f8c4-0000-7000-8000-000000000831',
+  themeToFill: '0190f8c4-0000-7000-8000-000000000832',
   /** The page's old address, sent on to it. */
   redirect: '0190f8c4-0000-7000-8000-0000000007c1',
   /** The menu the site shows, which leads to the page and to the article, never shown. */
@@ -577,12 +580,17 @@ const loadContent = async (client: pg.Client): Promise<void> => {
     [C.page, C.article, C.doubt],
   );
   await client.query(
-    `INSERT INTO app.content_revisions (id, item_id, title, body, theme, claim, answer, sources, keywords)
-     VALUES ($1, $3, '¿Una duda de ejemplo?', '', 'Tema de ejemplo', 'Es una duda.', 'Respuesta de ejemplo.',
+    `INSERT INTO app.doubt_themes (id, page_id, name)
+     VALUES ($1, $3, 'Tema de ejemplo'), ($2, $3, 'Tema sin dudas')`,
+    [C.theme, C.themeToFill, C.page],
+  );
+  await client.query(
+    `INSERT INTO app.content_revisions (id, item_id, title, body, theme_id, claim, answer, sources, keywords)
+     VALUES ($1, $3, '¿Una duda de ejemplo?', '', $4, 'Es una duda.', 'Respuesta de ejemplo.',
              'Fuente de ejemplo.', 'palabra'),
-            ($2, $3, '¿Una duda de ejemplo, corregida?', 'Más de ejemplo.', 'Tema de ejemplo', NULL,
+            ($2, $3, '¿Una duda de ejemplo, corregida?', 'Más de ejemplo.', $4, NULL,
              'Respuesta de ejemplo.', NULL, NULL)`,
-    [C.doubtRevision, C.doubtDraft, C.doubt],
+    [C.doubtRevision, C.doubtDraft, C.doubt, C.theme],
   );
   await client.query(
     `INSERT INTO app.content_revisions (id, item_id, title, body, happened_on, byline)

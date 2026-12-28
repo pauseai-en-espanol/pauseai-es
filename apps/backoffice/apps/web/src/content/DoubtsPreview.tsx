@@ -12,20 +12,19 @@ import { tag } from './navigation-styles';
 import * as styles from './styles';
 
 /**
- * The site's doubts where a page has them (content spec §3d, `::dudas`): what the site shows, and, while the page is
+ * A page's doubts where it has them (content spec §3d, `::dudas`): what the site shows, and, while the page is
  * written, those it doesn't show yet too, marked.
  */
 export const DoubtsPreview = ({
   doubts,
   images,
-  themes,
   level,
   isWriting,
   text,
 }: {
+  /** The page's. */
   doubts: readonly DoubtSummary[];
   images: readonly SiteImage[];
-  themes: string | null | undefined;
   /** The page's title's level. */
   level: Level;
   isWriting: boolean;
@@ -38,9 +37,8 @@ export const DoubtsPreview = ({
   }
   return (
     <SiteDoubts
-      themes={themes}
       level={level}
-      doubts={shown.map(({ hasMore, published, ...doubt }) => ({
+      doubts={shown.map(({ hasMore, published, page: _page, themeId: _themeId, ...doubt }) => ({
         ...doubt,
         drawn: <SiteBody body={doubt.answer} level={6} draw={bodyDraw(text, images)} />,
         link: <span title={doubt.path}>{hasMore ? words.more : words.page}</span>,

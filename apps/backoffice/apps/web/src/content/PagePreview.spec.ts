@@ -126,7 +126,10 @@ describe('the doubts in a preview (content spec §3d)', () => {
   const doubt = (path: string, title: string, theme: string, published = true) => ({
     path,
     title,
+    page: '/dudas',
     theme,
+    themeId: theme,
+    position: theme === 'Reglas' ? 0 : 1,
     claim: null,
     answer: `Respuesta de ${title}`,
     keywords: null,
@@ -137,11 +140,18 @@ describe('the doubts in a preview (content spec §3d)', () => {
     doubt('/dudas/una', '¿Una?', 'Reglas'),
     doubt('/dudas/dos', '¿Dos?', 'Reglas', false),
     doubt('/dudas/tres', '¿Tres?', 'Control'),
+    {
+      ...doubt('/preguntas/una', '¿De otra página?', 'Reglas'),
+      page: '/preguntas',
+      themeId: 'otro',
+    },
   ];
+  const inPage = { path: '/dudas', doubts };
 
-  it('are the site’s in a page; while it’s written, those to come too, marked', () => {
-    const body = '::dudas{temas="Reglas"}';
-    const read = preview(body, { doubts });
+  it('are the page’s own; while it’s written, those to come too, marked', () => {
+    const body = '::dudas';
+    const read = preview(body, inPage);
+    expect(read).not.toContain('¿De otra página?');
     expect(read).toMatch(/>Reglas<\/span><h4[^>]*>¿Una\?.*>Control<\/span><h4[^>]*>¿Tres\?/u);
     expect(read).toContain('2 dudas');
     // To look through, not to read: its sheet is as wide as the header.
@@ -149,7 +159,7 @@ describe('the doubts in a preview (content spec §3d)', () => {
     expect(preview('Texto.')).toContain('sitio-max-w_sheet');
     expect(read).not.toContain('¿Dos?');
     expect(read).not.toContain('<a ');
-    const written = preview(body, { doubts, onBody: () => undefined });
+    const written = preview(body, { ...inPage, onBody: () => undefined });
     expect(written).toContain('3 dudas');
     expect(written).toMatch(/¿Dos\?.*no sale todavía/u);
     expect(preview(body)).not.toContain('Aquí van las dudas');
@@ -163,6 +173,7 @@ describe('the doubts in a preview (content spec §3d)', () => {
       body: 'La larga.',
       doubt: {
         theme: 'Reglas',
+        themeId: 'Reglas',
         claim: 'Ya hay reglas.',
         answer: 'La **corta**.',
         sources: '- [Una](https://ejemplo.test/)',
@@ -180,6 +191,7 @@ describe('the doubts in a preview (content spec §3d)', () => {
     expect(out).toMatch(/Otras dudas sobre Reglas<\/h4>.*title="\/dudas\/una">¿Una\?<\/span>/u);
     expect(out).not.toContain('¿Dos?');
     expect(out).not.toContain('¿Tres?');
+    expect(out).not.toContain('¿De otra página?');
     expect(out).not.toContain('palabra');
     expect(out).toContain('Todas las dudas');
   });
@@ -215,6 +227,11 @@ describe('a page with what changes in it from another version (content spec §4)
     expect(compared(page, said)).toMatch(at('<p[^>]*>', comes('De qué va\\.'), '</p></header>'));
     expect(compared(said, page)).toMatch(at('<p[^>]*>', goes('De qué va\\.'), '</p></header>'));
     expect(compared(page, page)).not.toMatch(/<\/h3><p/u);
+    // One the site keeps for search engines isn't there, and its coming or going is the words'.
+    const kept = { ...said, descriptionShown: false };
+    expect(preview('', { page: kept })).not.toContain('De qué va.');
+    expect(compared(kept, said)).toMatch(at('<p[^>]*>', comes('De qué va\\.'), '</p></header>'));
+    expect(compared(said, kept)).toMatch(at('<p[^>]*>', goes('De qué va\\.'), '</p></header>'));
   });
 
   it('says how it was written where the words don’t tell', () => {
@@ -226,6 +243,7 @@ describe('a page with what changes in it from another version (content spec §4)
   it('has a doubt’s own fields, sources that go too', () => {
     const doubt = {
       theme: 'Reglas',
+      themeId: 'r',
       claim: 'Ya hay.',
       answer: 'No basta.',
       sources: '- Una',
@@ -253,6 +271,7 @@ describe('a version of a page', () => {
         around: {
           pages: PAGES,
           doubts: [],
+          doubtPages: [],
           navigation: {
             menu: [{ label: 'Los riesgos', page: '/riesgos' }],
             footer: { columns: [] },

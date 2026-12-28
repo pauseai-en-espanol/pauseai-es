@@ -1,7 +1,7 @@
 'use client';
 
 import { contentProblems } from '@backoffice/domain/content';
-import { doubtProblems } from '@backoffice/domain/doubts';
+import { type DoubtPage, doubtProblems } from '@backoffice/domain/doubts';
 import { contentNarrow, paper } from '@pauseai-es/site-ui/look';
 import { cx } from '@styled-system/css';
 import { useRouter } from 'next/navigation';
@@ -20,7 +20,14 @@ import type { ContentKind, Revision } from './types';
 
 import { createContent, type RevisionFields, saveRevision } from './actions';
 import { ComparedChanges } from './ComparedChanges';
-import { type DoubtDraft, doubtMissing, doubtOf, draftOf, isSameDoubt } from './doubt-draft';
+import {
+  type DoubtDraft,
+  doubtMissing,
+  doubtOf,
+  draftOf,
+  isSameDoubt,
+  themeIn,
+} from './doubt-draft';
 import { DoubtHead, DoubtTexts } from './DoubtFields';
 import { LinkWarnings } from './LinkWarnings';
 import { MarkdownField } from './MarkdownField';
@@ -37,11 +44,8 @@ import { useAgainst, useView, type View } from './use-view';
 
 const optional = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
-/** Where a new doubt's address starts: beside those there are. */
-const doubtsRoot = (doubts: SiteAround['doubts']): string => {
-  const [first] = doubts;
-  return first ? first.path.slice(0, first.path.lastIndexOf('/') + 1) : '/dudas/';
-};
+/** Where a new doubt's address starts: under the page that shows it. */
+const doubtsRoot = (page: DoubtPage | undefined): string => (page ? `${page.path}/` : '');
 
 /**
  * A page or a doubt written in place (content spec §4, step C2, and §3d): for a new one its address; then its title,
@@ -52,12 +56,15 @@ const doubtsRoot = (doubts: SiteAround['doubts']): string => {
 export const ContentEditor = ({
   kind = 'page',
   item,
+  doubtPageId,
   against = null,
   around,
   text,
   siteText,
 }: {
   kind?: ContentKind;
+  /** For a new doubt, the page that will show it, where one was chosen. */
+  doubtPageId?: string | undefined;
   /** The item edited, with its draft; none for a new one. */
   item: { id: string; path: string; draft: Revision } | null;
   /** What it's compared with; none for a new one. */
@@ -69,11 +76,16 @@ export const ContentEditor = ({
   const router = useRouter();
   const write = useWrite(text.errors);
   const isDoubt = kind === 'doubt';
-  const [path, setPath] = useState(item?.path ?? (isDoubt ? doubtsRoot(around.doubts) : ''));
+  const { doubtPages } = around;
+  const [path, setPath] = useState(
+    item?.path ??
+      (isDoubt ? doubtsRoot(doubtPages.find(({ id }) => id === doubtPageId) ?? doubtPages[0]) : ''),
+  );
   const [title, setTitle] = useState(item?.draft.title ?? '');
   const [description, setDescription] = useState(item?.draft.description ?? '');
+  const [descriptionShown, setDescriptionShown] = useState(item?.draft.descriptionShown ?? true);
   const [body, setBody] = useState(item?.draft.body ?? '');
-  const [doubt, setDoubt] = useState(() => draftOf(item?.draft.doubt ?? null));
+  const [doubt, setDoubt] = useState(() => draftOf(item?.draft.doubt ?? null, doubtPages));
   // What stopped the last save, as it was then: the alert isn't rewritten (and re-announced) at every keystroke.
   const [stopped, setStopped] = useState<string>();
   const base = item ? `contenido-${item.id}` : 'contenido-nuevo';
@@ -88,10 +100,11 @@ export const ContentEditor = ({
       (): Written => ({
         title: title.trim(),
         description: optional(description),
+        descriptionShown,
         body,
         doubt: isDoubt ? doubtOf(doubt) : null,
       }),
-      [title, description, body, isDoubt, doubt],
+      [title, description, descriptionShown, body, isDoubt, doubt],
     ),
   );
   const compared = useAgainst(against, written);
@@ -99,8 +112,9 @@ export const ContentEditor = ({
     item !== null &&
     (title.trim() !== item.draft.title ||
       optional(description) !== item.draft.description ||
+      descriptionShown !== item.draft.descriptionShown ||
       body !== item.draft.body ||
-      (isDoubt && !isSameDoubt(doubt, draftOf(item.draft.doubt))));
+      (isDoubt && !isSameDoubt(doubt, draftOf(item.draft.doubt, doubtPages))));
 
   const changeBody = (next: string) => {
     setStopped(undefined);
@@ -110,13 +124,12 @@ export const ContentEditor = ({
   const changeDoubt = (next: DoubtDraft) => {
     setStopped(undefined);
     setDoubt(next);
+    // A new one's address goes under the page its theme is of, unless it's written already.
+    const page = themeIn(doubtPages, next.themeId)?.page;
+    if (!item && page && doubtPages.some((one) => path === doubtsRoot(one))) {
+      setPath(doubtsRoot(page));
+    }
   };
-  const themes = [
-    ...new Set([
-      ...around.doubts.map(({ theme }) => theme),
-      ...(item?.draft.doubt ? [item.draft.doubt.theme] : []),
-    ]),
-  ].toSorted((a, b) => a.localeCompare(b, 'es'));
 
   const problems = contentProblems(body);
   const ofDoubt = isDoubt ? doubtProblems(doubtOf(doubt)) : {};
@@ -157,6 +170,7 @@ export const ContentEditor = ({
     const fields: RevisionFields = {
       title: title.trim(),
       description: optional(description),
+      descriptionShown,
       body,
       // Kept as they are where there are any: articles' (content spec §3), which the editor no longer writes.
       happenedOn: item?.draft.happenedOn ?? null,
@@ -294,7 +308,7 @@ export const ContentEditor = ({
                 draft={doubt}
                 onChange={changeDoubt}
                 errorId={error ? errorId : undefined}
-                themes={themes}
+                pages={doubtPages}
                 text={text}
               />
             ) : (
@@ -314,6 +328,14 @@ export const ContentEditor = ({
                 <span id={`${base}-descripcion-pista`} className={ui.hint}>
                   {words.descriptionHint}
                 </span>
+                <label className={ui.checkbox}>
+                  <input
+                    type="checkbox"
+                    checked={descriptionShown}
+                    onChange={(event) => setDescriptionShown(event.target.checked)}
+                  />
+                  {words.descriptionShown}
+                </label>
               </div>
             )}
           </div>

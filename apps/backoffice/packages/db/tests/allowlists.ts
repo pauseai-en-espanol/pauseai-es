@@ -16,6 +16,7 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.current_aal()',
   'pauseai_backoffice_app private.current_channel()',
   'pauseai_backoffice_app private.current_user_id()',
+  'pauseai_backoffice_app private.doubt_theme_used(theme uuid)',
   // Outreach's private records (PLAN M5, step 6): a rights request's export and lookup, and a departed member's
   // records, for admins; sharing one's own private contact into a team one, for its own person.
   'pauseai_backoffice_app private.export_contact(contact uuid)',
@@ -158,5 +159,6 @@ export const ASSISTANT_POLICIES: readonly string[] = [
   'content_publications assistant_read',
   'content_revisions assistant_insert',
   'content_revisions assistant_read',
+  'doubt_themes assistant_read',
   'redirects assistant_read',
 ];

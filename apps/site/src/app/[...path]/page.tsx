@@ -11,6 +11,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import {
   publishedContent,
   publishedDoubts,
+  publishedDoubtsOf,
   publishedIndex,
   redirectFrom,
   SITE_PATH,
@@ -79,10 +80,11 @@ const ContentPage = async ({ params }: Props) => {
   const section = sectionOf(path, pages);
   const { doubt } = content;
   if (doubt) {
-    const others = byTheme(await publishedDoubts(), null)
-      .filter(({ theme }) => theme === doubt.theme)
-      .flatMap((group) => group.doubts)
-      .filter((other) => other.path !== path);
+    const doubts = await publishedDoubts();
+    const page = doubts.find((one) => one.path === path)?.page;
+    const others = byTheme(
+      doubts.filter((one) => one.page === page && one.theme === doubt.theme && one.path !== path),
+    ).flatMap((group) => group.doubts);
     return (
       <SitePage
         label={
@@ -143,7 +145,7 @@ const ContentPage = async ({ params }: Props) => {
       }
       wide={isToLookThrough(content.body)}
       title={content.title}
-      lead={content.description}
+      lead={content.descriptionShown ? content.description : null}
       meta={
         article && (content.happenedOn || content.byline) ? (
           <>
@@ -162,7 +164,7 @@ const ContentPage = async ({ params }: Props) => {
         body={content.body}
         images={content.images}
         subpages={pagesUnder(path, pages)}
-        doubts={hasDoubts ? await publishedDoubts() : []}
+        doubts={hasDoubts ? await publishedDoubtsOf(path) : []}
       />
     </SitePage>
   );
