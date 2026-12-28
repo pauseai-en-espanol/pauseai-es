@@ -1,5 +1,13 @@
 # @backoffice/migrations
 
+## 0.22.0
+
+### Minor Changes
+
+- 560e45a: The site's pages have their addresses in Spanish (`/propuesta`, `/privacidad`, `/riesgos/noticias-falsas`…), and the
+  English ones they came with redirect to them, as do the others the current site redirects to a kept page (PLAN D12). The
+  writing assistant is told to propose them in Spanish.
+
 ## 0.21.0
 
 ### Minor Changes
