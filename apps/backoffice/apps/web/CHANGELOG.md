@@ -1,5 +1,21 @@
 # @backoffice/web
 
+## 0.43.0
+
+### Minor Changes
+
+- 05aa121: Scenes: a drawing in layers that moves as the page goes by, as a block of a page's text. Each layer stays, comes in,
+  leaves, fades in or is uncovered. It's still and whole for whoever asks for less motion (content spec §4b, PLAN R126).
+
+### Patch Changes
+
+- a113816: Opening a page in the staff app no longer waits for every text of the site to be read again (content spec §4, PLAN R127).
+- Updated dependencies [db32cab]
+- Updated dependencies [05aa121]
+  - @pauseai-es/site-ui@0.11.0
+  - @backoffice/domain@0.18.0
+  - @backoffice/i18n@0.27.0
+
 ## 0.42.2
 
 ### Patch Changes

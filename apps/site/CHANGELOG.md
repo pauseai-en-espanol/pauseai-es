@@ -1,5 +1,21 @@
 # site
 
+## 0.15.0
+
+### Minor Changes
+
+- 05aa121: Scenes: a drawing in layers that moves as the page goes by, as a block of a page's text. Each layer stays, comes in,
+  leaves, fades in or is uncovered. It's still and whole for whoever asks for less motion (content spec §4b, PLAN R126).
+
+### Patch Changes
+
+- db32cab: What the keyboard is on is marked without touching what is beside it, and the link to skip to the content looks like the
+  rest of the site.
+- Updated dependencies [db32cab]
+- Updated dependencies [05aa121]
+  - @pauseai-es/site-ui@0.11.0
+  - @backoffice/domain@0.18.0
+
 ## 0.14.1
 
 ### Patch Changes

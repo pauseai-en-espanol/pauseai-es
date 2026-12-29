@@ -1,5 +1,12 @@
 # @backoffice/i18n
 
+## 0.27.0
+
+### Minor Changes
+
+- 05aa121: Scenes: a drawing in layers that moves as the page goes by, as a block of a page's text. Each layer stays, comes in,
+  leaves, fades in or is uncovered. It's still and whole for whoever asks for less motion (content spec §4b, PLAN R126).
+
 ## 0.26.12
 
 ### Patch Changes
