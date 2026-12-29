@@ -1198,6 +1198,9 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   nothing"; content spec §3c). It did open the kinds of block, but in the panel at the page's side, away from where
   whoever presses it is looking. It's now as in Menú y pie. Claude's: at the page's foot the panel went up under the
   toolbar, with the field just opened in it, so the versions are beside it too and it stays in sight.
+- **R127. Opening a page doesn't read all the others again** (Dani, 2026-12-29: "opening a page takes some time"). The
+  API's log said so: its links' check read every text of the site, two seconds or more, and held back whatever else was
+  asked meanwhile. Each version is now read once and kept in memory, letting other answers through (content spec §4).
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

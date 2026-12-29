@@ -191,5 +191,29 @@
     "new": "private.staff_can('admin', 'publicacion') AS ok",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
+  },
+  {
+    "name": "a page that moves keeps the links it had to itself",
+    "file": "apps/api/src/content/linked.ts",
+    "old": "const keyOf = ({ id, path }: Version): string => `${id} ${path}`;",
+    "new": "const keyOf = ({ id }: Version): string => id;",
+    "cmd": "pnpm exec vitest run src/content/linked.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "every text of the site is read each time",
+    "file": "apps/api/src/content/linked.ts",
+    "old": "      known.set(key, linked);\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/linked.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "what no page has any more is kept for good",
+    "file": "apps/api/src/content/linked.ts",
+    "old": "      known.delete(key);\n",
+    "new": "      continue;\n",
+    "cmd": "pnpm exec vitest run src/content/linked.spec.ts",
+    "cwd": "apps/api"
   }
 ]

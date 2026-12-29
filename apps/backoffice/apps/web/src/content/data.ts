@@ -4,6 +4,7 @@ import type { LinkedSite } from '@backoffice/domain/links';
 
 import { EMPTY_NAVIGATION, type SiteNavigation } from '@backoffice/domain/navigation';
 import { notFound, redirect } from 'next/navigation';
+import { cache } from 'react';
 
 import { getFromApi } from '@/api';
 import { isUnavailable, readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
@@ -39,8 +40,8 @@ import {
 
 /** What the content's pages read (docs/spec/staff-api.md, M7), each checked before a page renders it. */
 
-/** Páginas y artículos: every one, the latest saved first. */
-export const getContentList = () => readFromApi('/api/content', parseContentList);
+/** Páginas y artículos: every one, the latest saved first. Asked for once, however many parts of a page need it. */
+export const getContentList = cache(() => readFromApi('/api/content', parseContentList));
 
 /** The doubts, each with its short answer, and the pages that show them with their themes. */
 export const getDoubts = () => readFromApi('/api/doubts', parseDoubts);

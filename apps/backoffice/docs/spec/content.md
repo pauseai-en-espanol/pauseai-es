@@ -373,7 +373,9 @@ later (`@backoffice/domain/links`):
   pages that link to it, by their drafts or by what the site shows of them;
 - to the writing assistant, in the answer to each draft it saves.
 
-An old address that redirects counts as the page it leads to.
+An old address that redirects counts as the page it leads to. What a version says of its links is read once and kept in
+the API's memory (`linked.ts`), since a version never changes: reading all the site's texts each time held back whoever
+opened a page.
 
 **A page has an index of its main headings beside its text**, «En esta página» (Dani, 2026-12-28: PLAN R121), which
 stays in sight as it's read. It's made of the text (`indexOf`), so nobody writes it: those at the highest level the page

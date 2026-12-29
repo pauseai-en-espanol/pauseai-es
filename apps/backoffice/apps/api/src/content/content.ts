@@ -1,10 +1,11 @@
 import type { DB } from '@backoffice/db/generated/db';
 import type { Doubt } from '@backoffice/domain/doubts';
+import type { LinkedSite } from '@backoffice/domain/links';
 import type { Transaction } from 'kysely';
 
-import { sectionsOf } from '@backoffice/domain/content';
-import { type LinkedSite, siteLinks } from '@backoffice/domain/links';
 import { sql } from 'kysely';
+
+import { linkedOf } from './linked.js';
 
 /**
  * The site's content as the staff app writes and reads it (content spec §3, step C1): items, their revisions, what the
@@ -344,8 +345,10 @@ interface TextsRow {
   path: string;
   title: string;
   published: boolean;
-  /** The draft's texts, and those the site shows where they are others. */
+  /** The draft's texts, and those the site shows where they are others, each with its version. */
+  draftId: string;
   drafted: (string | null)[];
+  shownId: string | null;
   shown: (string | null)[] | null;
 }
 
@@ -360,8 +363,8 @@ const textsOf = (version: string) =>
 export const listLinks = async (trx: Transaction<DB>): Promise<LinkedSite> => {
   const { rows } = await sql<TextsRow>`
     SELECT i.id, i.path, r.title, p.published_revision_id IS NOT NULL AS published,
-           ${textsOf('r')} AS drafted,
-           CASE WHEN s.id <> r.id THEN ${textsOf('s')} END AS shown
+           r.id AS "draftId", ${textsOf('r')} AS drafted,
+           CASE WHEN s.id <> r.id THEN s.id END AS "shownId", CASE WHEN s.id <> r.id THEN ${textsOf('s')} END AS shown
       FROM app.content_items i
       JOIN LATERAL (
         SELECT * FROM app.content_revisions v WHERE v.item_id = i.id ORDER BY v.created_at DESC, v.id DESC LIMIT 1
@@ -369,20 +372,23 @@ export const listLinks = async (trx: Transaction<DB>): Promise<LinkedSite> => {
       LEFT JOIN app.content_publications p ON p.item_id = i.id
       LEFT JOIN app.content_revisions s ON s.id = p.published_revision_id
      ORDER BY i.path`.execute(trx);
+  const versions = rows.map(({ path, draftId, drafted, shownId, shown }) => {
+    const draft = { id: draftId, path, texts: drafted };
+    return { draft, onSite: shownId && shown ? { id: shownId, path, texts: shown } : draft };
+  });
+  const linked = await linkedOf(versions.flatMap(({ draft, onSite }) => [draft, onSite]));
   return {
-    pages: rows.map(({ id, path, title, published, drafted, shown }) => {
-      const draft = drafted.map((text) => text ?? '');
-      const onSite = shown?.map((text) => text ?? '') ?? draft;
-      const anchors = (texts: string[]) => sectionsOf(texts[0] ?? '').map(({ anchor }) => anchor);
+    pages: rows.map(({ id, path, title, published }, index) => {
+      const [draft, onSite] = [linked[index * 2], linked[index * 2 + 1]];
       return {
         id,
         path,
         title,
         shown: published,
-        anchors: anchors(draft),
-        shownAnchors: published ? anchors(onSite) : [],
-        links: siteLinks(draft, path),
-        shownLinks: published ? siteLinks(onSite, path) : [],
+        anchors: draft?.anchors ?? [],
+        shownAnchors: (published && onSite?.anchors) || [],
+        links: draft?.links ?? [],
+        shownLinks: (published && onSite?.links) || [],
       };
     }),
     redirects: (await listRedirects(trx)).map(({ from, to }) => ({ from, to })),
