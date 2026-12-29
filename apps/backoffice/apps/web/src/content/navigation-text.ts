@@ -5,6 +5,8 @@ import { onboardingErrors } from '@/onboarding/text';
 
 import type { ItemDraft, NavigationWarning, Place } from './navigation-draft';
 
+import { linkTargetText } from './link-target-text';
+
 /** Every word of Menú y pie's client components, built once by the server page (as contentText is). */
 export const navigationText = (t: Translator) => {
   const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
@@ -19,6 +21,7 @@ export const navigationText = (t: Translator) => {
     save: t(n('save')),
     saved: t(n('saved')),
     unsaved: t(n('state.unsaved')),
+    leave: t('content.editor.leave'),
     published: t(n('published')),
     incomplete: t(n('incomplete')),
     site: {
@@ -54,17 +57,7 @@ export const navigationText = (t: Translator) => {
     close: t(n('close')),
     label: t(n('label')),
     labelIconHint: t(n('labelIconHint')),
-    linkTarget: {
-      target: t(n('target')),
-      choose: t(n('choose')),
-      otherSite: t(n('otherSite')),
-      url: t(n('url')),
-      urlHint: t(n('urlHint')),
-      option: raw(n('option')),
-      hidden: raw(n('optionHidden')),
-      open: t(n('openPages')),
-      clear: t(n('clearTarget')),
-    },
+    linkTarget: linkTargetText(t),
     urlIconHint: t(n('urlIconHint')),
     highlighted: t(n('highlighted')),
     highlightedHint: t(n('highlightedHint')),

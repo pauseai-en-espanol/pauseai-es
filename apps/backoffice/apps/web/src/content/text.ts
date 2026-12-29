@@ -5,6 +5,7 @@ import { fill } from '@/fill';
 import { onboardingErrors } from '@/onboarding/text';
 
 import { imagesText } from './images-text';
+import { linkTargetText } from './link-target-text';
 
 /**
  * Every word the content's client components use, built once by the server page. Those with values of their own keep
@@ -34,6 +35,43 @@ export const contentText = (t: Translator) => {
       pathInvalid: t('content.editor.pathInvalid'),
       titleMissing: t('content.editor.titleMissing'),
       unsaved: t('content.editor.unsaved'),
+      leave: t('content.editor.leave'),
+    },
+    format: {
+      label: raw('content.format.label'),
+      bold: t('content.format.bold'),
+      link: t('content.format.link'),
+      heading: t('content.format.heading'),
+      subheading: t('content.format.subheading'),
+      video: t('content.format.video'),
+      box: {
+        name: t('content.format.box.name'),
+        title: t('content.format.box.title'),
+        head: t('content.format.box.head'),
+        body: t('content.format.box.body'),
+      },
+      quote: {
+        name: t('content.format.quote.name'),
+        title: t('content.format.quote.title'),
+        head: t('content.format.quote.head'),
+        body: t('content.format.quote.body'),
+      },
+      bodyMissing: t('content.format.bodyMissing'),
+      linkTitle: t('content.format.linkTitle'),
+      linkWords: t('content.format.linkWords'),
+      linkWordsHint: t('content.format.linkWordsHint'),
+      linkMissing: t('content.format.linkMissing'),
+      urlWrong: t('content.format.urlWrong'),
+      section: t('content.format.section'),
+      wholePage: t('content.format.wholePage'),
+      videoTitle: t('content.format.videoTitle'),
+      videoAddress: t('content.format.videoAddress'),
+      videoHint: t('content.format.videoHint'),
+      videoWrong: t('content.format.videoWrong'),
+      put: t('content.format.put'),
+      cancel: t('content.format.cancel'),
+      done: t('content.format.done'),
+      linkTarget: linkTargetText(t),
     },
     doubt: {
       question: t('content.doubts.question'),

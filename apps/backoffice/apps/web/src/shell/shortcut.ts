@@ -11,14 +11,20 @@ export const isApple = (userAgent: string): boolean => /Mac|iPhone|iPad|iPod/u.t
 
 type Keys = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;
 
-export const isSearchShortcut = (event: Keys, apple: boolean): boolean =>
-  event.key.toLowerCase() === 'k' &&
+/** Whether a letter is pressed with the system's own key, and that one alone. */
+export const isShortcut = (event: Keys, letter: string, apple: boolean): boolean =>
+  event.key.toLowerCase() === letter &&
   (apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) &&
   !event.altKey &&
   !event.shiftKey;
 
+export const isSearchShortcut = (event: Keys, apple: boolean): boolean =>
+  isShortcut(event, 'k', apple);
+
 /** As ARIA writes it (aria-keyshortcuts), for assistive technology. */
-export const searchShortcutAria = (apple: boolean): string => (apple ? 'Meta+K' : 'Control+K');
+export const shortcutAria = (letter: string, apple: boolean): string =>
+  `${apple ? 'Meta' : 'Control'}+${letter.toUpperCase()}`;
+export const searchShortcutAria = (apple: boolean): string => shortcutAria('k', apple);
 
 const unchanging = () => () => undefined;
 

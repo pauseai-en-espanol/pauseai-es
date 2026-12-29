@@ -2532,7 +2532,7 @@
       "descriptionHint": "Es lo que muestran los buscadores y las redes sociales. Opcional, hasta 300 caracteres.",
       "descriptionShown": "Mostrar la descripción bajo el título",
       "body": "Texto",
-      "bodyHint": "En Markdown. Las imágenes se ponen con «Poner una imagen», donde esté el cursor. Bloques de la web: :::recuadro{titulo=\"…\"} y :::cita{fuente=\"…\"} (cada uno se cierra con :::), ::formulario-inscripcion, ::video{youtube=\"…\"} y ::subpaginas, que muestra las páginas que cuelgan de esta, en el orden que elijas en la vista previa. ::dudas muestra las dudas de esta página; sus temas se ponen en «Temas y dudas», que aparece al guardar. Para enlazar a un apartado de una página, pulsa su título en la web y copia el final de la dirección: [los riesgos](/pausa#resumen-de-los-riesgos).",
+      "bodyHint": "En Markdown. Los botones dan el formato a lo que tengas seleccionado, o lo ponen donde esté el cursor. Además, cada uno en una línea suya: ::subpaginas muestra las páginas que cuelgan de esta, en el orden que elijas en la vista previa; ::dudas, las dudas de esta página, cuyos temas se ponen en «Temas y dudas», que aparece al guardar; y ::formulario-inscripcion, el formulario para unirse.",
       "preview": "Vista previa",
       "previewEmpty": "La vista previa aparece al escribir el texto.",
       "save": "Guardar versión",
@@ -2549,7 +2549,43 @@
       "back": "← Páginas",
       "pageThere": "Esa dirección es la de una página: no puede redirigir.",
       "noPage": "Ninguna página está en esa dirección.",
-      "redirected": "Esa dirección redirige a una página. Quita antes la redirección, en Redirecciones."
+      "redirected": "Esa dirección redirige a una página. Quita antes la redirección, en Redirecciones.",
+      "leave": "Hay cambios sin guardar. Si sales ahora, se pierden. ¿Salir de todas formas?"
+    },
+    "format": {
+      "label": "Formato de «{text}»",
+      "bold": "Negrita",
+      "link": "Enlace",
+      "heading": "Apartado",
+      "subheading": "Subapartado",
+      "video": "Vídeo",
+      "box": {
+        "name": "Recuadro",
+        "title": "Poner un recuadro",
+        "head": "Título (opcional)",
+        "body": "Texto"
+      },
+      "quote": {
+        "name": "Cita",
+        "title": "Poner una cita",
+        "head": "Quién lo dice, o de dónde sale (opcional)",
+        "body": "Qué dice"
+      },
+      "bodyMissing": "Escribe el texto.",
+      "linkTitle": "Poner un enlace",
+      "linkWords": "Texto del enlace",
+      "linkWordsHint": "Las palabras que se pulsan. Si lo dejas vacío, será el título de la página.",
+      "linkMissing": "Elige adónde lleva.",
+      "urlWrong": "Escribe la dirección completa, como https://ejemplo.org.",
+      "section": "Apartado de la página",
+      "wholePage": "Toda la página",
+      "videoTitle": "Poner un vídeo",
+      "videoAddress": "Dirección del vídeo en YouTube",
+      "videoHint": "Cópiala de la barra del navegador, o del botón «Compartir» de YouTube.",
+      "videoWrong": "Esa no es la dirección de un vídeo de YouTube.",
+      "put": "Ponerlo en el texto",
+      "cancel": "Cancelar",
+      "done": "Puesto en el texto."
     },
     "links": {
       "title": "Enlaces que conviene revisar",
@@ -2930,7 +2966,7 @@
         "optional": "Opcional.",
         "text": "Texto",
         "body": "Texto",
-        "bodyHint": "En Markdown, como las páginas: una línea en blanco entre párrafos, **negrita** y [enlaces](/ruta).",
+        "bodyHint": "En Markdown, como las páginas: una línea en blanco entre párrafos. Los botones dan el formato a lo que tengas seleccionado.",
         "buttonText": "Texto del botón",
         "highlighted": "Destacado",
         "linkText": "Texto del enlace",

@@ -746,7 +746,7 @@ const fieldsOf = (
             most={limits.body}
             rows={12}
             isTall
-            hasImages
+            isMarkdown
           />
         </>
       );

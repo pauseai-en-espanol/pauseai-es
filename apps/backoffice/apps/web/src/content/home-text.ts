@@ -6,6 +6,7 @@ import { onboardingErrors } from '@/onboarding/text';
 
 import { type BlockDraft, type ItemsOf, summaryOf } from './home-draft';
 import { imagesText } from './images-text';
+import { linkTargetText } from './link-target-text';
 import { contentText } from './text';
 
 /** Every word of Portada's client components, built once by the server page (as contentText is). */
@@ -24,6 +25,7 @@ export const homeText = (t: Translator) => {
     save: t('content.navigation.save'),
     saved: t(n('saved')),
     unsaved: t(n('state.unsaved')),
+    leave: t('content.editor.leave'),
     published: t(n('published')),
     incomplete: t(n('incomplete')),
     blocks: t(n('blocks')),
@@ -162,17 +164,7 @@ export const homeText = (t: Translator) => {
       secondsHint: t(n('field.secondsHint')),
       photosFoot: t(n('field.photosFoot')),
     },
-    linkTarget: {
-      target: t('content.navigation.target'),
-      choose: t('content.navigation.choose'),
-      otherSite: t('content.navigation.otherSite'),
-      url: t('content.navigation.url'),
-      urlHint: t('content.navigation.urlHint'),
-      option: raw('content.navigation.option'),
-      hidden: raw('content.navigation.optionHidden'),
-      open: t('content.navigation.openPages'),
-      clear: t('content.navigation.clearTarget'),
-    },
+    linkTarget: linkTargetText(t),
     items: {
       buttons: items('buttons'),
       cards: items('cards'),
@@ -222,6 +214,7 @@ export const homeText = (t: Translator) => {
       imageGone: t('content.images.errors.gone'),
     },
     images: imagesText(t),
+    format: contentText(t).format,
   };
 };
 

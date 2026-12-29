@@ -15,6 +15,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { fill } from '@/fill';
 import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
+import { useUnsaved } from '@/ui/use-unsaved';
 import { useWrite } from '@/ui/useWrite';
 
 import { saveNavigation } from './actions';
@@ -164,6 +165,7 @@ export const NavigationEditor = ({
   const problems = problemsIn(draft);
   const hidden = hiddenIn(draft, pages);
   const isDirty = JSON.stringify(document_) !== saved;
+  useUnsaved(isDirty, text.leave);
   const places = placesIn(draft);
   const byPlace = new Map(places.map((place) => [place.at, place]));
   const place = selected === undefined ? undefined : placeOf(draft, selected);

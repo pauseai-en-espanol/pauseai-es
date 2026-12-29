@@ -49,6 +49,8 @@ export const textInput = css({
   borderRadius: 'md',
   resize: 'vertical',
 });
+/** The buttons over a text (FormatBar.tsx). */
+export const formatBar = css({ display: 'flex', flexWrap: 'wrap', gap: '1.5' });
 export const texts = css({ display: 'flex', flexDirection: 'column', gap: '5', minWidth: '0' });
 
 /** The page as the site shows it, beside its text and as tall; under it on a phone, whole. */

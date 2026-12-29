@@ -10,9 +10,11 @@ import { describedBy } from '@/auth/client';
 import { fill } from '@/fill';
 import * as ui from '@/ui/styles';
 
+import type { LinkPlaces } from './link-places';
 import type { PageOption } from './navigation-draft';
 import type { ImageLibrary } from './types';
 
+import { FormatBar } from './FormatBar';
 import {
   type BlockDraft,
   fieldId,
@@ -32,13 +34,14 @@ import * as images from './images-styles';
 import { thumbnailUrl } from './library';
 import { LinkTarget } from './LinkTarget';
 import * as navigation from './navigation-styles';
-import { PutImage } from './PutImage';
 
 /** What every field of a block's form needs: it finds its value, and what's wrong with it, by its place in the block. */
 export interface Form {
   block: BlockDraft;
   problems: readonly HomeProblem[];
   pages: readonly PageOption[];
+  /** Where a link within a text may lead. */
+  places: LinkPlaces;
   library: ImageLibrary;
   text: HomeText;
   /** The list's thing that is open, `cards.0`. */
@@ -79,7 +82,7 @@ export const TextField = ({
   most,
   rows,
   isTall = false,
-  hasImages = false,
+  isMarkdown = false,
   type = 'text',
 }: Field & {
   hint?: string;
@@ -87,8 +90,8 @@ export const TextField = ({
   /** Several lines of text. */
   rows?: number;
   isTall?: boolean;
-  /** Whether pictures may be put in it. */
-  hasImages?: boolean;
+  /** Whether it's a page's text, with its buttons over it. */
+  isMarkdown?: boolean;
   type?: 'text' | 'url';
 }) => {
   const id = fieldId(at);
@@ -110,13 +113,15 @@ export const TextField = ({
       <label className={ui.label} htmlFor={id}>
         {label}
       </label>
-      {hasImages ? (
-        <PutImage
+      {isMarkdown ? (
+        <FormatBar
+          of={label}
           field={area}
           value={shared.value}
           onChange={(value) => form.onChange(at, value)}
+          places={form.places}
           library={form.library}
-          text={form.text.images}
+          text={form.text}
         />
       ) : null}
       {rows === undefined ? (

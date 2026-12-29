@@ -409,6 +409,16 @@ lead to it. Nothing written is lost between one and another.
     the same, under its heading, as it's written. What the page doesn't show, a doubt's search words or the same thing
     written another way, is only here, and the page says when there's some.
 
+**The text's buttons** (PLAN R128) are over it, for whoever doesn't know how Markdown is written: bold, a link, a heading
+and one under it, a quote, a box, a video and a picture. Each does it to what is selected, or where the cursor is, and is
+undone with the keyboard as what is typed. A link's asks where it leads as the menu's does (§3b), looking among the
+site's pages, and which part of the page, by its headings; a video's takes any address of YouTube's. Where a text takes
+no blocks, a doubt's short answer and its sources, only bold and the link are there. Portada's text has them too.
+
+**Leaving with something unsaved asks first**, in the pages, Portada and Menú y pie (PLAN R128): on closing or reloading,
+which the browser asks in its own words; on following a link of the backoffice's; and on going back, where the browser
+lets a page say so. Going from one of the three views to another isn't leaving.
+
 The list of pages leads from "Publicada, con cambios sin publicar" to **Cambios**, and so does the page's own state. A
 version already saved is seen the same two last ways, compared with any other. Below are the page's address and its
 versions, with who saved each.

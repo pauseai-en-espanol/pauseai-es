@@ -8,6 +8,7 @@ import { describedBy } from '@/auth/client';
 import { fill } from '@/fill';
 import * as ui from '@/ui/styles';
 
+import type { LinkPlaces } from './link-places';
 import type { ContentText } from './text';
 
 import { type DoubtDraft, doubtOf, themeIn, wordCount } from './doubt-draft';
@@ -108,8 +109,9 @@ export const DoubtTexts = ({
   onChange,
   errorId,
   body,
+  places,
   text,
-}: Fields & { body: ReactNode }) => {
+}: Fields & { body: ReactNode; places: LinkPlaces }) => {
   const words = text.doubt;
   const problems = doubtProblems(doubtOf(draft));
   return (
@@ -124,6 +126,7 @@ export const DoubtTexts = ({
         maxLength={3000}
         lines={9}
         errorId={errorId}
+        places={places}
         text={text}
       />
       {body}
@@ -137,6 +140,7 @@ export const DoubtTexts = ({
         maxLength={5000}
         lines={7}
         errorId={errorId}
+        places={places}
         text={text}
       />
       <div className={ui.field}>

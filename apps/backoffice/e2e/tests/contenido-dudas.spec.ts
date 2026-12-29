@@ -67,7 +67,7 @@ test('a page has its themes and its doubts, and a doubt is written, seen as the 
   await address.fill(`/dudas-${mark}/una`);
   await page.getByLabel('Pregunta').fill(question);
   await page.getByLabel('Cómo se suele decir').fill('Bastaría con desenchufarla.');
-  const answer = page.getByLabel('Respuesta corta');
+  const answer = page.getByLabel('Respuesta corta', { exact: true });
   await answer.fill('No **basta**.\n\n::dudas');
   await expect(
     page.getByText('Línea 3: aquí no van bloques. «dudas» puede ir en la respuesta larga.'),
@@ -80,8 +80,10 @@ test('a page has its themes and its doubts, and a doubt is written, seen as the 
   await expect(page.getByRole('alert').filter({ hasText: 'aquí no van bloques' })).toBeVisible();
   await answer.fill('No **basta** con eso.');
   await expect(page.getByText('Lleva 4.')).toBeVisible();
-  await page.getByLabel('Respuesta larga').fill('# Por qué\n\nPorque no.');
-  await page.getByLabel('Fuentes').fill('- [Una fuente](https://ejemplo.test/fuente), 2026');
+  await page.getByLabel('Respuesta larga', { exact: true }).fill('# Por qué\n\nPorque no.');
+  await page
+    .getByLabel('Fuentes', { exact: true })
+    .fill('- [Una fuente](https://ejemplo.test/fuente), 2026');
   await page.getByLabel('Palabras para encontrarla').fill(`interruptor${mark}`);
 
   const preview = page.getByRole('region', { name: 'Vista previa' });
@@ -95,7 +97,7 @@ test('a page has its themes and its doubts, and a doubt is written, seen as the 
 
   await page.getByRole('button', { name: 'Publicar la última versión' }).click();
   await expect(page.getByText('Publicada.', { exact: true })).toBeVisible();
-  await page.getByLabel('Respuesta corta').fill('No **basta** con aquello.');
+  await page.getByLabel('Respuesta corta', { exact: true }).fill('No **basta** con aquello.');
   await expect(page.getByText('Hay cambios sin guardar.')).toBeVisible();
   await page.getByRole('button', { name: 'Cambios (1)' }).click();
   const changes = page.getByRole('region', { name: 'Cambios' });

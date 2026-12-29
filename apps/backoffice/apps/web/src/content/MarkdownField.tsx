@@ -5,9 +5,10 @@ import { useRef } from 'react';
 import { describedBy } from '@/auth/client';
 import * as ui from '@/ui/styles';
 
+import type { LinkPlaces } from './link-places';
 import type { ImageLibrary } from './types';
 
-import { PutImage } from './PutImage';
+import { FormatBar } from './FormatBar';
 import * as styles from './styles';
 import { type ContentText, problemText } from './text';
 
@@ -23,6 +24,7 @@ export const MarkdownField = ({
   lines,
   errorId,
   library,
+  places,
   text,
 }: {
   id: string;
@@ -36,8 +38,9 @@ export const MarkdownField = ({
   lines?: number;
   /** The form's error, while there is one. */
   errorId: string | undefined;
-  /** The pictures to put in it, where it takes them. */
+  /** The pictures to put in it, where it takes them, and blocks with them. */
   library?: ImageLibrary;
+  places: LinkPlaces;
   text: ContentText;
 }) => {
   const field = useRef<HTMLTextAreaElement>(null);
@@ -47,15 +50,15 @@ export const MarkdownField = ({
       <label className={ui.label} htmlFor={id}>
         {label}
       </label>
-      {library ? (
-        <PutImage
-          field={field}
-          value={value}
-          onChange={onChange}
-          library={library}
-          text={text.images}
-        />
-      ) : null}
+      <FormatBar
+        of={label}
+        field={field}
+        value={value}
+        onChange={onChange}
+        places={places}
+        library={library}
+        text={text}
+      />
       <textarea
         ref={field}
         id={id}

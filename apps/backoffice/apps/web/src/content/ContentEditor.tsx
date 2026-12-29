@@ -10,6 +10,7 @@ import { type FormEvent, useDeferredValue, useMemo, useState } from 'react';
 import { describedBy } from '@/auth/client';
 import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
+import { useUnsaved } from '@/ui/use-unsaved';
 import { useWrite } from '@/ui/useWrite';
 
 import type { Against } from './against';
@@ -29,6 +30,7 @@ import {
   themeIn,
 } from './doubt-draft';
 import { DoubtHead, DoubtTexts } from './DoubtFields';
+import { linkPlaces } from './link-places';
 import { LinkWarnings } from './LinkWarnings';
 import { MarkdownField } from './MarkdownField';
 import * as navigation from './navigation-styles';
@@ -116,6 +118,14 @@ export const ContentEditor = ({
       body !== item.draft.body ||
       (isDoubt && !isSameDoubt(doubt, draftOf(item.draft.doubt, doubtPages))));
 
+  /** A new one's, which is unsaved from its first word. */
+  const isBegun =
+    item === null &&
+    [title, description, body, doubt.claim, doubt.answer, doubt.sources, doubt.keywords].some(
+      (one) => one.trim() !== '',
+    );
+  useUnsaved(isUnsaved || isBegun, words.leave);
+
   const changeBody = (next: string) => {
     setStopped(undefined);
     setBody(next);
@@ -202,6 +212,8 @@ export const ContentEditor = ({
       />
     );
 
+  const places = linkPlaces(path.trim(), body, around.pages, around.links);
+
   const bodyField = (
     <MarkdownField
       id={`${base}-texto`}
@@ -214,6 +226,7 @@ export const ContentEditor = ({
       {...(isDoubt ? { lines: 14 } : {})}
       errorId={error ? errorId : undefined}
       library={around.library}
+      places={places}
       text={text}
     />
   );
@@ -348,6 +361,7 @@ export const ContentEditor = ({
                   onChange={changeDoubt}
                   errorId={error ? errorId : undefined}
                   body={bodyField}
+                  places={places}
                   text={text}
                 />
               ) : (

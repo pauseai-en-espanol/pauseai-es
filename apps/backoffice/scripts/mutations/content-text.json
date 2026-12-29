@@ -1,0 +1,118 @@
+[
+  {
+    "name": "bold isn’t taken off",
+    "file": "apps/web/src/content/format.ts",
+    "old": "(isAll ? ",
+    "new": "(false ? ",
+    "cmd": "pnpm exec vitest run src/content/format.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "bold is put on a list’s mark too",
+    "file": "apps/web/src/content/format.ts",
+    "old": "  const [mark = ''] = LINE.exec(line) ?? [];",
+    "new": "  const mark = '';",
+    "cmd": "pnpm exec vitest run src/content/format.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a link’s words end it before they do",
+    "file": "apps/web/src/content/format.ts",
+    "old": ".replace(/(?<!\\\\)[[\\]]/gu, '\\\\$&')",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/format.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a box around a box is closed by the one within",
+    "file": "apps/web/src/content/format.ts",
+    "old": "':'.repeat(longest + 1)",
+    "new": "':'.repeat(3)",
+    "cmd": "pnpm exec vitest run src/content/format.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a title with quotes breaks its box",
+    "file": "apps/web/src/content/format.ts",
+    "old": ".replaceAll('\"', '&quot;')",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/format.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "another site’s address passes for a video of YouTube’s",
+    "file": "apps/web/src/content/format.ts",
+    "old": "        : address.trim();",
+    "new": "        : (url?.searchParams.get('v') ?? address.trim());",
+    "cmd": "pnpm exec vitest run src/content/format.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "anything passes for another site’s address",
+    "file": "apps/web/src/content/format.ts",
+    "old": ".test(whole) ? whole : undefined",
+    "new": ".test(whole) ? whole : whole",
+    "cmd": "pnpm exec vitest run src/content/format.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "closing the page loses what isn’t saved",
+    "file": "apps/web/src/ui/use-unsaved.ts",
+    "old": "    window.addEventListener('beforeunload', onUnload);\n",
+    "new": "",
+    "cmd": "pnpm exec playwright test tests/contenido-texto.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "following a link loses what isn’t saved",
+    "file": "apps/web/src/ui/use-unsaved.ts",
+    "old": "    document.addEventListener('click', onClick, { capture: true });\n",
+    "new": "",
+    "cmd": "pnpm exec playwright test tests/contenido-texto.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "going back loses what isn’t saved",
+    "file": "apps/web/src/ui/use-unsaved.ts",
+    "old": "    navigation?.addEventListener('navigate', onNavigate);\n",
+    "new": "",
+    "cmd": "pnpm exec playwright test tests/contenido-texto.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "another view of the page asks as if it were leaving",
+    "file": "apps/web/src/ui/use-unsaved.ts",
+    "old": "    url.searchParams.delete('vista');\n",
+    "new": "",
+    "cmd": "pnpm exec playwright test tests/contenido-texto.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a button’s change can’t be undone with the keyboard",
+    "file": "apps/web/src/content/use-put-text.ts",
+    "old": "            : document.execCommand('insertText', false, typed);",
+    "new": "            : false;",
+    "cmd": "pnpm exec playwright test tests/contenido-texto.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "Portada loses what isn’t saved",
+    "file": "apps/web/src/content/HomeEditor.tsx",
+    "old": "  useUnsaved(isDirty, text.leave);\n",
+    "new": "  useUnsaved(false, text.leave);\n",
+    "cmd": "pnpm exec playwright test tests/contenido-texto.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  }
+]

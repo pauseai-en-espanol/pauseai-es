@@ -8,6 +8,7 @@ import { type PropsWithChildren, useCallback, useEffect, useMemo, useRef, useSta
 import { fill } from '@/fill';
 import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
+import { useUnsaved } from '@/ui/use-unsaved';
 import { useWrite } from '@/ui/useWrite';
 
 import type { SiteAround } from './data';
@@ -43,6 +44,7 @@ import * as styles from './home-styles';
 import { blockName, type HomeText } from './home-text';
 import { BlockChoice, BlockForm, BlockList, HomePanel } from './HomePanel';
 import { EditedHome, VisitedHome } from './HomePreview';
+import { linkPlaces } from './link-places';
 import * as navigation from './navigation-styles';
 import { isInOpenList } from './open-list';
 import { PublishVersion } from './PublishVersion';
@@ -128,6 +130,8 @@ export const HomeEditor = ({
 
   const document_ = documentOf(draft);
   const isDirty = JSON.stringify(document_) !== saved;
+  useUnsaved(isDirty, text.leave);
+  const places = linkPlaces('/', '', around.pages, around.links);
   const found = problemsIn(draft);
   const problems = hasTried ? found : NO_PROBLEMS;
   const block = draft.blocks.find(({ key }) => key === selected);
@@ -451,6 +455,7 @@ export const HomeEditor = ({
                   block,
                   problems: problems.get(block.key) ?? [],
                   pages: around.pages,
+                  places,
                   library: around.library,
                   text,
                   open,
