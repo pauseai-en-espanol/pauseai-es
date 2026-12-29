@@ -1,5 +1,17 @@
 # @backoffice/migrations
 
+## 0.27.0
+
+### Minor Changes
+
+- 526cfc0: A picture says whose it is, with a link if there's one, and the site shows it wherever the picture is: under a page's,
+  on the home page's photos, beside a quote's face (content spec §3). It's written once, in Imágenes or as it's uploaded,
+  and the writing assistant brings it with those it adds. The home page's photos no longer have a field of their own for it.
+
+### Patch Changes
+
+- c1cb028: Two entries posted at the same moment in Cuentas no longer stop each other, which refused one of them.
+
 ## 0.26.0
 
 ### Minor Changes

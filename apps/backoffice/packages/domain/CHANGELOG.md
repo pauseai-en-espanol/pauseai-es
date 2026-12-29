@@ -1,5 +1,18 @@
 # @backoffice/domain
 
+## 0.16.0
+
+### Minor Changes
+
+- 641cb9e: The home page has a new kind of block, «Fotos de fondo»: up to eight photos behind the blocks chosen, which pass by
+  themselves and stop with a button (content spec §3c). In Portada and in Menú y pie, «Publicar» pressed right after a
+  save no longer publishes the version before it.
+- 526cfc0: A picture says whose it is, with a link if there's one, and the site shows it wherever the picture is: under a page's,
+  on the home page's photos, beside a quote's face (content spec §3). It's written once, in Imágenes or as it's uploaded,
+  and the writing assistant brings it with those it adds. The home page's photos no longer have a field of their own for it.
+- 7a67534: A page of the site has an index of its headings beside its text, «En esta página», which stays in sight as it's read;
+  one with a single part, and a doubt's, is in the middle (content spec §4). The backoffice's preview shows it too.
+
 ## 0.15.0
 
 ### Minor Changes
