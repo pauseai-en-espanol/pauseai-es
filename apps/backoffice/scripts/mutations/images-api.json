@@ -190,5 +190,37 @@
     "new": "plain(alt)",
     "cmd": "pnpm exec vitest run src/content/library.spec.ts",
     "cwd": "apps/web"
+  },
+  {
+    "name": "whose a picture is, typed with its word, says it twice",
+    "file": "apps/web/src/content/library.ts",
+    "old": "  const { word, name } = apart(typed, words) ?? { word: draft.word, name: typed };",
+    "new": "  const { word, name } = { word: draft.word, name: typed };",
+    "cmd": "pnpm exec vitest run src/content/library.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a word stands before nobody",
+    "file": "apps/web/src/content/library.ts",
+    "old": "name === '' || word === 'none' ? name",
+    "new": "word === 'none' ? name",
+    "cmd": "pnpm exec vitest run src/content/library.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a credit that starts with another word becomes a photo's",
+    "file": "apps/web/src/content/library.ts",
+    "old": "{ word: 'none', name: credit.text }",
+    "new": "{ word: 'photo', name: credit.text }",
+    "cmd": "pnpm exec vitest run src/content/library.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a name that fits the field is too long with its word",
+    "file": "apps/web/src/content/library.ts",
+    "old": "  MAX_IMAGE_CREDIT - Math.max(...CREDIT_WORDS.map((word) => words[word].length + 2));",
+    "new": "  MAX_IMAGE_CREDIT;",
+    "cmd": "pnpm exec vitest run src/content/library.spec.ts",
+    "cwd": "apps/web"
   }
 ]

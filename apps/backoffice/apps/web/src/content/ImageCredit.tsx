@@ -1,18 +1,24 @@
 'use client';
 
+import type { ImageCredit } from '@backoffice/domain/images';
+
 import { MAX_ADDRESS } from '@backoffice/domain/addresses';
-import { type ImageCredit, MAX_IMAGE_CREDIT } from '@backoffice/domain/images';
 
 import { describedBy } from '@/auth/client';
 import { fill } from '@/fill';
+import * as onboarding from '@/onboarding/styles';
 import * as ui from '@/ui/styles';
 
 import type { ImagesText } from './images-text';
 
 import { problem } from './home-styles';
-import { type CreditDraft, wrongIn } from './library';
+import * as styles from './images-styles';
+import { CREDIT_WORDS, type CreditDraft, creditSaid, maxName, wrongIn } from './library';
 
-/** Whose a picture is, or several at once, and where to find them: what the site shows beside each (PLAN R122). */
+/**
+ * Whose a picture is, or several at once, and where to find them: what the site shows beside each (PLAN R122). The word
+ * before their name is chosen, and what is read is said as it's written (R124).
+ */
 export const ImageCreditFields = ({
   id,
   value,
@@ -29,28 +35,63 @@ export const ImageCreditFields = ({
   isMany?: boolean;
   text: ImagesText;
 }) => {
-  const wrong = hasTried ? wrongIn(value) : undefined;
+  const words = text.creditWords;
+  const wrong = hasTried ? wrongIn(value, words) : undefined;
+  const { text: credit } = creditSaid(value, words);
+  const hint =
+    credit === ''
+      ? isMany
+        ? text.creditManyHint
+        : text.creditHint
+      : fill(isMany ? text.creditManyReads : text.creditReads, { credit });
   return (
     <>
       <div className={ui.field}>
-        <label className={ui.label} htmlFor={`${id}-quien`}>
-          {isMany ? text.creditMany : text.credit}
-        </label>
-        <input
-          id={`${id}-quien`}
-          className={ui.input}
-          value={value.text}
-          onChange={(event) => onChange({ ...value, text: event.target.value })}
-          maxLength={MAX_IMAGE_CREDIT}
-          autoComplete="off"
-          aria-invalid={wrong === 'credit'}
-          aria-describedby={describedBy(
-            `${id}-quien-pista`,
-            wrong === 'credit' && `${id}-quien-falta`,
-          )}
-        />
+        <div className={styles.credit}>
+          <div className={ui.field}>
+            <label className={ui.label} htmlFor={`${id}-palabra`}>
+              {text.creditWord}
+            </label>
+            <select
+              id={`${id}-palabra`}
+              className={onboarding.select}
+              value={value.word}
+              onChange={(event) =>
+                onChange({
+                  ...value,
+                  word: CREDIT_WORDS.find((word) => word === event.target.value) ?? 'none',
+                })
+              }
+              aria-describedby={`${id}-quien-pista`}
+            >
+              {CREDIT_WORDS.map((word) => (
+                <option key={word} value={word}>
+                  {words[word]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className={ui.field}>
+            <label className={ui.label} htmlFor={`${id}-quien`}>
+              {isMany ? text.creditMany : text.credit}
+            </label>
+            <input
+              id={`${id}-quien`}
+              className={ui.input}
+              value={value.name}
+              onChange={(event) => onChange({ ...value, name: event.target.value })}
+              maxLength={maxName(words)}
+              autoComplete="off"
+              aria-invalid={wrong === 'credit'}
+              aria-describedby={describedBy(
+                `${id}-quien-pista`,
+                wrong === 'credit' && `${id}-quien-falta`,
+              )}
+            />
+          </div>
+        </div>
         <span id={`${id}-quien-pista`} className={ui.hint}>
-          {isMany ? text.creditManyHint : text.creditHint}
+          {hint}
         </span>
         {wrong === 'credit' ? (
           <span id={`${id}-quien-falta`} className={problem}>

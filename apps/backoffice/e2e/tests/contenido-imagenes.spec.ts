@@ -47,13 +47,17 @@ test('Redacción uploads pictures, puts them in a page, and deletes the one no p
   await waiting.nth(0).getByLabel('Qué se ve').fill(march);
   await waiting.nth(1).getByLabel('Qué se ve').fill(spare);
   // Whose they are is written once for all of them, and an address goes with somebody's name.
-  const credit = `Foto: Persona de ejemplo ${mine}`;
+  const name = `Persona de ejemplo ${mine}`;
+  const credit = `Foto: ${name}`;
   await page.getByLabel('Su web o su perfil').fill('https://ejemplo.test/persona');
   await page.getByRole('button', { name: 'Subir las 3' }).click();
   await expect(page.getByLabel('De quién son')).toBeFocused();
   await expect(page.getByText('Escribe de quién es, o quita la dirección de abajo.')).toBeVisible();
   await expectAccessible(page);
-  await page.getByLabel('De quién son').fill(credit);
+  // The word before their name is chosen, a photo's to start (PLAN R124), and the form says how it will be read.
+  await expect(page.getByLabel('Palabra delante')).toHaveValue('photo');
+  await page.getByLabel('De quién son').fill(name);
+  await expect(page.getByText(`se lee «${credit}».`)).toBeVisible();
   await page.getByRole('button', { name: 'Subir las 3' }).click();
   await expect(waiting.nth(2).getByLabel('Qué se ve')).toBeFocused();
   await expect(page.getByText('Escribe qué se ve en ella o marca que solo decora.')).toBeVisible();
@@ -70,14 +74,15 @@ test('Redacción uploads pictures, puts them in a page, and deletes the one no p
   await card(spare).getByRole('button', { name: 'Cambiar qué se ve' }).click();
   await expect(card(spare).getByLabel('Qué se ve')).toBeFocused();
   await card(spare).getByLabel('Qué se ve').fill(`Una pancarta ${mine}`);
-  await expect(card(spare).getByLabel('De quién es')).toHaveValue(credit);
-  await card(spare).getByLabel('De quién es').fill('Dibujo: otra persona');
+  await expect(card(spare).getByLabel('De quién es')).toHaveValue(name);
+  await card(spare).getByLabel('De quién es').fill('otra persona');
+  await card(spare).getByLabel('Palabra delante').selectOption({ label: 'Ilustración' });
   await card(spare).getByLabel('Su web o su perfil').fill('');
   await card(spare).getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Imagen cambiada.')).toBeVisible();
   await page.getByLabel('Buscar una imagen').fill(mine);
   await expect(
-    card(`Una pancarta ${mine}`).getByText('Sale con «Dibujo: otra persona».'),
+    card(`Una pancarta ${mine}`).getByText('Sale con «Ilustración: otra persona».'),
   ).toBeVisible();
   // And found by whose it is.
   await page.getByLabel('Buscar una imagen').fill(credit);

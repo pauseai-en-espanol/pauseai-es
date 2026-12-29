@@ -1189,6 +1189,11 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   Contacto asks which network it is from. Only the team notes them: the census form doesn't ask, which would need its
   privacy notice changed first. Claude's: a link to a post or a group is refused; Discord stays as it was, since it has
   no profile to open; the bot doesn't search by them (ADR-0004); and the people's CSV doesn't carry them.
+- **R124. Whose a picture is asks for the name, and the word before it is chosen** (Dani, 2026-12-29: "¿tiene sentido
+  poner «Foto:» delante?"; approved the same day; content spec §3). The field said "De quién es" and wanted "Foto: …" in
+  it. What is kept is still what is read, so the site, the assistant and the pictures already there don't change: the
+  form takes it apart and puts it together. Claude's: "Ninguna" too, for what reads well alone or starts with another
+  word, which is given back as it was; and typing the word as well doesn't say it twice.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

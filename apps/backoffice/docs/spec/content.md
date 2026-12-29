@@ -139,7 +139,9 @@ otherwise. A schedule already due that the job (C5) hasn't acted on yet doesn't 
 
 In the staff app, **Imágenes** has them all, the last added first, with what is seen in each, whose it is, where it is
 and a search by those words. Several can be added at once: each asks what is seen in it before it goes, and whose they
-are is written once for all of them. In a page's editor,
+are is written once for all of them. Whose it is asks for the name alone, with the word before it chosen beside it
+("Foto", "Ilustración", "Fuente" or none), and says how the two will be read, which is what is kept (PLAN R124). In a
+page's editor,
 **Poner una imagen** shows the same library in a dialog, and puts the one chosen where the cursor is, in a paragraph of
 its own, with a caption if it needs one; a new one can be added from there.
 

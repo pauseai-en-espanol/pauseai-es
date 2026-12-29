@@ -55,6 +55,16 @@ export const frame = css({
     background: CHECKED,
   },
 });
+/** The word before whoever a picture is by, and their name beside it; under it where there's no room. */
+export const credit = css({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '3',
+  '& > :first-child': { flex: '0 1 9rem' },
+  '& > :last-child': { flex: '1 1 14rem', minWidth: '0' },
+  '& input, & select': { width: '100%', minWidth: '0' },
+});
+
 export const fields = css({
   display: 'flex',
   flexDirection: 'column',

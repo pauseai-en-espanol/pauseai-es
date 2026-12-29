@@ -16,7 +16,7 @@ import { FileButton } from './FileButton';
 import { ImageCreditFields } from './ImageCredit';
 import { ImageDescription } from './ImageDescription';
 import * as styles from './images-styles';
-import { altOf, creditAs, type Described, isUndescribed, wrongIn } from './library';
+import { altOf, creditAs, creditSaid, type Described, isUndescribed, wrongIn } from './library';
 import { thumbnailOf } from './thumbnail';
 
 interface Pending extends Described {
@@ -37,7 +37,7 @@ export const ImageUploader = ({ text }: { text: ImagesText }) => {
   const count = useRef(0);
   const [pending, setPending] = useState<Pending[]>([]);
   /** Whose they are: they mostly come from one person, and one of someone else's is changed once it's there. */
-  const [credit, setCredit] = useState(() => creditAs(null));
+  const [credit, setCredit] = useState(() => creditAs(null, text.creditWords));
   const [hasTried, setTried] = useState(false);
   /** The one being uploaded. */
   const [sending, setSending] = useState<string>();
@@ -67,7 +67,7 @@ export const ImageUploader = ({ text }: { text: ImagesText }) => {
     }
     const missing = pending.find(isUndescribed);
     setTried(true);
-    const wrong = wrongIn(credit);
+    const wrong = wrongIn(credit, text.creditWords);
     if (wrong || missing) {
       const at = wrong
         ? `${id}-${wrong === 'credit' ? 'quien' : 'donde'}`
@@ -80,7 +80,7 @@ export const ImageUploader = ({ text }: { text: ImagesText }) => {
       setSending(one.file.name);
       // One after another: each may be as big as the server takes at once.
       // oxlint-disable-next-line no-await-in-loop
-      const answer = await addImage(one.file, altOf(one), credit);
+      const answer = await addImage(one.file, altOf(one), creditSaid(credit, text.creditWords));
       if (answer.ok) {
         added += 1;
         setPending((was) => was.filter(({ key }) => key !== one.key));
@@ -93,7 +93,7 @@ export const ImageUploader = ({ text }: { text: ImagesText }) => {
     }
     setSending(undefined);
     if (added === pending.length) {
-      setCredit(creditAs(null));
+      setCredit(creditAs(null, text.creditWords));
     }
     if (added > 0) {
       announce(added === 1 ? text.uploaded : fill(text.uploadedCount, { count: String(added) }));

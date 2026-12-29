@@ -22,6 +22,7 @@ import * as styles from './images-styles';
 import {
   altOf,
   creditAs,
+  creditSaid,
   describedAs,
   imageUrl,
   isUndescribed,
@@ -34,17 +35,20 @@ const DescribeForm = ({ image, text }: { image: LibraryImage; text: ImagesText }
   const write = useWrite(text.errors);
   const close = useEditDone();
   const [described, setDescribed] = useState(() => describedAs(image.alt));
-  const [credit, setCredit] = useState(() => creditAs(image.credit));
+  const [credit, setCredit] = useState(() => creditAs(image.credit, text.creditWords));
   const [hasTried, setTried] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setTried(true);
-    if (isUndescribed(described) || wrongIn(credit)) {
+    if (isUndescribed(described) || wrongIn(credit, text.creditWords)) {
       return;
     }
-    const answer = await write.run(() => describeImage(image.id, altOf(described), credit), {
-      done: text.described,
-    });
+    const answer = await write.run(
+      () => describeImage(image.id, altOf(described), creditSaid(credit, text.creditWords)),
+      {
+        done: text.described,
+      },
+    );
     if (answer?.ok) {
       close?.();
     }

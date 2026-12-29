@@ -1,6 +1,12 @@
 import type { ImageSource } from '@pauseai-es/site-ui/images';
 
-import { creditFrom, type ImageCredit, type SiteImage, widthsOf } from '@backoffice/domain/images';
+import {
+  creditFrom,
+  type ImageCredit,
+  MAX_IMAGE_CREDIT,
+  type SiteImage,
+  widthsOf,
+} from '@backoffice/domain/images';
 
 import { plain } from './plain';
 
@@ -40,17 +46,56 @@ export const altOf = ({ alt, isDecorative }: Described): string => (isDecorative
 export const isUndescribed = (one: Described): boolean => !one.isDecorative && altOf(one) === '';
 export const describedAs = (alt: string): Described => ({ alt, isDecorative: alt === '' });
 
-/** Whose a picture is, as it's being written. */
+/** What may go before the name of whoever a picture is by; nothing, for what reads well as it is. */
+export const CREDIT_WORDS = ['photo', 'illustration', 'source', 'none'] as const;
+export type CreditWord = (typeof CREDIT_WORDS)[number];
+export type CreditWords = Readonly<Record<CreditWord, string>>;
+
+/**
+ * Whose a picture is, as it's being written (PLAN R124): the name, and the word before it. The library keeps the two as
+ * they're read together ("Foto: Persona de ejemplo").
+ */
 export interface CreditDraft {
-  text: string;
+  word: CreditWord;
+  name: string;
   url: string;
 }
-export const creditAs = (credit: ImageCredit | null): CreditDraft => ({
-  text: credit?.text ?? '',
+
+/** A credit that starts with one of the words, taken apart: whoever types the word too doesn't get it twice. */
+const apart = (said: string, words: CreditWords): Omit<CreditDraft, 'url'> | undefined => {
+  const word = CREDIT_WORDS.find(
+    (one) => one !== 'none' && said.toLowerCase().startsWith(`${words[one].toLowerCase()}:`),
+  );
+  return word && { word, name: said.slice(words[word].length + 1).trim() };
+};
+
+export const creditAs = (credit: ImageCredit | null, words: CreditWords): CreditDraft => ({
+  ...(credit === null
+    ? { word: 'photo', name: '' }
+    : (apart(credit.text, words) ?? { word: 'none', name: credit.text })),
   url: credit?.url ?? '',
 });
-/** Which of its two fields can't be kept as it is, if any. */
-export const wrongIn = ({ text, url }: CreditDraft): 'credit' | 'creditUrl' | undefined => {
+
+/** As it's kept, and read beside the picture; no words without a name. */
+export const creditSaid = (
+  { url, ...draft }: CreditDraft,
+  words: CreditWords,
+): { text: string; url: string } => {
+  const typed = draft.name.trim();
+  const { word, name } = apart(typed, words) ?? { word: draft.word, name: typed };
+  return { text: name === '' || word === 'none' ? name : `${words[word]}: ${name}`, url };
+};
+
+/** How long a name may be, for it to be kept with any of the words before it. */
+export const maxName = (words: CreditWords): number =>
+  MAX_IMAGE_CREDIT - Math.max(...CREDIT_WORDS.map((word) => words[word].length + 2));
+
+/** Which of its fields can't be kept as it is, if any. */
+export const wrongIn = (
+  draft: CreditDraft,
+  words: CreditWords,
+): 'credit' | 'creditUrl' | undefined => {
+  const { text, url } = creditSaid(draft, words);
   const credit = creditFrom(text, url);
   return typeof credit === 'string' ? credit : undefined;
 };

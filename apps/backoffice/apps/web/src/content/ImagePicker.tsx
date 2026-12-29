@@ -19,7 +19,15 @@ import { ImageCreditFields, WhoseItIs } from './ImageCredit';
 import { ImageDescription } from './ImageDescription';
 import * as styles from './images-styles';
 import { ImageSearch } from './ImageSearch';
-import { altOf, creditAs, describedAs, isUndescribed, thumbnailUrl, wrongIn } from './library';
+import {
+  altOf,
+  creditAs,
+  creditSaid,
+  describedAs,
+  isUndescribed,
+  thumbnailUrl,
+  wrongIn,
+} from './library';
 import { thumbnailOf } from './thumbnail';
 import { type ImageLibrary, parseImage } from './types';
 
@@ -54,7 +62,7 @@ const Placing = ({
   const [described, setDescribed] = useState(() =>
     image ? describedAs(image.alt) : { alt: '', isDecorative: false },
   );
-  const [credit, setCredit] = useState(() => creditAs(null));
+  const [credit, setCredit] = useState(() => creditAs(null, text.creditWords));
   const [caption, setCaption] = useState('');
   const [seen, setSeen] = useState(() => image && thumbnailUrl(image));
   const [hasTried, setTried] = useState(false);
@@ -76,7 +84,7 @@ const Placing = ({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setTried(true);
-    if (isUndescribed(described) || isWrong || wrongIn(credit)) {
+    if (isUndescribed(described) || isWrong || wrongIn(credit, text.creditWords)) {
       form.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus();
       return;
     }
@@ -85,7 +93,9 @@ const Placing = ({
       onPick({ image, ...said });
       return;
     }
-    const answer = await write.run(() => addImage(file, said.alt, credit));
+    const answer = await write.run(() =>
+      addImage(file, said.alt, creditSaid(credit, text.creditWords)),
+    );
     const added = answer?.ok ? parseImage(answer.body) : undefined;
     if (added) {
       onPick({ image: added, ...said });

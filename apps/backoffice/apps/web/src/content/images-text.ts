@@ -2,6 +2,8 @@ import type { Translator } from '@backoffice/i18n/messages';
 
 import { onboardingErrors } from '@/onboarding/text';
 
+import type { CreditWords } from './library';
+
 /** Every word of the pictures' client components, built once by the server page (as contentText is). */
 export const imagesText = (t: Translator) => {
   const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
@@ -15,8 +17,17 @@ export const imagesText = (t: Translator) => {
     altMissing: t(n('altMissing')),
     credit: t(n('credit')),
     creditHint: t(n('creditHint')),
+    creditReads: raw(n('creditReads')),
     creditMany: t(n('creditMany')),
     creditManyHint: t(n('creditManyHint')),
+    creditManyReads: raw(n('creditManyReads')),
+    creditWord: t(n('creditWord')),
+    creditWords: {
+      photo: t(n('creditWords.photo')),
+      illustration: t(n('creditWords.illustration')),
+      source: t(n('creditWords.source')),
+      none: t(n('creditWords.none')),
+    } satisfies CreditWords,
     creditMissing: t(n('creditMissing')),
     creditUrl: t(n('creditUrl')),
     creditUrlHint: t(n('creditUrlHint')),
