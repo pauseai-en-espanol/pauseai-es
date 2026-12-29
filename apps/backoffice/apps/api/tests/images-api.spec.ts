@@ -165,6 +165,7 @@ interface StaffImage {
   alt: string;
   width: number;
   height: number;
+  credit: { text: string; url: string | null } | null;
   addedBy: string | null;
   pages: { id: string; path: string; title: string }[];
   onHome: boolean;
@@ -253,7 +254,12 @@ describe('the library of pictures (content spec §3)', () => {
     const response = await upload(writer, await photo(), { alt: '  Una\n pancarta: «Pausa» ' });
     expect(response.statusCode).toBe(201);
     const { id, ...image } = response.json<StaffImage>();
-    expect(image).toEqual({ alt: 'Una pancarta: «Pausa»', width: 1000, height: 500 });
+    expect(image).toEqual({
+      alt: 'Una pancarta: «Pausa»',
+      width: 1000,
+      height: 500,
+      credit: null,
+    });
     expect(await inLibrary(id)).toMatchObject({ ...image, pages: [], onHome: false });
     expect((await library()).on).toBe(true);
     for (const width of [480, 960, 1000]) {
@@ -270,6 +276,60 @@ describe('the library of pictures (content spec §3)', () => {
     for (const missing of [`${id}/720`, `${NOBODY}/480`]) {
       expect((await writer.who.send('GET', `/api/images/${missing}`)).statusCode).toBe(404);
     }
+  });
+
+  it('says whose one is, to whoever adds it and to the site, which is told when it changes', async () => {
+    const headers = (text: string, url = '') => ({
+      'x-image-credit': encodeURIComponent(text),
+      'x-image-credit-url': encodeURIComponent(url),
+    });
+    const url = 'https://ejemplo.test/persona';
+    const response = await upload(writer, await photo(), {
+      headers: headers('  Foto:\nPersona de ejemplo ', url),
+    });
+    const credit = { text: 'Foto: Persona de ejemplo', url };
+    const { id, credit: kept } = response.json<StaffImage>();
+    expect(kept).toEqual(credit);
+    expect((await inLibrary(id))?.credit).toEqual(credit);
+
+    const { path, id: pageId, revisionId } = await page(`![](imagen:${id})`);
+    await publish(pageId, revisionId);
+    const shown = async () =>
+      (await site(`/content?path=${encodeURIComponent(path)}`)).json<{
+        images: StaffImage[];
+      }>().images[0]?.credit;
+    expect(await shown()).toEqual(credit);
+
+    refreshed.length = 0;
+    const say = (change: object) =>
+      writer.who.send('PATCH', `/api/images/${id}`, { alt: 'Otra', ...change });
+    // Without a word on it, it stays; both fields empty take it out.
+    expect((await say({})).statusCode).toBe(204);
+    expect(await shown()).toEqual(credit);
+    expect((await say({ credit: { text: 'Dibujo: otra', url: '' } })).statusCode).toBe(204);
+    expect(await shown()).toEqual({ text: 'Dibujo: otra', url: null });
+    expect((await say({ credit: { text: ' ', url: '' } })).statusCode).toBe(204);
+    expect(await shown()).toBeNull();
+    expect(refreshed).toHaveLength(3);
+
+    for (const [text, where, field] of [
+      ['a'.repeat(201), '', 'credit'],
+      ['', url, 'credit'],
+      ['Foto: una', 'http://ejemplo.test', 'creditUrl'],
+    ] as const) {
+      const refusal = { error: 'invalid', field };
+      const sent = await upload(writer, await photo(60, 40), { headers: headers(text, where) });
+      expect([sent.statusCode, sent.json()]).toEqual([400, refusal]);
+      const changed = await say({ credit: { text, url: where } });
+      expect([changed.statusCode, changed.json()]).toEqual([400, refusal]);
+    }
+    const broken = await upload(writer, await photo(60, 40), {
+      headers: { 'x-image-credit': '%E0%A4%A' },
+    });
+    expect([broken.statusCode, broken.json()]).toEqual([
+      400,
+      { error: 'invalid', field: 'credit' },
+    ]);
   });
 
   it('is for who writes the content alone, from the staff app', async () => {

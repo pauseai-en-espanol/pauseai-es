@@ -1,3 +1,5 @@
+import type { SiteImage } from '@backoffice/domain/images';
+
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -124,10 +126,13 @@ describe('a page’s body (content spec §4)', () => {
       '0193b3c2-0000-7000-8000-000000000002',
     ];
     const images = [
-      { id: ONE, alt: 'Como en la biblioteca', width: 1200, height: 800 },
-      { id: SMALL, alt: '', width: 300, height: 300 },
+      { id: ONE, alt: 'Como en la biblioteca', width: 1200, height: 800, credit: null },
+      { id: SMALL, alt: '', width: 300, height: 300, credit: null },
     ];
-    const drawn = (body: string) => renderToStaticMarkup(createElement(Body, { body, images }));
+    const drawn = (body: string, credit: SiteImage['credit'] = null) =>
+      renderToStaticMarkup(
+        createElement(Body, { body, images: images.map((image) => ({ ...image, credit })) }),
+      );
 
     it('is a figure by itself, in every width it has, with its caption and the links it has', () => {
       const out = drawn(
@@ -150,6 +155,29 @@ describe('a page’s body (content spec §4)', () => {
       expect(decorative).toContain('alt=""');
       expect(decorative).toContain(`src="/api/image/${SMALL}/300"`);
       expect(decorative).not.toContain('<figcaption');
+    });
+
+    it('has whose it is under it, with its caption or without one, unless that says so', () => {
+      const credit = { text: 'Foto: Persona de ejemplo', url: null };
+      const under = (body: string, by: SiteImage['credit'] = credit) =>
+        /<figcaption>(.*)<\/figcaption>/u
+          .exec(drawn(body, by))?.[1]
+          ?.replaceAll(/ class="[^"]*"/gu, '');
+      expect(under(`![](imagen:${ONE})`)).toBe('<span>Foto: Persona de ejemplo</span>');
+      expect(under(`![](imagen:${ONE} "En una plaza")`)).toBe(
+        'En una plaza<span>Foto: Persona de ejemplo</span>',
+      );
+      expect(under(`![](imagen:${ONE} "En una plaza. Foto: *Persona de ejemplo*")`)).toBe(
+        'En una plaza. Foto: <em>Persona de ejemplo</em>',
+      );
+      const url = 'https://ejemplo.test/persona';
+      expect(under(`![](imagen:${ONE})`, { ...credit, url })).toBe(
+        `<span><a href="${url}">Foto: Persona de ejemplo</a></span>`,
+      );
+      // Among words, right after it.
+      expect(drawn(`Con ![pausa](imagen:${SMALL}) aquí.`, credit)).toMatch(
+        /\/><small[^>]*> \(Foto: Persona de ejemplo\)<\/small> aquí\./u,
+      );
     });
 
     it('goes in a line with its words, and is nothing where there isn’t one', () => {

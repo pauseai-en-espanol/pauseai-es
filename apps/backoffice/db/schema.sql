@@ -3453,11 +3453,11 @@ ALTER FUNCTION private.published_home() OWNER TO pauseai_backoffice_owner;
 -- Name: published_images(uuid[]); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_images(images uuid[]) RETURNS TABLE(id uuid, alt text, width integer, height integer)
+CREATE FUNCTION private.published_images(images uuid[]) RETURNS TABLE(id uuid, alt text, width integer, height integer, credit text, credit_url text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-    SELECT i.id, i.alt, i.width, i.height
+    SELECT i.id, i.alt, i.width, i.height, i.credit, i.credit_url
       FROM app.content_images i
      WHERE i.id = ANY (images)
        AND (EXISTS (SELECT 1 FROM app.content_publications p
@@ -4931,14 +4931,33 @@ CREATE TABLE app.content_images (
     updated_by uuid,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     channel text,
+    credit text,
+    credit_url text,
     CONSTRAINT content_images_alt_check CHECK (((btrim(alt) = alt) AND (length(alt) <= 300))),
     CONSTRAINT content_images_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
+    CONSTRAINT content_images_credit_check CHECK (((btrim(credit) = credit) AND ((length(credit) >= 1) AND (length(credit) <= 200)))),
+    CONSTRAINT content_images_credit_of_someone CHECK (((credit_url IS NULL) OR (credit IS NOT NULL))),
+    CONSTRAINT content_images_credit_url_check CHECK (((credit_url ~ '^https://[^\s/.]+\.\S+$'::text) AND (length(credit_url) <= 500))),
     CONSTRAINT content_images_height_check CHECK (((height >= 1) AND (height <= 3600))),
     CONSTRAINT content_images_width_check CHECK (((width >= 1) AND (width <= 2400)))
 );
 
 
 ALTER TABLE app.content_images OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: COLUMN content_images.credit; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+COMMENT ON COLUMN app.content_images.credit IS 'personal data';
+
+
+--
+-- Name: COLUMN content_images.credit_url; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+COMMENT ON COLUMN app.content_images.credit_url IS 'personal data';
+
 
 --
 -- Name: content_items; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
@@ -12740,6 +12759,20 @@ GRANT INSERT(width) ON TABLE app.content_images TO pauseai_backoffice_app;
 --
 
 GRANT INSERT(height) ON TABLE app.content_images TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_images.credit; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(credit),UPDATE(credit) ON TABLE app.content_images TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_images.credit_url; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(credit_url),UPDATE(credit_url) ON TABLE app.content_images TO pauseai_backoffice_app;
 
 
 --

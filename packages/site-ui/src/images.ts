@@ -1,3 +1,5 @@
+import type { ImageCredit } from '@backoffice/domain/images';
+
 import type { BodyNode } from './Body.js';
 
 /** A picture of the site's own, as each app has it (backoffice content spec §3). */
@@ -7,6 +9,8 @@ export interface ImageSource {
   /** Of the widest there is. */
   width: number;
   height: number;
+  /** Whose it is, to be read wherever it's seen; null where it isn't said. */
+  credit: ImageCredit | null;
   /** Where it is, in one of its widths. */
   src: (width: number) => string;
 }

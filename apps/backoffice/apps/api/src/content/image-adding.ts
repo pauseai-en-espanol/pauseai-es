@@ -1,4 +1,9 @@
-import { MAX_IMAGE_ALT, type SiteImage } from '@backoffice/domain/images';
+import {
+  creditFrom,
+  type ImageCredit,
+  MAX_IMAGE_ALT,
+  type SiteImage,
+} from '@backoffice/domain/images';
 import { randomUUID } from 'node:crypto';
 
 import type { ImageStore } from './image-store.js';
@@ -20,11 +25,20 @@ export const altOf = (said: string): string => {
   return alt;
 };
 
+/** Whose a picture is, from its words and where to find them. */
+export const creditOf = (text: string, url: string): ImageCredit | null => {
+  const credit = creditFrom(text, url);
+  if (typeof credit === 'string') {
+    throw new Refusal(400, 'invalid', { field: credit });
+  }
+  return credit;
+};
+
 /** Draws an uploaded picture anew, keeps its files, and then has its row written by `add`. */
 export const addPicture = async (
   store: ImageStore,
   file: Buffer,
-  alt: string,
+  said: Pick<SiteImage, 'alt' | 'credit'>,
   add: (image: SiteImage) => Promise<void>,
 ): Promise<SiteImage> => {
   const drawn = await drawImage(file);
@@ -32,7 +46,7 @@ export const addPicture = async (
     throw new Refusal(drawn === 'tooLarge' ? 413 : 415, drawn);
   }
   const { width, height, files } = drawn;
-  const image = { id: randomUUID(), alt, width, height };
+  const image = { id: randomUUID(), ...said, width, height };
   // The files before the row: a row never names a picture that isn't there.
   await store.put(image.id, files);
   try {

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { contentProblems, parseContent } from './content.js';
-import { imageIdOf, imageMarkdown, imagesIn, imagesNamedIn, widthsOf } from './images.js';
+import {
+  creditFrom,
+  imageIdOf,
+  imageMarkdown,
+  imagesIn,
+  imagesNamedIn,
+  MAX_IMAGE_CREDIT,
+  widthsOf,
+} from './images.js';
 
 const ONE = '0193b3c2-0000-7000-8000-000000000001';
 const OTHER = '0193b3c2-0000-7000-8000-000000000002';
@@ -36,6 +44,28 @@ describe('the pictures a text has', () => {
     expect(imageIdOf(`imagen:${ONE}`)).toBe(ONE);
     expect(imageIdOf('imagen:otra')).toBeUndefined();
     expect(imageIdOf(null)).toBeUndefined();
+  });
+});
+
+describe('whose a picture is', () => {
+  const url = 'https://ejemplo.test/persona';
+
+  it('is its words on a line, with an address or not; without either, it isn’t said', () => {
+    expect(creditFrom('  Foto:\n Persona de ejemplo ', '')).toEqual({
+      text: 'Foto: Persona de ejemplo',
+      url: null,
+    });
+    expect(creditFrom('Foto: una', ` ${url} `)).toEqual({ text: 'Foto: una', url });
+    expect(creditFrom(' ', ' ')).toBeNull();
+  });
+
+  it('says which field can’t be kept', () => {
+    expect(creditFrom('a'.repeat(MAX_IMAGE_CREDIT + 1), '')).toBe('credit');
+    expect(creditFrom('', url)).toBe('credit');
+    for (const wrong of ['http://ejemplo.test', 'ejemplo.test', 'javascript:alert(1)']) {
+      expect(creditFrom('Foto: una', wrong)).toBe('creditUrl');
+    }
+    expect(creditFrom('Foto: una', `${url}/${'a'.repeat(500)}`)).toBe('creditUrl');
   });
 });
 

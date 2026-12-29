@@ -3,9 +3,10 @@
 import '@fontsource/saira-condensed/latin-700.css';
 
 import type { SiteFeed } from '@backoffice/domain/feeds';
-import type { PhotosBlock, ShownHomeLink, SiteHome } from '@backoffice/domain/home';
+import type { PhotosBlock, SiteHome } from '@backoffice/domain/home';
 
-import { homeBands, isHomeUrl } from '@backoffice/domain/home';
+import { isAddress } from '@backoffice/domain/addresses';
+import { homeBands } from '@backoffice/domain/home';
 import {
   HomeBlocks,
   HomeBlockView,
@@ -123,7 +124,7 @@ const editing = (block: BlockDraft, { pages, library }: SiteAround, text: HomeTe
         ? (['ready', at] as const)
         : block.type === 'press'
           ? ([
-              isHomeUrl(textAt(block, `${at}.url`).trim()) ? 'ready' : 'nowhere',
+              isAddress(textAt(block, `${at}.url`).trim()) ? 'ready' : 'nowhere',
               `${at}.name`,
             ] as const)
           : ([linkState(valueAt(block, at) as LinkDraft, pages), `${at}.label`] as const);
@@ -263,7 +264,7 @@ export const EditedHome = ({
               inside
             ) : isSeen ? (
               <HomePhotos
-                block={asShown(photos.block, pages) as PhotosBlock<ShownHomeLink>}
+                block={asShown(photos.block, pages) as PhotosBlock}
                 over={blocks.map(({ block }) => asShown(block, pages) as PlainBlock)}
                 isFirst={photos.index === 0}
                 words={words}

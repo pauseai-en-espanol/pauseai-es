@@ -365,9 +365,11 @@ test('photos go behind the blocks chosen, pass by themselves and stop when asked
         buffer: await page.screenshot(),
       });
     await dialog.getByLabel('Qué se ve').fill(name);
+    const credit = `Foto: Persona de ejemplo ${index + 1}`;
+    await dialog.getByLabel('De quién es').fill(credit);
     await dialog.getByRole('button', { name: 'Subirla y usarla' }).click();
     await expect(panel.getByRole('button', { name: 'Cambiarla' })).toBeVisible();
-    await panel.getByLabel('De quién es').fill(`Foto: Persona de ejemplo ${index + 1}`);
+    await expect(panel.getByText(`Sale con «${credit}».`)).toBeVisible();
   }
   // The one being changed is the one in sight, and the part of it chosen.
   await expect(site(page).getByText('Foto: Persona de ejemplo 2')).toBeVisible();

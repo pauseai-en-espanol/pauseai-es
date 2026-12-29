@@ -39,6 +39,7 @@ import { css, cx } from '../styled-system/css/index.js';
 import { SiteBody } from './Body.js';
 import { Carousel } from './Carousel.js';
 import { photoVeil, veil } from './colors.js';
+import { credited } from './credit.js';
 import { Heading, type Level } from './Heading.js';
 import { Icon } from './Icon.js';
 import * as look from './look.js';
@@ -84,7 +85,7 @@ export interface HomeWords {
   photos: SlidesWords;
 }
 /** A block that isn't photos. */
-export type PlainBlock = Exclude<ShownHomeBlock, PhotosBlock<ShownHomeLink>>;
+export type PlainBlock = Exclude<ShownHomeBlock, PhotosBlock>;
 type Props<B> = Shared & { block: B };
 interface Shared {
   /** The page's title's level: the blocks' are one below. */
@@ -342,6 +343,7 @@ const styles = {
     mt: '4',
     '& b': { display: 'block' },
     '& span': { color: 'muted' },
+    '& small': { display: 'block', color: 'muted', fontSize: '0.75rem' },
     '& img': {
       flexShrink: '0',
       w: '3.5rem',
@@ -753,6 +755,7 @@ const Quotes = ({ block, level, words, draw }: Props<QuotesBlock>) => {
             <div>
               <b>{written(draw, who, `quotes.${index}.who`)}</b>
               {role === '' ? null : <span>{written(draw, role, `quotes.${index}.role`)}</span>}
+              {portrait?.credit ? <small>{credited(portrait.credit, draw.body.link)}</small> : null}
             </div>
           </footer>
         </blockquote>
@@ -952,7 +955,7 @@ export const HomePhotos = ({
   name,
   children,
 }: Pick<Shared, 'draw' | 'words'> & {
-  block: PhotosBlock<ShownHomeLink>;
+  block: PhotosBlock;
   /** The blocks over them. */
   over: readonly PlainBlock[];
   /** Whether the page opens with them. */
@@ -968,9 +971,9 @@ export const HomePhotos = ({
   /** The blocks over them, drawn. */
   children: ReactNode;
 }) => {
-  const photos = block.photos.flatMap(({ image: named, credit, x, y }, index) => {
+  const photos = block.photos.flatMap(({ image: named, x, y }, index) => {
     const image = imageOf(draw, named);
-    return image ? [{ image, credit, x, y, index }] : [];
+    return image ? [{ image, x, y, index }] : [];
   });
   const hasBlocks = over.length > 0;
   return (
@@ -980,7 +983,7 @@ export const HomePhotos = ({
       data-over={hasBlocks || undefined}
     >
       <Slides
-        slides={photos.map(({ image, credit, x, y, index }, place) => ({
+        slides={photos.map(({ image, x, y }, place) => ({
           picture: (
             <SitePicture
               image={image}
@@ -990,15 +993,7 @@ export const HomePhotos = ({
               style={{ objectPosition: `${x}% ${y}%` }}
             />
           ),
-          credit:
-            credit === null
-              ? null
-              : draw.link(
-                  credit.href,
-                  look.textLink,
-                  written(draw, credit.label, `photos.${index}.credit.label`),
-                  `photos.${index}.credit`,
-                ),
+          credit: image.credit && credited(image.credit, draw.body.link),
         }))}
         seconds={block.seconds}
         isStill={isStill}

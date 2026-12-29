@@ -439,15 +439,7 @@ const Over = ({ cover: { blocks, onCover }, text }: { cover: Cover; text: HomeTe
 };
 
 /** Photos: what is over them, each one, and how long it stays. */
-const PhotosFields = ({
-  form,
-  block,
-  cover,
-}: {
-  form: Form;
-  block: PhotosBlock<LinkDraft>;
-  cover: Cover;
-}) => {
+const PhotosFields = ({ form, block, cover }: { form: Form; block: PhotosBlock; cover: Cover }) => {
   const { text } = form;
   const { field } = text;
   return (
@@ -473,13 +465,6 @@ const PhotosFields = ({
             />
             <Slider form={form} at={`${at}.y`} label={field.photoDown} />
             <Slider form={form} at={`${at}.x`} label={field.photoAcross} />
-            <LinkFields
-              form={form}
-              at={`${at}.credit`}
-              label={field.credit}
-              hint={field.creditHint}
-              most={HOME_LIMITS.short}
-            />
           </>
         )}
       </Items>

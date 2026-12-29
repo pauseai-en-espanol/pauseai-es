@@ -87,6 +87,33 @@ describe('a picture (content spec §3)', () => {
     });
   });
 
+  it('says whose it is on a line, and where to find them only if it does', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.writer);
+      const say = (credit: string | null, url: string | null) =>
+        errorCode(
+          client,
+          'UPDATE app.content_images SET credit = $2, credit_url = $3 WHERE id = $1',
+          [CONTENT.image, credit, url],
+        );
+      const url = 'https://ejemplo.test/persona';
+      expect(await say('Foto: Persona de ejemplo', url)).toBeNull();
+      expect(await say('Foto: Persona de ejemplo', null)).toBeNull();
+      expect(await say(null, null)).toBeNull();
+      for (const [credit, address] of [
+        [null, url],
+        ['', null],
+        [' Foto', null],
+        ['x'.repeat(201), null],
+        ['Foto', 'http://ejemplo.test'],
+        ['Foto', 'javascript:alert(1)'],
+        ['Foto', `${url}/${'a'.repeat(500)}`],
+      ] as const) {
+        expect(await say(credit, address), `${credit} ${address}`).toBe(CHECK);
+      }
+    });
+  });
+
   it('is deleted when nothing has it, and not while a page’s latest version does', async () => {
     await inRolledBackTransaction(async (client) => {
       await as(client, USERS.writer);
@@ -179,11 +206,18 @@ describe('a picture (content spec §3)', () => {
   it('is the site’s only once something it shows has it', async () => {
     await inRolledBackTransaction(async (client) => {
       await as(client, USERS.publisher);
+      const said = { credit: 'Foto: Persona de ejemplo', credit_url: 'https://ejemplo.test/a' };
+      await client.query(
+        'UPDATE app.content_images SET credit = $2, credit_url = $3 WHERE id = $1',
+        [CONTENT.image, said.credit, said.credit_url],
+      );
       const page = await save(client, `![Una](${NAMED})`);
       const home = await saveHome(client, NAMED);
       expect(await published(client)).toEqual([]);
 
-      const picture = [{ id: CONTENT.image, alt: 'Imagen de ejemplo', width: 1600, height: 900 }];
+      const picture = [
+        { id: CONTENT.image, alt: 'Imagen de ejemplo', width: 1600, height: 900, ...said },
+      ];
       await as(client, USERS.publisher);
       await show(client, page);
       expect(await published(client)).toEqual(picture);

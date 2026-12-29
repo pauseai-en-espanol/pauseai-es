@@ -82,8 +82,8 @@
   {
     "name": "a picture is added with nothing said of what is seen in it",
     "file": "apps/api/src/content/image-routes.ts",
-    "old": "  throw new Refusal(400, 'invalid', { field: 'alt' });\n};\n\n/**",
-    "new": "  return '';\n};\n\n/**",
+    "old": "          if (alt === undefined) {\n            throw new Refusal(400, 'invalid', { field: 'alt' });\n          }\n          const said = {\n            alt: altOf(alt),",
+    "new": "          const said = {\n            alt: altOf(alt ?? ''),",
     "cmd": "pnpm test:db tests/images-api.spec.ts",
     "cwd": "apps/api"
   },
@@ -141,6 +141,54 @@
     "old": "old !== undefined && old.url === now?.url && olds",
     "new": "old !== undefined && now !== undefined && olds",
     "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "an address with nobody's name is let go of",
+    "file": "packages/domain/src/images.ts",
+    "old": "return address === '' ? null : 'credit';",
+    "new": "return null;",
+    "cmd": "pnpm exec vitest run src/images.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "whose a picture is leads to any address",
+    "file": "packages/domain/src/images.ts",
+    "old": "if (address !== '' && !isAddress(address)) {",
+    "new": "if (false) {",
+    "cmd": "pnpm exec vitest run src/images.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "whose a picture is goes when what is seen in it changes",
+    "file": "apps/api/src/content/images.ts",
+    "old": "...(credit === undefined ? {} : columnsOf(credit))",
+    "new": "...columnsOf(credit ?? null)",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told whose a picture is",
+    "file": "apps/api/src/site/site.ts",
+    "old": "CASE WHEN i.credit IS NOT NULL THEN",
+    "new": "CASE WHEN false THEN",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "whose a picture is that can't be kept is said to be fine",
+    "file": "apps/api/src/content/image-adding.ts",
+    "old": "throw new Refusal(400, 'invalid', { field: credit });",
+    "new": "return null;",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a picture isn't found by whose it is",
+    "file": "apps/web/src/content/library.ts",
+    "old": "plain(`${alt} ${credit?.text ?? ''}`)",
+    "new": "plain(alt)",
+    "cmd": "pnpm exec vitest run src/content/library.spec.ts",
     "cwd": "apps/web"
   }
 ]

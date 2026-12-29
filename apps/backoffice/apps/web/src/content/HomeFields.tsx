@@ -26,6 +26,7 @@ import {
 } from './home-draft';
 import * as styles from './home-styles';
 import { type HomeText, itemName } from './home-text';
+import { WhoseItIs } from './ImageCredit';
 import { ImagePicker } from './ImagePicker';
 import * as images from './images-styles';
 import { thumbnailUrl } from './library';
@@ -204,6 +205,7 @@ export const PictureField = ({
       <span id={`${id}-pista`} className={ui.hint}>
         {hint}
       </span>
+      {image ? <WhoseItIs credit={image.credit} isElsewhere text={text.images} /> : null}
       <Problem id={`${id}-falta`}>{problem}</Problem>
       {isOpen ? (
         <ImagePicker

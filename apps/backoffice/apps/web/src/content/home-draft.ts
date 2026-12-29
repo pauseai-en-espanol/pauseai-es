@@ -1,5 +1,6 @@
 import type { SiteFeed } from '@backoffice/domain/feeds';
 
+import { isAddress } from '@backoffice/domain/addresses';
 import { isCalendar } from '@backoffice/domain/feeds';
 import {
   type CardsBlock,
@@ -9,7 +10,6 @@ import {
   type HomeLink,
   type HomeProblem,
   homeProblems,
-  isHomeUrl,
   type PhotosBlock,
   resolveHome,
   type ShownHomeBlock,
@@ -72,10 +72,8 @@ const withEachLink = <A, B>(
         })),
       };
     case 'photos':
-      return {
-        ...block,
-        photos: block.photos.map((photo) => ({ ...photo, credit: orNone(photo.credit) })),
-      };
+      // Without whose each is, which the picture says (PLAN R122): one saved before may have it here.
+      return { ...block, photos: block.photos.map(({ image, x, y }) => ({ image, x, y })) };
     case 'cards':
       return {
         ...block,
@@ -414,7 +412,7 @@ export const newItem = (list: ItemsOf): unknown =>
     quotes: { text: '', who: '', role: '' },
     stats: { figure: '', text: '', source: NO_LINK },
     outlets: { name: '', url: '' },
-    photos: { image: '', credit: NO_LINK, x: 50, y: 50 },
+    photos: { image: '', x: 50, y: 50 },
   })[list];
 
 /** What a block says before anyone writes in it. */
@@ -438,7 +436,7 @@ export const newBlock = (
       return {
         key,
         type,
-        photos: [newItem('photos')] as PhotosBlock<LinkDraft>['photos'],
+        photos: [newItem('photos')] as PhotosBlock['photos'],
         seconds: 7,
       };
     case 'cards':
@@ -537,7 +535,7 @@ export const linkState = (
   pages: readonly PageOption[],
 ): 'nowhere' | 'ready' | 'unpublished' => {
   if (target === 'url') {
-    return isHomeUrl(url.trim()) ? 'ready' : 'nowhere';
+    return isAddress(url.trim()) ? 'ready' : 'nowhere';
   }
   const page = pages.find(({ id }) => id === target);
   return page === undefined ? 'nowhere' : page.published ? 'ready' : 'unpublished';

@@ -56,8 +56,8 @@ const PICTURE = 'imagen:0193b3c2-0000-7000-8000-000000000009';
 const photos: PhotosBlock = {
   type: 'photos',
   photos: [
-    { image: PICTURE, credit: { label: 'Foto: Persona de ejemplo' }, x: 50, y: 0 },
-    { image: PICTURE, credit: null, x: 100, y: 25 },
+    { image: PICTURE, x: 50, y: 0 },
+    { image: PICTURE, x: 100, y: 25 },
   ],
   seconds: 7,
 };
@@ -270,15 +270,14 @@ describe('photos behind other blocks', () => {
     expect(kindsOf({ ...photos, onPhotos: true })).toEqual([': shape']);
   });
 
-  it('say which, whose, what part of them is seen and for how long', () => {
+  it('say which, what part of them is seen and for how long', () => {
     const one = (change: object) =>
       kindsOf({ ...photos, photos: [{ ...photos.photos[0], ...change }] });
     expect(one({ image: '' })).toEqual(['.photos.0.image: required']);
     expect(one({ image: undefined })).toEqual(['.photos.0.image: required']);
     expect(one({ image: 'https://example.org/a.jpg' })).toEqual(['.photos.0.image: shape']);
-    expect(one({ credit: { label: 'Foto', url: 'http://example.org' } })).toEqual([
-      '.photos.0.credit.target: target',
-    ]);
+    // Whose each is, the picture says; a version from before may have it here (PLAN R122).
+    expect(one({ credit: { label: 'Foto', page: DRAFT } })).toEqual([]);
     expect(one({ x: 101 })).toEqual(['.photos.0.x: shape']);
     expect(one({ y: -1 })).toEqual(['.photos.0.y: shape']);
     expect(kindsOf({ ...photos, photos: [] })).toEqual(['.photos: empty']);
@@ -302,17 +301,6 @@ describe('photos behind other blocks', () => {
       [1, [2, 3]],
       [undefined, [4]],
     ]);
-  });
-
-  it('are shown with whose they are, whether or not it can be followed', () => {
-    const [shown] = resolveHome({ blocks: [photos, over(hero)] }, {}).blocks;
-    expect(shown).toEqual({
-      ...photos,
-      photos: [
-        { ...photos.photos[0], credit: { label: 'Foto: Persona de ejemplo', href: null } },
-        photos.photos[1],
-      ],
-    });
   });
 
   it('leave the blocks over them on the page when they’re hidden, over nothing', () => {

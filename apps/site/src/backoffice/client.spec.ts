@@ -34,7 +34,15 @@ const PAGE = {
   byline: null,
   publishedAt: '2026-12-13T10:00:00+01:00',
   doubt: null,
-  images: [{ id: '0193b3c2-0000-7000-8000-000000000009', alt: 'Una', width: 1200, height: 800 }],
+  images: [
+    {
+      id: '0193b3c2-0000-7000-8000-000000000009',
+      alt: 'Una',
+      width: 1200,
+      height: 800,
+      credit: { text: 'Foto: Persona de ejemplo', url: null },
+    },
+  ],
 };
 const DOUBT = {
   path: '/dudas/apagarla',
@@ -373,7 +381,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     });
 
     it('reads photos and what is over them, the page’s title too', async () => {
-      const photo = { image: `imagen:${FEED}`, credit: null, x: 50, y: 0 };
+      const photo = { image: `imagen:${FEED}`, x: 50, y: 0 };
       const blocks = [
         { type: 'photos', photos: [photo], seconds: 7 },
         ...HOME.blocks.map((block) => ({ ...block, onPhotos: true })),

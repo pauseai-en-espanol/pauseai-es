@@ -141,7 +141,9 @@ longer once the page is withdrawn or another revision published. Revisions are a
 publishing a revision without it; erasing it from the older revisions too needs a definer function using `app.redact`,
 added when first asked for. The home page's quotes name who said them, in public already, in each of its versions; its
 feeds bring a title, an address, a date and a picture, never an author or the people a calendar names (§3c there), and
-what a picture's file carried, where it was taken for one, isn't kept. Nothing is recorded about the people in an image
+what a picture's file carried, where it was taken for one, isn't kept. A picture may say whose it is, and where to find
+them (`content_images.credit`, `credit_url`), as they ask to be named: public with it, never in the audit log, and gone
+from the site as soon as it's taken out in Imágenes. Nothing is recorded about the people in an image
 (C-Q3): their agreement is the team's to get, as for any photo.
 
 ## 10. Processors

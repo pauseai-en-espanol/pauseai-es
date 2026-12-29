@@ -353,6 +353,14 @@ export interface AppContentImages {
   channel: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  /**
+   * personal data
+   */
+  credit: string | null;
+  /**
+   * personal data
+   */
+  credit_url: string | null;
   height: number;
   id: string;
   updated_at: Generated<Timestamp>;

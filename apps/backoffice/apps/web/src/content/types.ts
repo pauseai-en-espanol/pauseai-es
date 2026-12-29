@@ -1,5 +1,5 @@
 import type { Doubt, DoubtPage, DoubtTheme, ShownDoubt } from '@backoffice/domain/doubts';
-import type { SiteImage } from '@backoffice/domain/images';
+import type { ImageCredit, SiteImage } from '@backoffice/domain/images';
 import type { LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
 
 import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
@@ -505,14 +505,27 @@ export interface ImageLibrary {
 const isSize = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0;
 
+/** An API from before a picture said whose it is doesn't, while both are released. */
+const isCredit = (value: unknown): value is ImageCredit | null | undefined =>
+  value === null ||
+  value === undefined ||
+  (isRecord(value) && isString(value.text) && isNullableString(value.url));
+
 /** A picture alone: what adding one answers. */
 export const parseImage = (value: unknown): SiteImage | undefined =>
   isRecord(value) &&
   isString(value.id) &&
   isString(value.alt) &&
   isSize(value.width) &&
-  isSize(value.height)
-    ? { id: value.id, alt: value.alt, width: value.width, height: value.height }
+  isSize(value.height) &&
+  isCredit(value.credit)
+    ? {
+        id: value.id,
+        alt: value.alt,
+        width: value.width,
+        height: value.height,
+        credit: value.credit ?? null,
+      }
     : undefined;
 
 /** `GET /api/images`'s body: the library, the last added first. */

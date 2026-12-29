@@ -1,11 +1,18 @@
 import { visit } from 'unist-util-visit';
 
+import { isAddress } from './addresses.js';
 import { IMAGE_URL, parseContent } from './content.js';
 
 /**
  * The pictures of the site's own (content spec §3): uploaded in the staff app, drawn anew by the API in a few widths,
  * and named in a text as `imagen:<id>`, `![what is seen in it](imagen:<id> "a caption")`.
  */
+
+/** Whose a picture is, as it's to be read beside it ("Foto: Persona de ejemplo"), and where to find them, if anywhere. */
+export interface ImageCredit {
+  text: string;
+  url: string | null;
+}
 
 /** A picture as whoever shows it needs it: `width` and `height` are the widest one's. */
 export interface SiteImage {
@@ -14,11 +21,14 @@ export interface SiteImage {
   alt: string;
   width: number;
   height: number;
+  /** Shown wherever the picture is; null where it isn't said. */
+  credit: ImageCredit | null;
 }
 
 /** 20 MB: more than a phone's photo. */
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 export const MAX_IMAGE_ALT = 300;
+export const MAX_IMAGE_CREDIT = 200;
 
 /** The widths a picture is drawn in, up to its own, for a browser to take the one it needs. */
 export const IMAGE_WIDTHS = [480, 960, 1600, 2400] as const;
@@ -57,6 +67,27 @@ export const imagesNamedIn = (written: string): string[] => [
 ];
 
 const inALine = (text: string): string => text.replaceAll(/\s+/gu, ' ').trim();
+
+/**
+ * Whose a picture is, from its two fields as they're written; both empty, it isn't said. One that can't be kept says
+ * which field is wrong: words too long, or an address that isn't one or has no words to go with.
+ */
+export const creditFrom = (
+  text: string,
+  url: string,
+): ImageCredit | 'credit' | 'creditUrl' | null => {
+  const [words, address] = [inALine(text), url.trim()];
+  if (words.length > MAX_IMAGE_CREDIT) {
+    return 'credit';
+  }
+  if (address !== '' && !isAddress(address)) {
+    return 'creditUrl';
+  }
+  if (words === '') {
+    return address === '' ? null : 'credit';
+  }
+  return { text: words, url: address === '' ? null : address };
+};
 
 /** A picture as it's written in a page's body, with what is seen in it and its caption, if any. */
 export const imageMarkdown = ({

@@ -843,6 +843,7 @@ describe('a picture an assistant adds (ADR-0008)', () => {
       alt: 'Una pancarta que dice «Pausa»',
       width: 1000,
       height: 500,
+      credit: null,
       markdown: `![Una pancarta que dice «Pausa»](imagen:${image.id})`,
     });
     expect((await readdir(join(volume, 'images', image.id))).sort()).toEqual([
@@ -941,5 +942,23 @@ describe('a picture an assistant adds (ADR-0008)', () => {
 
   it('has no more said of it than the library keeps', async () => {
     expect((await call(client, 'add_image', { alt: 'x'.repeat(301) })).refused).toBe(true);
+  });
+
+  it('comes with whose it is, which it’s never told of any', async () => {
+    const [text, url] = ['Foto: Persona de ejemplo', 'https://ejemplo.test/persona'];
+    const asking = await call(client, 'add_image', { alt: 'Una', credit: text, credit_url: url });
+    const { upload_url: address } = JSON.parse(asking.text) as { upload_url: string };
+    const { id } = (await send(address, await photo())).json<{ id: string }>();
+    const { rows } = await superuser.query(
+      'SELECT credit, credit_url FROM app.content_images WHERE id = $1',
+      [id],
+    );
+    expect(rows).toEqual([{ credit: text, credit_url: url }]);
+    const [first] = await listed();
+    expect(first).toEqual({ id, alt: 'Una', width: 1000, height: 500, credited: true });
+    for (const wrong of [{ credit_url: url }, { credit: text, credit_url: 'ejemplo.test' }]) {
+      const answer = await call(client, 'add_image', { alt: 'Una', ...wrong });
+      expect(answer).toMatchObject({ refused: true, text: expect.stringContaining('https') });
+    }
   });
 });

@@ -294,11 +294,12 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   again), with a limit of size and time, and with no cookie, credential or word of who asks. The network policy lets
   the API and that job out to the internet on 443, and keeps the job from the rest of the cluster but the database and
   the site. Pictures are drawn anew before they are kept.
-- **The site's pictures** (M7, [content spec](../spec/content.md) §3) are files on a volume that the API alone mounts, not
-  encrypted, since they are there to be published. The site gets one from the API's site port only if something published
-  has it: `private.published_images(ids)`, `SECURITY DEFINER`, for `public`, answers which of those asked for are, with
-  their size and what is seen in them. One in a draft alone answers 404 there, and a signed-in Redacción or Publicación
-  sees it through the staff port. What is uploaded is drawn anew before it's kept, so no file someone made is ever served.
+- **The site's pictures** (M7, [content spec](../spec/content.md) §3) are files on a volume that the API alone mounts,
+  not encrypted, since they are there to be published. The site gets one from the API's site port only if something
+  published has it: `private.published_images(ids)`, `SECURITY DEFINER`, for `public`, answers which of those asked for
+  are, with their size, what is seen in them and whose they are, a name published with each as a byline is with its
+  article. One in a draft alone answers 404 there, and a signed-in Redacción or Publicación sees it through the staff
+  port. What is uploaded is drawn anew before it's kept, so no file someone made is ever served.
 - **The unsubscribe link (M8)** at the end of each email to members goes to the forms app, which posts its token
   to the API's forms port, as `public`, where `private.unsubscribe(token_hash)` records a "no" to email for the person
   it went to, and nothing else; its answer is the same to the visitor whether the token was one or not. The token is

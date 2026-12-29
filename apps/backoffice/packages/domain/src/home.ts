@@ -1,3 +1,4 @@
+import { isAddress, MAX_ADDRESS } from './addresses.js';
 import { contentProblems, usesBlock } from './content.js';
 import { NEWS_ORDERS, type NewsOrder } from './feeds.js';
 import { imageIdOf } from './images.js';
@@ -63,13 +64,11 @@ export interface NewsBlock<L = HomeLink> extends FromFeeds<L> {
  * Photos as wide as the page behind the blocks that follow them with `onPhotos`, however many: one after another by
  * themselves, until whoever visits stops them. With none over them, photos alone.
  */
-export interface PhotosBlock<L = HomeLink> {
+export interface PhotosBlock {
   type: 'photos';
   photos: {
-    /** A picture of the site's own, as a text names one (images.ts). */
+    /** A picture of the site's own, as a text names one (images.ts), which says whose it is. */
     image: string;
-    /** Whose it is: with where to find them, or only its words. */
-    credit: L | null;
     /** The point of it that is always in sight, in hundredths from its left and from its top. */
     x: number;
     y: number;
@@ -139,7 +138,7 @@ interface InColumns {
 
 export type HomeBlock<L = HomeLink> =
   | HeroBlock<L>
-  | PhotosBlock<L>
+  | PhotosBlock
   | CardsBlock<L>
   | NewsBlock<L>
   | EventsBlock<L>
@@ -176,7 +175,7 @@ export const HOME_LIMITS = {
   short: 160,
   figure: 20,
   body: 10_000,
-  url: 500,
+  url: MAX_ADDRESS,
 } as const;
 /** The least and the most a photo is in sight, in seconds: less can't be looked at. */
 export const PHOTO_SECONDS = { least: 4, most: 20 } as const;
@@ -188,13 +187,9 @@ export interface HomeProblem {
 }
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
-const HTTPS = /^https:\/\/[^\s/.]+\.\S+$/u;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-/** Whether it's another site's address, as a link has it: whole, and `https`. */
-export const isHomeUrl = (value: unknown): boolean =>
-  typeof value === 'string' && value.length <= HOME_LIMITS.url && HTTPS.test(value);
 const isBetween = (value: unknown, least: number, most: number): boolean =>
   Number.isInteger(value) && Number(value) >= least && Number(value) <= most;
 const isString = (value: unknown): boolean => typeof value === 'string';
@@ -273,7 +268,7 @@ const link =
     const { page, url } = value;
     const isNowhere = page === undefined && url === undefined;
     const isPage = typeof page === 'string' && UUID.test(page) && url === undefined;
-    if (!isPage && !(page === undefined && isHomeUrl(url)) && (needsTarget || !isNowhere)) {
+    if (!isPage && !(page === undefined && isAddress(url)) && (needsTarget || !isNowhere)) {
       report(`${at}.target`, 'target');
     }
   };
@@ -358,12 +353,11 @@ const BLOCKS: Readonly<Record<HomeBlockType, Rule>> = {
     {
       type: isType,
       photos: list(
-        record({
-          image: imageThere,
-          credit: orNull(link(short, { needsTarget: false })),
-          x: percentage,
-          y: percentage,
-        }),
+        record(
+          { image: imageThere, x: percentage, y: percentage },
+          // Said here until each picture said it itself (PLAN R122): accepted, and ignored.
+          { credit: () => undefined },
+        ),
         HOME_LIMITS.photos,
       ),
       seconds: that((value) => isBetween(value, PHOTO_SECONDS.least, PHOTO_SECONDS.most)),
@@ -434,7 +428,7 @@ const BLOCKS: Readonly<Record<HomeBlockType, Rule>> = {
           {
             name: text(label, true),
             url: (value, at, report) => {
-              if (!isHomeUrl(value)) {
+              if (!isAddress(value)) {
                 report(at, 'target');
               }
             },
@@ -516,7 +510,7 @@ export const withLinks = (
   shown: (link: HomeLink) => ShownHomeLink | null,
 ): ShownHomeBlock | null => {
   const orNone = (one: HomeLink | null) => (one === null ? null : shown(one));
-  // Where a figure comes from, and whose a photo is, is said whether or not it can be followed.
+  // Where a figure comes from is said whether or not it can be followed.
   const said = (one: HomeLink | null) => one && (shown(one) ?? { label: one.label, href: null });
   switch (block.type) {
     case 'hero':
@@ -526,11 +520,6 @@ export const withLinks = (
           const button = shown(one);
           return button === null ? [] : [{ ...button, highlighted }];
         }),
-      };
-    case 'photos':
-      return {
-        ...block,
-        photos: block.photos.map((photo) => ({ ...photo, credit: said(photo.credit) })),
       };
     case 'cards':
       return {
@@ -550,6 +539,7 @@ export const withLinks = (
       const link = shown(block.link);
       return link === null ? null : { ...block, link };
     }
+    case 'photos':
     case 'quotes':
     case 'press':
     case 'text':

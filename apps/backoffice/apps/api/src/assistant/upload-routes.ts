@@ -108,7 +108,7 @@ export const imageUploadRoutes =
         if (!app || !images || !bringsImage) {
           throw new Refusal(503, 'unavailable');
         }
-        const { userId, alt } = bringsImage;
+        const { userId, ...said } = bringsImage;
         const actor: Actor = { userId, aal: 2, channel: 'assistant' };
         const allowed = await withActor(app, actor, async (trx) => MAY_WRITE.execute(trx));
         if (allowed.rows[0]?.ok !== true) {
@@ -120,7 +120,7 @@ export const imageUploadRoutes =
         if (!allowUpload(userId)) {
           throw new Refusal(429, 'limit');
         }
-        const image = await addPicture(images, body, alt, (added) =>
+        const image = await addPicture(images, body, said, (added) =>
           withActor(app, actor, (trx) => addImage(trx, added)),
         );
         return reply.code(201).send({ ...image, markdown: imageMarkdown(image) });

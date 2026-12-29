@@ -137,7 +137,7 @@
   },
   {
     "name": "a link leads to what a browser would run",
-    "file": "packages/domain/src/home.ts",
+    "file": "packages/domain/src/addresses.ts",
     "old": "const HTTPS = /^https:\\/\\/[^\\s/.]+\\.\\S+$/u;",
     "new": "const HTTPS = /^\\S+$/u;",
     "cmd": "pnpm exec vitest run src/home.spec.ts",
@@ -296,28 +296,12 @@
     "cwd": "packages/domain"
   },
   {
-    "name": "whose a photo is goes when it can't be followed",
-    "file": "packages/domain/src/home.ts",
-    "old": "credit: said(photo.credit)",
-    "new": "credit: orNone(photo.credit)",
-    "cmd": "pnpm exec vitest run src/home.spec.ts",
-    "cwd": "packages/domain"
-  },
-  {
     "name": "what was over hidden photos is over those before",
     "file": "packages/domain/src/home.ts",
     "old": "behind.length === 0 ? rest : block",
     "new": "block",
     "cmd": "pnpm exec vitest run src/home.spec.ts",
     "cwd": "packages/domain"
-  },
-  {
-    "name": "a photo's credit leads to a page there isn't",
-    "file": "apps/api/src/content/home.ts",
-    "old": "return block.photos.map(({ credit }) => credit);",
-    "new": "return [];",
-    "cmd": "pnpm test:db tests/home-api.spec.ts",
-    "cwd": "apps/api"
   },
   {
     "name": "photos move without what is over them",

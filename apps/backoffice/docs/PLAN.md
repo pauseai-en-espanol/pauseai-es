@@ -1176,6 +1176,11 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   ancho es muy raro"; the mock-up approved the same day; content spec §4). The text stays as wide as a line that reads
   well, with «En esta página» at its right, which goes along with whoever reads; a page with a single part, and a
   doubt's, is in the middle. Claude's: nothing marks the part being read, which would need a script in every page.
+- **R122. A picture says whose it is, once** (Dani, 2026-12-29: "que una foto tenga una «autoría» para mostrarla cuando
+  se muestre la foto"; content spec §3). It's the library's, with where to find them if they want, and the site shows it
+  wherever the picture is, so nobody has to remember it in each caption; the home page's photos no longer say it
+  themselves. Claude's: the words are shown as they're written, since each author asks to be named their own way; and
+  the writing assistant brings it with a picture it adds, but learns only whether the others have one.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

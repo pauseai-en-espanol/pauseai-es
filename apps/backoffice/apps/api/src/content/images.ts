@@ -1,5 +1,5 @@
 import type { DB } from '@backoffice/db/generated/db';
-import type { SiteImage } from '@backoffice/domain/images';
+import type { ImageCredit, SiteImage } from '@backoffice/domain/images';
 import type { Transaction } from 'kysely';
 
 import { siteTags } from '@backoffice/domain/site';
@@ -22,10 +22,14 @@ export interface StaffImage extends SiteImage {
   onHome: boolean;
 }
 
+/** Whose the picture of a row is, as `SiteImage` has it. */
+const CREDIT = sql<ImageCredit | null>`
+  CASE WHEN m.credit IS NOT NULL THEN jsonb_build_object('text', m.credit, 'url', m.credit_url) END`;
+
 /** The pictures of the library, the last added first, each with where it is. */
 export const listImages = async (trx: Transaction<DB>): Promise<StaffImage[]> => {
   const { rows } = await sql<StaffImage>`
-    SELECT m.id, m.alt, m.width, m.height, to_json(m.created_at)#>>'{}' AS "addedAt", s.display_name AS "addedBy",
+    SELECT m.id, m.alt, m.width, m.height, ${CREDIT} AS credit, to_json(m.created_at)#>>'{}' AS "addedAt", s.display_name AS "addedBy",
            m.channel IS NOT DISTINCT FROM 'assistant' AS "byAssistant",
            coalesce((
              SELECT jsonb_agg(jsonb_build_object('id', i.id, 'path', i.path, 'title', latest.title) ORDER BY i.path)
@@ -52,18 +56,31 @@ export const listImages = async (trx: Transaction<DB>): Promise<StaffImage[]> =>
   return rows;
 };
 
-/** The pictures there are, for the assistant to put in a draft: nothing of who added them. */
-export const imagesToUse = (trx: Transaction<DB>): Promise<SiteImage[]> =>
+/** The pictures there are, for the assistant to put in a draft: nothing of who added them, nor whose they are. */
+export const imagesToUse = (
+  trx: Transaction<DB>,
+): Promise<(Omit<SiteImage, 'credit'> & { credited: boolean })[]> =>
   trx
     .selectFrom('app.content_images')
-    .select(['id', 'alt', 'width', 'height'])
+    .select(['id', 'alt', 'width', 'height', sql<boolean>`credit IS NOT NULL`.as('credited')])
     .orderBy('created_at', 'desc')
     .orderBy('id', 'desc')
     .execute();
 
+const columnsOf = (credit: ImageCredit | null) => ({
+  credit: credit?.text ?? null,
+  credit_url: credit?.url ?? null,
+});
+
 /** Adds a picture whose files are written. */
-export const addImage = async (trx: Transaction<DB>, image: SiteImage): Promise<void> => {
-  await trx.insertInto('app.content_images').values(image).execute();
+export const addImage = async (
+  trx: Transaction<DB>,
+  { credit, ...image }: SiteImage,
+): Promise<void> => {
+  await trx
+    .insertInto('app.content_images')
+    .values({ ...image, ...columnsOf(credit) })
+    .execute();
 };
 
 /** How wide a picture's widest file is; undefined when there's no such picture, or the actor may not see it. */
@@ -76,14 +93,19 @@ export const imageWidth = async (trx: Transaction<DB>, id: string): Promise<numb
       .executeTakeFirst()
   )?.width;
 
-/** Says anew what is seen in a picture; false when there's no such picture. */
+/** Says anew what is seen in a picture and, if it's given, whose it is; false when there's no such picture. */
 export const describeImage = async (
   trx: Transaction<DB>,
   id: string,
-  alt: string,
+  { alt, credit }: { alt: string; credit?: ImageCredit | null },
 ): Promise<boolean> =>
-  (await trx.updateTable('app.content_images').set({ alt }).where('id', '=', id).executeTakeFirst())
-    .numUpdatedRows > 0n;
+  (
+    await trx
+      .updateTable('app.content_images')
+      .set({ alt, ...(credit === undefined ? {} : columnsOf(credit)) })
+      .where('id', '=', id)
+      .executeTakeFirst()
+  ).numUpdatedRows > 0n;
 
 /** Deletes a picture's row, which the database refuses while a page has it; false when there's no such picture. */
 export const removeImage = async (trx: Transaction<DB>, id: string): Promise<boolean> =>

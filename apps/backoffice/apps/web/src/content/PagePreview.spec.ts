@@ -96,7 +96,7 @@ describe('a page’s preview (content spec §4)', () => {
   it('shows a picture of the library with its caption, and says where one isn’t there', () => {
     const id = '0193b3c2-0000-7000-8000-000000000001';
     const body = `![Una marcha](imagen:${id} "Foto de [Persona de ejemplo](https://ejemplo.test/)")`;
-    const images = [{ id, alt: 'Gente', width: 1000, height: 500 }];
+    const images = [{ id, alt: 'Gente', width: 1000, height: 500, credit: null }];
     const out = preview(body, { images });
     expect(out).toMatch(
       new RegExp(`<figure[^>]*><img src="/api/images/${id}/960"[^>]*alt="Una marcha"`, 'u'),

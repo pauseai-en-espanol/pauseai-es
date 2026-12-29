@@ -46,6 +46,14 @@ test('Redacción uploads pictures, puts them in a page, and deletes the one no p
   // Not one is sent until each is described, or said to only decorate.
   await waiting.nth(0).getByLabel('Qué se ve').fill(march);
   await waiting.nth(1).getByLabel('Qué se ve').fill(spare);
+  // Whose they are is written once for all of them, and an address goes with somebody's name.
+  const credit = `Foto: Persona de ejemplo ${mine}`;
+  await page.getByLabel('Su web o su perfil').fill('https://ejemplo.test/persona');
+  await page.getByRole('button', { name: 'Subir las 3' }).click();
+  await expect(page.getByLabel('De quién son')).toBeFocused();
+  await expect(page.getByText('Escribe de quién es, o quita la dirección de abajo.')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByLabel('De quién son').fill(credit);
   await page.getByRole('button', { name: 'Subir las 3' }).click();
   await expect(waiting.nth(2).getByLabel('Qué se ve')).toBeFocused();
   await expect(page.getByText('Escribe qué se ve en ella o marca que solo decora.')).toBeVisible();
@@ -62,10 +70,19 @@ test('Redacción uploads pictures, puts them in a page, and deletes the one no p
   await card(spare).getByRole('button', { name: 'Cambiar qué se ve' }).click();
   await expect(card(spare).getByLabel('Qué se ve')).toBeFocused();
   await card(spare).getByLabel('Qué se ve').fill(`Una pancarta ${mine}`);
+  await expect(card(spare).getByLabel('De quién es')).toHaveValue(credit);
+  await card(spare).getByLabel('De quién es').fill('Dibujo: otra persona');
+  await card(spare).getByLabel('Su web o su perfil').fill('');
   await card(spare).getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByText('Descripción cambiada.')).toBeVisible();
+  await expect(page.getByText('Imagen cambiada.')).toBeVisible();
   await page.getByLabel('Buscar una imagen').fill(mine);
-  await expect(card(`Una pancarta ${mine}`)).toBeVisible();
+  await expect(
+    card(`Una pancarta ${mine}`).getByText('Sale con «Dibujo: otra persona».'),
+  ).toBeVisible();
+  // And found by whose it is.
+  await page.getByLabel('Buscar una imagen').fill(credit);
+  await expect(page.getByText('1 imagen', { exact: true })).toBeVisible();
+  await expect(card(march)).toBeVisible();
   await expectAccessible(page);
 
   // In a page: one of the library's, with its caption, where the cursor is.
@@ -92,22 +109,26 @@ test('Redacción uploads pictures, puts them in a page, and deletes the one no p
   await expectAccessible(page);
   await dialog.getByRole('button', { name: march }).click();
   await expect(dialog.getByLabel('Qué se ve')).toHaveValue(march);
-  await dialog
-    .getByLabel('Pie de foto')
-    .fill('Foto de [Persona de ejemplo](https://ejemplo.test/).');
+  await expect(dialog.getByText(`Sale con «${credit}».`)).toBeVisible();
+  await dialog.getByLabel('Pie de foto').fill('Ante [el Congreso](https://ejemplo.test/).');
   await expectAccessible(page);
   await dialog.getByRole('button', { name: 'Ponerla en el texto' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(body).toBeFocused();
   await expect(body).toHaveValue(
     new RegExp(
-      `^Primer párrafo\\.\\n\\n!\\[${march}\\]\\(imagen:[\\da-f-]{36} "Foto de .*"\\)\\n\\nSegundo párrafo\\.$`,
+      `^Primer párrafo\\.\\n\\n!\\[${march}\\]\\(imagen:[\\da-f-]{36} "Ante .*"\\)\\n\\nSegundo párrafo\\.$`,
       'u',
     ),
   );
   const preview = page.getByRole('region', { name: 'Vista previa' });
   await expect.poll(() => isDrawn(preview.getByRole('img', { name: march }))).toBe(true);
-  await expect(preview.getByRole('link', { name: 'Persona de ejemplo' })).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'el Congreso' })).toBeVisible();
+  // Under its caption, whose it is, without being written here.
+  await expect(preview.getByRole('link', { name: credit })).toHaveAttribute(
+    'href',
+    'https://ejemplo.test/persona',
+  );
 
   // And a new one, without leaving the page or losing what was written.
   await page.getByRole('button', { name: 'Poner una imagen' }).click();

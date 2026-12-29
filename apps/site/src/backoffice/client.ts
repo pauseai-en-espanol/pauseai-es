@@ -48,9 +48,19 @@ const entry = z.object({
   publishedAt: z.string(),
 });
 const size = z.number().int().positive();
+const https = z.string().regex(/^https:\/\/\S+$/u);
 /** The pictures something has. A backoffice from before them doesn't say it, while both are released. */
-const images: z.ZodType<SiteImage[], SiteImage[] | undefined> = z
-  .array(z.object({ id: z.uuid(), alt: z.string(), width: size, height: size }))
+const images = z
+  .array(
+    z.object({
+      id: z.uuid(),
+      alt: z.string(),
+      width: size,
+      height: size,
+      // Nor whose it is, one from before that.
+      credit: z.object({ text: z.string(), url: https.nullable() }).nullable().default(null),
+    }),
+  )
   .default([]);
 const image = z.string().optional();
 const doubt = { theme: z.string(), claim: z.string().nullable(), answer: z.string() };
@@ -109,7 +119,6 @@ const notice = z.object({
   notice: z.object({ id: z.uuid(), text: z.string(), href: href.nullable() }).nullable(),
 });
 
-const https = z.string().regex(/^https:\/\/\S+$/u);
 const homeLink = z.object({ label: z.string(), href: href.nullable() });
 const columns = z.number().int().min(1).max(4);
 const fromFeeds = {
@@ -128,9 +137,7 @@ const onPhotos = { onPhotos: z.boolean().optional() };
 const block: z.ZodType<ShownHomeBlock> = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('photos'),
-    photos: z.array(
-      z.object({ image: z.string(), credit: homeLink.nullable(), x: percentage, y: percentage }),
-    ),
+    photos: z.array(z.object({ image: z.string(), x: percentage, y: percentage })),
     seconds: z.number().positive(),
   }),
   z.object({

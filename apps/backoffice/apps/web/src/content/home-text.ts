@@ -156,8 +156,6 @@ export const homeText = (t: Translator) => {
       picture: t(n('field.picture')),
       pictureHint: t(n('field.pictureHint')),
       noPicture: t(n('field.noPicture')),
-      credit: t(n('field.credit')),
-      creditHint: t(n('field.creditHint')),
       photoDown: t(n('field.photoDown')),
       photoAcross: t(n('field.photoAcross')),
       seconds: t(n('field.seconds')),

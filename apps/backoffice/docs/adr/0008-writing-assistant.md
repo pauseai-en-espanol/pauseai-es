@@ -67,8 +67,9 @@ build and run.
      `publicacion`; a revision only without a byline;
    - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken;
    - `doubt_themes`: read, to save a doubt under one that is there. It adds, renames and removes none: a person does;
-   - `content_images`: read and added to, for a draft to have one. It learns what is seen in each and its size, never who
-     added it, and doesn't get the picture itself. It describes none anew and deletes none: a person does.
+   - `content_images`: read and added to, for a draft to have one. It learns what is seen in each, its size and whether
+     it says whose it is, never whose nor who added it, and doesn't get the picture itself. It describes none anew and
+     deletes none: a person does.
 4. **Who wrote what:** each revision and each picture keeps the channel it came through (`channel`, stamped), and the
    staff app shows "con su asistente" beside its person's name. The audit log keeps the channel too.
 5. **No personal data.** The assistant never gets a byline, nor who saved a version. A signed page is read without its
@@ -86,7 +87,8 @@ build and run.
    ceiling of the gateway's (`rateLimit.assistant`). Bodies up to 1 MB. The key is never logged, nor passed on to the
    protocol's library.
 9. **A picture's own door** (2026-12-28), `PUT /api/mcp/images?ticket=…`: `add_image` takes what is seen in the picture
-   and answers with this address, for one file, once and within ten minutes.
+   and, since 2026-12-29, whose it is, as its person tells it, and answers with this address, for one file, once and
+   within ten minutes.
    - The ticket, 256 random bits, stands in the place of the key, which the program that has it doesn't show the model.
      It's kept in memory (the API runs as one copy), taken before the body is read, and in the address's query, which no
      log of the API's keeps.

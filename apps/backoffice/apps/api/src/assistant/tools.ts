@@ -4,9 +4,10 @@ import type { DB } from '@backoffice/db/generated/db';
 import type { Transaction } from 'kysely';
 
 import { withActor } from '@backoffice/db/actor';
+import { MAX_ADDRESS } from '@backoffice/domain/addresses';
 import { type ContentProblem, contentProblems, sectionsOf } from '@backoffice/domain/content';
 import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
-import { MAX_IMAGE_ALT } from '@backoffice/domain/images';
+import { creditFrom, MAX_IMAGE_ALT, MAX_IMAGE_CREDIT } from '@backoffice/domain/images';
 import { type LinkProblem, linkProblems, lostSections } from '@backoffice/domain/links';
 import { type CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { sql } from 'kysely';
@@ -343,7 +344,8 @@ export const createAssistantServer = ({
     {
       description:
         'Lists the images of the site’s library, the last added first: the id that puts each in a page, what is seen in ' +
-        'it ("alt", empty for one that only decorates) and how big it is. add_image adds another.',
+        'it ("alt", empty for one that only decorates), how big it is, and whether the library says whose it is ' +
+        '("credited"), which the site then shows beside it. add_image adds another.',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => act(async (trx) => text(data(await imagesToUse(trx)))),
@@ -367,15 +369,40 @@ export const createAssistantServer = ({
             'What is seen in it, in Spanish and in one sentence, for whoever can’t see it: "Tres personas con carteles ' +
               'en una plaza". Not what it means, nor anyone’s name. Empty only for one that merely decorates.',
           ),
+        credit: z
+          .string()
+          .max(MAX_IMAGE_CREDIT)
+          .optional()
+          .describe(
+            'Whose it is, and its licence if it has one, as it’s to be read beside it wherever the site shows it: ' +
+              '"Foto: Nombre y apellidos". As the person tells you: if they haven’t, ask them, and never guess.',
+          ),
+        credit_url: z
+          .string()
+          .max(MAX_ADDRESS)
+          .optional()
+          .describe(
+            'Where to find whoever it’s by, or its licence: an https address. Only with credit.',
+          ),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
-    async ({ alt }) =>
+    async ({ alt, credit: whose = '', credit_url: whoseUrl = '' }) =>
       act(async () => {
+        const credit = creditFrom(whose, whoseUrl);
+        if (typeof credit === 'string') {
+          throw new ToolRefusal(
+            'credit_url is an https address, whole, and goes with credit, whose words it’s put under.',
+          );
+        }
         if (!uploads) {
           throw new ToolRefusal('The backoffice has nowhere to keep images. Tell the person.');
         }
-        const ticket = uploads.open({ userId: actor.userId, alt: altOf(alt) });
+        const ticket = uploads.open({
+          userId: actor.userId,
+          alt: altOf(alt),
+          credit,
+        });
         const url = `${staffOrigin}/api/mcp/images?ticket=${ticket}`;
         return text(
           data({

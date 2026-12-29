@@ -9,6 +9,8 @@ import { MAX_IMAGE_BYTES } from '@backoffice/domain/images';
 
 import { read, send, sendFile, type WriteAnswer } from '@/write';
 
+import type { CreditDraft } from './library';
+
 import { type ContentKind, parseRevision, type Revision } from './types';
 
 /** The content's calls to the API from the browser (docs/spec/staff-api.md, M7), through write.ts. */
@@ -118,14 +120,19 @@ export const hideFeedItem = (id: string, hidden: boolean) =>
   send('POST', `/api/feeds/items/${encodeURIComponent(id)}/${hidden ? 'hide' : 'show'}`);
 
 /** A picture for the library, with what is seen in it; one too big is refused here, before a byte is sent. */
-export const addImage = (file: File, alt: string): Promise<WriteAnswer> =>
+export const addImage = (file: File, alt: string, credit: CreditDraft): Promise<WriteAnswer> =>
   file.size > MAX_IMAGE_BYTES
     ? Promise.resolve({ ok: false, status: 413, error: 'tooLarge', body: {} })
-    : sendFile('/api/images', file, { 'x-image-alt': encodeURIComponent(alt) });
+    : sendFile('/api/images', file, {
+        'x-image-alt': encodeURIComponent(alt),
+        'x-image-credit': encodeURIComponent(credit.text),
+        'x-image-credit-url': encodeURIComponent(credit.url),
+      });
 
 const imagePath = (id: string): string => `/api/images/${encodeURIComponent(id)}`;
 
-export const describeImage = (id: string, alt: string) => send('PATCH', imagePath(id), { alt });
+export const describeImage = (id: string, alt: string, credit: CreditDraft) =>
+  send('PATCH', imagePath(id), { alt, credit });
 
 /** Deletes it for good, once no page has it. */
 export const removeImage = (id: string) => send('DELETE', imagePath(id));

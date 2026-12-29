@@ -39,8 +39,10 @@ The body
   To link to a part of one, add its heading's address, which read_page gives: /propuesta#como-seria-el-tratado. It is
   the heading's words, so changing them breaks the links to it.
 - An image is one of the library's, which list_images shows. On a line of its own, with what is seen in it and, if it
-  needs one, a caption, where its author and licence go:
-  ![Una pancarta que dice «Pausa»](imagen:0190f8c4-0000-7000-8000-000000000001 "Foto: autoría")
+  needs one, a caption:
+  ![Una pancarta que dice «Pausa»](imagen:0190f8c4-0000-7000-8000-000000000001 "Ante el Congreso, en marzo de 2026")
+  Whose it is isn't for the caption: the library says it, and the site shows it under each one that has it. If one isn't
+  credited, tell the person, who writes it in Imágenes.
   Say what is seen, for whoever can't see it, not what it means. If the library has none that fits and the person has
   given you one, or says where it is, add_image adds it: send the file with the command it gives, and put what that
   answers in the page. Never look for one on your own: tell the person which one the page needs.

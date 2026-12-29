@@ -10,7 +10,7 @@ API keeps their files on a persistent volume and their rows in Postgres. This ru
 | -------------------------------------- | ------------------------------------------------------------------------------- |
 | `IMAGES_ROOT/images/<id>/<width>.webp` | A picture in one of its widths. Not encrypted: it's there to be published       |
 | `IMAGES_ROOT/tmp/`                     | Writes in progress. What a crash left there can be deleted with the API stopped |
-| `app.content_images`                   | Each picture's row: what is seen in it, its size, who added it and when         |
+| `app.content_images`                   | Each picture's row: what is seen in it, whose it is, its size, who added it     |
 
 ## Turning them on (M7)
 

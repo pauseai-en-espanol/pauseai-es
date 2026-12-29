@@ -15,10 +15,11 @@ import type { ImagesText } from './images-text';
 
 import { addImage } from './actions';
 import { FileButton } from './FileButton';
+import { ImageCreditFields, WhoseItIs } from './ImageCredit';
 import { ImageDescription } from './ImageDescription';
 import * as styles from './images-styles';
 import { ImageSearch } from './ImageSearch';
-import { altOf, describedAs, isUndescribed, thumbnailUrl } from './library';
+import { altOf, creditAs, describedAs, isUndescribed, thumbnailUrl, wrongIn } from './library';
 import { thumbnailOf } from './thumbnail';
 import { type ImageLibrary, parseImage } from './types';
 
@@ -53,6 +54,7 @@ const Placing = ({
   const [described, setDescribed] = useState(() =>
     image ? describedAs(image.alt) : { alt: '', isDecorative: false },
   );
+  const [credit, setCredit] = useState(() => creditAs(null));
   const [caption, setCaption] = useState('');
   const [seen, setSeen] = useState(() => image && thumbnailUrl(image));
   const [hasTried, setTried] = useState(false);
@@ -74,7 +76,7 @@ const Placing = ({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setTried(true);
-    if (isUndescribed(described) || isWrong) {
+    if (isUndescribed(described) || isWrong || wrongIn(credit)) {
       form.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus();
       return;
     }
@@ -83,7 +85,7 @@ const Placing = ({
       onPick({ image, ...said });
       return;
     }
-    const answer = await write.run(() => addImage(file, said.alt));
+    const answer = await write.run(() => addImage(file, said.alt, credit));
     const added = answer?.ok ? parseImage(answer.body) : undefined;
     if (added) {
       onPick({ image: added, ...said });
@@ -111,6 +113,17 @@ const Placing = ({
         canDecorate={!image?.alt}
         text={text}
       />
+      {image ? (
+        <WhoseItIs credit={image.credit} isElsewhere text={text} />
+      ) : (
+        <ImageCreditFields
+          id={id}
+          value={credit}
+          onChange={setCredit}
+          hasTried={hasTried}
+          text={text}
+        />
+      )}
       {hasCaption ? (
         <div className={ui.field}>
           <label className={ui.label} htmlFor={`${id}-pie`}>

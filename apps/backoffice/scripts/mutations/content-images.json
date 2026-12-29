@@ -129,7 +129,7 @@
   },
   {
     "name": "the site is given a picture only a draft has",
-    "file": "db/migrations/20261228190000_content_images.sql",
+    "file": "db/migrations/20261229100000_image_credit.sql",
     "old": "       AND (EXISTS (SELECT 1 FROM app.content_publications p\n                      JOIN app.content_revisions r ON r.id = p.published_revision_id",
     "new": "       AND (EXISTS (SELECT 1 FROM app.content_publications p\n                      JOIN app.content_revisions r ON r.item_id = p.item_id",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-images.spec.ts",
@@ -137,7 +137,7 @@
   },
   {
     "name": "the site isn't given the home page's pictures",
-    "file": "db/migrations/20261228190000_content_images.sql",
+    "file": "db/migrations/20261229100000_image_credit.sql",
     "old": "WHERE strpos(r.document::text, 'imagen:' || i.id) > 0",
     "new": "WHERE false",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-images.spec.ts",
@@ -157,6 +157,38 @@
     "old": "CREATE POLICY content_insert ON app.content_images FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')));",
     "new": "CREATE POLICY content_insert ON app.content_images FOR INSERT TO pauseai_backoffice_app\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion') OR private.assistant_can('redaccion', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "whose a picture is starts with a space or is nothing",
+    "file": "db/migrations/20261229100000_image_credit.sql",
+    "old": "CHECK (btrim(credit) = credit AND length(credit) BETWEEN 1 AND 200)",
+    "new": "CHECK (length(credit) <= 200)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-images.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "whose a picture is has no bound",
+    "file": "db/migrations/20261229100000_image_credit.sql",
+    "old": "length(credit) BETWEEN 1 AND 200",
+    "new": "length(credit) >= 1",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-images.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "whose a picture is leads anywhere",
+    "file": "db/migrations/20261229100000_image_credit.sql",
+    "old": "CHECK (credit_url ~ '^https://[^\\s/.]+\\.\\S+$' AND length(credit_url) <= 500)",
+    "new": "CHECK (length(credit_url) <= 500)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-images.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an address goes with nobody",
+    "file": "db/migrations/20261229100000_image_credit.sql",
+    "old": "CHECK (credit_url IS NULL OR credit IS NOT NULL)",
+    "new": "CHECK (true)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-images.spec.ts",
     "cwd": "packages/db"
   }
 ]

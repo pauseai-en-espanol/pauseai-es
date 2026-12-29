@@ -59,9 +59,9 @@ export const publishedImages = async (
     return [];
   }
   const { rows } = await sql<SiteImage>`
-    SELECT i.id, i.alt, i.width, i.height FROM private.published_images(${[...ids]}::uuid[]) AS i`.execute(
-    db,
-  );
+    SELECT i.id, i.alt, i.width, i.height,
+           CASE WHEN i.credit IS NOT NULL THEN jsonb_build_object('text', i.credit, 'url', i.credit_url) END AS credit
+      FROM private.published_images(${[...ids]}::uuid[]) AS i`.execute(db);
   return rows;
 };
 

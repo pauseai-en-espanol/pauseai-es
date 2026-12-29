@@ -16,23 +16,33 @@ import type { ImagesText } from './images-text';
 import type { LibraryImage } from './types';
 
 import { describeImage, removeImage } from './actions';
+import { ImageCreditFields, WhoseItIs } from './ImageCredit';
 import { ImageDescription } from './ImageDescription';
 import * as styles from './images-styles';
-import { altOf, describedAs, imageUrl, isUndescribed, thumbnailUrl } from './library';
+import {
+  altOf,
+  creditAs,
+  describedAs,
+  imageUrl,
+  isUndescribed,
+  thumbnailUrl,
+  wrongIn,
+} from './library';
 
 const DescribeForm = ({ image, text }: { image: LibraryImage; text: ImagesText }) => {
   const id = useId();
   const write = useWrite(text.errors);
   const close = useEditDone();
   const [described, setDescribed] = useState(() => describedAs(image.alt));
+  const [credit, setCredit] = useState(() => creditAs(image.credit));
   const [hasTried, setTried] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setTried(true);
-    if (isUndescribed(described)) {
+    if (isUndescribed(described) || wrongIn(credit)) {
       return;
     }
-    const answer = await write.run(() => describeImage(image.id, altOf(described)), {
+    const answer = await write.run(() => describeImage(image.id, altOf(described), credit), {
       done: text.described,
     });
     if (answer?.ok) {
@@ -47,6 +57,13 @@ const DescribeForm = ({ image, text }: { image: LibraryImage; text: ImagesText }
         onChange={setDescribed}
         isMissing={hasTried && isUndescribed(described)}
         hint={text.describeHint}
+        text={text}
+      />
+      <ImageCreditFields
+        id={id}
+        value={credit}
+        onChange={setCredit}
+        hasTried={hasTried}
         text={text}
       />
       <FormError message={write.error} />
@@ -80,7 +97,17 @@ export const ImageCard = ({ image, text }: { image: LibraryImage; text: ImagesTe
           <img src={thumbnailUrl(image)} alt="" loading="lazy" />
         </span>
       </a>
-      <EditInPlace label={text.describe} view={<p>{alt || text.isDecorative}</p>} below>
+      <EditInPlace
+        label={text.describe}
+        view={
+          <p>
+            {alt || text.isDecorative}
+            <br />
+            <WhoseItIs credit={image.credit} text={text} />
+          </p>
+        }
+        below
+      >
         <DescribeForm image={image} text={text} />
       </EditInPlace>
       <p className={ui.hint}>

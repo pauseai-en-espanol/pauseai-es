@@ -338,16 +338,16 @@
   {
     "name": "a picture's address takes another",
     "file": "apps/api/src/assistant/image-uploads.ts",
-    "old": "      waiting.delete(ticket);\n      return found",
-    "new": "      return found",
+    "old": "      waiting.delete(ticket);\n      if (found",
+    "new": "      if (found",
     "cmd": "pnpm exec vitest run src/assistant/image-uploads.spec.ts",
     "cwd": "apps/api"
   },
   {
     "name": "a picture's address lasts for good",
     "file": "apps/api/src/assistant/image-uploads.ts",
-    "old": "return found && found.until > now() ?",
-    "new": "return found ?",
+    "old": "if (found === undefined || found.until <= now()) {",
+    "new": "if (found === undefined) {",
     "cmd": "pnpm exec vitest run src/assistant/image-uploads.spec.ts",
     "cwd": "apps/api"
   },
@@ -390,5 +390,21 @@
     "new": "",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
     "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant reads whose a picture is",
+    "file": "apps/api/src/content/images.ts",
+    "old": "sql<boolean>`credit IS NOT NULL`.as('credited')",
+    "new": "sql<boolean>`credit`.as('credited')",
+    "cmd": "pnpm test:db tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "whose a picture an assistant adds is, is lost",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "          credit,\n",
+    "new": "          credit: null,\n",
+    "cmd": "pnpm test:db tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
   }
 ]

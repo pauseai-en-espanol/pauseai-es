@@ -1,8 +1,9 @@
-import { parseContent, sectionsIn } from '@backoffice/domain/content';
+import { parseContent, plainText, sectionsIn } from '@backoffice/domain/content';
 import { imageIdOf } from '@backoffice/domain/images';
 import { Fragment, type ReactNode } from 'react';
 
 import { css, cx } from '../styled-system/css/index.js';
+import { credited } from './credit.js';
 import { Heading, type Level } from './Heading.js';
 import { type ImageSource, picturesOf } from './images.js';
 import { isLink } from './links.js';
@@ -148,6 +149,9 @@ const figure = css({
   '& img': { display: 'block', maxW: 'full', h: 'auto', mx: 'auto', borderRadius: 'lg' },
   '& figcaption': { mt: '2', color: 'muted', fontSize: '0.9rem', textAlign: 'center' },
 });
+/** Whose it is, under what is said of it here. */
+const creditLine = css({ display: 'block', fontSize: '0.8rem' });
+const creditInText = css({ color: 'muted', fontSize: '0.8rem' });
 const inText = css({ display: 'inline-block', maxW: 'full', h: 'auto', verticalAlign: 'middle' });
 /** The room a page's sheet leaves its text, and the tallest a picture may be there. */
 const IMAGE_SIZES = '(min-width: 50rem) 46rem, 100vw';
@@ -185,9 +189,12 @@ export const SiteBody = ({
     return start === undefined || end === undefined ? '' : written.slice(start, end);
   };
 
-  const image = (node: BodyNode, className?: string): ReactNode => {
+  const sourceOf = (node: BodyNode): ImageSource | undefined => {
     const id = imageIdOf(node.url);
-    const source = id === undefined ? undefined : draw.image(id);
+    return id === undefined ? undefined : draw.image(id);
+  };
+  const image = (node: BodyNode, className?: string): ReactNode => {
+    const source = sourceOf(node);
     // What a page says of a picture is said there; if it says nothing, what the library does.
     const alt = node.alt || source?.alt || '';
     return source ? (
@@ -203,20 +210,23 @@ export const SiteBody = ({
     );
   };
 
-  /** A picture by itself; its caption, which may have links, says who took it. */
+  /** A picture by itself, with its caption, which may have links, and whose it is, unless the caption says so already. */
   const withCaption = (node: BodyNode): ReactNode => {
     const drawn = image(node);
     const caption = node.title
       ? ((parseContent(node.title) as unknown as BodyNode).children ?? [])
       : [];
+    const credit = sourceOf(node)?.credit ?? null;
+    const isCredited = credit !== null && !plainText(node.title ?? '').includes(credit.text);
     return drawn === null ? null : (
       <figure className={figure}>
         {drawn}
-        {caption.length === 0 ? null : (
+        {caption.length === 0 && !isCredited ? null : (
           <figcaption>
             {caption.map((line, index) => (
               <Fragment key={index}>{children(line)}</Fragment>
             ))}
+            {isCredited ? <span className={creditLine}>{credited(credit, draw.link)}</span> : null}
           </figcaption>
         )}
       </figure>
@@ -290,8 +300,17 @@ export const SiteBody = ({
       case 'imageReference':
       case 'textDirective':
         return source(node);
-      case 'image':
-        return image(node, inText);
+      case 'image': {
+        const credit = sourceOf(node)?.credit;
+        return (
+          <>
+            {image(node, inText)}
+            {credit ? (
+              <small className={creditInText}> ({credited(credit, draw.link)})</small>
+            ) : null}
+          </>
+        );
+      }
       case 'table': {
         const [head, ...rows] = node.children ?? [];
         const align = node.align ?? [];

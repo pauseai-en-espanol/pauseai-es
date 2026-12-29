@@ -107,6 +107,8 @@ otherwise. A schedule already due that the job (C5) hasn't acted on yet doesn't 
 | -------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
 | `id`                       | `uuid`        | What a page names it by, `imagen:<id>`, and its folder on the volume                                    |
 | `alt`                      | `text`        | What is seen in it (WCAG 2.2 AA), on one line, up to 300; `''` on purpose for one that only decorates   |
+| `credit`                   | `text`        | Whose it is, as it's read beside it: "Foto: Persona de ejemplo"; on one line, up to 200; personal data  |
+| `credit_url`               | `text`        | Where to find them, `https`, up to 500: what their words lead to; only with them; personal data         |
 | `width`, `height`          | `integer`     | Of the widest it's kept in, fixed once written; the others follow from it (`@backoffice/domain/images`) |
 | `channel`                  | `text`        | `web` or `assistant`, stamped: which way it came                                                        |
 | `created_by`, `created_at` | as everywhere | Stamped                                                                                                 |
@@ -128,11 +130,16 @@ otherwise. A schedule already due that the job (C5) hasn't acted on yet doesn't 
   (`images_are_there`).
 - **A writing assistant adds them too** ([ADR-0008](../adr/0008-writing-assistant.md)), in its person's name, by the same
   rules; Imágenes says which ones it added.
+- **Whose a picture is, is said once, in it** (PLAN R122), and the site shows it wherever the picture is, as it was
+  written: under a page's, after its caption, unless the caption says it already; in brackets after one among words; on
+  the home page's photos; under whoever said a quote, after their portrait. An outlet's logo has none beside it: it's
+  the outlet's own mark. Changing it changes them all at once.
 - **A picture of people that can be told apart** needs their agreement, as anywhere, and one someone else made, its
-  licence; the backoffice doesn't record either (C-Q3). The caption is where the author goes.
+  licence, which may be said with whose it is; the backoffice doesn't record that either was given (C-Q3).
 
-In the staff app, **Imágenes** has them all, the last added first, with what is seen in each, where it is and a search
-by its words. Several can be added at once, and each asks what is seen in it before it goes. In a page's editor,
+In the staff app, **Imágenes** has them all, the last added first, with what is seen in each, whose it is, where it is
+and a search by those words. Several can be added at once: each asks what is seen in it before it goes, and whose they
+are is written once for all of them. In a page's editor,
 **Poner una imagen** shows the same library in a dialog, and puts the one chosen where the cursor is, in a paragraph of
 its own, with a caption if it needs one; a new one can be added from there.
 
@@ -229,12 +236,12 @@ first version is a migration's (`home_first_version`), so none of its words is i
   alone. A block may end with a link to each of its feeds' own page, and with another. With nothing to show it isn't
   on the page; an events block may say so instead.
 - **Photos** are behind the blocks that follow them with `onPhotos`, however many, the first of the page included, and
-  are as tall as those need; with none, they are photos alone. Each is a picture of the library's, with whose it is and
-  the part of it that is always in sight, since the screen crops it. They pass by themselves, every 4 to 20 seconds,
-  with buttons to stop them and to see another (WCAG 2.2.2); for whoever asks their device for less motion they don't
-  start. Only the first is asked for with the page. On a phone, where what is over them is several screens long, they
-  are never taller than the screen, and stay in sight as it goes by. What is written on them is light, over a veil
-  that reads on the whitest photo (`packages/site-ui/src/contrast.spec.ts`); cards, long texts and logos keep their
+  are as tall as those need; with none, they are photos alone. Each is a picture of the library's, which says whose it
+  is (§3), with the part of it that is always in sight, since the screen crops it. They pass by themselves, every 4 to
+  20 seconds, with buttons to stop them and to see another (WCAG 2.2.2); for whoever asks their device for less motion
+  they don't start. Only the first is asked for with the page. On a phone, where what is over them is several screens
+  long, they are never taller than the screen, and stay in sight as it goes by. What is written on them is light, over a
+  veil that reads on the whitest photo (`packages/site-ui/src/contrast.spec.ts`); cards, long texts and logos keep their
   sheet. Hidden or taken out, what was over them stays on the page.
 - **The carousel never moves by itself.** On a computer it has a button at each end, over the pictures; on a phone it's
   dragged, and the next card is in sight; the keyboard moves it too.
@@ -429,8 +436,8 @@ census form has its own:
   first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
   `private.published_navigation()` and `private.current_notice()` (§3b); `private.published_home()` and
   `private.feed_image(item, version)` (§3c); `private.published_doubts()` (§3d); `private.published_images(ids)`, from
-  C4, how wide each is and what is seen in it, of those that something published has; and `private.search(query)` from
-  C5. A new grant to a runtime role (C-Q4, decided: the existing role): ADR-0002 and the
+  C4, how wide each is, what is seen in it and whose it is, of those that something published has; and
+  `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role): ADR-0002 and the
   catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article` and `GET /site/redirects` (C3b, [staff
   API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/home` and

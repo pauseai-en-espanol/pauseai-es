@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { createImageUploads, UPLOAD_MINUTES } from './image-uploads.js';
 
-const upload = { userId: 'persona', alt: 'Una pancarta' };
+const upload = {
+  userId: 'persona',
+  alt: 'Una pancarta',
+  credit: { text: 'Foto: Persona de ejemplo', url: null },
+};
 
 describe('where an assistant sends a picture (ADR-0008)', () => {
   it('takes one, once', () => {

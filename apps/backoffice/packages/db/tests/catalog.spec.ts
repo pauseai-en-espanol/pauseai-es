@@ -528,6 +528,8 @@ const PERSONAL_DATA: readonly string[] = [
   // The books (ADR-0006, personal data spec §9a): who money came from or went to, an entry's concept (which may name
   // whoever was paid), and what a receipt's uploader called it.
   // Who wrote an article, named with their agreement (content spec §3).
+  'content_images.credit',
+  'content_images.credit_url',
   'content_revisions.byline',
   'counterparties.iban',
   'counterparties.name',

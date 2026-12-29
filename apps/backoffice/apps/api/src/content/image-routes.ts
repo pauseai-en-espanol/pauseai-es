@@ -1,12 +1,18 @@
 import type { FastifyInstance } from 'fastify';
 
-import { MAX_IMAGE_ALT, MAX_IMAGE_BYTES, MAX_IMAGE_WIDTH } from '@backoffice/domain/images';
+import { MAX_ADDRESS } from '@backoffice/domain/addresses';
+import {
+  MAX_IMAGE_ALT,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_CREDIT,
+  MAX_IMAGE_WIDTH,
+} from '@backoffice/domain/images';
 import { captureException } from '@sentry/node';
 
 import type { ImageStore } from './image-store.js';
 
 import { createRateLimiter } from '../rate-limit.js';
-import { addPicture, altOf } from './image-adding.js';
+import { addPicture, altOf, creditOf } from './image-adding.js';
 import {
   addImage,
   describeImage,
@@ -29,23 +35,20 @@ export interface ImageRoutesOptions extends ContentRoutesOptions {
   images: ImageStore | undefined;
 }
 
-const saidIn = (header: string | string[] | undefined): string => {
+/** What a header says of `field`, URI-encoded; undefined where it isn't there. */
+const saidIn = (header: string | string[] | undefined, field: string): string | undefined => {
   try {
-    if (typeof header === 'string') {
-      return altOf(decodeURIComponent(header));
-    }
-  } catch (error) {
-    if (error instanceof Refusal) {
-      throw error;
-    }
+    return typeof header === 'string' ? decodeURIComponent(header) : undefined;
+  } catch {
+    throw new Refusal(400, 'invalid', { field });
   }
-  throw new Refusal(400, 'invalid', { field: 'alt' });
 };
 
 /**
  * The library of the site's pictures (content spec §3), for Redacción and Publicación: added, described, and deleted
  * once nothing has them. One comes as the request's body (`application/octet-stream`, 20 MB at most), what is seen in it
- * in `X-Image-Alt` (URI-encoded), and is drawn anew before anything of it is kept.
+ * in `X-Image-Alt` and whose it is, if it's said, in `X-Image-Credit` and `X-Image-Credit-Url` (URI-encoded), and is
+ * drawn anew before anything of it is kept.
  */
 export const imageRoutes =
   (options: ImageRoutesOptions) =>
@@ -91,28 +94,54 @@ export const imageRoutes =
           if (!Buffer.isBuffer(request.body) || request.body.length === 0) {
             throw new Refusal(415, 'fileType');
           }
-          const alt = saidIn(request.headers['x-image-alt']);
+          const { headers } = request;
+          const alt = saidIn(headers['x-image-alt'], 'alt');
+          if (alt === undefined) {
+            throw new Refusal(400, 'invalid', { field: 'alt' });
+          }
+          const said = {
+            alt: altOf(alt),
+            credit: creditOf(
+              saidIn(headers['x-image-credit'], 'credit') ?? '',
+              saidIn(headers['x-image-credit-url'], 'creditUrl') ?? '',
+            ),
+          };
           if (!allowUpload(actor.userId)) {
             throw new Refusal(429, 'limit');
           }
           return reply
             .code(201)
             .send(
-              await addPicture(store, request.body, alt, (image) =>
+              await addPicture(store, request.body, said, (image) =>
                 content(db, actor, (trx) => addImage(trx, image)),
               ),
             );
         }),
     );
 
-    scope.patch<{ Params: { id: string }; Body: { alt: string } }>(
+    scope.patch<{
+      Params: { id: string };
+      Body: { alt: string; credit?: { text: string; url: string } };
+    }>(
       '/images/:id',
       {
         schema: {
           params: ID_PARAMS,
           body: {
             type: 'object',
-            properties: { alt: { type: 'string', maxLength: 2 * MAX_IMAGE_ALT } },
+            properties: {
+              alt: { type: 'string', maxLength: 2 * MAX_IMAGE_ALT },
+              // Both empty, it isn't said any more; without it, it stays as it was.
+              credit: {
+                type: 'object',
+                properties: {
+                  text: { type: 'string', maxLength: 2 * MAX_IMAGE_CREDIT },
+                  url: { type: 'string', maxLength: 2 * MAX_ADDRESS },
+                },
+                required: ['text', 'url'],
+                additionalProperties: false,
+              },
+            },
             required: ['alt'],
             additionalProperties: false,
           },
@@ -121,10 +150,14 @@ export const imageRoutes =
       async (request, reply) =>
         signedIn(request, reply, async (db, actor) => {
           const { id } = request.params;
-          const alt = altOf(request.body.alt);
+          const { alt, credit } = request.body;
+          const said = {
+            alt: altOf(alt),
+            ...(credit === undefined ? {} : { credit: creditOf(credit.text, credit.url) }),
+          };
           const shown = found(
             await content(db, actor, async (trx) =>
-              (await describeImage(trx, id, alt)) ? shownWith(trx, id) : undefined,
+              (await describeImage(trx, id, said)) ? shownWith(trx, id) : undefined,
             ),
           );
           if (shown.length > 0) {

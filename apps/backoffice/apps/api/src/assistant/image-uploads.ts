@@ -1,3 +1,5 @@
+import type { SiteImage } from '@backoffice/domain/images';
+
 import { randomBytes } from 'node:crypto';
 
 /**
@@ -9,11 +11,9 @@ import { randomBytes } from 'node:crypto';
 
 export const UPLOAD_MINUTES = 10;
 
-export interface ImageUpload {
-  /** Whose assistant asked for it. */
+/** What is seen in the picture and whose it is, and whose assistant asked for it. */
+export interface ImageUpload extends Pick<SiteImage, 'alt' | 'credit'> {
   userId: string;
-  /** What is seen in the picture. */
-  alt: string;
 }
 
 export interface ImageUploads {
@@ -39,7 +39,11 @@ export const createImageUploads = (now: () => number = Date.now): ImageUploads =
     take: (ticket) => {
       const found = waiting.get(ticket);
       waiting.delete(ticket);
-      return found && found.until > now() ? { userId: found.userId, alt: found.alt } : undefined;
+      if (found === undefined || found.until <= now()) {
+        return undefined;
+      }
+      const { until: _, ...upload } = found;
+      return upload;
     },
   };
 };
