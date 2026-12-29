@@ -61,6 +61,8 @@ export const entry = {
   color: 'text',
   fontWeight: '700',
   textDecoration: 'none',
+  // Within it: they are side by side, and one around it would be over the next.
+  _focusVisible: { outline: '2px solid', outlineColor: 'text', outlineOffset: '-2px' },
 } as const;
 /** The one button the menu is where it doesn't fit in a line. */
 export const menuButton = css({

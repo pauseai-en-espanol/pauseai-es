@@ -41,10 +41,22 @@ export const viewport: Viewport = {
 const page = css({ display: 'flex', flexDirection: 'column', minH: 'calc(100dvh - 8px)' });
 const middle = cx(between, css({ flex: '1' }));
 
+/** For whoever goes by the keyboard, to skip the menu (WCAG 2.4.1): out of sight until it has the focus. */
 const skip = css({
-  position: 'absolute',
+  position: 'fixed',
   left: '-9999px',
-  _focus: { left: '1rem', top: '1rem', bg: 'background', p: '2', zIndex: '10' },
+  top: '3',
+  zIndex: '10',
+  px: '5',
+  py: '3',
+  borderRadius: 'lg',
+  boxShadow: 'lg',
+  bg: 'text',
+  color: 'surface',
+  fontWeight: '700',
+  textDecoration: 'none',
+  _hover: { color: 'surface' },
+  _focus: { left: '3', outlineColor: 'brand' },
 });
 
 /**

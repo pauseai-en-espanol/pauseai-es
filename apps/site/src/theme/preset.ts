@@ -32,6 +32,6 @@ export const sitePreset = definePreset({
       _hover: { color: 'text' },
     },
     '::selection': { bg: 'brand', color: 'text' },
-    ':focus-visible': { outline: '3px solid', outlineColor: 'link', outlineOffset: '3px' },
+    ':focus-visible': { outline: '2px solid', outlineColor: 'link', outlineOffset: '2px' },
   },
 });
