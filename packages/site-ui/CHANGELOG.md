@@ -1,5 +1,12 @@
 # @pauseai-es/site-ui
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [ddb6d7d]
+  - @backoffice/domain@0.19.0
+
 ## 0.11.0
 
 ### Minor Changes

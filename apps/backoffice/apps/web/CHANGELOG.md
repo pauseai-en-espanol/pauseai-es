@@ -1,5 +1,22 @@
 # @backoffice/web
 
+## 0.44.0
+
+### Minor Changes
+
+- ddb6d7d: The site's links to other sites are looked at each night, and Páginas says which lead nowhere any more, with where they
+  are; under a page's text too. The job is off until the chart's `links.enabled`.
+- 04209b8: A page's text has buttons for its format, a link's looking among the site's pages and their headings; and leaving a
+  page, Portada or Menú y pie with something unsaved asks first.
+
+### Patch Changes
+
+- Updated dependencies [ddb6d7d]
+- Updated dependencies [04209b8]
+  - @backoffice/i18n@0.28.0
+  - @backoffice/domain@0.19.0
+  - @pauseai-es/site-ui@0.11.1
+
 ## 0.43.0
 
 ### Minor Changes

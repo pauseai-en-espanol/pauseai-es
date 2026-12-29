@@ -1,5 +1,20 @@
 # @backoffice/api
 
+## 0.38.0
+
+### Minor Changes
+
+- ddb6d7d: The site's links to other sites are looked at each night, and Páginas says which lead nowhere any more, with where they
+  are; under a page's text too. The job is off until the chart's `links.enabled`.
+
+### Patch Changes
+
+- Updated dependencies [ddb6d7d]
+- Updated dependencies [04209b8]
+  - @backoffice/i18n@0.28.0
+  - @backoffice/domain@0.19.0
+  - @backoffice/db@0.17.0
+
 ## 0.37.0
 
 ### Minor Changes

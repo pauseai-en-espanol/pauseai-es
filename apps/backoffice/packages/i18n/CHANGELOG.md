@@ -1,5 +1,14 @@
 # @backoffice/i18n
 
+## 0.28.0
+
+### Minor Changes
+
+- ddb6d7d: The site's links to other sites are looked at each night, and Páginas says which lead nowhere any more, with where they
+  are; under a page's text too. The job is off until the chart's `links.enabled`.
+- 04209b8: A page's text has buttons for its format, a link's looking among the site's pages and their headings; and leaving a
+  page, Portada or Menú y pie with something unsaved asks first.
+
 ## 0.27.0
 
 ### Minor Changes
