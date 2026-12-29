@@ -292,6 +292,34 @@ describe('a posted entry is numbered in its year, without gaps (ADR-0006 decisio
   });
 });
 
+describe('two entries written and posted at once', () => {
+  it('don’t stop each other: the second waits for the first’s number, not for its draft', async () => {
+    const [first, second] = [0, 1].map(() => new pg.Client({ connectionString: superuserUrl() }));
+    if (!first || !second) {
+      return;
+    }
+    await Promise.all([first.connect(), second.connect()]);
+    try {
+      const written: string[] = [];
+      for (const client of [first, second]) {
+        await client.query('BEGIN');
+        await asTreasurer(client);
+        await client.query("SET LOCAL lock_timeout = '2s'");
+        written.push(await draft(client, THIS(), INCOME));
+      }
+      const [one = '', other = ''] = written;
+      expect(await post(first, one)).toBeNull();
+      const waiting = post(second, other);
+      await first.query('ROLLBACK');
+      expect(await waiting).toBeNull();
+      expect(await numberOf(second, other)).not.toBeNull();
+    } finally {
+      await Promise.all([first.query('ROLLBACK'), second.query('ROLLBACK')]);
+      await Promise.all([first.end(), second.end()]);
+    }
+  });
+});
+
 describe('a reversing entry corrects a posted one, once (ADR-0006 decision 4)', () => {
   const MIRROR: readonly Line[] = [
     ['5720001', 0, 2000],

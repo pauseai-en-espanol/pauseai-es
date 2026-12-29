@@ -991,7 +991,8 @@ describe('when and where from, and Discord (PLAN M5)', () => {
   });
 
   it('counts what a filter finds, and each stage with the rest of the filter, on the first page only (PLAN R59)', async () => {
-    const tag = suffix();
+    // Long, so nobody else's name is like it: names are found with typos.
+    const tag = crypto.randomUUID();
     const made: string[] = [];
     for (const stage of ['new', 'new', 'active']) {
       const added = await onboarder.who.send('POST', '/api/intake', {

@@ -2654,7 +2654,8 @@ CREATE FUNCTION private.journal_entry_rules() RETURNS trigger
     END IF;
 
     entry_year := extract(year FROM NEW.entry_date)::integer;
-    PERFORM 1 FROM app.fiscal_years y WHERE y.year = entry_year FOR UPDATE;
+    -- Not FOR UPDATE, which would also wait for whoever has written a draft of the year and is about to post it.
+    PERFORM 1 FROM app.fiscal_years y WHERE y.year = entry_year FOR NO KEY UPDATE;
     SELECT coalesce(max(e.number), 0) + 1 INTO NEW.number
       FROM app.journal_entries e WHERE e.fiscal_year = entry_year;
     NEW.posted_by := private.current_user_id();

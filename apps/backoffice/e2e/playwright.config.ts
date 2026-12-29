@@ -51,6 +51,8 @@ export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
+  // CI's machine takes twice as long some days; what a test waits for has its own, short, limit.
+  timeout: 60_000,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { trace: 'retain-on-failure', baseURL: STAFF_URL },
   projects: [

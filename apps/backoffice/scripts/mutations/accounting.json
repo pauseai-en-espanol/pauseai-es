@@ -1,7 +1,7 @@
 [
   {
     "name": "an unbalanced entry posts",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "IF line_count < 2 OR debits <> credits THEN",
     "new": "IF line_count < 2 THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -9,7 +9,7 @@
   },
   {
     "name": "an entry of one line posts",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "IF line_count < 2 OR debits <> credits THEN",
     "new": "IF debits <> credits THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -25,7 +25,7 @@
   },
   {
     "name": "a posted entry changes",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "IF TG_OP = 'UPDATE' AND OLD.status = 'posted' THEN",
     "new": "IF false THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -33,7 +33,7 @@
   },
   {
     "name": "a posted entry is deleted",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "RAISE EXCEPTION 'a posted entry is never deleted: reverse it' USING ERRCODE = 'restrict_violation';",
     "new": "NULL;",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -41,7 +41,7 @@
   },
   {
     "name": "an entry is written already posted",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "RAISE EXCEPTION 'an entry is written as a draft, then posted' USING ERRCODE = 'restrict_violation';",
     "new": "NULL;",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -49,7 +49,7 @@
   },
   {
     "name": "a draft keeps a number or a poster it was written with",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "    NEW.number := NULL;\n    NEW.posted_by := NULL;\n    NEW.posted_at := NULL;\n",
     "new": "",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -73,7 +73,7 @@
   },
   {
     "name": "a posting skips a number",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "SELECT coalesce(max(e.number), 0) + 1 INTO NEW.number",
     "new": "SELECT coalesce(max(e.number), 0) + 2 INTO NEW.number",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -81,7 +81,7 @@
   },
   {
     "name": "numbers run on across years",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "      FROM app.journal_entries e WHERE e.fiscal_year = entry_year;",
     "new": "      FROM app.journal_entries e;",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -89,15 +89,23 @@
   },
   {
     "name": "two postings at once race for a number",
-    "file": "db/migrations/20261030140300_journal.sql",
-    "old": "PERFORM 1 FROM app.fiscal_years y WHERE y.year = entry_year FOR UPDATE;",
-    "new": "PERFORM 1 FROM app.fiscal_years y WHERE y.year = entry_year;",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
+    "old": "WHERE y.year = entry_year FOR NO KEY UPDATE;",
+    "new": "WHERE y.year = entry_year;",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "two entries written and posted at once stop each other",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
+    "old": "WHERE y.year = entry_year FOR NO KEY UPDATE;",
+    "new": "WHERE y.year = entry_year FOR UPDATE;",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
   },
   {
     "name": "a posting isn't stamped with who posted it",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "    NEW.posted_by := private.current_user_id();\n",
     "new": "    NEW.posted_by := '00000000-0000-0000-0000-000000000000';\n",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -113,7 +121,7 @@
   },
   {
     "name": "a reversal needn't mirror its original",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "      IF EXISTS (\n        (SELECT l.account_id",
     "new": "      IF false AND EXISTS (\n        (SELECT l.account_id",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -121,7 +129,7 @@
   },
   {
     "name": "a reversal may undo only part of its original",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "        UNION ALL\n        (SELECT l.account_id, l.project_id, l.credit_cents, l.debit_cents\n           FROM app.journal_lines l WHERE l.entry_id = original.id\n         EXCEPT ALL\n         SELECT l.account_id, l.project_id, l.debit_cents, l.credit_cents\n           FROM app.journal_lines l WHERE l.entry_id = NEW.id)) THEN",
     "new": ")) THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -129,7 +137,7 @@
   },
   {
     "name": "a draft is reversed",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "IF original.status IS DISTINCT FROM 'posted' OR original.kind",
     "new": "IF original.kind",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -137,7 +145,7 @@
   },
   {
     "name": "a reversal is reversed",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "original.kind IN ('reversal', 'opening', 'closing')",
     "new": "original.kind IN ('opening', 'closing')",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -145,7 +153,7 @@
   },
   {
     "name": "an opening entry is reversed",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "original.kind IN ('reversal', 'opening', 'closing')",
     "new": "original.kind IN ('reversal', 'closing')",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -153,7 +161,7 @@
   },
   {
     "name": "a closing entry is reversed",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "original.kind IN ('reversal', 'opening', 'closing')",
     "new": "original.kind IN ('reversal', 'opening')",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -161,7 +169,7 @@
   },
   {
     "name": "a reversal is dated before its original",
-    "file": "db/migrations/20261030140300_journal.sql",
+    "file": "db/migrations/20261229110000_postings_at_once.sql",
     "old": "\n         OR NEW.entry_date < original.entry_date THEN",
     "new": " THEN",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
