@@ -496,6 +496,7 @@ const NOT_AUDITED: Readonly<Record<string, string>> = {
   audit_log: 'the log itself',
   site_feed_items:
     'a copy of what is published elsewhere, its pictures too, written by the reading alone',
+  outside_links: 'what the nightly look found; nobody at the backoffice writes it',
   site_feed_reads: 'how the last reading went, every half hour; nobody at the backoffice writes it',
 };
 

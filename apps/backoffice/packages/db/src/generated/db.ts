@@ -664,6 +664,14 @@ export interface AppOrganisations {
   website: string | null;
 }
 
+export interface AppOutsideLinks {
+  answer: string;
+  checked_at: Timestamp;
+  gone_since: Timestamp | null;
+  gone_times: Generated<number>;
+  url: string;
+}
+
 export interface AppPeople {
   anonymised_at: Timestamp | null;
   arrival_channel_id: string | null;
@@ -982,6 +990,7 @@ export interface DB {
   'app.message_templates': AppMessageTemplates;
   'app.organisation_notes': AppOrganisationNotes;
   'app.organisations': AppOrganisations;
+  'app.outside_links': AppOutsideLinks;
   'app.people': AppPeople;
   'app.people_attention': AppPeopleAttention;
   'app.person_events': AppPersonEvents;

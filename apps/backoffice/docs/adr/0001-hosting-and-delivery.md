@@ -44,13 +44,13 @@ Dani chose 4b (D4). The rest are Claude's recommendations, taken as decided unle
 
 ### 1. Deployables
 
-| Deployable           | What                                                                          | Host                                        | Database                      |
-| -------------------- | ----------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------- |
-| `apps/web`           | Next.js staff UI                                                              | The staff host                              | None; calls the API           |
-| `apps/api`           | Fastify: all data access, Better Auth, staff, bot, public and internal routes | Same host, `/api/*` and `/telegram/webhook` | `app`, `auth`, `public` roles |
-| CronJobs (API image) | Digest, session and dialog cleanup, emails to members, the site's feeds       | —                                           | `app`, `auth`                 |
-| `apps/forms` (M2)    | Next.js public census form                                                    | The forms host                              | None; calls the API           |
-| Migration Job        | dbmate, as `owner`                                                            | —                                           | `owner`                       |
+| Deployable           | What                                                                              | Host                                        | Database                      |
+| -------------------- | --------------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------- |
+| `apps/web`           | Next.js staff UI                                                                  | The staff host                              | None; calls the API           |
+| `apps/api`           | Fastify: all data access, Better Auth, staff, bot, public and internal routes     | Same host, `/api/*` and `/telegram/webhook` | `app`, `auth`, `public` roles |
+| CronJobs (API image) | Digest, session and dialog cleanup, emails to members, the site's feeds and links | —                                           | `app`, `auth`                 |
+| `apps/forms` (M2)    | Next.js public census form                                                        | The forms host                              | None; calls the API           |
+| Migration Job        | dbmate, as `owner`                                                                | —                                           | `owner`                       |
 
 Hostnames are configuration, not code (D4). The roles are in
 [ADR-0002 §2](0002-authorization-and-data-protection.md#2-database-roles).
@@ -67,6 +67,7 @@ credentials only (there is no retention job: D9 decided no automatic erasure):
 | Dialog cleanup           | Hourly                                      | `app` (system actor)                                 | M1        |
 | Emails to members        | Hourly (and after each press, from the API) | `app` (no actor: delivery's two functions, ADR-0007) | M8        |
 | The site's feeds         | Every half hour (and when one is added)     | `app` (no actor: reading's two functions, ADR-0002)  | M7        |
+| The site's links         | Daily 04:20                                 | `app` (no actor: its three functions, ADR-0002)      | M7        |
 
 ### 3. Gitops entries
 

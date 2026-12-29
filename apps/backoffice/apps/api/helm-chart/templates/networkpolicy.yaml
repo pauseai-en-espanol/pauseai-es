@@ -103,7 +103,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/component
         operator: In
-        values: [session-cleanup, daily-digest, dialog-cleanup, mailings, site-feeds]
+        values: [session-cleanup, daily-digest, dialog-cleanup, mailings, site-feeds, site-links]
   policyTypes: [Ingress, Egress]
   ingress: []
   egress:
@@ -149,6 +149,23 @@ spec:
     {{- if $site.namespace }}
     {{- include "backoffice-api.siteEgress" $site | nindent 4 }}
     {{- end }}
+{{- end }}
+{{- if .Values.links.enabled }}
+---
+# The site's links to other sites (content spec §4): the internet on 443.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "backoffice-api.fullname" . }}-site-links
+  labels:
+    {{- include "backoffice-api.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "backoffice-api.jobLabels" (dict "root" . "component" "site-links") | nindent 6 }}
+  policyTypes: [Egress]
+  egress:
+    {{- include "backoffice-api.internetEgress" . | nindent 4 }}
 {{- end }}
 {{- if and .Values.mailings.enabled $policy.mail.namespace }}
 ---

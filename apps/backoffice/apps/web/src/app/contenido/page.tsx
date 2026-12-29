@@ -6,7 +6,7 @@ import Link from 'next/link';
 import type { ContentSummary } from '@/content/types';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentList } from '@/content/data';
+import { getContentList, getGoneLinks } from '@/content/data';
 import { ItemCells } from '@/content/ItemCells';
 import { pageTree } from '@/content/page-tree';
 import { canWriteContent } from '@/content/roles';
@@ -45,7 +45,7 @@ const ContentPage = async () => {
       </AppShell>
     );
   }
-  const items = await getContentList();
+  const [items, gone] = await Promise.all([getContentList(), getGoneLinks()]);
   if (isUnavailable(items)) {
     return (
       <AppShell me={me}>
@@ -53,6 +53,7 @@ const ContentPage = async () => {
       </AppShell>
     );
   }
+  const goneCount = isUnavailable(gone) ? 0 : gone.links.length;
   const pages = items.filter(({ doubtPageId }) => doubtPageId === null);
   const doubts = Map.groupBy(items, ({ doubtPageId }) => doubtPageId);
   return (
@@ -65,6 +66,11 @@ const ContentPage = async () => {
         </Link>
         <Link href="/contenido/redirecciones" className={styles.link}>
           {t('content.redirects.title')}
+        </Link>
+        <Link href="/contenido/enlaces" className={styles.link}>
+          {goneCount === 0
+            ? t('content.goneLinks.title')
+            : t('content.goneLinks.count', { count: goneCount })}
         </Link>
       </p>
       {pages.length === 0 ? (

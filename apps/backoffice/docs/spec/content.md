@@ -374,6 +374,18 @@ later (`@backoffice/domain/links`):
   pages that link to it, by their drafts or by what the site shows of them;
 - to the writing assistant, in the answer to each draft it saves.
 
+**A link to another site that leads nowhere any more is said too** (PLAN R129): under the text that has it, as it's
+typed, and in «Enlaces rotos», beside Páginas, with every page, doubt, Portada or Menú y pie the site shows it in, and
+whether the last version saved has already mended it. A job (`site-links`) looks at them at night: each once a week,
+and the new and the missing ones every night, as what the site shows has them; a draft's aren't, until it's published.
+
+- **It's said only when it can't be anything else:** the page answers that it isn't there (404 or 410), or there's no
+  site by that name, and twice, since once may be a bad night. Many sites refuse a program what they show a person, and
+  others say of a page they no longer have that all is well (a YouTube video, for one): none of those is said.
+- **It asks for the page as anyone would** (`apps/api/src/links/`), over `https` and to public addresses alone (§3c),
+  for one page of each site at a time, and lets go as soon as there's an answer. What is kept is the address, what it
+  answered and since when (`app.outside_links`); a link the site no longer has is forgotten.
+
 An old address that redirects counts as the page it leads to. What a version says of its links is read once and kept in
 the API's memory (`linked.ts`), since a version never changes: reading all the site's texts each time held back whoever
 opened a page.

@@ -5,7 +5,8 @@ export type FeedProblemKind =
 export class FeedProblem extends Error {
   constructor(
     readonly kind: FeedProblemKind,
-    detail = '',
+    /** What is known of it, for the log: a code, or what it answered. */
+    readonly detail = '',
   ) {
     super(`A feed can't be read: ${kind}${detail === '' ? '' : `, ${detail}`}`);
   }

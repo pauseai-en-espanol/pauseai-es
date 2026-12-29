@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { indexOf, sectionsOf } from './content.js';
-import { type LinkedPage, linkProblems, lostSections, siteLinks } from './links.js';
+import {
+  goneIn,
+  type LinkedPage,
+  linkProblems,
+  lostSections,
+  outsideLinks,
+  outsideLinksIn,
+  siteLinks,
+} from './links.js';
 
 const page = (path: string, more: Partial<LinkedPage> = {}): LinkedPage => ({
   id: `id-${path}`,
@@ -98,6 +106,7 @@ describe('linkProblems', () => {
       page('/borrador', { shown: false, anchors: ['algo'] }),
     ],
     redirects: [{ from: '/pause', to: '/pausa' }],
+    gone: [],
   };
   const problems = (...links: string[]) =>
     linkProblems(
@@ -148,6 +157,7 @@ describe('lostSections', () => {
         page('/pausa', { links: [{ path: '/pausa', anchor: 'riesgos' }] }),
       ],
       redirects: [{ from: '/pause', to: '/pausa' }],
+      gone: [],
     };
     expect(
       lostSections({ path: '/pausa', anchors: ['sigue'] }, site).map(({ anchor, from }) => [
@@ -159,5 +169,53 @@ describe('lostSections', () => {
       ['riesgos', '/vieja'],
       ['antes', '/vieja'],
     ]);
+  });
+});
+
+describe('the links to other sites (content spec §4)', () => {
+  it('are each page’s once, as a browser writes its address, wherever the text has it', () => {
+    expect(
+      outsideLinks([
+        '[una](https://Ejemplo.test/a#parte), [otra vez](https://ejemplo.test/a) y https://ejemplo.test/b?c=1',
+        '[ref][1]\n\n[1]: http://ejemplo.test/ref',
+        '![Algo](imagen:0190f8c4-0000-7000-8000-000000000001 "De [alguien](https://ejemplo.test/foto)")',
+        ':::recuadro\n[dentro](https://ejemplo.test/dentro)\n:::',
+      ]),
+    ).toEqual([
+      'https://ejemplo.test/a',
+      'https://ejemplo.test/b?c=1',
+      'http://ejemplo.test/ref',
+      'https://ejemplo.test/foto',
+      'https://ejemplo.test/dentro',
+    ]);
+  });
+
+  it('are neither the site’s own nor what isn’t a page', () => {
+    expect(
+      outsideLinks([
+        '[a](/pausa) [b](#parte) [c](mailto:hola@ejemplo.test) [d](https://) ' +
+          `[e](https://ejemplo.test/${'x'.repeat(2000)})`,
+      ]),
+    ).toEqual([]);
+  });
+
+  it('are found wherever a document has an address or a text', () => {
+    expect(
+      outsideLinksIn({
+        menu: [{ label: 'Fuera', url: 'https://ejemplo.test/EE._UU.' }, { page: 'x' }],
+        blocks: [{ type: 'text', text: 'Lee [esto](https://ejemplo.test/esto).', columns: 2 }],
+        icons: [{ icon: 'mail', url: 'mailto:hola@ejemplo.test' }],
+        none: null,
+      }),
+    ).toEqual(['https://ejemplo.test/EE._UU.', 'https://ejemplo.test/esto']);
+  });
+
+  it('are said when they lead nowhere any more, whatever part of the page they name', () => {
+    const gone = [
+      { url: 'https://ejemplo.test/no-esta', since: '2026-12-01T03:00:00Z' },
+      { url: 'https://ejemplo.test/otra', since: '2026-12-01T03:00:00Z' },
+    ];
+    expect(goneIn(['[a](https://ejemplo.test/no-esta#parte)'], { gone })).toEqual([gone[0]]);
+    expect(goneIn(['Ya sin el enlace.'], { gone })).toEqual([]);
   });
 });

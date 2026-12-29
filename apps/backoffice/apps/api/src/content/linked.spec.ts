@@ -10,7 +10,8 @@ const version = (id: string, path: string, body: string) => ({
 
 describe('what each version says of its links', () => {
   it('is its headings’ addresses and where its links lead', async () => {
-    const body = '# Una parte\n\n[aquí](#una-parte) y [allí](/otra#algo)';
+    const body =
+      '# Una parte\n\n[aquí](#una-parte), [allí](/otra#algo) y [fuera](https://ejemplo.test/#a)';
     expect(await linkedOf([version('1', '/esta', body)])).toEqual([
       {
         anchors: ['una-parte'],
@@ -18,6 +19,7 @@ describe('what each version says of its links', () => {
           { path: '/esta', anchor: 'una-parte' },
           { path: '/otra', anchor: 'algo' },
         ],
+        outside: ['https://ejemplo.test/'],
       },
     ]);
   });

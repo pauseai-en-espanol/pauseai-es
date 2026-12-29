@@ -27,6 +27,7 @@ export interface FetcherOptions {
   port?: string;
   send?: typeof request;
   timeoutMs?: number;
+  userAgent?: string;
 }
 
 const REDIRECTS = 4;
@@ -59,7 +60,7 @@ const checkedLookup =
   };
 
 /**
- * The API's way out to addresses people give it (content spec §3c): over https, to public addresses alone, each
+ * The API's way out to addresses people give it (content spec §3c, §4): over https, to public addresses alone, each
  * redirect checked as the first was, with no cookie or credential, and with a limit to how much and for how long.
  */
 export const publicFetcher = ({
@@ -67,6 +68,7 @@ export const publicFetcher = ({
   port = '',
   send = request,
   timeoutMs = TIMEOUT_MS,
+  userAgent = USER_AGENT,
 }: FetcherOptions = {}): FetchPublic => {
   const checked = (address: string): URL => {
     const url = URL.parse(address);
@@ -100,7 +102,7 @@ export const publicFetcher = ({
           // As it is, for its size to be what arrives.
           'accept-encoding': 'identity',
           'accept-language': 'es,en;q=0.5',
-          'user-agent': USER_AGENT,
+          'user-agent': userAgent,
         },
       };
       const call = send(options, (response) => {

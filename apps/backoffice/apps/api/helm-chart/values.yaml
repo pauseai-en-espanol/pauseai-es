@@ -224,6 +224,21 @@ feeds:
       cpu: 500m
       memory: 512Mi
 
+# Whether the site's links to other sites still lead somewhere (content spec §4): a job looks each night, at every one
+# once a week, for Páginas to say which don't. It reaches the internet on 443. Needs appDatabaseUrlSecret. Off: what was
+# found stays, and nothing new is.
+links:
+  enabled: false
+  schedule: '20 4 * * *'
+  envFrom: []
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
 # Receipts (M6, ADR-0006 decision 7): a persistent volume mounted in the API alone, where each receipt's file is kept
 # encrypted with RECEIPTS_KEY, from its sealed secret (scripts/seal-receipts-key.sh). Off by default. On, the API mounts
 # the claim at mountPath (RECEIPTS_ROOT), reads the key, and deploys with the Recreate strategy: the claim is
@@ -262,7 +277,8 @@ images:
 # default; gitops turns it on with its environment's selectors. On, the API admits only the gateways' Envoy pods, the
 # web app's pods and the forms app's pods, and reaches only the database, DNS, error tracking and mail when set, and
 # the internet on 443 while the bot or the site's feeds are on. The jobs admit nothing, and reach the database, DNS and
-# error tracking; the digest also the internet on 443, and mail; the feeds' reading, the internet on 443 and the site.
+# error tracking; the digest also the internet on 443, and mail; the feeds' reading, the internet on 443 and the site;
+# the look at the site's links, the internet on 443.
 networkPolicy:
   enabled: false
   # Each gateway whose Envoy pods bring requests to /api and /telegram/webhook: their namespace and pods' labels, e.g.

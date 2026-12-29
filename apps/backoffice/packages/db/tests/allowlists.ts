@@ -26,6 +26,9 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.fold_name(input text)',
   'pauseai_backoffice_app private.hand_over_private(departed uuid, heir uuid)',
   'pauseai_backoffice_app private.import_csv(file_sha256 text, rows jsonb)',
+  // The nightly look at the site's links to other sites (content spec §4, ADR-0002 §7), outside any actor: what the
+  // site shows, here and below, for them to be found in, those to look at, and what each answered.
+  'pauseai_backoffice_app private.links_to_check(links text[])',
   // Emails to members (ADR-0007): who may get one, as the admin sees them (an invoker), the press (admins), and
   // delivery's claim and close, outside any actor, which reach the queue alone.
   'pauseai_backoffice_app private.mailing_audience(people uuid[])',
@@ -39,6 +42,7 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   // Receipts' files without a row (ADR-0006 decision 7): ids in, ids out, at the API's start, without an actor.
   'pauseai_backoffice_app private.receipts_without_row(ids uuid[])',
   'pauseai_backoffice_app private.record_feed_read(feed uuid, failure text, things jsonb)',
+  'pauseai_backoffice_app private.record_link_checks(links text[], answers jsonb)',
   'pauseai_backoffice_app private.report_leave(person uuid, left_on date)',
   'pauseai_backoffice_app private.resolve_intake(intake_id uuid, decision text, target uuid)',
   'pauseai_backoffice_app private.rights_contacts(query text)',
@@ -47,6 +51,7 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.submit_intake(source app.source_kind, external_id text, payload jsonb, decision text, target uuid)',
   'pauseai_backoffice_app private.team_card(person uuid)',
   'pauseai_backoffice_app private.team_unposted(chat bigint)',
+  'pauseai_backoffice_app private.texts_with_links()',
   // The census form's (ADR-0002 §7): its lists and greeting, and one answer at a time; nothing else.
   'pauseai_backoffice_public private.census_form(token_hash text)',
   'pauseai_backoffice_public private.submit_census(token_hash text, answer jsonb)',
@@ -99,6 +104,9 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.hand_over_private',
   'private.import_csv',
   'private.keep_an_admin',
+  // The nightly look at the site's links to other sites (content spec §4), outside any actor, here and further down:
+  // those to look at, what each answered, and what the site shows, for them to be found in.
+  'private.links_to_check',
   // Emails to members (ADR-0007): delivery's claim and close, outside any actor, on the queue alone; the press, for an
   // active admin through the staff app, which queues only whom the audience admits.
   'private.mailing_claim',
@@ -118,6 +126,7 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   // for the API's start, which has no actor to see the rows with.
   'private.receipts_without_row',
   'private.record_feed_read',
+  'private.record_link_checks',
   'private.report_leave',
   'private.resolve_intake',
   'private.revoke_assistant_keys',
@@ -136,6 +145,7 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   // The team group's posts (ADR-0004): without an actor, only what a post shows, of the last 48 hours' arrivals.
   'private.team_card',
   'private.team_unposted',
+  'private.texts_with_links',
   'private.unlink_telegram',
   // The link at the end of an email to members (ADR-0007), for the public role alone: a "no" to email, nothing else.
   'private.unsubscribe',

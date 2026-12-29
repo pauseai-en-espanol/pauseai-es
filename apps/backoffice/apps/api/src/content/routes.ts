@@ -33,6 +33,7 @@ import {
   withdrawContent,
 } from './content.js';
 import { isTheme } from './doubts.js';
+import { listGoneLinks } from './gone-links.js';
 import {
   contentRequests,
   type ContentRoutesOptions,
@@ -222,6 +223,12 @@ export const contentRoutes =
 
     scope.get('/content/links', async (request, reply) =>
       signedIn(request, reply, async (db, actor) => content(db, actor, (trx) => listLinks(trx))),
+    );
+
+    scope.get('/content/gone-links', async (request, reply) =>
+      signedIn(request, reply, async (db, actor) =>
+        content(db, actor, (trx) => listGoneLinks(trx)),
+      ),
     );
 
     scope.post<{ Body: RevisionBody & { kind: ContentKind; path: string } }>(

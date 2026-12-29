@@ -10,7 +10,7 @@
   feeds (§7); and the doubts, a kind of the content's, which the writing assistant drafts too (§4) and the site reads
   with a function of its own (§7); and the site's pictures, the content's one table with a delete (§4), with a function
   for the site (§7); and the doubts' themes, a page's (§4); and the writing assistant adds pictures (§4), through a way
-  in of their own (§7)
+  in of their own (§7). Amended 2026-12-29: the nightly look at the site's links to other sites (§7)
 - **Date:** 2026-10-15
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) G5, §3, §5; [ADR-0001](0001-hosting-and-delivery.md),
@@ -109,13 +109,13 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   one is on the site when its time comes. The home page follows the menu, and its feeds the notices: what they bring is
   on the site as it comes, so `publicacion` alone adds, renames and takes them off and keeps things of theirs off the
   site (`site_feeds`, `site_feed_hidden_items`), and nobody signed in writes what they brought (`site_feed_items`,
-  `site_feed_reads`). The pictures (`content_images`) are both roles', to add, describe and delete; a trigger refuses to
-  delete one that a latest, published or scheduled version has. The themes of a page's doubts (`doubt_themes`) are read
-  by both and by the writing assistant, and added by both; since the site shows what changes in them at once,
-  `publicacion` alone renames, orders and removes them, and none that a doubt is under, which the policies' caller asks
-  with `private.doubt_theme_used` (not a definer: it sees what they see). An admin has none of it without one of the two
-  (amended 2026-12-26, PLAN R105). Every staff member sees the team (`staff`, `staff_roles`), tesorería, redacción and
-  publicación included, and nothing else outside their modules.
+  `site_feed_reads`), nor what the look at its links found (`outside_links`). The pictures (`content_images`) are both
+  roles', to add, describe and delete; a trigger refuses to delete one that a latest, published or scheduled version
+  has. The themes of a page's doubts (`doubt_themes`) are read by both and by the writing assistant, and added by both;
+  since the site shows what changes in them at once, `publicacion` alone renames, orders and removes them, and none that
+  a doubt is under, which the policies' caller asks with `private.doubt_theme_used` (not a definer: it sees what they
+  see). An admin has none of it without one of the two (amended 2026-12-26, PLAN R105). Every staff member sees the team
+  (`staff`, `staff_roles`), tesorería, redacción and publicación included, and nothing else outside their modules.
 - **Lists edited in Ajustes** (the census's options; "Llegó por", `app.arrival_channels`, PLAN M5) are read by the
   staff who choose from them and changed by admins only, never deleted. "Llegó por" adds no function the runtime
   roles run: the intake functions resolve it as their owner (`private.arrival_channel`), and the bot names no entry
@@ -294,6 +294,13 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   again), with a limit of size and time, and with no cookie, credential or word of who asks. The network policy lets
   the API and that job out to the internet on 443, and keeps the job from the rest of the cluster but the database and
   the site. Pictures are drawn anew before they are kept.
+- **The site's links to other sites** (M7, [content spec](../spec/content.md) §4) are looked at each night by a job, to
+  say which lead nowhere any more. Three `SECURITY DEFINER` functions for the app role outside any actor (they refuse
+  any channel): `private.texts_with_links()`, what the site shows, which anyone reads there; `private.links_to_check(links)`,
+  which of its links to look at tonight; and `private.record_link_checks(links, answers)`, what they answered. They
+  reach what is published and `app.outside_links` alone, which Redacción and Publicación read and nobody writes, and
+  which neither the bot nor the writing assistant sees. The job goes out as the feeds' reading does, through the same
+  `fetch.ts`, keeps nothing of what it's sent, and reaches nothing else but the database.
 - **The site's pictures** (M7, [content spec](../spec/content.md) §3) are files on a volume that the API alone mounts,
   not encrypted, since they are there to be published. The site gets one from the API's site port only if something
   published has it: `private.published_images(ids)`, `SECURITY DEFINER`, for `public`, answers which of those asked for

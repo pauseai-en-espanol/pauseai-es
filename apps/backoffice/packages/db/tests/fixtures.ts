@@ -149,6 +149,9 @@ export const ACCOUNTING = {
   budget: '0190f8c4-0000-7000-8000-0000000006a9',
 } as const;
 
+/** A link of the site's to another that answered it isn't there, twice. */
+export const GONE_LINK = 'https://ejemplo.test/ya-no-esta';
+
 /**
  * The site's content (content spec §3): a page published at its first revision, with a later draft not yet shown,
  * an article never published, and the page's old address redirecting to it. Written by the writer, published and
@@ -650,6 +653,12 @@ const loadContent = async (client: pg.Client): Promise<void> => {
             ($2, $3, 'entrada-oculta', 'Entrada oculta', 'https://blog.ejemplo.test/oculta', now() - interval '2 days',
              NULL, NULL)`,
     [C.feedItem, C.feedItemHidden, C.feed],
+  );
+  // Likewise, through private.record_link_checks (migration outside_links).
+  await client.query(
+    `INSERT INTO app.outside_links (url, checked_at, answer, gone_times, gone_since)
+     VALUES ($1, now() - interval '1 day', 'gone', 2, now() - interval '2 days')`,
+    [GONE_LINK],
   );
   await client.query(
     `INSERT INTO app.site_feed_reads (feed_id, read_at, succeeded_at) VALUES ($1, now(), now())`,

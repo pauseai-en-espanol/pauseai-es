@@ -113,6 +113,7 @@ const refusals = [
     ['--set', 'site.refreshUrl=http://site.example-site.svc:3000/api/refresh'],
   ],
   ['apps/api/helm-chart', "the site's feeds without the app role", ['--set', 'feeds.enabled=true']],
+  ['apps/api/helm-chart', "the site's links without the app role", ['--set', 'links.enabled=true']],
   [
     'apps/api/helm-chart',
     "the site's namespace without pod labels",
@@ -286,8 +287,8 @@ for (const [what, deployment] of [
   }
 }
 const cronJobs = documents.filter((doc) => /kind: CronJob\n/.test(doc));
-if (cronJobs.length !== 4) {
-  fail(`the CI values render ${cronJobs.length} CronJobs, not the 4 they turn on`);
+if (cronJobs.length !== 5) {
+  fail(`the CI values render ${cronJobs.length} CronJobs, not the 5 they turn on`);
 }
 for (const job of cronJobs) {
   const template = job.slice(job.indexOf('jobTemplate:'));
@@ -312,5 +313,14 @@ if (
   ).test(feedsPolicy)
 ) {
   fail(`the feeds' job must reach the internet and the site's pods on ${refreshPort}`);
+}
+// The job that looks at the site's links reaches the internet, and nothing of the site's.
+const linksPolicy = named('NetworkPolicy', 'backoffice-api-site-links') ?? '';
+if (
+  !linksPolicy.includes('app.kubernetes.io/component: site-links') ||
+  !linksPolicy.includes('cidr: 0.0.0.0/0') ||
+  linksPolicy.includes('example-site')
+) {
+  fail("the links' job must reach the internet, and not the site's pods");
 }
 console.log('check-network-policies: ok');

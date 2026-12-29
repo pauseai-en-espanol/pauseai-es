@@ -102,6 +102,7 @@ export const contentText = (t: Translator) => {
       noSection: raw('content.links.noSection'),
       notShown: raw('content.links.notShown'),
       lost: raw('content.links.lost'),
+      gone: raw('content.links.gone'),
     },
     views: {
       label: t('content.views.label'),

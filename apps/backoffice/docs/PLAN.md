@@ -1214,6 +1214,10 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   format kept, rather than hide it behind an editor of another kind, so what the assistant writes and what a person does
   are the same text; ⌘K isn't the link's, since it opens the search everywhere here; and nothing is kept in the browser
   for later, which would leave a text in a computer that others may use.
+- **R129. The site's links to other sites are looked at by themselves** (Dani, 2026-12-29: "are we checking for broken
+  links?"; content spec §4). Checked by hand that day, 7 of 286 were dead. Claude's: only what is surely gone is said,
+  and after two nights, so that nobody learns to ignore the list; it changes nothing by itself, since where a page has
+  gone is for a person to find; and the writing assistant isn't told, which its own record (ADR-0008) would have to say.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

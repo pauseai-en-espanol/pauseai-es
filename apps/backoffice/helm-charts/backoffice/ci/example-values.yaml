@@ -34,6 +34,8 @@ backoffice-api:
     wordingVersion: v1
   feeds:
     enabled: true
+  links:
+    enabled: true
   receipts:
     enabled: true
     storageClass: example-storage

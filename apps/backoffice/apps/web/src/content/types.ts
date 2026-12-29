@@ -1,6 +1,6 @@
 import type { Doubt, DoubtPage, DoubtTheme, ShownDoubt } from '@backoffice/domain/doubts';
 import type { ImageCredit, SiteImage } from '@backoffice/domain/images';
-import type { LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
+import type { GoneLink, LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
 
 import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
 import { homeProblems, type SiteHome } from '@backoffice/domain/home';
@@ -344,6 +344,48 @@ const parseLinkedPage = (value: unknown): LinkedPage | undefined => {
     : undefined;
 };
 
+const parseGoneLink = (value: unknown): GoneLink | undefined =>
+  isRecord(value) && isString(value.url) && isString(value.since)
+    ? { url: value.url, since: value.since }
+    : undefined;
+
+/** Where the site has a link to another that is gone; `mended`, the last version saved no longer does. */
+export type GonePlace = { mended: boolean } & (
+  { in: 'page'; id: string; title: string } | { in: 'home' | 'menu' }
+);
+
+/** The links to other sites that lead nowhere any more, and when they were last looked at. */
+export interface GoneLinks {
+  checkedAt: string | null;
+  links: (GoneLink & { places: GonePlace[] })[];
+}
+
+const parseGonePlace = (value: unknown): GonePlace | undefined => {
+  if (!isRecord(value) || !isBoolean(value.mended)) {
+    return undefined;
+  }
+  const { mended } = value;
+  if (value.in === 'home' || value.in === 'menu') {
+    return { in: value.in, mended };
+  }
+  return value.in === 'page' && isString(value.id) && isString(value.title)
+    ? { in: 'page', id: value.id, title: value.title, mended }
+    : undefined;
+};
+
+/** `GET /api/content/gone-links`'s body. */
+export const parseGoneLinks = (body: unknown): GoneLinks | undefined => {
+  if (!isRecord(body) || !isNullableString(body.checkedAt)) {
+    return undefined;
+  }
+  const links = every(body.links, (one) => {
+    const link = parseGoneLink(one);
+    const places = isRecord(one) ? every(one.places, parseGonePlace) : undefined;
+    return link && places ? { ...link, places } : undefined;
+  });
+  return links && { checkedAt: body.checkedAt, links };
+};
+
 /** `GET /api/content/links`'s body: what a link may lead to on the site, and the links there are. */
 export const parseLinks = (body: unknown): LinkedSite | undefined => {
   if (!isRecord(body)) {
@@ -355,7 +397,9 @@ export const parseLinks = (body: unknown): LinkedSite | undefined => {
       ? { from: one.from, to: one.to }
       : undefined,
   );
-  return pages && redirects ? { pages, redirects } : undefined;
+  // An API of before it says nothing of them, for the minutes a release takes.
+  const gone = body.gone === undefined ? [] : every(body.gone, parseGoneLink);
+  return pages && redirects && gone ? { pages, redirects, gone } : undefined;
 };
 
 /** A version of a document that goes in versions: the menu and the footer, or the home page (content spec §3). */

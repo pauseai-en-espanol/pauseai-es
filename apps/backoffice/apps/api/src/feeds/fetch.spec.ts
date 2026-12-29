@@ -68,6 +68,7 @@ describe('publicFetcher (content spec §3c)', () => {
     expect(type).toBe('application/xml');
     expect(url).toBe(`${base}/feed?a=1`);
     expect(asked.at(-1)?.headers).toMatchObject({ accept: 'application/xml' });
+    expect(asked.at(-1)?.headers).toMatchObject({ 'user-agent': expect.stringMatching(/reader/u) });
     expect(Object.keys(asked.at(-1)?.headers ?? {}).sort()).toEqual([
       'accept',
       'accept-encoding',

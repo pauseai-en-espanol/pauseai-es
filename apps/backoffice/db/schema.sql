@@ -2797,6 +2797,30 @@ CREATE FUNCTION private.link_needs_second_factor() RETURNS trigger
 ALTER FUNCTION private.link_needs_second_factor() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: links_to_check(text[]); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.links_to_check(links text[]) RETURNS SETOF text
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF private.current_channel() IS NOT NULL THEN
+      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN QUERY
+      SELECT DISTINCT asked.url
+        FROM unnest(links) AS asked (url)
+        LEFT JOIN app.outside_links l ON l.url = asked.url
+       WHERE l.url IS NULL OR l.gone_times > 0 OR l.checked_at < now() - interval '6 days 12 hours'
+       ORDER BY asked.url;
+  END
+  $$;
+
+
+ALTER FUNCTION private.links_to_check(links text[]) OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: mailing_audience(uuid[]); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -3668,6 +3692,39 @@ CREATE FUNCTION private.record_feed_read(feed uuid, failure text, things jsonb) 
 ALTER FUNCTION private.record_feed_read(feed uuid, failure text, things jsonb) OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: record_link_checks(text[], jsonb); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.record_link_checks(links text[], answers jsonb) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF private.current_channel() IS NOT NULL THEN
+      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    DELETE FROM app.outside_links l WHERE l.url <> ALL (links);
+    INSERT INTO app.outside_links AS l (url, checked_at, answer, gone_times, gone_since)
+    SELECT found.key, now(), found.value,
+           CASE WHEN found.value = 'gone' THEN 1 ELSE 0 END,
+           CASE WHEN found.value = 'gone' THEN now() END
+      FROM jsonb_each_text(answers) AS found
+     WHERE found.key = ANY (links)
+    ON CONFLICT (url) DO UPDATE
+       SET checked_at = excluded.checked_at,
+           answer = excluded.answer,
+           -- One that won't say changes nothing of what was known.
+           gone_times = CASE excluded.answer WHEN 'there' THEN 0 WHEN 'gone' THEN l.gone_times + 1 ELSE l.gone_times END,
+           gone_since = CASE excluded.answer WHEN 'there' THEN NULL
+                                             WHEN 'gone' THEN coalesce(l.gone_since, excluded.gone_since)
+                                             ELSE l.gone_since END;
+  END
+  $$;
+
+
+ALTER FUNCTION private.record_link_checks(links text[], answers jsonb) OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: redirect_rules(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -4446,6 +4503,36 @@ CREATE FUNCTION private.template_version() RETURNS trigger
 
 
 ALTER FUNCTION private.template_version() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: texts_with_links(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.texts_with_links() RETURNS TABLE(texts text[], document jsonb)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    IF private.current_channel() IS NOT NULL THEN
+      RAISE EXCEPTION 'not allowed' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN QUERY
+      SELECT array_remove(ARRAY[r.body, r.answer, r.sources], NULL), NULL::jsonb
+        FROM app.content_publications p
+        JOIN app.content_revisions r ON r.id = p.published_revision_id
+      UNION ALL
+      SELECT NULL::text[], v.document
+        FROM app.site_home_publication h
+        JOIN app.site_home_revisions v ON v.id = h.revision_id
+      UNION ALL
+      SELECT NULL::text[], v.document
+        FROM app.site_navigation_publication n
+        JOIN app.site_navigation_revisions v ON v.id = n.revision_id;
+  END
+  $$;
+
+
+ALTER FUNCTION private.texts_with_links() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: unlink_telegram(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -5523,6 +5610,27 @@ CREATE TABLE app.organisations (
 
 
 ALTER TABLE app.organisations OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: outside_links; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.outside_links (
+    url text NOT NULL,
+    checked_at timestamp with time zone NOT NULL,
+    answer text NOT NULL,
+    gone_times integer DEFAULT 0 NOT NULL,
+    gone_since timestamp with time zone,
+    CONSTRAINT outside_links_answer_check CHECK ((answer = ANY (ARRAY['there'::text, 'gone'::text, 'unclear'::text]))),
+    CONSTRAINT outside_links_check CHECK (((gone_times = 0) = (gone_since IS NULL))),
+    CONSTRAINT outside_links_check1 CHECK (((answer <> 'gone'::text) OR (gone_times > 0))),
+    CONSTRAINT outside_links_check2 CHECK (((answer <> 'there'::text) OR (gone_times = 0))),
+    CONSTRAINT outside_links_gone_times_check CHECK ((gone_times >= 0)),
+    CONSTRAINT outside_links_url_check CHECK (((url ~ '^https?://[^\s#]+$'::text) AND (length(url) <= 2000)))
+);
+
+
+ALTER TABLE app.outside_links OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: people; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
@@ -6921,6 +7029,14 @@ ALTER TABLE ONLY app.organisation_notes
 
 ALTER TABLE ONLY app.organisations
     ADD CONSTRAINT organisations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: outside_links outside_links_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.outside_links
+    ADD CONSTRAINT outside_links_pkey PRIMARY KEY (url);
 
 
 --
@@ -10103,6 +10219,13 @@ CREATE POLICY content_read ON app.doubt_themes FOR SELECT TO pauseai_backoffice_
 
 
 --
+-- Name: outside_links content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY content_read ON app.outside_links FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: redirects content_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -10596,6 +10719,12 @@ CREATE POLICY outreach_update ON app.contacts FOR UPDATE TO pauseai_backoffice_a
 
 CREATE POLICY outreach_update ON app.organisations FOR UPDATE TO pauseai_backoffice_app USING ((( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can) AND ((private_to IS NULL) OR (private_to = ( SELECT private.current_user_id() AS current_user_id))))) WITH CHECK ((( SELECT private.staff_can(VARIADIC ARRAY['admin'::app.staff_role, 'outreach'::app.staff_role]) AS staff_can) AND ((private_to IS NULL) OR (private_to = ( SELECT private.current_user_id() AS current_user_id)))));
 
+
+--
+-- Name: outside_links; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.outside_links ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: people; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
@@ -11603,6 +11732,14 @@ REVOKE ALL ON FUNCTION private.link_needs_second_factor() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION links_to_check(links text[]); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.links_to_check(links text[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.links_to_check(links text[]) TO pauseai_backoffice_app;
+
+
+--
 -- Name: FUNCTION mailing_audience(people uuid[]); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -11798,6 +11935,14 @@ GRANT ALL ON FUNCTION private.receipts_without_row(ids uuid[]) TO pauseai_backof
 
 REVOKE ALL ON FUNCTION private.record_feed_read(feed uuid, failure text, things jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.record_feed_read(feed uuid, failure text, things jsonb) TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION record_link_checks(links text[], answers jsonb); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.record_link_checks(links text[], answers jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.record_link_checks(links text[], answers jsonb) TO pauseai_backoffice_app;
 
 
 --
@@ -12003,6 +12148,14 @@ REVOKE ALL ON FUNCTION private.telegram_needs_onboarding() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.template_version() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION texts_with_links(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.texts_with_links() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.texts_with_links() TO pauseai_backoffice_app;
 
 
 --
@@ -13516,6 +13669,13 @@ GRANT INSERT(website),UPDATE(website) ON TABLE app.organisations TO pauseai_back
 --
 
 GRANT INSERT(private_to),UPDATE(private_to) ON TABLE app.organisations TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE outside_links; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.outside_links TO pauseai_backoffice_app;
 
 
 --

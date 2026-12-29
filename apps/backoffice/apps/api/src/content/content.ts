@@ -1,11 +1,11 @@
 import type { DB } from '@backoffice/db/generated/db';
 import type { Doubt } from '@backoffice/domain/doubts';
-import type { LinkedSite } from '@backoffice/domain/links';
+import type { GoneLink, LinkedSite } from '@backoffice/domain/links';
 import type { Transaction } from 'kysely';
 
 import { sql } from 'kysely';
 
-import { linkedOf } from './linked.js';
+import { type Linked, linkedOf } from './linked.js';
 
 /**
  * The site's content as the staff app writes and reads it (content spec §3, step C1): items, their revisions, what the
@@ -356,11 +356,18 @@ interface TextsRow {
 const textsOf = (version: string) =>
   sql.raw(`jsonb_build_array(${version}.body, ${version}.answer, ${version}.sources)`);
 
-/**
- * What each page and doubt has that a link may lead to, and the links it has (domain links.ts), for whoever writes
- * another one to be told of a link that leads nowhere.
- */
-export const listLinks = async (trx: Transaction<DB>): Promise<LinkedSite> => {
+/** A page or a doubt, and what its links say in its draft and in what the site shows, the draft's where it's that. */
+export interface LinkedItem {
+  id: string;
+  path: string;
+  title: string;
+  published: boolean;
+  draft: Linked | undefined;
+  onSite: Linked | undefined;
+}
+
+/** Every page and doubt with its links, by its address. */
+export const linkedItems = async (trx: Transaction<DB>): Promise<LinkedItem[]> => {
   const { rows } = await sql<TextsRow>`
     SELECT i.id, i.path, r.title, p.published_revision_id IS NOT NULL AS published,
            r.id AS "draftId", ${textsOf('r')} AS drafted,
@@ -377,23 +384,47 @@ export const listLinks = async (trx: Transaction<DB>): Promise<LinkedSite> => {
     return { draft, onSite: shownId && shown ? { id: shownId, path, texts: shown } : draft };
   });
   const linked = await linkedOf(versions.flatMap(({ draft, onSite }) => [draft, onSite]));
-  return {
-    pages: rows.map(({ id, path, title, published }, index) => {
-      const [draft, onSite] = [linked[index * 2], linked[index * 2 + 1]];
-      return {
-        id,
-        path,
-        title,
-        shown: published,
-        anchors: draft?.anchors ?? [],
-        shownAnchors: (published && onSite?.anchors) || [],
-        links: draft?.links ?? [],
-        shownLinks: (published && onSite?.links) || [],
-      };
-    }),
-    redirects: (await listRedirects(trx)).map(({ from, to }) => ({ from, to })),
-  };
+  return rows.map(({ id, path, title, published }, index) => ({
+    id,
+    path,
+    title,
+    published,
+    draft: linked[index * 2],
+    onSite: linked[index * 2 + 1],
+  }));
 };
+
+/** Times a link is found gone, night after night, before it's said: one alone may be the other site's bad night. */
+const SURELY_GONE = 2;
+
+/** The links to other sites that lead nowhere any more, by their address. */
+export const goneLinks = async (trx: Transaction<DB>): Promise<GoneLink[]> => {
+  const { rows } = await sql<GoneLink>`
+    SELECT l.url, ${instant('l.gone_since')} AS since
+      FROM app.outside_links l
+     WHERE l.gone_times >= ${SURELY_GONE}
+     ORDER BY l.url`.execute(trx);
+  return rows;
+};
+
+/**
+ * What each page and doubt has that a link may lead to, and the links it has (domain links.ts), for whoever writes
+ * another one to be told of a link that leads nowhere, the site's own or another's.
+ */
+export const listLinks = async (trx: Transaction<DB>): Promise<LinkedSite> => ({
+  pages: (await linkedItems(trx)).map(({ id, path, title, published, draft, onSite }) => ({
+    id,
+    path,
+    title,
+    shown: published,
+    anchors: draft?.anchors ?? [],
+    shownAnchors: (published && onSite?.anchors) || [],
+    links: draft?.links ?? [],
+    shownLinks: (published && onSite?.links) || [],
+  })),
+  redirects: (await listRedirects(trx)).map(({ from, to }) => ({ from, to })),
+  gone: await goneLinks(trx),
+});
 
 /** A redirect from an address the site had to a page's (Publicación and admins). The database checks both. */
 export const addRedirect = async (

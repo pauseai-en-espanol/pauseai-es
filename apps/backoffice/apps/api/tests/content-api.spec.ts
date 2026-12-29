@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildApp, buildSiteApp } from '../src/app.js';
 import { createAuth } from '../src/auth/auth.js';
+import { FeedProblem } from '../src/feeds/problem.js';
+import { lookAtLinks } from '../src/links/checking.js';
 import {
   browser,
   createAccount,
@@ -178,6 +180,7 @@ afterAll(async () => {
   await superuser.query('DELETE FROM app.site_notices WHERE created_by = ANY($1::uuid[])', [
     accounts,
   ]);
+  await superuser.query('DELETE FROM app.outside_links');
   await superuser.query(`DELETE FROM app.content_publications WHERE item_id IN ${made}`, [
     accounts,
   ]);
@@ -686,6 +689,86 @@ describe('the links between pages (content spec §4)', () => {
 
   it('are for who writes the content alone', async () => {
     expect((await onboarder.who.send('GET', '/api/content/links')).statusCode).toBe(403);
+  });
+});
+
+describe('the links to other sites (content spec §4)', () => {
+  const GONE = 'https://ejemplo.test/no-esta';
+  /** Whether each is there, by its address; the rest are. */
+  const look = async (gone: string[]) => {
+    const asked: string[] = [];
+    const looked = await lookAtLinks(appDb, async (url) => {
+      asked.push(url);
+      if (gone.includes(url)) {
+        throw new FeedProblem('notThere', 'answered 404');
+      }
+      return { body: Buffer.alloc(0), type: 'text/html', url };
+    });
+    return { ...looked, asked };
+  };
+  const report = async () =>
+    (await writer.who.send('GET', '/api/content/gone-links')).json<{
+      checkedAt: string | null;
+      links: { url: string; since: string; places: object[] }[];
+    }>();
+  const save = async (path: string, body: object) =>
+    (await publisher.who.send('POST', path, body)).json<{ id: string; revisionId: string }>();
+
+  it('are said to lead nowhere once found gone twice, with where they are, until what is there is mended', async () => {
+    const text = `[a](${GONE}#parte) y [b](https://ejemplo.test/esta)`;
+    const { id, revisionId } = await save(
+      '/api/content',
+      page({ title: 'Con enlaces', body: text }),
+    );
+    // A draft's aren't looked at: nobody reads them yet.
+    expect((await look([GONE])).asked).not.toContain(GONE);
+    await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
+    const menu = {
+      menu: [{ label: 'Fuera', url: GONE }],
+      footer: { columns: [] },
+      icons: [],
+    };
+    const saved = await save('/api/navigation/revisions', { document: menu });
+    await publisher.who.send('POST', '/api/navigation/publish', { revisionId: saved.revisionId });
+
+    const first = await look([GONE]);
+    expect(first.asked).toEqual(expect.arrayContaining([GONE, 'https://ejemplo.test/esta']));
+    expect(first.answers.gone).toBe(1);
+    expect((await report()).links).toEqual([]);
+    // The next night, those gone alone.
+    expect(await look([GONE])).toMatchObject({ asked: [GONE], answers: { gone: 1, there: 0 } });
+
+    const { checkedAt, links } = await report();
+    expect(Date.parse(checkedAt ?? '')).toBeGreaterThan(Date.now() - 60_000);
+    const inPage = { in: 'page', id, title: 'Con enlaces' };
+    expect(links).toEqual([
+      {
+        url: GONE,
+        since: expect.stringMatching(/^\d{4}-\d\d-\d\dT/u),
+        places: [
+          { in: 'menu', mended: false },
+          { ...inPage, path: expect.any(String), mended: false },
+        ],
+      },
+    ]);
+    const { gone } = (await writer.who.send('GET', '/api/content/links')).json<{
+      gone: { url: string }[];
+    }>();
+    expect(gone.map(({ url }) => url)).toEqual([GONE]);
+
+    const mended = await save(`/api/content/${id}/revisions`, {
+      title: 'Con enlaces',
+      body: 'Ya no.',
+    });
+    expect((await report()).links[0]?.places[1]).toMatchObject({ ...inPage, mended: true });
+    await publisher.who.send('POST', `/api/content/${id}/publish`, {
+      revisionId: mended.revisionId,
+    });
+    expect((await report()).links[0]?.places).toEqual([{ in: 'menu', mended: false }]);
+  });
+
+  it('are for who writes the content alone', async () => {
+    expect((await onboarder.who.send('GET', '/api/content/gone-links')).statusCode).toBe(403);
   });
 });
 

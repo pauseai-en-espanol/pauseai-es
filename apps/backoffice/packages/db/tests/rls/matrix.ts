@@ -6,6 +6,7 @@ import {
   CENSUS_LINK_ID,
   CONTENT,
   EXPORT_ID,
+  GONE_LINK,
   IMPORT_ID,
   INTAKE_ID,
   INVITATION_IDS,
@@ -1463,6 +1464,26 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         sql: `INSERT INTO app.site_feeds (kind, name, url, source_url)
               VALUES ('rss', 'Otra', 'https://otra.ejemplo.test', 'https://otra.ejemplo.test/feed')`,
         rule: PUBLISHERS,
+      },
+    ],
+  },
+  'app.outside_links': {
+    rows: [
+      {
+        // Written by the nightly look alone, through private.record_link_checks.
+        id: 'the link that is gone',
+        where: `url = ${quote(GONE_LINK)}`,
+        select: CONTENT_STAFF,
+        update: { set: `answer = 'there', gone_times = 0, gone_since = NULL`, rule: NOBODY },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: 'a link nobody looked at',
+        sql: `INSERT INTO app.outside_links (url, checked_at, answer)
+              VALUES ('https://ejemplo.test/otra', now(), 'there')`,
+        rule: NOBODY,
       },
     ],
   },

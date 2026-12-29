@@ -151,6 +151,11 @@ once, the site's chart must admit the job's pods as it does the API's: `networkP
 of the job's pods. Check with `kubectl create job --from=cronjob/…`: its last line says how many were read. Until it's
 on, the home page shows no news or events, and Fuentes says "Todavía sin leer".
 
+**The site's links to other sites** (content spec §4): `backoffice-api.links.enabled: true` turns on the job that looks
+at them each night, and lets it out to the internet on 443. Check with `kubectl create job --from=cronjob/…`: its last
+line says how many it asked for and what they answered. Until it's on, Enlaces rotos says "Todavía no se han
+comprobado".
+
 ## M8: emails to members
 
 Correos needs mail (M0, step 6) and the census form's origin (M2), which each email's links point to.

@@ -32,6 +32,14 @@ export interface LinkedSite {
   pages: LinkedPage[];
   /** The addresses the site had, each with where it leads now. */
   redirects: { from: string; to: string }[];
+  /** The links to other sites that lead nowhere any more, as `outsideLinks` gives them. */
+  gone: GoneLink[];
+}
+
+/** A link of the site's to another that is no longer there, and since when it has been known. */
+export interface GoneLink {
+  url: string;
+  since: string;
 }
 
 /** An address of the site as a page has it. Its home page, its files and the rest aren't anyone's to write. */
@@ -57,27 +65,73 @@ const decoded = (anchor: string): string => {
 const isSame = (one: SiteLink, other: SiteLink): boolean =>
   one.path === other.path && one.anchor === other.anchor;
 
+/** Where a text's links lead, as they are written, those of its pictures' captions too. */
+const addressesIn = (text: string): string[] => {
+  const addresses: string[] = [];
+  visit(parseContent(text), (node) => {
+    if (node.type === 'image') {
+      addresses.push(...addressesIn(node.title ?? ''));
+    } else if (node.type === 'link' || node.type === 'definition') {
+      addresses.push(node.url);
+    }
+  });
+  return addresses;
+};
+
 /** The links to the site's pages in the texts of the one at `from`, once each, in order. */
 export const siteLinks = (texts: readonly string[], from: string): SiteLink[] => {
   const links: SiteLink[] = [];
-  for (const text of texts) {
-    visit(parseContent(text), (node) => {
-      if (node.type === 'image') {
-        // Its caption may have links.
-        for (const link of siteLinks([node.title ?? ''], from)) {
-          if (!links.some((one) => isSame(one, link))) {
-            links.push(link);
-          }
-        }
-      }
-      const link =
-        node.type === 'link' || node.type === 'definition' ? linkOf(node.url, from) : undefined;
-      if (link && !links.some((one) => isSame(one, link))) {
-        links.push(link);
-      }
-    });
+  for (const address of texts.flatMap(addressesIn)) {
+    const link = linkOf(address, from);
+    if (link && !links.some((one) => isSame(one, link))) {
+      links.push(link);
+    }
   }
   return links;
+};
+
+/** The longest address of another site's that is looked at. */
+const MAX_OUTSIDE = 2000;
+
+/** Another site's page, as a browser writes its address, without the part of it a link leads to. */
+const outsideOf = (address: string): string[] => {
+  if (!/^https?:/iu.test(address) || !URL.canParse(address)) {
+    return [];
+  }
+  const url = new URL(address);
+  url.hash = '';
+  return url.href.length <= MAX_OUTSIDE ? [url.href] : [];
+};
+
+/** The links to other sites in some texts, once each, in order. */
+export const outsideLinks = (texts: readonly string[]): string[] => [
+  ...new Set(texts.flatMap(addressesIn).flatMap(outsideOf)),
+];
+
+/** Those of a document, the home page's or the menu's: each address it has, and its texts' own. */
+export const outsideLinksIn = (document: unknown): string[] => {
+  const texts: string[] = [];
+  const read = (value: unknown): void => {
+    if (typeof value === 'string') {
+      // An address on its own is one whole, whatever Markdown would make of its marks.
+      texts.push(/^https?:\S+$/iu.test(value) ? `<${value}>` : value);
+    } else if (typeof value === 'object' && value !== null) {
+      for (const one of Object.values(value)) {
+        read(one);
+      }
+    }
+  };
+  read(document);
+  return outsideLinks(texts);
+};
+
+/** The links to other sites in some texts that lead nowhere any more. */
+export const goneIn = (
+  texts: readonly string[],
+  { gone }: Pick<LinkedSite, 'gone'>,
+): GoneLink[] => {
+  const links = gone.length === 0 ? [] : outsideLinks(texts);
+  return gone.filter(({ url }) => links.includes(url));
 };
 
 /** Why a link of a page's doesn't lead where it says: there is no such page or part, or the site doesn't show it yet. */

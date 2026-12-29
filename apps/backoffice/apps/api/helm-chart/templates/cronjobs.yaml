@@ -77,6 +77,16 @@ API's env or envFrom. The script paths are apps/api's build output (dist/jobs/*.
 {{- end }}
 {{ include "backoffice-api.cronjob" (dict "root" . "component" "site-feeds" "script" "dist/jobs/site-feeds.js" "schedule" .Values.feeds.schedule "env" $env "envFrom" .Values.feeds.envFrom "resources" .Values.feeds.resources) }}
 {{- end }}
+{{- if .Values.links.enabled }}
+---
+# The site's links to other sites (content spec §4): asked for as pauseai_backoffice_app without an actor, through the
+# three functions made for it alone. The first night asks for them all, and a site that doesn't answer takes its time.
+{{- if not .Values.appDatabaseUrlSecret.name }}
+{{- fail "links.enabled needs appDatabaseUrlSecret" }}
+{{- end }}
+{{- $env := include "backoffice-api.secretEnv" (dict "name" "APP_DATABASE_URL" "secret" .Values.appDatabaseUrlSecret) }}
+{{ include "backoffice-api.cronjob" (dict "root" . "component" "site-links" "script" "dist/jobs/site-links.js" "schedule" .Values.links.schedule "env" $env "envFrom" .Values.links.envFrom "resources" .Values.links.resources "activeDeadlineSeconds" 3000) }}
+{{- end }}
 {{- if .Values.dialogCleanup.enabled }}
 ---
 # The bot's conversations in progress expire after an hour (M1, ADR-0004).

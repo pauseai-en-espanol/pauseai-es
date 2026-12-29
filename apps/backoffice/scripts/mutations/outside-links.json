@@ -1,0 +1,202 @@
+[
+  {
+    "name": "anyone signed in reads what the look found",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": "USING ((SELECT private.staff_can('redaccion', 'publicacion')));",
+    "new": "USING (true);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a found answer is written by hand",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": "GRANT SELECT ON app.outside_links TO pauseai_backoffice_app;\nCREATE POLICY content_read ON app.outside_links FOR SELECT",
+    "new": "GRANT SELECT, UPDATE ON app.outside_links TO pauseai_backoffice_app;\nCREATE POLICY content_read ON app.outside_links FOR ALL",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/catalog.spec.ts tests/rls",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a withdrawn page's links are looked at",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": "JOIN app.content_revisions r ON r.id = p.published_revision_id\n      UNION ALL",
+    "new": "JOIN app.content_revisions r ON r.item_id = p.item_id\n      UNION ALL",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outside-links.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a link is looked at again every night",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": "OR l.checked_at < now() - interval '6 days 12 hours'",
+    "new": "OR l.checked_at <= now()",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outside-links.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a link is never looked at again",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": " OR l.checked_at < now() - interval '6 days 12 hours'",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outside-links.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "one found gone waits a week",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": " OR l.gone_times > 0",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outside-links.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "one that won't say is forgiven",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": "WHEN 'gone' THEN l.gone_times + 1 ELSE l.gone_times END",
+    "new": "WHEN 'gone' THEN l.gone_times + 1 ELSE 0 END",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outside-links.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "when it was first gone moves on",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": "coalesce(l.gone_since, excluded.gone_since)",
+    "new": "excluded.gone_since",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outside-links.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a link the site no longer has is kept",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": "    DELETE FROM app.outside_links l WHERE l.url <> ALL (links);\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outside-links.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an answer about a link nobody has is kept",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": "     WHERE found.key = ANY (links)\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outside-links.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the look is run by someone signed in",
+    "file": "db/migrations/20261229200000_outside_links.sql",
+    "old": "  LANGUAGE plpgsql SECURITY DEFINER\n  SET search_path = ''\n  AS $$\n  BEGIN\n    IF private.current_channel() IS NOT NULL THEN",
+    "new": "  LANGUAGE plpgsql SECURITY DEFINER\n  SET search_path = ''\n  AS $$\n  BEGIN\n    IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outside-links.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a site that refuses a program is gone",
+    "file": "apps/api/src/links/check.ts",
+    "old": "return error.kind === 'notThere' || error.detail === 'ENOTFOUND' ? 'gone' : 'unclear';",
+    "new": "return error.kind !== 'address' ? 'gone' : 'unclear';",
+    "cmd": "pnpm exec vitest run src/links/check.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a name that leads nowhere can't be told",
+    "file": "apps/api/src/links/check.ts",
+    "old": " || error.detail === 'ENOTFOUND'",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/links/check.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a page is asked for over http",
+    "file": "apps/api/src/links/check.ts",
+    "old": "link.replace(/^http:/u, 'https:')",
+    "new": "link",
+    "cmd": "pnpm exec vitest run src/links/check.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a page is brought whole",
+    "file": "apps/api/src/links/check.ts",
+    "old": "maxBytes: 0",
+    "new": "maxBytes: 1_000_000",
+    "cmd": "pnpm exec vitest run src/links/check.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a page with something in it isn't there",
+    "file": "apps/api/src/links/check.ts",
+    "old": "error.kind === 'tooBig' || ",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/links/check.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a site is asked for many at once",
+    "file": "apps/api/src/links/check.ts",
+    "old": "new URL(link);",
+    "new": "{ hostname: link };",
+    "cmd": "pnpm exec vitest run src/links/check.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "one night is enough to say so",
+    "file": "apps/api/src/content/content.ts",
+    "old": "const SURELY_GONE = 2;",
+    "new": "const SURELY_GONE = 1;",
+    "cmd": "pnpm exec vitest run --config vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a place already mended says nothing",
+    "file": "apps/api/src/content/gone-links.ts",
+    "old": "mended: !drafted.includes(url)",
+    "new": "mended: false",
+    "cmd": "pnpm exec vitest run --config vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a link nowhere on the site is listed",
+    "file": "apps/api/src/content/gone-links.ts",
+    "old": "        .filter(({ shown }) => shown.includes(url))\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run --config vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a part of a page is another page",
+    "file": "packages/domain/src/links.ts",
+    "old": "  url.hash = '';\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a caption's links aren't seen",
+    "file": "packages/domain/src/links.ts",
+    "old": "      addresses.push(...addressesIn(node.title ?? ''));\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "an address with marks is cut short",
+    "file": "packages/domain/src/links.ts",
+    "old": "texts.push(/^https?:\\S+$/iu.test(value) ? `<${value}>` : value);",
+    "new": "texts.push(value);",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "what isn't a page is a link",
+    "file": "packages/domain/src/links.ts",
+    "old": "!/^https?:/iu.test(address) || ",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the editor says nothing of a dead link",
+    "file": "apps/web/src/content/LinkWarnings.tsx",
+    "old": "const gone = goneIn(texts, site);",
+    "new": "const gone = goneIn([], site);",
+    "cmd": "pnpm exec vitest run src/content/LinkWarnings.spec.ts",
+    "cwd": "apps/web"
+  }
+]

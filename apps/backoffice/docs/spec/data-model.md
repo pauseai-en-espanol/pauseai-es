@@ -105,6 +105,7 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 | `site_feed_items`             | What each feed had when last read, with its picture drawn anew; replaced by each reading                  | Contenido  |
 | `site_feed_hidden_items`      | The things of a feed's kept off the site, by the feed's own name for each                                 | Contenido  |
 | `site_feed_reads`             | How each feed's last reading went, and when it last went well                                             | Contenido  |
+| `outside_links`               | Whether each link of the site's to another still leads somewhere, as the nightly look found it            | Contenido  |
 | `site_notices`                | A line over the site's header, with its link and its dates                                                | Contenido  |
 | `private.telegram_updates`    | Each processed `update_id`, so redeliveries are harmless; kept a week                                     | Bot        |
 | `private.telegram_dialogs`    | A conversation in progress; deleted after an hour                                                         | Bot        |

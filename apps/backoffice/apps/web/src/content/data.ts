@@ -26,6 +26,7 @@ import {
   parseContentList,
   parseDoubts,
   parseFeeds,
+  parseGoneLinks,
   parseHome,
   parseHomeRevision,
   parseLibrary,
@@ -48,6 +49,9 @@ export const getDoubts = () => readFromApi('/api/doubts', parseDoubts);
 
 /** What a page's links may lead to, and the links to it. */
 export const getLinks = () => readFromApi('/api/content/links', parseLinks);
+
+/** Enlaces rotos: the site's links to others that lead nowhere any more, each with where it is. */
+export const getGoneLinks = () => readFromApi('/api/content/gone-links', parseGoneLinks);
 
 /** Redirecciones: every one, by the address it starts from. */
 export const getRedirects = () => readFromApi('/api/redirects', parseRedirects);
