@@ -7,16 +7,16 @@
 backoffice-migrations:
   nameOverride: migrations
   image:
-    tag: '0.28.0.23db105'
+    tag: '0.29.0.4311296'
 backoffice-api:
   nameOverride: api
   image:
-    tag: '0.37.0.5c3b9c2'
+    tag: '0.38.0.4311296'
 backoffice-web:
   nameOverride: web
   image:
-    tag: '0.43.0.5c3b9c2'
+    tag: '0.44.0.4311296'
 backoffice-forms:
   nameOverride: forms
   image:
-    tag: '0.3.26.5c3b9c2'
+    tag: '0.3.27.4311296'
