@@ -7,6 +7,7 @@ import type { Transaction } from 'kysely';
 import { withActor } from '@backoffice/db/actor';
 import { normalizeEmail, normalizePhone } from '@backoffice/domain/identities';
 import { fieldsIn, MERGE_FIELDS } from '@backoffice/domain/outreach';
+import { readSocial } from '@backoffice/domain/socials';
 import { captureException } from '@sentry/node';
 import { sql } from 'kysely';
 
@@ -87,7 +88,7 @@ const WEBSITE = {
 } as const;
 const SOURCES = (max: number) =>
   ({ type: 'array', maxItems: max, items: REQUIRED_TEXT(500) }) as const;
-/** A list of a contact's emails, phones or webs (PLAN R101): ten at most, blanks dropped. */
+/** A list of a contact's emails, phones, webs or profiles (PLAN R101, R123): ten at most, blanks dropped. */
 const LIST = (max: number) => ({ type: 'array', maxItems: 10, items: TEXT(max) }) as const;
 
 const CONTACT_PROPERTIES = {
@@ -97,6 +98,7 @@ const CONTACT_PROPERTIES = {
   emails: LIST(254),
   phones: LIST(50),
   websites: LIST(300),
+  socials: LIST(1000),
   stage: { type: 'string', enum: [...CONTACT_STAGES] },
   ownerId: NULLABLE_UUID,
   // "Solo yo" (true) or "Equipo" (false), PLAN M5, step 6: private only when made, then only ever shared.
@@ -182,7 +184,10 @@ const outreachRefusal = (error: unknown): Refusal | undefined => {
     return new Refusal(409, 'sent');
   }
   // A contact's lists (PLAN R101): the database names the list that isn't of its kind, or has too many.
-  if (code === '23514' && (hint === 'emails' || hint === 'phones' || hint === 'websites')) {
+  if (
+    code === '23514' &&
+    (hint === 'emails' || hint === 'phones' || hint === 'websites' || hint === 'socials')
+  ) {
     return new Refusal(400, 'invalid', { field: hint });
   }
   if (code === '23514' && hint === 'tooMany') {
@@ -204,13 +209,13 @@ const outreachRefusal = (error: unknown): Refusal | undefined => {
 };
 
 /**
- * A contact's emails and phones, normalised as identities are, and its webs trimmed; blanks dropped, repeats once. A
- * list with something that won't normalise is refused by its name.
+ * A contact's emails, phones and profiles, normalised as identities are, and its webs trimmed; blanks dropped, repeats
+ * once. A list with something that won't normalise is refused by its name.
  */
 const normalisedContact = <T extends ContactInput>(input: T): T => {
   const out: ContactInput = { ...input };
   const list = (
-    field: 'emails' | 'phones' | 'websites',
+    field: 'emails' | 'phones' | 'websites' | 'socials',
     normalise: (value: string) => string | undefined,
   ) => {
     if (!Array.isArray(input[field])) {
@@ -227,6 +232,7 @@ const normalisedContact = <T extends ContactInput>(input: T): T => {
   list('emails', normalizeEmail);
   list('phones', normalizePhone);
   list('websites', (value) => (/^https?:\/\/\S+$/iu.test(value.trim()) ? value.trim() : undefined));
+  list('socials', (value) => readSocial(value)?.address);
   return out as T;
 };
 

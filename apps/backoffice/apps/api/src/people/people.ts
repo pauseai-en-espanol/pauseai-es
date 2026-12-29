@@ -4,12 +4,16 @@ import type { AttentionReason, Stage } from '@backoffice/domain/stages';
 import {
   normalizeDiscord,
   normalizeEmail,
+  normalizeIdentity,
   normalizePhone,
   phoneSearchDigits,
 } from '@backoffice/domain/identities';
 import { type MissingDetail, missingDetails } from '@backoffice/domain/missing';
+import { readSocial } from '@backoffice/domain/socials';
 import { OPEN_STAGES } from '@backoffice/domain/stages';
 import { type RawBuilder, sql, type Transaction } from 'kysely';
+
+import { socialIs } from '../socials.js';
 
 /**
  * Onboarding's reads and writes (onboarding spec; staff API spec, M1), in the staff member's `withActor` transaction:
@@ -165,7 +169,8 @@ export interface PeopleFilter {
 
 /**
  * The conditions a filter adds, for the actor `me`. Names match folded and typo-tolerant; phones, emails and Discord
- * usernames exactly, and a phone also by any 2 of its digits or more, however it was written (PLAN R72, R96).
+ * usernames exactly, a phone also by any 2 of its digits or more, however it was written (PLAN R72, R96), and a profile
+ * on a social network by its link or how its user name starts (R123).
  */
 const conditions = (filter: PeopleFilter, me: string): RawBuilder<unknown>[] => {
   const where: RawBuilder<unknown>[] = [sql`p.merged_into IS NULL AND p.anonymised_at IS NULL`];
@@ -185,6 +190,7 @@ const conditions = (filter: PeopleFilter, me: string): RawBuilder<unknown>[] => 
                     OR EXISTS (SELECT 1 FROM app.identities i WHERE i.person_id = p.id
                                 AND ((i.kind IN ('phone', 'email') AND i.value IN (${phone ?? ''}, ${email ?? ''}))
                                      OR (i.kind = 'discord' AND i.value = ${discord ?? ''})
+                                     OR (i.kind = 'social' AND ${socialIs(sql`i.value`, q)})
                                      OR ${inPart})))`);
   }
   if (filter.stages && filter.stages.length > 0) {
@@ -497,8 +503,8 @@ const recentOf = async (trx: Transaction<DB>, me: string): Promise<PersonSummary
   ).rows.map(toSummary);
 
 /**
- * The search from anywhere (PLAN R80): people as Personas finds them (conditions), best first: a phone, email or
- * Discord that is theirs, then the name itself, a word of it starting so, the name containing it, and a name only
+ * The search from anywhere (PLAN R80): people as Personas finds them (conditions), best first: a phone, email, Discord
+ * or profile that is theirs, then the name itself, a word of it starting so, the name containing it, and a name only
  * like it, by how alike. Nothing typed: who I did something with lately.
  */
 export const searchPeople = async (
@@ -511,9 +517,12 @@ export const searchPeople = async (
     return recentOf(trx, me);
   }
   const folded = sql`private.fold_name(${term})`;
-  const exact = [normalizePhone(term), normalizeEmail(term), normalizeDiscord(term)].filter(
-    (value): value is string => value !== undefined,
-  );
+  const exact = [
+    normalizePhone(term),
+    normalizeEmail(term),
+    normalizeDiscord(term),
+    readSocial(term)?.address,
+  ].filter((value): value is string => value !== undefined);
   const owns =
     exact.length === 0
       ? sql`false`
@@ -857,21 +866,20 @@ export const addAttempt = async (
             ${attempt.happenedOn ?? null}::date)`.execute(trx);
 };
 
+/** What someone may add by hand: everything but an Airtable record. */
+export const ADDED_KINDS = ['email', 'phone', 'discord', 'social'] as const;
+export type AddedKind = (typeof ADDED_KINDS)[number];
+
 export type AddIdentityResult = { id: string } | { taken: string | null } | 'invalid';
 
-/** Adds an email, phone or Discord username, normalised; refused if someone else holds it. */
+/** Adds an email, phone, Discord username or profile (PLAN R123), normalised; refused if someone else holds it. */
 export const addIdentity = async (
   trx: Transaction<DB>,
   person: string,
-  kind: 'email' | 'phone' | 'discord',
+  kind: AddedKind,
   raw: string,
 ): Promise<AddIdentityResult> => {
-  const value =
-    kind === 'email'
-      ? normalizeEmail(raw)
-      : kind === 'phone'
-        ? normalizePhone(raw)
-        : normalizeDiscord(raw);
+  const value = normalizeIdentity(kind, raw);
   if (!value) {
     return 'invalid';
   }

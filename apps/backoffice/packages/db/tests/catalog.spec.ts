@@ -524,6 +524,7 @@ const PERSONAL_DATA: readonly string[] = [
   'contacts.person_name',
   'contacts.phones',
   'contacts.role',
+  'contacts.socials',
   'contacts.websites',
   // The books (ADR-0006, personal data spec §9a): who money came from or went to, an entry's concept (which may name
   // whoever was paid), and what a receipt's uploader called it.

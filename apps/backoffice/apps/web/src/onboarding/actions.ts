@@ -60,7 +60,7 @@ export const addAttempt = (
 
 export const addIdentity = (
   id: string,
-  identity: { kind: 'email' | 'phone' | 'discord'; value: string },
+  identity: { kind: 'email' | 'phone' | 'discord' | 'social'; value: string },
 ) => send('POST', `${person(id)}/identities`, identity);
 
 export const removeIdentity = (id: string, identityId: string) =>

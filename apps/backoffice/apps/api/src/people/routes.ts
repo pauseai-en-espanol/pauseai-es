@@ -63,6 +63,8 @@ import {
 } from './message-templates.js';
 import {
   addAttempt,
+  ADDED_KINDS,
+  type AddedKind,
   addIdentity,
   addNote,
   board,
@@ -530,7 +532,7 @@ export const peopleRoutes =
 
     scope.post<{
       Params: { id: string };
-      Body: { kind: 'email' | 'phone' | 'discord'; value: string };
+      Body: { kind: AddedKind; value: string };
     }>(
       '/people/:id/identities',
       {
@@ -541,8 +543,9 @@ export const peopleRoutes =
             required: ['kind', 'value'],
             additionalProperties: false,
             properties: {
-              kind: { type: 'string', enum: ['email', 'phone', 'discord'] },
-              value: TEXT(254),
+              kind: { type: 'string', enum: [...ADDED_KINDS] },
+              // A link as it is copied, with whatever follows its address: longer than any of them once kept.
+              value: TEXT(1000),
             },
           },
         },

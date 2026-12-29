@@ -29,11 +29,14 @@ import { byHappened, describeContactEvent } from '@/outreach/timeline';
 import { SharePanel } from '@/outreach/Visibility';
 import { requireStaff } from '@/session';
 import { AppShell } from '@/shell/AppShell';
+import { SocialProfile } from '@/socials/SocialProfile';
+import { networkNames } from '@/socials/text';
 import { getTeam } from '@/team/data';
 import { Announcer } from '@/ui/Announcer';
 import * as styles from '@/ui/styles';
 
 const t = getTranslator();
+const networks = networkNames(t);
 
 export const metadata: Metadata = { title: t('contacts.title') };
 
@@ -128,7 +131,11 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
               <h2 id="escribirle" className={styles.h3}>
                 {t('contacts.contactDetails')}
               </h2>
-              {contact.emails.length + contact.phones.length + contact.websites.length > 0 ? (
+              {contact.emails.length +
+                contact.phones.length +
+                contact.websites.length +
+                contact.socials.length >
+              0 ? (
                 <dl className={styles.facts}>
                   {contact.emails.length > 0 ? (
                     <>
@@ -173,6 +180,20 @@ const ContactPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                               ) : (
                                 website
                               )}
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
+                    </>
+                  ) : null}
+                  {contact.socials.length > 0 ? (
+                    <>
+                      <dt>{t('contacts.socials')}</dt>
+                      <dd>
+                        <ul className={outreach.bullets}>
+                          {contact.socials.map((address) => (
+                            <li key={address}>
+                              <SocialProfile address={address} networks={networks} />
                             </li>
                           ))}
                         </ul>

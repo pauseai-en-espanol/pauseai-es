@@ -19,6 +19,7 @@ import {
   newContact,
 } from './forms';
 import { RepeatedField, type RepeatedFieldText } from './RepeatedField';
+import { SocialsField, type SocialsFieldText } from './SocialsField';
 import { CONTACT_STAGES, type ContactDetail, type ContactStage, createdId } from './types';
 import { useDisclosure } from './useDisclosure';
 import { VisibilityChoice, type VisibilityText } from './Visibility';
@@ -43,6 +44,7 @@ export interface ContactFormText {
   phone: RepeatedFieldText;
   websites: string;
   website: RepeatedFieldText;
+  socials: SocialsFieldText;
   stage: string;
   stages: Readonly<Record<ContactStage, string>>;
   owner: string;
@@ -60,13 +62,21 @@ export interface ContactFormText {
 type Defaults = Partial<
   Pick<
     ContactDetail,
-    'organisationId' | 'personName' | 'role' | 'emails' | 'phones' | 'websites' | 'stage' | 'owner'
+    | 'organisationId'
+    | 'personName'
+    | 'role'
+    | 'emails'
+    | 'phones'
+    | 'websites'
+    | 'socials'
+    | 'stage'
+    | 'owner'
   >
 >;
 
 /**
  * The fields a contact's two forms share (PLAN R101): their organisation, from the directory or added to it there and
- * then; who they are; any number of emails, phones and webs; where things stand; who owns them.
+ * then; who they are; any number of emails, phones, webs and profiles (R123); where things stand; who owns them.
  */
 const ContactFields = ({
   prefix,
@@ -160,6 +170,11 @@ const ContactFields = ({
         type="url"
         maxLength={300}
         defaultValues={defaults.websites ?? []}
+      />
+      <SocialsField
+        {...field('socials')}
+        text={text.socials}
+        defaultValues={defaults.socials ?? []}
       />
       <Select
         id={`${prefix}-stage`}

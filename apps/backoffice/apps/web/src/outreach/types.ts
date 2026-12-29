@@ -90,6 +90,8 @@ export interface ContactDetail extends ContactSummary {
   emails: string[];
   phones: string[];
   websites: string[];
+  /** Their profiles on social networks (PLAN R123): each one's address. */
+  socials: string[];
   createdAt: string;
 }
 
@@ -396,12 +398,14 @@ export const parseContactDetail = (value: unknown): ContactDetail | undefined =>
   const emails = strings(value.emails);
   const phones = strings(value.phones);
   const websites = strings(value.websites);
+  const socials = strings(value.socials);
   if (
     !summary ||
     organisationId === undefined ||
     emails === undefined ||
     phones === undefined ||
-    websites === undefined
+    websites === undefined ||
+    socials === undefined
   ) {
     return undefined;
   }
@@ -411,6 +415,7 @@ export const parseContactDetail = (value: unknown): ContactDetail | undefined =>
     emails,
     phones,
     websites,
+    socials,
     createdAt: str(value.createdAt) ? value.createdAt : '',
   };
 };

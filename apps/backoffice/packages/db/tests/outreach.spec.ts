@@ -39,19 +39,20 @@ describe('contacts (PLAN R101)', () => {
     });
   });
 
-  it('take any number of emails, phones and webs, tidied, each of its kind, ten at most', async () => {
+  it('take any number of emails, phones, webs and profiles, tidied, each of its kind, ten at most', async () => {
     await inRolledBackTransaction(async (client) => {
       await asStaff(client);
       await client.query(
         `UPDATE app.contacts
             SET emails = '{" Zoe@Ejemplo.test ", ana@ejemplo.test, zoe@ejemplo.test, ""}',
                 phones = '{+34600000003, " ", +34600000002, +34600000003}',
-                websites = '{https://ejemplo.test/berta, ""}'
+                websites = '{https://ejemplo.test/berta, ""}',
+                socials = '{" https://x.com/berta_ej", "", https://instagram.com/berta, https://x.com/berta_ej}'
           WHERE id = $1`,
         [OUTREACH.berta],
       );
       const { rows } = await client.query(
-        'SELECT emails, phones, websites FROM app.contacts WHERE id = $1',
+        'SELECT emails, phones, websites, socials FROM app.contacts WHERE id = $1',
         [OUTREACH.berta],
       );
       // In the order given (never sorted), the first of each once, blanks out: the first email is the one a letter
@@ -60,11 +61,19 @@ describe('contacts (PLAN R101)', () => {
         emails: ['zoe@ejemplo.test', 'ana@ejemplo.test'],
         phones: ['+34600000003', '+34600000002'],
         websites: ['https://ejemplo.test/berta'],
+        socials: ['https://x.com/berta_ej', 'https://instagram.com/berta'],
       });
       for (const [set, field] of [
         ["emails = '{berta}'", 'emails'],
         ["phones = '{600 000 001}'", 'phones'],
         ["websites = '{ejemplo.test}'", 'websites'],
+        ["socials = '{@berta}'", 'socials'],
+        ["socials = '{x.com/berta_ej}'", 'socials'],
+        [`socials = '{https://ejemplo.test/${'a'.repeat(280)}}'`, 'socials'],
+        [
+          `socials = '{${Array.from({ length: 11 }, (_, n) => `https://x.com/berta_${n}`).join(',')}}'`,
+          'tooMany',
+        ],
         [
           `emails = '{${Array.from({ length: 11 }, (_, n) => `p${n}@ejemplo.test`).join(',')}}'`,
           'tooMany',
@@ -464,9 +473,15 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
         ).rows,
       ).toEqual([{ done: false }]);
       await as(client, USERS.outreacher);
-      await client.query("UPDATE app.contacts SET phones = '{+34600000003}' WHERE id = $1", [
-        OUTREACH.privateContact,
-      ]);
+      await client.query(
+        `UPDATE app.contacts SET phones = '{+34600000003}', socials = '{https://x.com/berta_ej,https://t.me/berta_ej}'
+          WHERE id = $1`,
+        [OUTREACH.privateContact],
+      );
+      await client.query(
+        "UPDATE app.contacts SET socials = '{https://instagram.com/berta,https://x.com/berta_ej}' WHERE id = $1",
+        [OUTREACH.berta],
+      );
       expect(
         (
           await client.query<{ done: boolean }>(
@@ -478,15 +493,21 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
       expect(await visible(client, 'app.contacts', OUTREACH.privateContact)).toBe(false);
       expect(
         (
-          await client.query('SELECT person_name, emails, phones FROM app.contacts WHERE id = $1', [
-            OUTREACH.berta,
-          ])
+          await client.query(
+            'SELECT person_name, emails, phones, socials FROM app.contacts WHERE id = $1',
+            [OUTREACH.berta],
+          )
         ).rows,
       ).toEqual([
         {
           person_name: 'Berta Ejemplo',
           emails: ['berta@ejemplo.test', 'carla@ejemplo.test'],
           phones: ['+34600000002', '+34600000003'],
+          socials: [
+            'https://instagram.com/berta',
+            'https://x.com/berta_ej',
+            'https://t.me/berta_ej',
+          ],
         },
       ]);
       const kinds_ = async () =>
@@ -768,6 +789,10 @@ describe('erasure of a contact', () => {
         "UPDATE app.campaign_targets SET notes = 'Llamar', next_action = 'Seguimiento' WHERE id = $1",
         [OUTREACH.pendingTarget],
       );
+      await client.query(
+        "UPDATE app.contacts SET socials = '{https://instagram.com/berta}' WHERE id = $1",
+        [OUTREACH.berta],
+      );
       expect(
         await errorCode(client, 'SELECT private.anonymise_contact($1)', [OUTREACH.berta]),
       ).toBe('42501');
@@ -782,7 +807,7 @@ describe('erasure of a contact', () => {
       expect(await done()).toBe(true);
       expect(await done()).toBe(false);
       const { rows } = await client.query(
-        `SELECT person_name, emails, phones, websites, role, owner_id, organisation_id,
+        `SELECT person_name, emails, phones, websites, socials, role, owner_id, organisation_id,
                 anonymised_at IS NOT NULL AS gone
            FROM app.contacts WHERE id = $1`,
         [OUTREACH.berta],
@@ -792,6 +817,7 @@ describe('erasure of a contact', () => {
         emails: [],
         phones: [],
         websites: [],
+        socials: [],
         role: null,
         owner_id: null,
         organisation_id: OUTREACH.organisation,

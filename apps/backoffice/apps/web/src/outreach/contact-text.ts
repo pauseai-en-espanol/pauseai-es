@@ -1,6 +1,7 @@
 import type { Translator } from '@backoffice/i18n/messages';
 
 import { madridToday } from '@/onboarding/format';
+import { networkNames } from '@/socials/text';
 
 import type { ContactFormText } from './ContactForm';
 import type { EraseText, NoteText } from './ContactPanels';
@@ -36,6 +37,16 @@ export const contactFormText = (t: Translator): ContactFormText => ({
   phone: repeated(t, 'phone'),
   websites: t('contacts.websites'),
   website: repeated(t, 'website'),
+  socials: {
+    label: t('contacts.socials'),
+    hint: t('contacts.socialsHint'),
+    item: String(t.raw('contacts.socialItem')),
+    network: String(t.raw('contacts.socialNetwork')),
+    choose: t('contacts.socialChoose'),
+    add: t('contacts.socialAdd'),
+    remove: String(t.raw('contacts.socialRemove')),
+    networks: networkNames(t),
+  },
   stage: t('contacts.stage'),
   stages: stageNames(t),
   owner: t('contacts.owner'),

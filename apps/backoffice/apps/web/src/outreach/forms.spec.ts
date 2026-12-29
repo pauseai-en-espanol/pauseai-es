@@ -40,6 +40,7 @@ const contact: ContactDetail = {
   emails: ['berta@ejemplo.test', 'secretaria@ejemplo.test'],
   phones: [],
   websites: [],
+  socials: ['https://instagram.com/berta'],
   createdAt: '2026-10-15T10:00:00Z',
 };
 
@@ -49,6 +50,7 @@ const asTyped = {
   personName: 'Berta Ejemplo',
   emails: 'berta@ejemplo.test\nsecretaria@ejemplo.test\n',
   stage: 'to_contact',
+  socials: 'https://instagram.com/berta',
 };
 
 describe('lists as typed', () => {
@@ -79,6 +81,7 @@ describe('a new contact', () => {
           emails: 'berta@ejemplo.test\n\n berta@ejemplo.test \nsecretaria@ejemplo.test',
           phones: '',
           websites: 'https://ejemplo.test',
+          socials: 'https://instagram.com/berta\n\nhttps://x.com/berta_ej',
           stage: 'contacted',
         }),
       ),
@@ -87,6 +90,7 @@ describe('a new contact', () => {
       personName: 'Berta Ejemplo',
       emails: ['berta@ejemplo.test', 'secretaria@ejemplo.test'],
       websites: ['https://ejemplo.test'],
+      socials: ['https://instagram.com/berta', 'https://x.com/berta_ej'],
       stage: 'contacted',
     });
     // A stage that is gone (PLAN R101) is left to the database's default.
@@ -137,6 +141,7 @@ describe("a contact's changes", () => {
           role: 'Secretaría general',
           emails: 'secretaria@ejemplo.test\nberta@ejemplo.test',
           phones: '+34 600 000 000',
+          socials: '',
           ownerId: 'u1',
           organisationId: '',
           stage: 'engaged',
@@ -148,6 +153,7 @@ describe("a contact's changes", () => {
       // The order matters: a letter goes to the first.
       emails: ['secretaria@ejemplo.test', 'berta@ejemplo.test'],
       phones: ['+34 600 000 000'],
+      socials: [],
       ownerId: 'u1',
       organisationId: null,
       stage: 'engaged',

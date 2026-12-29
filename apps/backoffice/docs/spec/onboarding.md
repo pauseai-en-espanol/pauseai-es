@@ -15,9 +15,13 @@ mechanics and security are in its ADR; this spec says what it does for onboardin
   from a CSV, may have no name yet, only a phone or an email (PLAN R37, R56); a later report, the census or a merge
   fills it, and a name, once known, is never emptied.
 - **Identity.** A way to recognise a person: an email, a phone number (E.164), a Discord username (2 to 32 lowercase
-  letters, digits, `_` and `.`, never `..`; PLAN M5), an Airtable record ID (those Global's view
-  brought, until 2026-12). A normalised identity belongs to at most
-  one person, which is what prevents duplicates.
+  letters, digits, `_` and `.`, never `..`; PLAN M5), a profile on a social network (PLAN R123), an Airtable record ID
+  (those Global's view brought, until 2026-12). A normalised identity belongs to at most one person, which is what
+  prevents duplicates.
+- **Profile on a social network** (PLAN R123): kept as its address, written one way whatever was typed or pasted
+  (`https://instagram.com/persona`), which says its network: Instagram, X, TikTok, LinkedIn, YouTube, Facebook, Bluesky,
+  Mastodon, Telegram, Threads, or another web. A new network is a line in `packages/domain/src/socials.ts`, not a
+  migration. A link to a post, a group or an invitation is nobody's profile, and is refused.
 - **Source.** How a record came into the backoffice: `airtable` (until 2026-12), `telegram` (reported to the bot), `census`,
   `manual` (the web app), `csv`. A person keeps all of them, each with a date and who reported it, for the history
   ("Añadido desde …"); since PLAN R58 it is neither shown as a field nor filtered on: the channel is.
@@ -114,11 +118,12 @@ deactivated account keeps it without the badge.
 - **Onboarding Pipeline** (`/pipeline`; Embudo until D14): a board by stage, each column under its stage's pill
   and a rule in its colour; its cards leave the stage out. Filters: owner, province, "Canal de alta", "Fecha de
   alta" known or not, in the community or not, needs attention.
-- **Personas:** a searchable list (name, email, phone; typo-tolerant), as rows from a tablet up: Persona · Etapa ·
-  Responsable · Siguiente paso · Falta, lined up down the page; on a phone each row is a card (PLAN R62). Exportable to
-  CSV by admins only, and every export is audited. How many it finds is said above it, and a counter for each stage,
-  with its stage's icon in its colour (PLAN R66), with the rest of the filters, is that stage's filter; the other
-  filters are folded under "Más filtros", and those on are listed, each with a link that takes it off (PLAN R59).
+- **Personas:** a searchable list (name, email, phone, user name; typo-tolerant), as rows from a tablet up: Persona ·
+  Etapa · Responsable · Siguiente paso · Falta, lined up down the page; on a phone each row is a card (PLAN R62).
+  Exportable to CSV by admins only, and every export is audited. How many it finds is said above it, and a counter for
+  each stage, with its stage's icon in its colour (PLAN R66), with the rest of the filters, is that stage's filter;
+  the other filters are folded under "Más filtros", and those on are listed, each with a link that takes it off (PLAN
+  R59).
 - **Persona:** profile, identities, community presence, timeline. Quick actions: log a contact attempt (channel and
   outcome presets), set the next action, change stage, assign, add a note, open a WhatsApp chat with a prepared message
   ([§7.3](#73-whatsapp-handover-links)), copy the email address. Laid out to read first and edit in place (PLAN R57):
@@ -131,10 +136,11 @@ deactivated account keeps it without the badge.
   owner follows the name (PLAN R90), a card each for contact, profile, sign-up and community, and census, edited in the
   card; merging, the team account and their data under "Más acciones". The sign-up's day is written once: the card "Alta
   y comunidad" tells only what changed in the group since ("Salió del grupo el …", "Volvió al grupo el …"; PLAN R58).
-  The contact card lists each phone, email and Discord username on one line, its kind's icon, the value and "Quitar";
-  below them one field, "Añadir teléfono, correo o Discord", takes any of the three and tells which it is from what is
-  typed (PLAN R63). Fields side by side keep their boxes in line whatever their labels (PLAN R64), and sit side by
-  side only where their form has room for them, wherever it is on the page (PLAN R91).
+  The contact card lists each phone, email, Discord username and profile on one line, its kind's icon, the value and
+  "Quitar"; a profile's opens it. Below them one field, "Añadir teléfono, correo o red social", takes any of them and
+  tells which it is from what is typed (PLAN R63). A user name alone doesn't say its network, so "Añadir" asks, with a
+  button for each it could be from (PLAN R123). Fields side by side keep their boxes in line whatever their labels
+  (PLAN R64), and sit side by side only where their form has room for them, wherever it is on the page (PLAN R91).
 - **Añadir rápido:** a phone, an email or a Discord username, the name if known, "Canal de alta", "Fecha de alta"
   (today, emptied when nobody knows), optional note. Duplicates are checked as you type.
 - **Bandeja:** records awaiting a decision: possible duplicates and conflicting values. A possible duplicate is

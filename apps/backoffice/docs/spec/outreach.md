@@ -13,12 +13,15 @@ relationship stands. Kept small on purpose (PLAN R101): the outreach repo's form
   (Organizaciones). It has a type, territory (state, autonomous community or province) and website.
 - **Contact:** a person we want a relationship with, an organisation's inbox, or a person at an organisation; never
   nobody (PLAN R99). A contact has an organisation **from the directory** (or none), a person's name, a role, any
-  number of **emails, phones and webs** (ten of each at most), an owner, a **stage** and who sees it. Nothing else:
-  no listing name of its own, no greeting treatment, no territory, sector, level, tags, reason or sources. In the
-  form, an organisation the directory lacks is added there and then ("Otra…").
-- **Emails, phones and webs:** each list in the order given, blanks and repeats out. An email is kept in lower case;
-  a phone in its international form (+34…); a web starts with `http://` or `https://`. A letter goes to the first
-  email, the others in copy; WhatsApp opens the first phone.
+  number of **emails, phones, webs and social profiles** (ten of each at most), an owner, a **stage** and who sees it.
+  Nothing else: no listing name of its own, no greeting treatment, no territory, sector, level, tags, reason or
+  sources. In the form, an organisation the directory lacks is added there and then ("Otra…").
+- **Emails, phones, webs and profiles:** each list in the order given, blanks and repeats out. An email is kept in
+  lower case; a phone in its international form (+34…); a web starts with `http://` or `https://`. A letter goes to
+  the first email, the others in copy; WhatsApp opens the first phone. A profile on a social network is kept as its
+  address ([onboarding §1](onboarding.md), PLAN R123): the form takes who they are there and which network it is, or a
+  link, which says it by itself; their page shows the name, which opens it. Contactos finds someone by a profile's
+  link or by how their user name starts.
 - **Campaign:** a goal, a language, a sender, **one letter** (a template with its sources) and a list of
   **targets** (contact × campaign).
 - **Timeline:** the same append-only pattern as onboarding. Contacts and organisations both have one (PLAN M5,
@@ -78,10 +81,10 @@ or private to whoever made it ("Solo yo", said as "Solo tú lo ves", never by co
   contact's timeline says it was shared. What was written while it was private stays private, unless whoever shares
   ticks "Compartir también mis notas" (unticked to start; PLAN R52): then its notes and events go to the team too.
   A team contact belongs to a team organisation, or none: a private one is shared first.
-- **Sharing a contact the team already has**: when a team contact shares an email or a phone, its page offers to
-  merge into it. The team's keeps its details and takes the ones it lacks (an organisation only if it is the team's),
-  its emails, phones and webs first and the private one's after, the private timeline moves over (still private,
-  unless "Compartir también mis notas" is ticked), and the private contact goes.
+- **Sharing a contact the team already has**: when a team contact shares an email, a phone or a profile, its page
+  offers to merge into it. The team's keeps its details and takes the ones it lacks (an organisation only if it is the
+  team's), its emails, phones, webs and profiles first and the private one's after, the private timeline moves over
+  (still private, unless "Compartir también mis notas" is ticked), and the private contact goes.
 - **Duplicates:** a private contact never blocks, matches or reveals anyone else's: there is no check across them.
 - **Campaigns write to team contacts only**: picking targets offers only the team's, and the database refuses one
   that isn't.

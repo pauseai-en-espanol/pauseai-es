@@ -163,7 +163,7 @@
   },
   {
     "name": "anyone merges someone else's private contact",
-    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "file": "db/migrations/20261229150100_socials.sql",
     "old": "     WHERE c.id = private_contact AND c.private_to = private.current_user_id() AND c.anonymised_at IS NULL",
     "new": "     WHERE c.id = private_contact AND c.private_to IS NOT NULL AND c.anonymised_at IS NULL",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
@@ -171,7 +171,7 @@
   },
   {
     "name": "a merge drops the phones the team contact lacked",
-    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "file": "db/migrations/20261229150100_socials.sql",
     "old": "           phones = (c.phones || mine.phones)[1:10],",
     "new": "           phones = c.phones,",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
@@ -267,7 +267,7 @@
   },
   {
     "name": "a merge never takes the private timeline along when asked (R52)",
-    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "file": "db/migrations/20261229150100_socials.sql",
     "old": "CASE WHEN current_setting('app.share_history', true) = 'on' THEN NULL ELSE e.private_to END",
     "new": "e.private_to",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
@@ -275,7 +275,7 @@
   },
   {
     "name": "a merge takes the private timeline along unasked (R52)",
-    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "file": "db/migrations/20261229150100_socials.sql",
     "old": "CASE WHEN current_setting('app.share_history', true) = 'on' THEN NULL ELSE e.private_to END",
     "new": "NULL",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
@@ -327,7 +327,7 @@
   },
   {
     "name": "a merge puts a team contact at a private organisation (PLAN R101)",
-    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "file": "db/migrations/20261229150100_socials.sql",
     "old": "WHERE o.id = mine.organisation_id AND o.private_to IS NULL)),",
     "new": "WHERE o.id = mine.organisation_id)),",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
@@ -335,7 +335,7 @@
   },
   {
     "name": "a merge leaves a team contact at no organisation though the private one's is the team's (PLAN R101)",
-    "file": "db/migrations/20261213140000_simpler_contacts.sql",
+    "file": "db/migrations/20261229150100_socials.sql",
     "old": "organisation_id = coalesce(c.organisation_id, (SELECT o.id FROM app.organisations o",
     "new": "organisation_id = coalesce(c.organisation_id, (SELECT NULL::uuid FROM app.organisations o",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",

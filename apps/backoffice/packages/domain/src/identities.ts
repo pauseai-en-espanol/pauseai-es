@@ -1,21 +1,17 @@
 import { type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js/min';
 
+import { type Network, NETWORKS, readSocial, socialOn } from './socials.js';
+import { visible } from './visible.js';
+
 /**
  * Ways to recognise a person (onboarding spec, concepts): a normalised identity belongs to at most one person, which
  * is what keeps one human from becoming two records. The database checks the same shapes (migration onboarding).
  */
-export const IDENTITY_KINDS = ['email', 'phone', 'discord', 'airtable'] as const;
+export const IDENTITY_KINDS = ['email', 'phone', 'discord', 'airtable', 'social'] as const;
 export type IdentityKind = (typeof IDENTITY_KINDS)[number];
 
 /** Spain is where the community is: a number written without a country code is Spanish. */
 export const DEFAULT_REGION: CountryCode = 'ES';
-
-/**
- * What was typed or pasted without its invisible marks (Unicode's format characters, PLAN R97): WhatsApp and phones
- * copy a number or an address with direction marks around it (U+202A…U+202C, U+2066…U+2069, U+200E), which nobody
- * sees in a field and nobody means to keep.
- */
-const visible = (raw: string): string => raw.replaceAll(/\p{Cf}/gu, '');
 
 /**
  * What a phone is written with (PLAN R63, R72), once its invisible marks are gone: digits, spaces of any kind, `+`,
@@ -79,13 +75,19 @@ export const normalizeAirtableId = (raw: string): string | undefined => {
 /**
  * Which kind a value typed in Contacto is (PLAN R63), so nobody chooses it: an @ after the first character makes it an
  * email; only digits, spaces, `+`, brackets, dots and dashes, a phone; anything else, a Discord username (with or
- * without its @). Invisible marks pasted with it don't count (R97). Undefined when it isn't a valid one of what it
- * looks like: a number too short is no Discord name.
+ * without its @). Before any of that, a link, or a name with its server, is a profile on a social network (R123): one
+ * may have an @ in it. Invisible marks pasted with it don't count (R97). Undefined when it isn't a valid one of what
+ * it looks like: a number too short is no Discord name.
  */
-export const inferIdentityKind = (raw: string): 'email' | 'phone' | 'discord' | undefined => {
+export const inferIdentityKind = (
+  raw: string,
+): 'email' | 'phone' | 'discord' | 'social' | undefined => {
   const value = visible(raw).trim();
   if (value === '') {
     return undefined;
+  }
+  if (readSocial(value)) {
+    return 'social';
   }
   if (value.indexOf('@') > 0) {
     return normalizeEmail(value) === undefined ? undefined : 'email';
@@ -136,6 +138,21 @@ export const phoneSearchDigits = (
 export const mayBeDiscord = (raw: string): boolean =>
   inferIdentityKind(raw) !== 'discord' && normalizeDiscord(raw) !== undefined;
 
+/**
+ * Where a user name typed in Contacto may be from (PLAN R123): by itself it doesn't say, and only whoever typed it
+ * knows, so they are asked. None for what already says what it is: a link, an email, a phone or something like one.
+ */
+export const networksOf = (raw: string): readonly ('discord' | Network)[] => {
+  const value = visible(raw).trim();
+  if (/[\s/]/u.test(value) || value.lastIndexOf('@') > 0 || WRITTEN_AS_PHONE.test(value)) {
+    return [];
+  }
+  return [
+    ...(normalizeDiscord(value) === undefined ? [] : (['discord'] as const)),
+    ...NETWORKS.filter((network) => network !== 'other' && socialOn(network, value) !== undefined),
+  ];
+};
+
 export const normalizeIdentity = (kind: IdentityKind, raw: string): string | undefined =>
   kind === 'email'
     ? normalizeEmail(raw)
@@ -143,7 +160,9 @@ export const normalizeIdentity = (kind: IdentityKind, raw: string): string | und
       ? normalizePhone(raw)
       : kind === 'discord'
         ? normalizeDiscord(raw)
-        : normalizeAirtableId(raw);
+        : kind === 'social'
+          ? readSocial(raw)?.address
+          : normalizeAirtableId(raw);
 
 /**
  * The letters the database folds (private.fold_name) and their plain forms: the accents of Spanish, Catalan,

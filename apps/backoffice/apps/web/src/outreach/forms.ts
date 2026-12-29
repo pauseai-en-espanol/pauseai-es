@@ -52,6 +52,7 @@ export interface ContactInput {
   emails?: string[];
   phones?: string[];
   websites?: string[];
+  socials?: string[];
   stage?: string;
   ownerId?: string | null;
   /** "Solo yo" (PLAN M5, step 6): only when made, and false to share it with the team. */
@@ -61,8 +62,8 @@ export interface ContactInput {
 }
 
 const CONTACT_TEXTS = ['personName', 'role'] as const;
-/** A contact's emails, phones and webs: any number of each, one box each in the form. */
-export const CONTACT_LISTS = ['emails', 'phones', 'websites'] as const;
+/** A contact's emails, phones, webs and profiles: any number of each, one box each in the form. */
+export const CONTACT_LISTS = ['emails', 'phones', 'websites', 'socials'] as const;
 
 /** The organisation choice that adds one to the directory, named in its own box ("Otra…"). */
 export const ANOTHER_ORGANISATION = 'otra';

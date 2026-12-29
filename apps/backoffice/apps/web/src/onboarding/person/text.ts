@@ -1,5 +1,7 @@
 import type { Translator } from '@backoffice/i18n/messages';
 
+import { networkNames } from '@/socials/text';
+
 import { madridToday } from '../format';
 import { placeText } from '../place/text';
 import {
@@ -33,6 +35,7 @@ export const personPageText = (t: Translator) => {
       phone: t('person.identityKinds.phone'),
       discord: t('person.identityKinds.discord'),
       airtable: t('person.identityKinds.airtable'),
+      social: t('person.identityKinds.social'),
     },
     happened: {
       label: t('person.happenedOn'),
@@ -74,9 +77,17 @@ export const personPageText = (t: Translator) => {
         phone: raw('person.identityWillBe.phone'),
         email: raw('person.identityWillBe.email'),
         discord: raw('person.identityWillBe.discord'),
+        social: raw('person.identityWillBe.social'),
+        /** Somewhere that is no network we know: a page of their own. */
+        page: raw('person.identityWillBe.page'),
+        /** A user name, which doesn't say of which network. */
+        asked: t('person.identityWillBe.asked'),
       },
-      discordWithAt: t('person.identityDiscordWithAt'),
+      userNameWithAt: t('person.identityUserNameWithAt'),
+      whichNetwork: raw('person.identityWhichNetwork'),
+      networks: networkNames(t),
       notValid: t('person.identityNotValid'),
+      notProfile: t('person.identityNotProfile'),
       unknown: t('person.identityUnknown'),
       missing: t('person.identityMissing'),
       added: t('person.identityAdded'),
@@ -86,6 +97,7 @@ export const personPageText = (t: Translator) => {
         phone: t('person.identityAlreadyHere.phone'),
         email: t('person.identityAlreadyHere.email'),
         discord: t('person.identityAlreadyHere.discord'),
+        social: t('person.identityAlreadyHere.social'),
       },
       remove: raw('person.removeIdentity'),
       removeShort: t('person.removeIdentityShort'),

@@ -110,6 +110,7 @@ describe('outreach answers', () => {
         emails: ['berta@ejemplo.test', 'secretaria@ejemplo.test'],
         phones: [],
         websites: ['https://ejemplo.test'],
+        socials: ['https://instagram.com/berta'],
         createdAt: '2026-10-15T10:00:00Z',
       },
       targets: [
@@ -148,6 +149,25 @@ describe('outreach answers', () => {
     expect(page?.contact.emails).toEqual(['berta@ejemplo.test', 'secretaria@ejemplo.test']);
     expect(page?.targets[0]?.campaign.name).toBe('Carta de ejemplo');
     expect(page?.timeline.map((event) => event.actor)).toEqual([ana, ana.userId]);
+  });
+
+  it("reads a contact's profiles, none from an API that doesn't say yet (PLAN R123)", () => {
+    const contact = {
+      ...summary,
+      organisationId: summary.organisation.id,
+      emails: [],
+      phones: [],
+      websites: [],
+      createdAt: '2026-10-15T10:00:00Z',
+    };
+    const read = (socials: object) =>
+      parseContactPage({ contact: { ...contact, ...socials }, targets: [], timeline: [] })?.contact
+        .socials;
+    expect(read({ socials: ['https://instagram.com/berta'] })).toEqual([
+      'https://instagram.com/berta',
+    ]);
+    expect(read({})).toEqual([]);
+    expect(read({ socials: 'https://instagram.com/berta' })).toBeUndefined();
   });
 
   it('refuses a contact whose emails are not a list of texts', () => {

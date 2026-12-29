@@ -689,6 +689,37 @@ export const identityRow = css({
 /** An icon beside its words: the text's size, never on its own. */
 export const identityIcon = css({ width: '4', height: '4', flex: 'none', color: 'fg.muted' });
 
+/** A network's own mark, as the other icons are. */
+export const networkIcon = css({ display: 'inline-flex', flex: 'none', color: 'fg.muted' });
+
+/** Which network a user name is of: the question, which takes the focus, and a button for each. */
+export const networkQuestion = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '2',
+  paddingBlock: '2',
+  '& > p': { overflowWrap: 'anywhere' },
+  '& > p:focus': { outline: 'none' },
+});
+
+export const networkChoices = css({ display: 'flex', flexWrap: 'wrap', gap: '2' });
+
+export const networkChoice = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '2',
+  minHeight: '11',
+  paddingInline: '3',
+  borderRadius: 'md',
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: 'border.default',
+  bg: 'bg.canvas',
+  color: 'fg.default',
+  cursor: 'pointer',
+  _hover: { bg: 'bg.subtle' },
+});
+
 /** An icon inside a button, before its word. */
 export const buttonIcon = css({ width: '4', height: '4', flex: 'none' });
 

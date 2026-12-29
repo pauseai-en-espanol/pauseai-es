@@ -72,7 +72,8 @@ export interface MessageTemplate {
 
 export interface Identity {
   id: string;
-  kind: 'email' | 'phone' | 'discord' | 'airtable';
+  /** `social`: a profile on a social network, kept as its address (PLAN R123). */
+  kind: 'email' | 'phone' | 'discord' | 'airtable' | 'social';
   value: string;
   verified: boolean;
   source: string;
@@ -410,7 +411,7 @@ export const parseSummary = (value: unknown): PersonSummary | undefined => {
   return fields && sources ? { ...fields, sources } : undefined;
 };
 
-const IDENTITY_KINDS: readonly unknown[] = ['email', 'phone', 'discord', 'airtable'];
+const IDENTITY_KINDS: readonly unknown[] = ['email', 'phone', 'discord', 'airtable', 'social'];
 
 const parseIdentity = (value: unknown): Identity | undefined =>
   isRecord(value) && str(value.id) && IDENTITY_KINDS.includes(value.kind) && str(value.value)

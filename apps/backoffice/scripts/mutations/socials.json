@@ -1,0 +1,344 @@
+[
+  {
+    "name": "a user name keeps its capitals, so one profile is two",
+    "file": "packages/domain/src/socials.ts",
+    "old": "const name = raw.replace(/^@/u, '').toLowerCase();\n    return shape.test(name)",
+    "new": "const name = raw.replace(/^@/u, '');\n    return shape.test(name)",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a link to a post is read as a profile",
+    "file": "packages/domain/src/socials.ts",
+    "old": "path.length === 1 && !taken.includes(path[0]?.toLowerCase() ?? '') ? path[0] : undefined;",
+    "new": "path[0];",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a network's own page is read as someone's",
+    "file": "packages/domain/src/socials.ts",
+    "old": "path.length === 1 && !taken.includes(path[0]?.toLowerCase() ?? '') ? path[0] : undefined;",
+    "new": "path.length === 1 ? path[0] : undefined;",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a video on TikTok is read as a profile",
+    "file": "packages/domain/src/socials.ts",
+    "old": "  path.length === 1 && path[0]?.startsWith('@') ? path[0] : undefined;\n\n/** A user",
+    "new": "  path[0]?.startsWith('@') ? path[0] : undefined;\n\n/** A user",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a site whose name ends as a network's is that network",
+    "file": "packages/domain/src/socials.ts",
+    "old": "host === known || host.endsWith(`.${known}`)",
+    "new": "host.endsWith(known)",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a network's mobile address is another site",
+    "file": "packages/domain/src/socials.ts",
+    "old": "host === known || host.endsWith(`.${known}`)",
+    "new": "host === known",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a YouTube channel's number loses its capitals",
+    "file": "packages/domain/src/socials.ts",
+    "old": "return /^UC[\\w-]{22}$/u.test(id) ? { path: raw, name: id } : undefined;",
+    "new": "return /^UC[\\w-]{22}$/u.test(id) ? { path: raw.toLowerCase(), name: id } : undefined;",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a Bluesky name without dots is refused",
+    "file": "packages/domain/src/socials.ts",
+    "old": "typed.includes('.') ? typed : `${typed}.bsky.social`",
+    "new": "typed",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "Medium's people are on Mastodon",
+    "file": "packages/domain/src/socials.ts",
+    "old": "at !== undefined && !isAt(url.hostname, NOT_MASTODON)",
+    "new": "at !== undefined",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a link with a password in it is taken",
+    "file": "packages/domain/src/socials.ts",
+    "old": "HOST.test(url.hostname) && url.username === '' && url.password === '' ? url : undefined",
+    "new": "HOST.test(url.hostname) ? url : undefined",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "an address longer than the database keeps is taken",
+    "file": "packages/domain/src/socials.ts",
+    "old": "social.address.length <= MAX_SOCIAL ? social : undefined",
+    "new": "social",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a link to one network counts for another",
+    "file": "packages/domain/src/socials.ts",
+    "old": "return social?.network === network ? social : undefined;",
+    "new": "return social;",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a link's invisible marks are kept",
+    "file": "packages/domain/src/socials.ts",
+    "old": "  const value = visible(raw).trim();\n  const written",
+    "new": "  const value = raw.trim();\n  const written",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a form shows a name that writes another address",
+    "file": "packages/domain/src/socials.ts",
+    "old": "          socialOn(social.network, social.name)?.address === social.address\n",
+    "new": "          social.name !== ''\n",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a search takes two letters",
+    "file": "packages/domain/src/socials.ts",
+    "old": "name.length >= SOCIAL_SEARCH_LETTERS &&",
+    "new": "name.length >= 2 &&",
+    "cmd": "pnpm exec vitest run src/socials.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a user name typed alone is Discord's, unasked",
+    "file": "packages/domain/src/identities.ts",
+    "old": "    ...NETWORKS.filter((network) => network !== 'other' && socialOn(network, value) !== undefined),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/identities.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "it asks which network a phone is from",
+    "file": "packages/domain/src/identities.ts",
+    "old": " || WRITTEN_AS_PHONE.test(value)) {\n    return [];",
+    "new": ") {\n    return [];",
+    "cmd": "pnpm exec vitest run src/identities.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "it asks which network an email is from",
+    "file": "packages/domain/src/identities.ts",
+    "old": "value.lastIndexOf('@') > 0 || ",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/identities.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a link isn't read as a profile in Contacto",
+    "file": "packages/domain/src/identities.ts",
+    "old": "  if (readSocial(value)) {\n    return 'social';\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/identities.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "anything passes for a volunteer's profile",
+    "file": "db/migrations/20261229150100_socials.sql",
+    "old": "    WHEN 'social' THEN value ~ '^https?://[^/[:space:]]+\\.[^[:space:]]+$' AND length(value) <= 300",
+    "new": "    WHEN 'social' THEN true",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/onboarding.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "anything passes for a contact's profile",
+    "file": "db/migrations/20261229150100_socials.sql",
+    "old": "      IF value !~ '^https?://[^/[:space:]]+\\.[^[:space:]]+$' OR length(value) > 300 THEN",
+    "new": "      IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a contact takes eleven profiles",
+    "file": "db/migrations/20261229150100_socials.sql",
+    "old": "\n       OR cardinality(NEW.socials) > 10 THEN",
+    "new": " THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a contact's profiles change without their rules",
+    "file": "db/migrations/20261229150100_socials.sql",
+    "old": "UPDATE OF emails, phones, websites, socials ON",
+    "new": "UPDATE OF emails, phones, websites ON",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "erasing a contact keeps its profiles",
+    "file": "db/migrations/20261229150100_socials.sql",
+    "old": "websites = '{}', socials = '{}',",
+    "new": "websites = '{}',",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a merge drops the private contact's profiles",
+    "file": "db/migrations/20261229150100_socials.sql",
+    "old": "           websites = (c.websites || mine.websites)[1:10],\n           socials = (c.socials || mine.socials)[1:10]",
+    "new": "           websites = (c.websites || mine.websites)[1:10]",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a contact's profiles aren't marked as personal data",
+    "file": "db/migrations/20261229150100_socials.sql",
+    "old": "COMMENT ON COLUMN app.contacts.socials IS 'personal data';",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/catalog.spec.ts tests/outreach.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "Personas doesn't find a profile",
+    "file": "apps/api/src/people/people.ts",
+    "old": "\n                                     OR (i.kind = 'social' AND ${socialIs(sql`i.value`, q)})",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/people-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a profile is found by the network's name",
+    "file": "apps/api/src/socials.ts",
+    "old": "starts_with(lower(regexp_replace(${address}, '^.*[/=]@?', '')), ${sought.starts})",
+    "new": "strpos(lower(${address}), ${sought.starts}) > 0",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/people-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Contactos doesn't find a profile",
+    "file": "apps/api/src/outreach/outreach.ts",
+    "old": " OR ${socialsHave(filter.q)}",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the search from anywhere doesn't find a contact by a profile",
+    "file": "apps/api/src/outreach/outreach.ts",
+    "old": " OR ${socialsHave(q)}",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a team contact with the same profile isn't offered",
+    "file": "apps/api/src/outreach/outreach.ts",
+    "old": "\n                                       OR m.socials && c.socials",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a contact's profile is kept as it was pasted",
+    "file": "apps/api/src/outreach/routes.ts",
+    "old": "list('socials', (value) => readSocial(value)?.address);",
+    "new": "list('socials', (value) => value);",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a contact from an API without profiles can't be read",
+    "file": "apps/web/src/outreach/types.ts",
+    "old": "  value === undefined || value === null\n    ? []\n    : Array.isArray(value) && value.every(str)",
+    "new": "  value === null\n    ? []\n    : Array.isArray(value) && value.every(str)",
+    "cmd": "pnpm exec vitest run src/outreach/types.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a contact's profiles aren't sent",
+    "file": "apps/web/src/outreach/forms.ts",
+    "old": "['emails', 'phones', 'websites', 'socials'] as const",
+    "new": "['emails', 'phones', 'websites'] as const",
+    "cmd": "pnpm exec vitest run src/outreach/forms.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a user name is added without asking its network",
+    "file": "apps/web/src/onboarding/person/Identities.tsx",
+    "old": "    setAsking(networks.length > 0);\n",
+    "new": "",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "cmd": "pnpm exec playwright test tests/onboarding.spec.ts --project chromium -g \"Contacto takes\"",
+    "cwd": "e2e",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "the question doesn't take the focus",
+    "file": "apps/web/src/onboarding/person/Identities.tsx",
+    "old": "      question.current?.focus();\n",
+    "new": "",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "cmd": "pnpm exec playwright test tests/onboarding.spec.ts --project chromium -g \"Contacto takes\"",
+    "cwd": "e2e",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "the network chosen isn't the one added",
+    "file": "apps/web/src/onboarding/person/Identities.tsx",
+    "old": "{ kind: 'social', value: socialOn(network, value)?.address ?? typed }",
+    "new": "{ kind: 'social', value: socialOn('threads', value)?.address ?? typed }",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "cmd": "pnpm exec playwright test tests/onboarding.spec.ts --project chromium -g \"Contacto takes\"",
+    "cwd": "e2e",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a profile in Contacto opens nothing",
+    "file": "apps/web/src/socials/SocialProfile.tsx",
+    "old": "href={social.address}",
+    "new": "",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "cmd": "pnpm exec playwright test tests/onboarding.spec.ts --project chromium -g \"Contacto takes\"",
+    "cwd": "e2e",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a pasted link doesn't choose its network",
+    "file": "apps/web/src/outreach/SocialsField.tsx",
+    "old": "...(known === undefined ? {} : { network: known })",
+    "new": "",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "cmd": "pnpm exec playwright test tests/outreach.spec.ts --project chromium -g \"with two emails\"",
+    "cwd": "e2e",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a user name without its network is dropped, unsaid",
+    "file": "apps/web/src/outreach/SocialsField.tsx",
+    "old": "?.address) ?? typed;",
+    "new": "?.address) ?? '';",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "cmd": "pnpm exec playwright test tests/outreach.spec.ts --project chromium -g \"with two emails\"",
+    "cwd": "e2e",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a new row of the profiles doesn't take the focus",
+    "file": "apps/web/src/outreach/SocialsField.tsx",
+    "old": "              setFocus(key);\n",
+    "new": "",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "cmd": "pnpm exec playwright test tests/outreach.spec.ts --project chromium -g \"with two emails\"",
+    "cwd": "e2e",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  }
+]

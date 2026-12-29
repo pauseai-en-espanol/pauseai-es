@@ -5,6 +5,7 @@ import {
   foldName,
   inferIdentityKind,
   mayBeDiscord,
+  networksOf,
   normalizeAirtableId,
   normalizeDiscord,
   normalizeEmail,
@@ -229,11 +230,52 @@ describe('Airtable record ids', () => {
   });
 });
 
+describe('a profile on a social network, in Contacto (PLAN R123)', () => {
+  it('is told by its link, even one with an @ in it, or by a name with its server', () => {
+    for (const raw of [
+      'https://www.instagram.com/persona/',
+      'tiktok.com/@persona.ejemplo',
+      '@persona@social.ejemplo.test',
+      'https://ejemplo.test/persona',
+    ]) {
+      expect(inferIdentityKind(raw), raw).toBe('social');
+      expect(networksOf(raw), raw).toEqual([]);
+    }
+    // A link to a post is nobody's profile.
+    expect(inferIdentityKind('https://x.com/persona/status/1')).toBeUndefined();
+  });
+
+  it('may be any network’s where that user name is possible, for whoever typed it to say', () => {
+    expect(networksOf('@persona_ej')).toEqual([
+      'discord',
+      'instagram',
+      'x',
+      'tiktok',
+      'linkedin',
+      'youtube',
+      'telegram',
+      'threads',
+    ]);
+    expect(networksOf('persona-ejemplo')).toEqual(['linkedin', 'youtube', 'bluesky']);
+    expect(networksOf('@612345678')).toContain('discord');
+  });
+
+  it('isn’t asked about for what already says what it is, nor for what is nobody’s', () => {
+    for (const raw of ['', ' ', '612345678', '612', 'ana@ejemplo.test', 'ana@', 'ana maría', '€']) {
+      expect(networksOf(raw), raw).toEqual([]);
+    }
+  });
+});
+
 describe('normalizeIdentity', () => {
   it('normalises by kind', () => {
     expect(normalizeIdentity('email', 'A@B.TEST')).toBe('a@b.test');
     expect(normalizeIdentity('phone', '612345678')).toBe('+34612345678');
     expect(normalizeIdentity('airtable', 'nope')).toBeUndefined();
+    expect(normalizeIdentity('social', 'instagram.com/Persona')).toBe(
+      'https://instagram.com/persona',
+    );
+    expect(normalizeIdentity('social', '@persona')).toBeUndefined();
   });
 });
 

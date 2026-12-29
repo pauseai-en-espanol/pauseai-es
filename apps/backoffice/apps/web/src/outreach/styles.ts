@@ -101,3 +101,14 @@ export const repeatedRow = css({
   alignItems: 'center',
   '& > input': { flex: '1 1 16rem', minWidth: '0' },
 });
+
+/** One of a contact's profiles: who they are there, then its network and "Quitar", on one line where they fit. */
+export const socialRow = css({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '2',
+  alignItems: 'center',
+  marginBlockEnd: '2',
+  '& > input': { flex: '2 1 18rem', minWidth: '0' },
+  '& > select': { flex: '1 1 10rem', minWidth: '0' },
+});

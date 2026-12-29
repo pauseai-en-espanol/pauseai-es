@@ -61,7 +61,7 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 |                               | `summary`: the card's one-line internal summary (≤ 200, personal data; M5, step 4)                        |            |
 | `arrival_channels`            | "Canal de alta"'s list, edited by admins in Ajustes; `key` marks the bot's and Global's                   | Onboarding |
 | `identities`                  | `(kind, value)` unique, `person_id`, verified, source, first seen; kinds: email, phone,                   | Onboarding |
-|                               | Discord username (M5), Airtable record                                                                    |            |
+|                               | Discord username (M5), a social profile's address (`social`, R123), Airtable record                       |            |
 | `person_sources`              | Each source a person came from, with date, reporter and external reference                                | Onboarding |
 | `community_presence`          | Stays: `(person_id, joined_on, left_on, chat, *_reported_by)`; one open at a time (R56)                   | Onboarding |
 | `person_events`               | The timeline. Append-only; only anonymisation redacts it. `happened_on`: its day, M5                      | Onboarding |
@@ -72,7 +72,7 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 | `skills`, `interests`         | Lists edited in settings, and the people linked to them                                                   | Onboarding |
 | `organisations`               | Outreach organisations (their old `notes` column became their first note, then went)                      | Outreach   |
 | `organisation_notes`          | An organisation's timeline of notes. Append-only. `happened_on`: its day (M5, step 6)                     | Outreach   |
-| `contacts`                    | Outreach contacts: organisation, person, role, emails, phones, webs, owner, stage (R101)                  | Outreach   |
+| `contacts`                    | Outreach contacts: organisation, person, role, emails, phones, webs, `socials` (R123), owner, stage       | Outreach   |
 |                               | `private_to` on these four outreach tables: the one staff member who alone sees a row, or                 | Outreach   |
 |                               | null for the team's ("Solo yo", M5, step 6)                                                               |            |
 | `campaigns`                   | Goal, language, sender, status, owner                                                                     | Outreach   |

@@ -1181,6 +1181,14 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   wherever the picture is, so nobody has to remember it in each caption; the home page's photos no longer say it
   themselves. Claude's: the words are shown as they're written, since each author asks to be named their own way; and
   the writing assistant brings it with a picture it adds, but learns only whether the others have one.
+- **R123. Volunteers and contacts have their profiles on social networks** (Dani, 2026-12-29: "añadir la posibilidad de
+  social handles de los voluntarios (y supongo que también de los contactos)"; the proposal approved the same day;
+  onboarding spec §1, outreach spec §1). A volunteer's is one more identity, added in the same field as a phone or an
+  email, so nobody is on two people's cards; a contact's is one more of its lists. What is kept is the profile's
+  address, always written the same way, which says its network. A link is recognised by itself; a user name isn't, so
+  Contacto asks which network it is from. Only the team notes them: the census form doesn't ask, which would need its
+  privacy notice changed first. Claude's: a link to a post or a group is refused; Discord stays as it was, since it has
+  no profile to open; the bot doesn't search by them (ADR-0004); and the people's CSV doesn't carry them.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

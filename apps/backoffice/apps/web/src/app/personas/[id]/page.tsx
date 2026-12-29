@@ -54,6 +54,7 @@ import { CONSENT_KINDS } from '@/onboarding/types';
 import { greetingName, handoverLink, whatsappMessage } from '@/onboarding/whatsapp-message';
 import { requireStaff } from '@/session';
 import { AppShell } from '@/shell/AppShell';
+import { SocialProfile } from '@/socials/SocialProfile';
 import { getPersonSuggestions, getTeam } from '@/team/data';
 import { Announcer } from '@/ui/Announcer';
 import { Disclosure } from '@/ui/Disclosure';
@@ -476,7 +477,14 @@ const PersonPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                 <ul className={onboarding.personList}>
                   {person.identities.map((identity) => (
                     <li key={identity.id} className={styles.breakAnywhere}>
-                      {text.identityKinds[identity.kind]}: {identity.value}
+                      {identity.kind === 'social' ? (
+                        <SocialProfile
+                          address={identity.value}
+                          networks={text.identities.networks}
+                        />
+                      ) : (
+                        `${text.identityKinds[identity.kind]}: ${identity.value}`
+                      )}
                     </li>
                   ))}
                 </ul>

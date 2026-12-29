@@ -77,16 +77,16 @@
   {
     "name": "Contactos doesn't find a phone by its digits",
     "file": "apps/api/src/outreach/outreach.ts",
-    "old": "\n           OR ${phoneHas(filter.q)})`,",
-    "new": ")`,",
+    "old": "OR ${phoneHas(filter.q)} OR",
+    "new": "OR",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
     "cwd": "apps/api"
   },
   {
     "name": "the search from anywhere doesn't find a contact by its phone",
     "file": "apps/api/src/outreach/outreach.ts",
-    "old": "\n            OR ${phoneHas(q)})",
-    "new": ")",
+    "old": "OR ${phoneHas(q)} OR",
+    "new": "OR",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
     "cwd": "apps/api"
   },
@@ -125,16 +125,16 @@
   {
     "name": "Contactos doesn't find a contact by an email (PLAN R101)",
     "file": "apps/api/src/outreach/outreach.ts",
-    "old": "           OR EXISTS (SELECT 1 FROM unnest(c.emails) AS e (value) WHERE e.value ILIKE ${like})\n           OR ${phoneHas(filter.q)})`,",
-    "new": "           OR ${phoneHas(filter.q)})`,",
+    "old": "           OR EXISTS (SELECT 1 FROM unnest(c.emails) AS e (value) WHERE e.value ILIKE ${like})\n           OR ${phoneHas(filter.q)}",
+    "new": "           OR ${phoneHas(filter.q)}",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
     "cwd": "apps/api"
   },
   {
     "name": "a matching team contact needs the same phone and email (PLAN R101)",
     "file": "apps/api/src/outreach/outreach.ts",
-    "old": "(m.emails && c.emails OR m.phones && c.phones)",
-    "new": "(m.emails && c.emails AND m.phones && c.phones)",
+    "old": "m.emails && c.emails OR m.phones && c.phones",
+    "new": "m.emails && c.emails AND m.phones && c.phones",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/outreach-api.spec.ts",
     "cwd": "apps/api"
   },

@@ -130,7 +130,7 @@ test('a person’s page: next action, a contact attempt, a note, a phone, and le
   await page.getByRole('button', { name: 'Guardar la nota' }).click();
   await expect(page.getByText('Nota guardada.')).toBeVisible();
 
-  await page.getByLabel('Añadir teléfono, correo o Discord').fill(phone());
+  await page.getByLabel('Añadir teléfono, correo o red social').fill(phone());
   await page.getByRole('button', { name: 'Añadir', exact: true }).click();
   await expect(page.getByText('Dato de contacto añadido.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Abrir WhatsApp' })).toHaveAttribute(
@@ -145,7 +145,7 @@ test('a person’s page: next action, a contact attempt, a note, a phone, and le
   await expectAccessible(page);
 });
 
-test('Contacto takes a phone, an email or a Discord username in one field, and says when it is none (PLAN R63)', async ({
+test('Contacto takes a phone, an email or a profile in one field, and says when it is none (PLAN R63, R123)', async ({
   page,
 }) => {
   await signedInStaff(page, ['onboarding']);
@@ -158,34 +158,47 @@ test('Contacto takes a phone, an email or a Discord username in one field, and s
   const { personId } = (await created.json()) as { personId: string };
   await page.goto(`/personas/${personId}`);
 
-  const field = page.getByLabel('Añadir teléfono, correo o Discord');
+  const field = page.getByLabel('Añadir teléfono, correo o red social');
   const add = page.getByRole('button', { name: 'Añadir', exact: true });
   await expect(page.getByRole('combobox', { name: 'Tipo' })).toHaveCount(0);
 
-  // Nothing typed, then something that is none of the three: said in words, nothing sent.
+  // Nothing typed, then something that is none of them: said in words, nothing sent.
   await add.click();
   await expect(
-    page.getByRole('alert').getByText('Escribe un teléfono, un correo o un usuario de Discord.'),
+    page
+      .getByRole('alert')
+      .getByText('Escribe un teléfono, un correo, un usuario o el enlace de un perfil.'),
   ).toBeVisible();
   await field.fill('ana@ejemplo');
   await expect(
-    page.getByText('No parece un teléfono, correo o usuario de Discord válido.'),
+    page.getByText('No parece un teléfono, un correo ni el usuario de una red.'),
   ).toBeVisible();
   await add.click();
   await expect(
     page
       .getByRole('alert')
-      .getByText('Eso no es un teléfono, un correo ni un usuario de Discord: revísalo.'),
+      .getByText(
+        'Eso no es un teléfono, un correo, un usuario ni el enlace de un perfil: revísalo.',
+      ),
   ).toBeVisible();
 
   // Each kind recognised as typed, said before it's added, then listed with its own "Quitar".
   const number = phone();
   const email = `contacto.${tag()}@ejemplo.test`;
-  const discord = `persona_${tag()}`;
+  const user = `persona.${tag()}`;
   for (const [typed, preview, stored] of [
     [number, /^Se guardará como teléfono: \+34 /u, `+34${number}`],
     [email, `Se guardará como correo: ${email}`, email],
-    [`@${discord}`, `Se guardará como usuario de Discord: ${discord}`, discord],
+    [
+      `https://www.tiktok.com/@${user}?lang=es`,
+      `Se guardará como perfil de TikTok: @${user}`,
+      `@${user} (TikTok)`,
+    ],
+    [
+      `@${user}@social.ejemplo.test`,
+      `Se guardará como perfil de Mastodon: @${user}@social.ejemplo.test`,
+      `@${user}@social.ejemplo.test (Mastodon)`,
+    ],
   ] as const) {
     await field.fill(typed);
     await expect(page.getByText(preview)).toBeVisible();
@@ -194,9 +207,41 @@ test('Contacto takes a phone, an email or a Discord username in one field, and s
     await expect(field).toHaveValue('');
   }
 
-  // Only digits could be a Discord username too (PLAN R69): read as a phone, and the hint says how to write one. The
-  // same phone again is this person's already, said as such; with an @ in front, the digits are a Discord username.
-  const tip = page.getByText('Si es un usuario de Discord, escríbelo con @ delante.');
+  // A post is nobody's profile.
+  await field.fill(`https://www.tiktok.com/@${user}/video/123`);
+  await expect(page.getByText(/^Ese enlace no lleva a un perfil/u)).toBeVisible();
+
+  // A user name says nothing of its network (PLAN R123): asked when it's added, with the ones it could be of.
+  await field.fill(`@${user}`);
+  await expect(page.getByText('Al añadirlo te preguntaremos de qué red es.')).toBeVisible();
+  await add.click();
+  const question = page.getByRole('group', { name: `¿De qué red es «@${user}»?` });
+  await expect(question.getByText(/^¿De qué red es/u)).toBeFocused();
+  // Nobody is called that on X, where names have no dots.
+  await expect(question.getByRole('button', { name: 'X', exact: true })).toHaveCount(0);
+  await expectAccessible(page);
+  await question.getByRole('button', { name: 'Instagram' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  const profile = page.getByRole('listitem').filter({ hasText: 'Instagram' });
+  await expect(profile.getByRole('link', { name: `@${user}`, exact: true })).toHaveAttribute(
+    'href',
+    `https://instagram.com/${user}`,
+  );
+  // The same name on Discord is something else; the same profile again is this person's already.
+  await field.fill(user);
+  await add.click();
+  await question.or(page.getByRole('group', { name: `¿De qué red es «${user}»?` })).waitFor();
+  await page.getByRole('button', { name: 'Discord', exact: true }).click();
+  await expect(page.getByRole('button', { name: `Quitar ${user}`, exact: true })).toBeVisible();
+  await field.fill(`instagram.com/${user}/`);
+  await add.click();
+  await expect(page.getByRole('alert').getByText('Esta ficha ya tiene ese perfil.')).toBeVisible();
+
+  // Only digits could be a user name too (PLAN R69): read as a phone, and the hint says how to write one. The same phone
+  // again is this person's already, said as such; with an @ in front, the digits are a user name.
+  const tip = page.getByText('Si es el usuario de una red, escríbelo con @ delante.');
   await field.fill(number);
   await expect(tip).toBeVisible();
   await add.click();
@@ -204,9 +249,10 @@ test('Contacto takes a phone, an email or a Discord username in one field, and s
     page.getByRole('alert').getByText('Esta ficha ya tiene ese teléfono.'),
   ).toBeVisible();
   await field.fill(`@${number}`);
-  await expect(page.getByText(`Se guardará como usuario de Discord: ${number}`)).toBeVisible();
+  await expect(page.getByText('Al añadirlo te preguntaremos de qué red es.')).toBeVisible();
   await expect(tip).toHaveCount(0);
   await add.click();
+  await page.getByRole('button', { name: 'Discord', exact: true }).click();
   await expect(page.getByRole('button', { name: `Quitar ${number}`, exact: true })).toBeVisible();
   await expectAccessible(page);
 });

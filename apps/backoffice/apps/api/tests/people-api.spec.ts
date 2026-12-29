@@ -610,6 +610,64 @@ describe('onboarding through the staff API (M1)', () => {
     }
   });
 
+  it('keeps someone’s profiles on social networks, each one person’s, and finds them by them (PLAN R123)', async () => {
+    const tag = suffix();
+    const add = async (name: string) => {
+      const { personId } = (
+        await onboarder.who.send('POST', '/api/intake', { name, decision: 'new' })
+      ).json<{ personId: string }>();
+      people.push(personId);
+      return personId;
+    };
+    const [one, other] = [await add(`Perfil Uno ${tag}`), await add(`Perfil Otro ${tag}`)];
+    const give = (person: string, value: string) =>
+      onboarder.who.send('POST', `/api/people/${person}/identities`, { kind: 'social', value });
+    const handle = `perfil.${tag}`.toLowerCase();
+    expect(
+      (await give(one, `https://www.instagram.com/${handle}/?igsh=${'a'.repeat(300)}`)).statusCode,
+    ).toBe(201);
+    expect((await give(one, `@${handle}@social.ejemplo.test`)).statusCode).toBe(201);
+    // The same profile, written another way: someone else's is told whose it is, one's own that it's there.
+    const taken = await give(other, `instagram.com/${handle.toUpperCase()}`);
+    expect(taken.statusCode).toBe(409);
+    expect(taken.json()).toEqual({ error: 'taken', personId: one });
+    expect((await give(one, `instagram.com/${handle}`)).json()).toEqual({
+      error: 'taken',
+      personId: null,
+    });
+    for (const nothing of [`@${handle}`, `https://www.instagram.com/p/${handle}/`]) {
+      const refused = await give(one, nothing);
+      expect(refused.statusCode, nothing).toBe(400);
+      expect(refused.json()).toEqual({ error: 'invalid', field: 'value' });
+    }
+    const { person } = (await onboarder.who.send('GET', `/api/people/${one}`)).json<{
+      person: { identities: { id: string; kind: string; value: string }[] };
+    }>();
+    expect(person.identities).toMatchObject([
+      { kind: 'social', value: `https://instagram.com/${handle}` },
+      { kind: 'social', value: `https://social.ejemplo.test/@${handle}` },
+    ]);
+    const found = async (q: string) =>
+      (await onboarder.who.send('GET', `/api/search?q=${encodeURIComponent(q)}`))
+        .json<{ people: { id: string }[] }>()
+        .people.map((found_) => found_.id);
+    for (const q of [`https://instagram.com/${handle}?hl=es`, `@${handle}`]) {
+      expect(await found(q), q).toContain(one);
+    }
+    expect((await found(`https://instagram.com/${handle}`))[0]).toBe(one);
+    expect(await found('instagram')).not.toContain(one);
+    // Taken away, it is anyone's.
+    expect(
+      (
+        await onboarder.who.send(
+          'DELETE',
+          `/api/people/${one}/identities/${person.identities[0]?.id ?? ''}`,
+        )
+      ).statusCode,
+    ).toBe(204);
+    expect((await give(other, `instagram.com/${handle}`)).statusCode).toBe(201);
+  });
+
   it('sends a likely duplicate to the Bandeja, where it is attached; then merges two people', async () => {
     const name = `Nerea Duplicada ${suffix()}`;
     const first = (await onboarder.who.send('POST', '/api/intake', { name })).json<{

@@ -51,7 +51,7 @@ export type AppFeedKind = 'luma' | 'rss' | 'substack' | 'youtube_shorts' | 'yout
 
 export type AppFiscalYearStatus = 'closed' | 'open';
 
-export type AppIdentityKind = 'airtable' | 'discord' | 'email' | 'phone';
+export type AppIdentityKind = 'airtable' | 'discord' | 'email' | 'phone' | 'social';
 
 export type AppIntakeStatus =
   'attached' | 'conflict' | 'created' | 'discarded' | 'pending' | 'review';
@@ -339,6 +339,10 @@ export interface AppContacts {
    * personal data
    */
   role: string | null;
+  /**
+   * personal data
+   */
+  socials: Generated<string[]>;
   stage: Generated<AppContactStage>;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;

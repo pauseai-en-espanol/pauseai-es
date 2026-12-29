@@ -6,6 +6,8 @@ import { bySendOrder, type Letter, mailtoLink, renderLetter } from '@backoffice/
 import { whatsappLink } from '@backoffice/domain/whatsapp';
 import { sql } from 'kysely';
 
+import { socialIs } from '../socials.js';
+
 /**
  * Outreach's reads and writes (staff API spec, M3), each in the caller's transaction: the database decides again who
  * may see and change what. Nothing here sends anything; a letter comes back as text and links for a person to use.
@@ -53,9 +55,13 @@ const phoneHas = (q: string): RawBuilder<unknown> => {
     : sql`EXISTS (SELECT 1 FROM unnest(c.phones) AS p (value) WHERE strpos(p.value, ${digits}) > 0)`;
 };
 
+/** A contact (`c`) with a profile on a social network the query leads to, or that starts so (PLAN R123). */
+const socialsHave = (q: string): RawBuilder<unknown> =>
+  sql`EXISTS (SELECT 1 FROM unnest(c.socials) AS s (value) WHERE ${socialIs(sql`s.value`, q)})`;
+
 /**
- * The search from anywhere (PLAN R80), for outreach staff: contacts by their person, organisation, email or phone
- * (R96), and organisations by name, those starting so first; at most five of each. Private ones are their own
+ * The search from anywhere (PLAN R80), for outreach staff: contacts by their person, organisation, email, phone (R96)
+ * or profile (R123), and organisations by name, those starting so first; at most five of each. Private ones are their own
  * person's (RLS).
  */
 export const searchOutreach = async (trx: Transaction<DB>, q: string) => {
@@ -68,7 +74,7 @@ export const searchOutreach = async (trx: Transaction<DB>, q: string) => {
      WHERE c.anonymised_at IS NULL
        AND (c.person_name ILIKE ${like} OR o.name ILIKE ${like}
             OR EXISTS (SELECT 1 FROM unnest(c.emails) AS e (value) WHERE e.value ILIKE ${like})
-            OR ${phoneHas(q)})
+            OR ${phoneHas(q)} OR ${socialsHave(q)})
      ORDER BY (c.person_name ILIKE ${starts} OR o.name ILIKE ${starts}) DESC,
               coalesce(c.person_name, o.name)
      LIMIT 5`.execute(trx);
@@ -164,7 +170,7 @@ export const listContacts = async (
     where.push(
       sql`(c.person_name ILIKE ${like} OR c.role ILIKE ${like} OR o.name ILIKE ${like}
            OR EXISTS (SELECT 1 FROM unnest(c.emails) AS e (value) WHERE e.value ILIKE ${like})
-           OR ${phoneHas(filter.q)})`,
+           OR ${phoneHas(filter.q)} OR ${socialsHave(filter.q)})`,
     );
   }
   if (filter.kind) {
@@ -199,6 +205,7 @@ export const CONTACT_FIELDS = {
   emails: ['emails', 'text[]'],
   phones: ['phones', 'text[]'],
   websites: ['websites', 'text[]'],
+  socials: ['socials', 'text[]'],
   stage: ['stage', 'app.contact_stage'],
   ownerId: ['owner_id', 'uuid'],
 } as const;
@@ -280,9 +287,16 @@ export const updateContact = async (
 export const getContact = async (trx: Transaction<DB>, id: string) => {
   const row = (
     await sql<
-      ContactRow & { emails: string[]; phones: string[]; websites: string[]; created_at: string }
+      ContactRow & {
+        emails: string[];
+        phones: string[];
+        websites: string[];
+        socials: string[];
+        created_at: string;
+      }
     >`
-      SELECT ${CONTACT_COLUMNS}, c.emails, c.phones, c.websites, ${instant(sql`c.created_at`)} AS created_at
+      SELECT ${CONTACT_COLUMNS}, c.emails, c.phones, c.websites, c.socials,
+             ${instant(sql`c.created_at`)} AS created_at
         FROM ${CONTACT_FROM} WHERE c.id = ${id}`.execute(trx)
   ).rows[0];
   if (!row) {
@@ -352,6 +366,7 @@ export const getContact = async (trx: Transaction<DB>, id: string) => {
       emails: row.emails,
       phones: row.phones,
       websites: row.websites,
+      socials: row.socials,
       createdAt: row.created_at,
     },
     targets,
@@ -385,15 +400,16 @@ export const eraseContact = async (trx: Transaction<DB>, id: string): Promise<bo
     .rows[0]?.done === true;
 
 /**
- * Team contacts that may be the same person as this one: one shares an email or a phone (PLAN M5, step 6), for its
- * own person to merge theirs into when sharing it. Only team contacts, which they can see anyway.
+ * Team contacts that may be the same person as this one: one shares an email, a phone or a profile (PLAN M5, step 6;
+ * R123), for its own person to merge theirs into when sharing it. Only team contacts, which they can see anyway.
  */
 export const teamMatches = async (trx: Transaction<DB>, id: string): Promise<ContactSummary[]> => {
   const { rows } = await sql<ContactRow>`
     SELECT ${CONTACT_COLUMNS} FROM ${CONTACT_FROM}
      WHERE c.private_to IS NULL AND c.anonymised_at IS NULL AND c.id <> ${id}
        AND EXISTS (SELECT 1 FROM app.contacts m
-                    WHERE m.id = ${id} AND (m.emails && c.emails OR m.phones && c.phones))
+                    WHERE m.id = ${id} AND (m.emails && c.emails OR m.phones && c.phones
+                                       OR m.socials && c.socials))
      ORDER BY ${CONTACT_ORDER}
      LIMIT 10`.execute(trx);
   return rows.map(toContactSummary);

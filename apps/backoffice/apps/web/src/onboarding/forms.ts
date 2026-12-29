@@ -1,4 +1,9 @@
-import { normalizeDiscord, normalizeEmail, normalizePhone } from '@backoffice/domain/identities';
+import {
+  normalizeDiscord,
+  normalizeEmail,
+  normalizeIdentity,
+  normalizePhone,
+} from '@backoffice/domain/identities';
 
 import { formText } from '@/auth/client';
 
@@ -146,20 +151,13 @@ export const settingsChange = (
 };
 
 /**
- * What a typed phone, email or Discord username will be stored as, for the hint under its field; undefined if it isn't
- * one.
+ * What a typed phone, email, Discord username or profile will be stored as, for the hint under its field; undefined if
+ * it isn't one.
  */
 export const normalised = (
-  kind: 'email' | 'phone' | 'discord',
+  kind: 'email' | 'phone' | 'discord' | 'social',
   value: string,
-): string | undefined =>
-  value.trim() === ''
-    ? undefined
-    : kind === 'email'
-      ? normalizeEmail(value)
-      : kind === 'phone'
-        ? normalizePhone(value)
-        : normalizeDiscord(value);
+): string | undefined => (value.trim() === '' ? undefined : normalizeIdentity(kind, value));
 
 /**
  * The stages a quick-add may start someone in (onboarding spec: existing members come in as these). Someone already

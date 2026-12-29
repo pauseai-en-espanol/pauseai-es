@@ -26,8 +26,8 @@
   {
     "name": "Contacto never recognises a phone",
     "file": "packages/domain/src/identities.ts",
-    "old": "  if (/^[\\d\\s+().-]+$/u.test(value)) {",
-    "new": "  if (false) {",
+    "old": "  if (WRITTEN_AS_PHONE.test(value)) {\n    return normalizePhone",
+    "new": "  if (false) {\n    return normalizePhone",
     "cmd": "pnpm exec vitest run src/identities.spec.ts",
     "cwd": "packages/domain"
   },
@@ -82,18 +82,18 @@
   {
     "name": "Contacto sends every value as a phone, whatever it is",
     "file": "apps/web/src/onboarding/person/Identities.tsx",
-    "old": "addIdentity(personId, { kind, value: value.trim() })",
-    "new": "addIdentity(personId, { kind: 'phone', value: value.trim() })",
+    "old": "      await add({ kind, value: typed });",
+    "new": "      await add({ kind: 'phone', value: typed });",
     "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
     "cmd": "pnpm exec playwright test tests/onboarding.spec.ts --project chromium -g \"Contacto takes|stay in line\"",
     "cwd": "e2e",
     "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
   },
   {
-    "name": "Contacto sends what is none of the three, and the API's refusal is all that's said",
+    "name": "Contacto sends what is none of them, and the API's refusal is all that's said",
     "file": "apps/web/src/onboarding/person/Identities.tsx",
-    "old": "    if (kind === undefined) {\n      return;\n    }\n",
-    "new": "",
+    "old": "    if (kind !== undefined) {\n      await add({ kind, value: typed });\n    }",
+    "new": "    await add({ kind: kind ?? 'discord', value: typed });",
     "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
     "cmd": "pnpm exec playwright test tests/onboarding.spec.ts --project chromium -g \"Contacto takes|stay in line\"",
     "cwd": "e2e",
@@ -102,7 +102,7 @@
   {
     "name": "\"Quitar\" doesn't say which detail it takes away",
     "file": "apps/web/src/onboarding/person/Identities.tsx",
-    "old": "label={fill(t.remove, { value: identity.value })}",
+    "old": "label={fill(t.remove, { value: inWords(identity) })}",
     "new": "label={t.removeShort}",
     "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
     "cmd": "pnpm exec playwright test tests/onboarding.spec.ts --project chromium -g \"Contacto takes|stay in line\"",
@@ -160,9 +160,9 @@
     "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
   },
   {
-    "name": "Contacto never says how to write a Discord username made of digits",
+    "name": "Contacto never says how to write a user name made of digits",
     "file": "apps/web/src/onboarding/person/Identities.tsx",
-    "old": "        {discordWithAt ? (",
+    "old": "        {userNameWithAt ? (",
     "new": "        {false ? (",
     "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
     "cmd": "pnpm exec playwright test tests/onboarding.spec.ts --project chromium -g \"Contacto takes|stay in line\"",
@@ -172,7 +172,7 @@
   {
     "name": "a detail the person already has is only \"Ya existe algo con esos datos\"",
     "file": "apps/web/src/onboarding/person/Identities.tsx",
-    "old": "      setAlready(kind);\n",
+    "old": "      setAlready(identity.kind);\n",
     "new": "",
     "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
     "cmd": "pnpm exec playwright test tests/onboarding.spec.ts --project chromium -g \"Contacto takes|stay in line\"",

@@ -153,6 +153,12 @@ describe('organisations and contacts (M3)', () => {
       organisationId,
       phones: ['612 345 678', ' ', '+34 612 345 678', '0034 976 000 000'],
       websites: ['https://ejemplo.test/berta'],
+      socials: [
+        'https://www.instagram.com/Berta.Ejemplo/?igsh=abc',
+        ' ',
+        'instagram.com/berta.ejemplo',
+        '@berta@social.ejemplo.test',
+      ],
     });
 
     const listed = await outreacher.who.send(
@@ -172,7 +178,7 @@ describe('organisations and contacts (M3)', () => {
     expect(listed.body).not.toContain('@ejemplo.test');
 
     const page = (await outreacher.who.send('GET', `/api/outreach/contacts/${id}`)).json<{
-      contact: { emails: string[]; phones: string[]; websites: string[] };
+      contact: { emails: string[]; phones: string[]; websites: string[]; socials: string[] };
       timeline: { kind: string }[];
     }>();
     // Normalised as identities are, blanks dropped, each once.
@@ -182,6 +188,7 @@ describe('organisations and contacts (M3)', () => {
     expect(page.contact).toMatchObject({
       phones: ['+34612345678', '+34976000000'],
       websites: ['https://ejemplo.test/berta'],
+      socials: ['https://instagram.com/berta.ejemplo', 'https://social.ejemplo.test/@berta'],
     });
     expect(page.timeline.map((event) => event.kind)).toEqual(['created']);
 
@@ -282,6 +289,33 @@ describe('organisations and contacts (M3)', () => {
         .contacts.map((contact) => contact.id);
     expect(await found(spaced)).toContain(id);
     expect(await found(`+34 6${number}`)).toContain(id);
+  });
+
+  it('are found by a profile’s link or how its user name starts, never by its network (PLAN R123)', async () => {
+    const tag = unique();
+    const id = await newContact({
+      personName: 'Berta Ejemplo',
+      socials: [`https://www.tiktok.com/@berta.${tag}`, `https://linkedin.com/in/zeta-${tag}`],
+    });
+    const listed = async (q: string) =>
+      (await outreacher.who.send('GET', `/api/outreach/contacts?q=${encodeURIComponent(q)}`))
+        .json<{ contacts: { id: string }[] }>()
+        .contacts.map((contact) => contact.id);
+    for (const q of [
+      `https://www.tiktok.com/@Berta.${tag}?lang=es`,
+      `@berta.${tag}`,
+      `berta.${tag.slice(0, 4)}`,
+      `ZETA-${tag}`,
+    ]) {
+      expect(await listed(q), q).toContain(id);
+    }
+    for (const q of ['tiktok', 'linkedin', `https://x.com/zeta_${tag}`, tag]) {
+      expect(await listed(q), q).not.toContain(id);
+    }
+    const found = (
+      await outreacher.who.send('GET', `/api/search?q=${encodeURIComponent(`@berta.${tag}`)}`)
+    ).json<{ contacts: { id: string }[] }>();
+    expect(found.contacts.map((contact) => contact.id)).toEqual([id]);
   });
 
   it('keep notes on a timeline, an organisation’s too, each dated when it happened if not today (PLAN M5)', async () => {
@@ -398,11 +432,15 @@ describe('organisations and contacts (M3)', () => {
     expect(nameless.json()).toEqual({ error: 'invalid', field: 'personName' });
   });
 
-  it('take valid emails, phones and webs only, ten of each at most', async () => {
+  it('take valid emails, phones, webs and profiles only, ten of each at most', async () => {
     for (const [fields, field] of [
       [{ emails: ['bien@ejemplo.test', 'no-es-correo'] }, 'emails'],
       [{ phones: ['12'] }, 'phones'],
       [{ websites: ['ejemplo.test'] }, 'websites'],
+      // A user name with no network, and a post.
+      [{ socials: ['@berta'] }, 'socials'],
+      [{ socials: ['https://x.com/berta/status/1'] }, 'socials'],
+      [{ socials: Array.from({ length: 11 }, (_, n) => `https://x.com/berta_${n}`) }, undefined],
       [{ emails: Array.from({ length: 11 }, (_, n) => `n${n}@ejemplo.test`) }, undefined],
       [{ stage: 'qualified' }, undefined],
     ] as const) {
@@ -833,6 +871,24 @@ describe('private records, "Solo yo" (PLAN M5, step 6)', () => {
         .statusCode,
     ).toBe(204);
     expect((await page(colleague, alone)).timeline.map((event) => event.kind)).toEqual(['shared']);
+  });
+
+  it('are the same person as a team contact with one of their profiles (PLAN R123)', async () => {
+    const user = `doble_${unique().slice(0, 8)}`;
+    const own = `propia_${unique().slice(0, 8)}`;
+    const mine = await newContact({
+      socials: [`https://threads.net/@${own}`, `https://twitter.com/${user}`],
+      private: true,
+    });
+    const team = await newContact({ socials: [`https://x.com/${user}/`] });
+    const matches = (
+      await outreacher.who.send('GET', `/api/outreach/contacts/${mine}/matches`)
+    ).json<{ contacts: { id: string }[] }>().contacts;
+    expect(matches.map((contact) => contact.id)).toEqual([team]);
+    await outreacher.who.send('POST', `/api/outreach/contacts/${mine}/merge`, { into: team });
+    expect((await page(outreacher, team)).contact).toMatchObject({
+      socials: [`https://x.com/${user}`, `https://threads.com/@${own}`],
+    });
   });
 
   it('take their notes along when shared or merged, if their person ticks it (PLAN R52)', async () => {

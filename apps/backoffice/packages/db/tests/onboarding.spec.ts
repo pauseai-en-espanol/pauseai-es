@@ -1185,6 +1185,52 @@ describe('Discord usernames (PLAN M5)', () => {
   });
 });
 
+describe('profiles on social networks (PLAN R123)', () => {
+  const add = (client: pg.Client, person: string, value: string) =>
+    errorCode(
+      client,
+      "INSERT INTO app.identities (person_id, kind, value, source) VALUES ($1, 'social', $2, 'manual')",
+      [person, value],
+    );
+
+  it('are kept by their address', async () => {
+    await inRolledBackTransaction(async (client) => {
+      for (const good of [
+        'https://instagram.com/ana.ejemplo',
+        'https://social.ejemplo.test/@ana',
+        'http://ejemplo.test',
+        `https://ejemplo.test/${'a'.repeat(279)}`,
+      ]) {
+        expect(await add(client, PEOPLE.ana, good), good).toBeNull();
+      }
+      for (const bad of [
+        '@ana.ejemplo',
+        'instagram.com/ana.ejemplo',
+        'javascript:alert(1)',
+        'https://instagram/ana',
+        'https://ejemplo.test/ana y luis',
+        ' https://ejemplo.test/ana',
+        `https://ejemplo.test/${'a'.repeat(280)}`,
+      ]) {
+        expect(await add(client, PEOPLE.ana, bad), bad).toBe('23514');
+      }
+    });
+  });
+
+  it('are one person’s each, and several of someone’s', async () => {
+    await inRolledBackTransaction(async (client) => {
+      expect(await add(client, PEOPLE.ana, 'https://instagram.com/ana.ejemplo')).toBeNull();
+      expect(await add(client, PEOPLE.ana, 'https://x.com/ana_ejemplo')).toBeNull();
+      const [other] = (
+        await client.query<{ id: string }>('SELECT id FROM app.people WHERE id <> $1 LIMIT 1', [
+          PEOPLE.ana,
+        ])
+      ).rows;
+      expect(await add(client, other?.id ?? '', 'https://instagram.com/ana.ejemplo')).toBe('23505');
+    });
+  });
+});
+
 describe('stays in the community, from the group’s history (PLAN R56)', () => {
   /** Imports `payloads` as one CSV file, as the app role for an admin; its counts. */
   /** A file's SHA-256, as the API sends it: any 64 hex digits. */

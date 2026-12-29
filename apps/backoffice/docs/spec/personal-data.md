@@ -73,12 +73,16 @@ once saved, never repeats contact details, and posts none in the team group
 - **Privacy notice** linked from the census form; consent recorded with its date and wording version.
 - **Rights:** admins can export a person's data (JSON) and erase a person. Erasure anonymises: it removes
   identities, profile and note bodies, and keeps stage counts for statistics. Both actions are audited.
+- **Social profiles** (PLAN R123) are contact details like the rest: seen by whoever sees a phone, in the export, gone
+  with the erasure, never on a list, in the log or in the bot. The team notes them; the census form doesn't ask, and
+  its notice would have to say so first. Someone's profile may show what they think: it is kept to reach them, and
+  nothing on it is read or copied by the app.
 
 ## 8a. Outreach contacts (M3)
 
 Outreach holds people who aren't members: politicians, journalists, academics, people at organisations. What is
-kept is professional (role, organisation, work addresses, phones and webs, or the organisation's inbox) and mostly
-public; their basis would be the association's legitimate interest (art. 6(1)(f)), not art. 9.
+kept is professional (role, organisation, work addresses, phones, webs and social profiles, or the organisation's inbox)
+and mostly public; their basis would be the association's legitimate interest (art. 6(1)(f)), not art. 9.
 **That basis, and whether to tell them where their details came from (art. 14) in the first letter, are Dani's
 calls**: the assessment and the notice's paragraph are drafted in
 [outreach-legitimate-interest.md](../legal/outreach-legitimate-interest.md) (draft, Dani's to approve). Notes on
@@ -91,8 +95,8 @@ contacts and organisations, past conversations included, are the same processing
   by an exact email, phone or name, which finds private contacts too, and their download (recorded as an export) or
   erasure; a departed member's go to whoever an admin chooses in outreach;
 - greets them neutrally ("Estimado/a" and their name), never inferring how they are addressed from a name;
-- lets an admin erase one (`private.anonymise_contact`): name, role, emails, phones, webs, notes and timeline words
-  go, the organisation and the campaign rows stay for the counts, and no queue offers them again (an objection under
+- lets an admin erase one (`private.anonymise_contact`): name, role, emails, phones, webs, profiles, notes and timeline
+  words go, the organisation and the campaign rows stay for the counts, and no queue offers them again (an objection under
   art. 21 ends there too);
 - sends nothing itself: every letter goes from a person's own mail client.
 

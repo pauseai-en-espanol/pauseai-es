@@ -219,6 +219,7 @@ describe('quick-add', () => {
     expect(normalised('email', ' Ana@Ejemplo.TEST ')).toBe('ana@ejemplo.test');
     expect(normalised('phone', 'no')).toBeUndefined();
     expect(normalised('email', '')).toBeUndefined();
+    expect(normalised('social', 'x.com/Persona_Ej')).toBe('https://x.com/persona_ej');
   });
 });
 

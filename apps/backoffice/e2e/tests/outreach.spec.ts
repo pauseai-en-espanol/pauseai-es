@@ -100,13 +100,48 @@ test('a contact at an organisation the directory lacks, with two emails', async 
   await form.getByRole('button', { name: 'Añadir otro correo' }).click();
   await expect(form.getByRole('textbox', { name: 'Correo 2' })).toBeFocused();
   await page.keyboard.type(second);
+  // Their profiles (PLAN R123): a link says its network by itself; a user name doesn't, and the form says so.
+  const user = `prueba.${tag()}`;
+  await form
+    .getByRole('textbox', { name: 'Usuario o enlace 1' })
+    .fill(`https://instagram.com/${user}?hl=es`);
+  const network = form.getByRole('combobox', { name: 'Red 1' });
+  await expect(network).toHaveValue('instagram');
+  await expect(network).toBeDisabled();
+  await form.getByRole('button', { name: 'Añadir otra red' }).click();
+  await expect(form.getByRole('textbox', { name: 'Usuario o enlace 2' })).toBeFocused();
+  await page.keyboard.type(user);
   await expectAccessible(page);
+  await create.click();
+  await expect(form.getByText(/Revisa las redes sociales/u)).toBeVisible();
+  await form.getByRole('combobox', { name: 'Red 2' }).selectOption({ label: 'LinkedIn' });
+  // LinkedIn's names have no dots.
+  await create.click();
+  await expect(form.getByText(/Revisa las redes sociales/u)).toBeVisible();
+  await form.getByRole('combobox', { name: 'Red 2' }).selectOption({ label: 'Threads' });
   await create.click();
 
   await expect(page).toHaveURL(/\/contactos\/[0-9a-f-]{36}$/u);
   await expect(page.getByRole('heading', { level: 1, name: 'Prueba Periodista' })).toBeVisible();
   const details = page.getByRole('region', { name: 'Cómo escribirle' });
-  await expect(details.getByRole('listitem')).toHaveText([first, second]);
+  await expect(details.getByRole('listitem')).toHaveText([
+    first,
+    second,
+    `@${user} · Instagram`,
+    `@${user} · Threads`,
+  ]);
+  await expect(details.getByRole('link', { name: `@${user}` }).first()).toHaveAttribute(
+    'href',
+    `https://instagram.com/${user}`,
+  );
+  // Edited, they come back as they were typed; saved untouched, nothing changes; one taken away is gone.
+  await page.getByRole('button', { name: 'Editar los datos' }).click();
+  await expect(page.getByRole('textbox', { name: 'Usuario o enlace 2' })).toHaveValue(`@${user}`);
+  await expect(page.getByRole('combobox', { name: 'Red 2' })).toHaveValue('threads');
+  await page.getByRole('button', { name: 'Quitar la red 1' }).click();
+  await page.getByRole('button', { name: 'Guardar los datos' }).click();
+  await expect(page.getByText('Datos guardados.')).toBeVisible();
+  await expect(details.getByRole('listitem')).toHaveText([first, second, `@${user} · Threads`]);
   await page.getByRole('link', { name: org }).click();
   await expect(page.getByRole('heading', { level: 1, name: org })).toBeVisible();
 });

@@ -12,9 +12,9 @@ or this app. This assessment covers outreach records wherever they are kept, not
 
 - **Whose:** people who aren't members: politicians, journalists, academics, people at organisations.
 - **What:** name, role, organisation, professional contact details (work addresses, the organisation's inbox, work
-  phones, webs), the relationship stage, campaign targets and their status, and a timeline of notes. Notes may quote
-  or summarise conversations held with them in their professional role, may be dated when the conversation happened,
-  and may be private to the team member who wrote them (step 6).
+  phones, webs, public profiles on social networks), the relationship stage, campaign targets and their status, and a
+  timeline of notes. Notes may quote or summarise conversations held with them in their professional role, may be
+  dated when the conversation happened, and may be private to the team member who wrote them (step 6).
 - **From where:** public sources (institutional, party, media and university pages), the person themselves
   (replies, meetings), and introductions by members.
 - **Not:** private life, home addresses, special categories (art. 9). A politician's positions stated in their
