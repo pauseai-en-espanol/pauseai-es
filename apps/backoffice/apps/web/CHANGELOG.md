@@ -1,5 +1,14 @@
 # @backoffice/web
 
+## 0.42.1
+
+### Patch Changes
+
+- dd6d09b: Whose a picture is asks for the name alone, with the word before it chosen beside it: "Foto", "Ilustración", "Fuente" or
+  none (content spec §3, PLAN R124). The form says how it will be read. The pictures already there stay as they are.
+- Updated dependencies [dd6d09b]
+  - @backoffice/i18n@0.26.12
+
 ## 0.42.0
 
 ### Minor Changes

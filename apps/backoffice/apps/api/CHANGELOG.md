@@ -1,5 +1,12 @@
 # @backoffice/api
 
+## 0.36.1
+
+### Patch Changes
+
+- Updated dependencies [dd6d09b]
+  - @backoffice/i18n@0.26.12
+
 ## 0.36.0
 
 ### Minor Changes
