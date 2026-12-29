@@ -15,7 +15,7 @@ backoffice-api:
 backoffice-web:
   nameOverride: web
   image:
-    tag: '0.42.1.d8a48d0'
+    tag: '0.42.2.a824beb'
 backoffice-forms:
   nameOverride: forms
   image:
