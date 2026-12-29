@@ -17,6 +17,18 @@ test('the home page is changed from a phone, each block in sight above its panel
   await page.waitForLoadState('networkidle');
   await expectAccessible(page);
 
+  // A «+» of the page's opens what to add along the window's foot too, and stays in sight above it.
+  const plus = page.getByRole('button', { name: 'Añadir un bloque aquí' }).last();
+  await plus.tap();
+  const choice = page.getByRole('dialog', { name: '¿Qué añades aquí?' });
+  await expect(choice).toBeInViewport();
+  await expect(plus).toBeInViewport();
+  const [own, sheet] = [await plus.boundingBox(), await choice.boundingBox()];
+  expect((own?.y ?? 0) + (own?.height ?? 0)).toBeLessThanOrEqual(sheet?.y ?? 0);
+  await expectAccessible(page);
+  await choice.getByRole('button', { name: 'Cerrar' }).tap();
+  await expect(choice).toHaveCount(0);
+
   const panel = page.getByRole('complementary', { name: 'Bloques de la portada' });
   await panel.getByRole('button', { name: '+ Añadir un bloque' }).tap();
   await panel.getByRole('button', { name: /^Texto/u }).tap();

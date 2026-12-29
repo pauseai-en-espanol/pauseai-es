@@ -36,6 +36,9 @@ const add = async (page: Page, kind: string) => {
     .click();
   await expect(panelOf(page).getByRole('heading', { level: 2, name: kind })).toBeVisible();
 };
+/** The page's own «+», and what opens beside the one pressed. */
+const pluses = (page: Page) => site(page).getByRole('button', { name: 'Añadir un bloque aquí' });
+const choice = (page: Page) => page.getByRole('dialog', { name: '¿Qué añades aquí?' });
 const back = (page: Page) => panelOf(page).getByRole('button', { name: '← Todos los bloques' });
 
 test('Redacción changes the home page on the site’s own drawing; Publicación publishes it, and an earlier version again', async ({
@@ -65,9 +68,11 @@ test('Redacción changes the home page on the site’s own drawing; Publicación
   await expect(panel.getByRole('button', { name: 'Quitar bloque' })).toHaveCount(0);
 
   // A block right under it. What isn't written yet isn't wrong until a save is tried.
-  await site(page).getByRole('button', { name: 'Añadir un bloque aquí' }).first().click();
+  await pluses(page).first().click();
   await expectAccessible(page);
-  await panel.getByRole('button', { name: /^Texto/u }).click();
+  await choice(page)
+    .getByRole('button', { name: /^Texto/u })
+    .click();
   const body = panel.getByLabel('Texto', { exact: true });
   await expect(body).toBeFocused();
   await expect(panel.getByText('Falta por escribir.')).toHaveCount(0);
@@ -302,6 +307,89 @@ test('a block of feeds: which ones, how many, in what order and in how many colu
   }
 });
 
+test('a «+» of the page opens what to add beside it, wherever on the page it is', async ({
+  page,
+}) => {
+  await signedInStaff(page, ['redaccion']);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const plus = pluses(page);
+  const count = await plus.count();
+  expect(count).toBeGreaterThan(2);
+  for (const at of [0, 1, count - 1]) {
+    const one = plus.nth(at);
+    await one.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+    await one.click();
+    await expect(choice(page)).toBeInViewport({ ratio: 1 });
+    await expect(choice(page).getByRole('button', { name: /^Fotos de fondo/u })).toBeFocused();
+    await expect(one).toHaveAttribute('aria-expanded', 'true');
+    // Beside it, and not over it.
+    const [box, own] = [await choice(page).boundingBox(), await one.boundingBox()];
+    const [right, foot] = [(own?.x ?? 0) + (own?.width ?? 0), (own?.y ?? 0) + (own?.height ?? 0)];
+    const across = Math.max((box?.x ?? 0) - right, 0);
+    const down = Math.max((box?.y ?? 0) - foot, (own?.y ?? 0) - (box?.y ?? 0) - (box?.height ?? 0));
+    expect(Math.max(across, down)).toBeGreaterThan(0);
+    expect(Math.max(across, down)).toBeLessThan(24);
+    // Escape closes it, and the focus is where it was.
+    await page.keyboard.press('Escape');
+    await expect(choice(page)).toHaveCount(0);
+    await expect(one).toBeFocused();
+  }
+
+  // Pressing it again closes it too, and so does whatever else is pressed or has the focus.
+  const last = plus.last();
+  await last.click();
+  await last.click();
+  await expect(choice(page)).toHaveCount(0);
+  await last.click();
+  await panelOf(page).getByRole('heading', { level: 2 }).click();
+  await expect(choice(page)).toHaveCount(0);
+  // The foot of the sections' list, where nothing takes the focus.
+  await last.click();
+  await expect(choice(page)).toBeVisible();
+  await page.mouse.click(60, 880);
+  await expect(choice(page)).toHaveCount(0);
+  await last.click();
+  await choice(page).getByRole('button').last().press('Tab');
+  await expect(choice(page)).toHaveCount(0);
+  await expect(last).toHaveAttribute('aria-expanded', 'false');
+
+  // What is chosen goes there.
+  const before = await listed(page);
+  await plus.nth(1).click();
+  await choice(page)
+    .getByRole('button', { name: /^Cifras/u })
+    .click();
+  await expect(choice(page)).toHaveCount(0);
+  await expect(panelOf(page).getByRole('heading', { level: 2, name: 'Cifras' })).toBeVisible();
+  await back(page).click();
+  const after = await listed(page);
+  expect(after).toHaveLength(before.length + 1);
+  expect(after[2]).toMatch(/^nuevo-/u);
+
+  // Undone while another is about to go there, there's nowhere for it: it closes.
+  await plus.nth(1).click();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(choice(page)).toHaveCount(0);
+  await expect.poll(() => listed(page)).toEqual(before);
+});
+
+test('at the page’s foot, what is pressed opens in sight, the panel whole', async ({ page }) => {
+  await signedInStaff(page, ['redaccion']);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const words = site(page).locator('[data-block]').last().locator('[data-at]').first();
+  await words.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+  await words.click();
+  await expect(panelOf(page).locator(':focus')).toBeInViewport({ ratio: 1 });
+  // The whole panel is clear of the toolbar, which stays over whatever goes by.
+  const [box, state] = [
+    await panelOf(page).boundingBox(),
+    await page.locator('#portada-estado').boundingBox(),
+  ];
+  expect(box?.y).toBeGreaterThan((state?.y ?? 0) + (state?.height ?? 0));
+});
+
 test('photos go behind the blocks chosen, pass by themselves and stop when asked', async ({
   page,
 }) => {
@@ -311,8 +399,10 @@ test('photos go behind the blocks chosen, pass by themselves and stop when asked
   await page.setViewportSize({ width: 1440, height: 1000 });
   await open(page);
   const panel = panelOf(page);
-  await site(page).getByRole('button', { name: 'Añadir un bloque aquí' }).first().click();
-  await panel.getByRole('button', { name: /^Fotos de fondo/u }).click();
+  await pluses(page).first().click();
+  await choice(page)
+    .getByRole('button', { name: /^Fotos de fondo/u })
+    .click();
 
   // Behind the block above, which stays the page's title; one more, and back, by the list's arrows.
   await expect(panel.getByLabel('Desde')).toHaveValue('bloque-0');

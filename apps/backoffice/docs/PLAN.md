@@ -1194,6 +1194,10 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   it. What is kept is still what is read, so the site, the assistant and the pictures already there don't change: the
   form takes it apart and puts it together. Claude's: "Ninguna" too, for what reads well alone or starts with another
   word, which is given back as it was; and typing the word as well doesn't say it twice.
+- **R125. In Portada, what a "+" adds is chosen beside it** (Dani, 2026-12-29: "clicking there (or in the bottom) does
+  nothing"; content spec §3c). It did open the kinds of block, but in the panel at the page's side, away from where
+  whoever presses it is looking. It's now as in Menú y pie. Claude's: at the page's foot the panel went up under the
+  toolbar, with the field just opened in it, so the versions are beside it too and it stays in sight.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

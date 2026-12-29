@@ -1,0 +1,82 @@
+[
+  {
+    "name": "what a «+» adds is chosen away from it",
+    "file": "apps/web/src/content/AddHere.tsx",
+    "old": "    box.style.left = `${at.left - origin.left}px`;",
+    "new": "    box.style.left = '0px';",
+    "cmd": "pnpm exec playwright test tests/contenido-portada.spec.ts --project chromium -g \"opens what to add\"",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "what a «+» adds stays open as something else is pressed",
+    "file": "apps/web/src/content/AddHere.tsx",
+    "old": "    document.addEventListener('pointerdown', leave);\n",
+    "new": "",
+    "cmd": "pnpm exec playwright test tests/contenido-portada.spec.ts --project chromium -g \"opens what to add\"",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "what a «+» adds stays open as something else has the focus",
+    "file": "apps/web/src/content/AddHere.tsx",
+    "old": "    document.addEventListener('focusin', leave);\n",
+    "new": "",
+    "cmd": "pnpm exec playwright test tests/contenido-portada.spec.ts --project chromium -g \"opens what to add\"",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a «+» doesn't close what it opened",
+    "file": "apps/web/src/content/HomeEditor.tsx",
+    "old": "if (insertAt?.isHere === true && plusId(insertAt) === plusId(spot)) {",
+    "new": "if (insertAt?.isHere === true && plusId(insertAt) === '') {",
+    "cmd": "pnpm exec playwright test tests/contenido-portada.spec.ts --project chromium -g \"opens what to add\"",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "Escape on what a «+» adds leaves the focus elsewhere",
+    "file": "apps/web/src/content/HomeEditor.tsx",
+    "old": "? `[data-plus=\"${plusId(insertAt)}\"]`",
+    "new": "? '[data-new]'",
+    "cmd": "pnpm exec playwright test tests/contenido-portada.spec.ts --project chromium -g \"opens what to add\"",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "undoing leaves a place to add at that isn't there",
+    "file": "apps/web/src/content/HomeEditor.tsx",
+    "old": "    if (insertAt !== undefined) {\n      back();\n    }\n    undo();",
+    "new": "    undo();",
+    "cmd": "pnpm exec playwright test tests/contenido-portada.spec.ts --project chromium -g \"opens what to add\"",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "the panel goes under the toolbar at the page's foot",
+    "file": "apps/web/src/content/HomeEditor.tsx",
+    "old": "        <div className={styles.below}>{children}</div>\n      </div>\n",
+    "new": "      </div>\n      <div className={styles.below}>{children}</div>\n",
+    "cmd": "pnpm exec playwright test tests/contenido-portada.spec.ts --project chromium -g \"page’s foot\"",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "on a phone what to add covers its «+»",
+    "file": "apps/web/src/content/AddHere.tsx",
+    "old": "    (sheet ? plusOf() : panel.current)?.scrollIntoView(",
+    "new": "    (sheet ? null : panel.current)?.scrollIntoView(",
+    "cmd": "pnpm exec playwright test tests/contenido-portada.phone.spec.ts --project phone",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  }
+]

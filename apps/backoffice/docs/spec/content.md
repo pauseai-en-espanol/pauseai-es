@@ -250,7 +250,8 @@ first version is a migration's (`home_first_version`), so none of its words is i
 
 **Portada** is the site's own drawing, edited in place, as Menú y pie is (`packages/site-ui/src/Home.tsx`, which the
 site draws it with): pressing a block, or its words, opens it in the panel beside, or along the foot of a phone's
-screen. The panel's list has every block in order, to drag, or to move, hide and add with buttons (WCAG 2.5.7);
+screen. A "+" is wherever a block can go, and what to add opens beside the one pressed. The panel stays in sight as far
+as the page goes, and its list has every block in order, to drag, or to move, hide and add with buttons (WCAG 2.5.7);
 those over photos are under them, and a step or a drag past their ends takes one in or out. What is
 unfinished, hidden or not on the site yet says so where it is, in words. Ordenador and Móvil, Ver como visitante,
 Deshacer, Guardar versión and Publicar do what they do there.

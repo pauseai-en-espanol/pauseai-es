@@ -34,6 +34,7 @@ import {
   type HomeDraft,
   type LinkDraft,
   linkState,
+  plusId,
   siteFeeds,
   type Spot,
   textAt,
@@ -174,8 +175,8 @@ export const EditedHome = ({
   selected: string | undefined;
   /** Of the photos selected, the one being changed. */
   photo: number | undefined;
-  /** Where a block is about to be added. */
-  insertAt: Spot | undefined;
+  /** Where a block is about to be added; `isHere`, with what to add open beside its «+». */
+  insertAt: (Spot & { isHere: boolean }) | undefined;
   canAdd: boolean;
   text: HomeText;
   onSelect: (key: string) => void;
@@ -193,22 +194,25 @@ export const EditedHome = ({
       {text.type[block.type]}
     </button>
   );
-  const plus = (spot: Spot) =>
-    canAdd ? (
+  const plus = (spot: Spot) => {
+    const isOn = insertAt !== undefined && plusId(insertAt) === plusId(spot);
+    return canAdd ? (
       <div className={styles.insert}>
         <button
           type="button"
-          data-on={
-            (insertAt?.index === spot.index && insertAt.onPhotos === spot.onPhotos) || undefined
-          }
+          data-plus={plusId(spot)}
+          data-on={isOn || undefined}
           aria-label={text.addHere}
           title={text.addHere}
+          aria-haspopup="dialog"
+          aria-expanded={isOn && insertAt.isHere}
           onClick={() => onInsert(spot)}
         >
           +
         </button>
       </div>
     ) : null;
+  };
   /** One that isn't photos, on them or not. */
   const one = (block: PlainDraft, isOver: boolean) => {
     const isHidden = 'hidden' in block && block.hidden === true;

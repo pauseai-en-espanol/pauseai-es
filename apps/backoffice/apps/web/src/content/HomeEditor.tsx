@@ -3,7 +3,7 @@
 import type { SiteHome } from '@backoffice/domain/home';
 
 import { HOME_LIMITS } from '@backoffice/domain/home';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { fill } from '@/fill';
 import { FormError } from '@/ui/FormError';
@@ -15,6 +15,7 @@ import type { NavigationText } from './navigation-text';
 import type { Feed } from './types';
 
 import { saveHome } from './actions';
+import { AddHere } from './AddHere';
 import {
   added,
   changed,
@@ -30,6 +31,7 @@ import {
   moved,
   newBlock,
   placeOf,
+  plusId,
   problemsIn,
   removed,
   siteFeeds,
@@ -75,10 +77,10 @@ const fieldOf = (at: string): HTMLElement | null => {
 
 /**
  * Portada (content spec §3c): the site's own home page, edited where it is. A block, or its words, are pressed to change
- * them in the panel beside it; a «+» adds one there; and the panel's list moves them, hides them and takes them out,
+ * them in the panel beside it; a «+» adds one there, chosen beside it; and the panel's list moves them, hides them and takes them out,
  * by dragging or with buttons, for a keyboard, a screen reader or a finger. What isn't finished, and the links the site
  * won't show yet, are marked where they are. Saving is a new version, the draft; publishing it is separate, and
- * Publicación's.
+ * Publicación's. What it's given goes under the page, with the panel still beside it.
  */
 export const HomeEditor = ({
   start,
@@ -89,7 +91,8 @@ export const HomeEditor = ({
   publish,
   text,
   siteText,
-}: {
+  children,
+}: PropsWithChildren<{
   /** The latest version. */
   start: SiteHome;
   feeds: readonly Feed[];
@@ -102,20 +105,20 @@ export const HomeEditor = ({
   publish: { label: string; revisionId: string | undefined } | undefined;
   text: HomeText;
   siteText: NavigationText;
-}) => {
+}>) => {
   const { draft, canUndo, change, undo } = useDraftHistory(() => draftOf(start));
   const [saved, setSaved] = useState(() => JSON.stringify(documentOf(draftOf(start))));
   const { toPublish, onSaved } = useToPublish(publish?.revisionId);
   const [selected, setSelected] = useState<string>();
-  /** Where a block is about to be added. */
-  const [insertAt, setInsertAt] = useState<Spot>();
+  /** Where a block is about to be added; `isHere`, from a «+» of the page's, and chosen beside it. */
+  const [insertAt, setInsertAt] = useState<Spot & { isHere: boolean }>();
   /** The thing of the block's list that is open. */
   const [open, setOpen] = useState<string>();
   // What isn't written yet is only wrong once a save was tried.
   const [hasTried, setTried] = useState(false);
   const [isVisitor, setVisitor] = useState(false);
   const [said, setSaid] = useState<string>();
-  const { narrow, setNarrow } = useSiteSize();
+  const { narrow, isSmall, setNarrow } = useSiteSize();
   const write = useWrite(text.errors);
   const count = useRef(0);
   const root = useRef<HTMLDivElement>(null);
@@ -180,15 +183,28 @@ export const HomeEditor = ({
   };
   const back = () => {
     focusNext.current = {
-      selector: selected === undefined ? '[data-new]' : `[data-pick="${selected}"]`,
+      selector:
+        selected !== undefined
+          ? `[data-pick="${selected}"]`
+          : insertAt?.isHere === true
+            ? `[data-plus="${plusId(insertAt)}"]`
+            : '[data-new]',
     };
     setSelected(undefined);
     setInsertAt(undefined);
   };
-  const insert = (spot: Spot) => {
+  const insert = (spot: Spot, isHere: boolean) => {
     setSelected(undefined);
-    setInsertAt(spot);
+    setInsertAt({ ...spot, isHere });
     focusNext.current = { selector: '[data-kind]' };
+  };
+  /** A «+» of the page's: what to add opens beside it, and pressing it again closes that. */
+  const insertHere = (spot: Spot) => {
+    if (insertAt?.isHere === true && plusId(insertAt) === plusId(spot)) {
+      back();
+    } else {
+      insert(spot, true);
+    }
   };
 
   const add = (type: Parameters<typeof newBlock>[0]) => {
@@ -263,6 +279,10 @@ export const HomeEditor = ({
   };
 
   const goBack = () => {
+    // The place it was about to be added at may not be there after.
+    if (insertAt !== undefined) {
+      back();
+    }
     undo();
     write.clear();
     say(text.undone);
@@ -353,7 +373,8 @@ export const HomeEditor = ({
 
   const shared = { draft, feeds: shownFeeds, now, around, narrow, text, siteText };
   const dragged = draft.blocks.find(({ key }) => key === drag.dragged);
-  const isOpen = block !== undefined || insertAt !== undefined;
+  const isAddingHere = insertAt?.isHere === true;
+  const isOpen = block !== undefined || (insertAt !== undefined && !isAddingHere);
   return (
     <div ref={root}>
       <div className={navigation.toolbar}>
@@ -411,17 +432,13 @@ export const HomeEditor = ({
       <div
         className={styles.work}
         data-visitor={isVisitor || undefined}
-        data-open={isOpen || undefined}
+        data-open={isOpen || (isAddingHere && isSmall) || undefined}
       >
         {isVisitor ? null : (
           <HomePanel
             ref={panel}
             title={
-              block === undefined
-                ? insertAt === undefined
-                  ? text.blocks
-                  : text.adding
-                : text.type[block.type]
+              block === undefined ? (isOpen ? text.adding : text.blocks) : text.type[block.type]
             }
             isOpen={isOpen}
             text={text}
@@ -453,7 +470,7 @@ export const HomeEditor = ({
                 onHide={(hidden) => hide(block.key, hidden)}
                 onRemove={() => remove(block.key)}
               />
-            ) : insertAt !== undefined ? (
+            ) : insertAt !== undefined && !isAddingHere ? (
               <BlockChoice hasPhotos={insertAt.onPhotos} text={text} onChoose={add} />
             ) : (
               <BlockList
@@ -472,7 +489,7 @@ export const HomeEditor = ({
                 }}
                 onStep={step}
                 onHide={hide}
-                onAdd={() => insert({ index: draft.blocks.length, onPhotos: false })}
+                onAdd={() => insert({ index: draft.blocks.length, onPhotos: false }, false)}
               />
             )}
           </HomePanel>
@@ -488,10 +505,22 @@ export const HomeEditor = ({
               insertAt={insertAt}
               canAdd={canAdd}
               onSelect={select}
-              onInsert={insert}
+              onInsert={insertHere}
             />
           )}
+          {insertAt !== undefined && isAddingHere ? (
+            <AddHere
+              spot={insertAt}
+              sheet={isSmall}
+              text={text}
+              siteText={siteText}
+              onChoose={add}
+              onClose={back}
+              onLeave={() => setInsertAt(undefined)}
+            />
+          ) : null}
         </div>
+        <div className={styles.below}>{children}</div>
       </div>
       {dragged === undefined ? null : (
         <div ref={drag.ghost} className={navigation.ghost} aria-hidden="true">

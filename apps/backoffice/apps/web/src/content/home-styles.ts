@@ -22,7 +22,14 @@ export const work = css({
 });
 
 /** The page, drawn at a computer's or a phone's width and made as small as its room. */
-export const page = css({ minWidth: '0', lg: { gridColumn: '1', gridRow: '1' } });
+export const page = css({
+  // What a «+» opens is placed in it, beside it.
+  position: 'relative',
+  minWidth: '0',
+  lg: { gridColumn: '1', gridRow: '1' },
+});
+/** Under the page, beside the panel still: at the page's foot it would else be pushed out of the window's top. */
+export const below = css({ minWidth: '0', lg: { gridColumn: '1', gridRow: '2' } });
 /** `clip`, not `hidden`: photos within stay in sight as the window scrolls, as on the site. */
 export const room = css({ position: 'relative', overflow: 'clip' });
 export const scaled = css({ transformOrigin: '0 0' });
@@ -153,6 +160,8 @@ export const insert = css({
   alignContent: 'center',
   height: '0',
   '& button': {
+    // Clear of the window's edge when it's brought above a phone's panel.
+    scrollMarginBlock: '8',
     display: 'grid',
     placeItems: 'center',
     width: 'calc(2rem * var(--inversa))',
@@ -194,7 +203,7 @@ export const panel = css({
   },
   lg: {
     gridColumn: '2',
-    gridRow: '1',
+    gridRow: '1 / span 2',
     position: 'sticky',
     insetBlockStart: '7.5rem',
     maxHeight: 'calc(100dvh - 8.5rem)',
@@ -418,10 +427,11 @@ export const foot = css({
 /** The kinds of block to add. */
 export const choices = css({
   display: 'grid',
-  gap: '2',
+  gap: '1.5',
   '& button': {
     display: 'block',
-    padding: '3',
+    paddingInline: '3',
+    paddingBlock: '2',
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: 'border.default',

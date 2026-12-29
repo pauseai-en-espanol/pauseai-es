@@ -43,6 +43,8 @@ export interface Spot {
   index: number;
   onPhotos: boolean;
 }
+/** The «+» of the page's drawing that is there, to find it again. */
+export const plusId = ({ index, onPhotos }: Spot): string => `${onPhotos ? 'fotos-' : ''}${index}`;
 
 const NO_LINK: LinkDraft = { label: '', target: '', url: '' };
 

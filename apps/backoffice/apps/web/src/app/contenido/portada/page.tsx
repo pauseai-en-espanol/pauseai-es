@@ -76,30 +76,30 @@ const HomePage = async () => {
           }
           text={homeText(t)}
           siteText={navigationText(t)}
-        />
-
-        {revisions.length === 0 ? null : (
-          <section aria-labelledby="versiones">
-            <h2 id="versiones" className={styles.h2}>
-              {t('content.home.revisions')}
-            </h2>
-            <ol className={content.revisions}>
-              {revisions.map((revision, index) => (
-                <li key={revision.id}>
-                  <Link
-                    href={`/contenido/portada/versiones/${revision.id}`}
-                    className={styles.link}
-                  >
-                    {fill(raw('content.home.of'), { date: formatInstant(revision.savedAt) })}
-                  </Link>
-                  {revision.savedBy === null ? null : ` · ${revision.savedBy}`}
-                  {index === 0 ? ` · ${t('content.revisions.draft')}` : null}
-                  {revision.shown ? ` · ${t('content.revisions.shown')}` : null}
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
+        >
+          {revisions.length === 0 ? null : (
+            <section aria-labelledby="versiones">
+              <h2 id="versiones" className={styles.h2}>
+                {t('content.home.revisions')}
+              </h2>
+              <ol className={content.revisions}>
+                {revisions.map((revision, index) => (
+                  <li key={revision.id}>
+                    <Link
+                      href={`/contenido/portada/versiones/${revision.id}`}
+                      className={styles.link}
+                    >
+                      {fill(raw('content.home.of'), { date: formatInstant(revision.savedAt) })}
+                    </Link>
+                    {revision.savedBy === null ? null : ` · ${revision.savedBy}`}
+                    {index === 0 ? ` · ${t('content.revisions.draft')}` : null}
+                    {revision.shown ? ` · ${t('content.revisions.shown')}` : null}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </HomeEditor>
       </Announcer>
     </AppShell>
   );
