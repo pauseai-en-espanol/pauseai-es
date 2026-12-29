@@ -107,6 +107,18 @@ describe('a page’s preview (content spec §4)', () => {
     expect(none).not.toContain('<img');
   });
 
+  it('has the scene it starts with over its text, and says where its pictures aren’t there', () => {
+    const id = '0193b3c2-0000-7000-8000-000000000001';
+    const body = `:::escena{descripcion="Un dibujo"}\n::capa{imagen="imagen:${id}" hace="entra"}\n:::\n\nTexto.`;
+    const images = [{ id, alt: '', width: 750, height: 330, credit: null }];
+    const out = preview(body, { images });
+    expect(out).toMatch(
+      /<\/header><div[^>]*>.*aria-label="Un dibujo".*<\/figure><\/div><\/div>.*<p>Texto\.<\/p>/u,
+    );
+    expect(out.match(/aria-label="Un dibujo"/gu)).toHaveLength(1);
+    expect(preview(body)).toContain('Aquí va una imagen que no está en la biblioteca.');
+  });
+
   it('shows a section’s pages as the site does; while it’s written, those to come too, with buttons', () => {
     const section = { path: '/riesgos', pages: PAGES };
     const body = '::subpaginas{orden="la-carrera, empleo"}';

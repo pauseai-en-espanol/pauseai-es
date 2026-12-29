@@ -115,8 +115,9 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    translated. Claude drafts a list and Dani decides (**decided 2026-12-07:** [site/inventory.md](site/inventory.md),
    D10): 17 pages kept, the rest dropped, answering 404; none of the interactive pages.
 2. **Design.** The identity modernised from `packages/brand` (**chosen 2026-12-27,** Dani: the "Explorar las dudas"
-   prototype's look, with the brand's typefaces and logo; on the preview for feedback). Still open: the risks'
-   illustrations that move with the scroll.
+   prototype's look, with the brand's typefaces and logo; on the preview for feedback). The risks' illustrations that
+   move with the scroll are a block of the page's text, for any article to have its own (**built 2026-12-29**;
+   [the content spec](../apps/backoffice/docs/spec/content.md), §4b).
    The home page is edited in the backoffice (**agreed 2026-12-27,** Dani; **built 2026-12-28,** from a mock-up), with
    the content's drafts, revisions and publishing, as blocks that can be edited, reordered and hidden, never their
    colours or layout, with the upcoming events (Luma) and the news (Substack, YouTube) read on their own

@@ -51,6 +51,8 @@ const styles = {
     fontSize: 'clamp(2.2rem, 7cqw, 4.2rem)',
     lineHeight: '1.04',
   }),
+  /** What the page starts with, over its text and as wide as it all: a scene. */
+  opening: css({ mb: { base: '6', md: '8' } }),
   lead: css({ mt: '4', maxW: '42rem', fontSize: '1.15rem' }),
   meta: css({ mt: '3', fontSize: '0.9rem' }),
   /** A white sheet with a thin rule. */
@@ -101,6 +103,7 @@ export const SitePage = ({
   narrow = false,
   wide = false,
   index,
+  opening,
   children,
 }: {
   /** What is over the title: the section the page is in. Nothing for one in none: the site's name is in the header. */
@@ -116,6 +119,8 @@ export const SitePage = ({
   wide?: boolean;
   /** Its parts, where there are some to choose from. */
   index?: PageIndex;
+  /** What its text starts with, where it has something as wide as the page: its scene (layers.ts, `hasOpening`). */
+  opening?: ReactNode;
   children: ReactNode;
 }) => {
   const isIndexed = index !== undefined && index.sections.length > 0;
@@ -130,6 +135,7 @@ export const SitePage = ({
           {lead ? <p className={styles.lead}>{lead}</p> : null}
           {meta ? <p className={styles.meta}>{meta}</p> : null}
         </header>
+        {opening ? <div className={styles.opening}>{opening}</div> : null}
         <div className={isIndexed ? styles.beside : undefined}>
           {isIndexed ? <Index {...index} /> : null}
           <div

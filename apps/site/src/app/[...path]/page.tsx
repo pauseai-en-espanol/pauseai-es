@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { indexOf, isToLookThrough, plainText, usesBlock } from '@backoffice/domain/content';
 import { byTheme } from '@backoffice/domain/doubts';
 import { SiteDoubt } from '@pauseai-es/site-ui/Doubt';
+import { hasOpening } from '@pauseai-es/site-ui/layers';
 import { textLink } from '@pauseai-es/site-ui/look';
 import { SitePage } from '@pauseai-es/site-ui/Page';
 import Link from 'next/link';
@@ -160,9 +161,15 @@ const ContentPage = async ({ params }: Props) => {
           </>
         ) : null
       }
+      opening={
+        hasOpening(content.body) ? (
+          <Body body={content.body} part="opening" images={content.images} />
+        ) : null
+      }
     >
       <Body
         body={content.body}
+        part="rest"
         images={content.images}
         subpages={pagesUnder(path, pages)}
         doubts={hasDoubts ? await publishedDoubtsOf(path) : []}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { contentProblems, inSectionOrder, sectionBlock } from './content.js';
+import { contentProblems, inSectionOrder, MAX_LAYERS, sectionBlock } from './content.js';
 
 const IMAGE = 'imagen:0193b3c2-0000-7000-8000-000000000001';
 
@@ -131,6 +131,90 @@ describe('contentProblems (content spec §4)', () => {
         { kind: 'blockAttribute', line: 1, name: 'subpaginas', attribute: 'orden' },
       ]);
     }
+  });
+
+  describe('a scene (§4b)', () => {
+    const layer = (attributes = '') => `::capa{imagen="${IMAGE}"${attributes}}`;
+    const scene = (inside: string, attributes = 'descripcion="Un dibujo"') =>
+      `:::escena{${attributes}}\n${inside}\n:::`;
+
+    it('takes its layers, each with what it does', () => {
+      const layers = [
+        layer(),
+        layer(' hace="quieta"'),
+        layer(' hace="entra" por="izquierda" cuanto="27" a="95"'),
+        layer(' hace="sale" por="derecha" cuanto="100" de="5"'),
+        layer(' hace="aparece" de="0" a="100"'),
+        layer(' hace="descubre" desde="33 14"'),
+      ].join('\n');
+      const attributes = 'descripcion="Un robot, y una mano" encuadre="50 0" recorte="28"';
+      expect(contentProblems(scene(layers, attributes))).toEqual([]);
+    });
+
+    it('says what is seen in it, for whoever can’t', () => {
+      for (const attributes of ['', 'descripcion=""', 'descripcion=" "']) {
+        expect(contentProblems(scene(layer(), attributes)), attributes).toEqual([
+          { kind: 'blockAttribute', line: 1, name: 'escena', attribute: 'descripcion' },
+        ]);
+      }
+    });
+
+    it('refuses a value that is none of its own', () => {
+      const wrong: [string, string][] = [
+        ['hace', 'gira'],
+        ['por', 'detrás'],
+        ['cuanto', '101'],
+        ['cuanto', '-5'],
+        ['de', '5%'],
+        ['a', '05'],
+        ['desde', '33'],
+        ['desde', '33 140'],
+      ];
+      for (const [attribute, value] of wrong) {
+        expect(contentProblems(scene(layer(` ${attribute}="${value}"`))), value).toEqual([
+          { kind: 'blockAttribute', line: 2, name: 'capa', attribute },
+        ]);
+      }
+      expect(contentProblems(scene('::capa'))).toEqual([
+        { kind: 'blockAttribute', line: 2, name: 'capa', attribute: 'imagen' },
+      ]);
+      expect(contentProblems(scene('::capa{imagen="https://ejemplo.test/a.png"}'))).toEqual([
+        { kind: 'blockAttribute', line: 2, name: 'capa', attribute: 'imagen' },
+      ]);
+      for (const [attribute, value] of [
+        ['recorte', '61'],
+        ['encuadre', 'arriba'],
+      ]) {
+        expect(
+          contentProblems(scene(layer(), `descripcion="Un dibujo" ${attribute}="${value}"`)),
+        ).toEqual([{ kind: 'blockAttribute', line: 1, name: 'escena', attribute }]);
+      }
+    });
+
+    it('has layers and nothing else, as many as may be loaded', () => {
+      const holds = {
+        kind: 'blockHolds',
+        line: 1,
+        name: 'escena',
+        other: 'capa',
+        most: MAX_LAYERS,
+      };
+      expect(contentProblems(scene(''))).toEqual([holds]);
+      expect(contentProblems(scene(`${layer()}\n\nTexto.`))).toEqual([holds]);
+      expect(contentProblems(scene('::video{youtube="dQw4w9WgXcQ"}'))).toEqual([holds]);
+      const layers = (count: number) => Array.from({ length: count }, () => layer()).join('\n');
+      expect(contentProblems(scene(layers(MAX_LAYERS)))).toEqual([]);
+      expect(contentProblems(scene(layers(MAX_LAYERS + 1)))).toEqual([holds]);
+    });
+
+    it('is the only place for a layer', () => {
+      expect(contentProblems(layer())).toEqual([
+        { kind: 'blockWithin', line: 1, name: 'capa', other: 'escena' },
+      ]);
+      expect(contentProblems(`:::recuadro\n${layer()}\n:::`)).toEqual([
+        { kind: 'blockWithin', line: 2, name: 'capa', other: 'escena' },
+      ]);
+    });
   });
 
   it('refuses names inherited from Object, which are no block', () => {

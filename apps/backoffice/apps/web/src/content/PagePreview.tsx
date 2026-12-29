@@ -10,6 +10,7 @@ import { byTheme } from '@backoffice/domain/doubts';
 import { type BodyDraw, type BodyNode, SiteBody } from '@pauseai-es/site-ui/Body';
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
 import { SiteDoubt } from '@pauseai-es/site-ui/Doubt';
+import { hasOpening } from '@pauseai-es/site-ui/layers';
 import { SitePage } from '@pauseai-es/site-ui/Page';
 
 import { fill } from '@/fill';
@@ -143,6 +144,7 @@ export const PagePreview = ({
       </SitePage>
     );
   }
+  const body = written(before?.body, page.body);
   return (
     <SitePage
       level={LEVEL}
@@ -156,9 +158,15 @@ export const PagePreview = ({
           ? words(before && leadOf(before), leadOf(page))
           : null
       }
+      opening={
+        hasOpening(body) ? (
+          <SiteBody body={body} part="opening" level={LEVEL} narrow={narrow} draw={draw} />
+        ) : null
+      }
     >
       <SiteBody
-        body={written(before?.body, page.body)}
+        body={body}
+        part="rest"
         level={LEVEL}
         narrow={narrow}
         draw={{

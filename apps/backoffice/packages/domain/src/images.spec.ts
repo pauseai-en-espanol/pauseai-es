@@ -36,6 +36,8 @@ describe('the pictures a text has', () => {
   it('are found wherever they are, each once, and not where there’s only their name', () => {
     const body = `![Una](imagen:${ONE})\n\n:::recuadro\n- ![Otra](imagen:${OTHER}) y ![una](imagen:${ONE})\n:::\n\n\`imagen:${ONE}\``;
     expect(imagesIn(body)).toEqual([ONE, OTHER]);
+    const scene = `:::escena{descripcion="x"}\n::capa{imagen="imagen:${OTHER}"}\n::capa{imagen="imagen:${ONE}" hace="entra"}\n:::`;
+    expect(imagesIn(scene)).toEqual([OTHER, ONE]);
     expect(imagesIn('![Fuera](https://ejemplo.test/a.png)')).toEqual([]);
     expect(imagesNamedIn(JSON.stringify({ a: `imagen:${ONE}`, b: body }))).toEqual([ONE, OTHER]);
   });

@@ -191,6 +191,70 @@ describe('a page’s body (content spec §4)', () => {
     });
   });
 
+  describe('a scene (content spec §4b)', () => {
+    const [BACK, FRONT] = [
+      '0193b3c2-0000-7000-8000-000000000001',
+      '0193b3c2-0000-7000-8000-000000000002',
+    ];
+    const credit = { text: 'Ilustración: Persona de ejemplo', url: null };
+    const images = [BACK, FRONT].map((id) => ({ id, alt: '', width: 750, height: 330, credit }));
+    const block = (...layers: string[]) =>
+      [
+        ':::escena{descripcion="Un robot quita un billete" recorte="20" encuadre="50 10"}',
+        ...layers,
+        ':::',
+      ].join('\n');
+    const both = block(
+      `::capa{imagen="imagen:${BACK}"}`,
+      `::capa{imagen="imagen:${FRONT}" hace="sale" por="derecha" cuanto="67" de="5"}`,
+    );
+    const drawn = (body: string, more: Partial<Parameters<typeof Body>[0]> = {}) =>
+      renderToStaticMarkup(createElement(Body, { body, images, ...more }));
+
+    it('is one picture for whoever can’t see it, its layers over one another', () => {
+      const out = drawn(both);
+      expect(out.match(/role="img" aria-label="Un robot quita un billete"/gu)).toHaveLength(1);
+      expect([...out.matchAll(/<img src="\/api\/image\/([^/]+)\//gu)].map(([, id]) => id)).toEqual([
+        BACK,
+        FRONT,
+      ]);
+      expect(out.match(/ alt=""/gu)).toHaveLength(2);
+      expect(out).toContain('--from:0.05;--to:1;--x:67%;--y:0%');
+      expect(out).toContain('--shape:750 / 330;--shape-on-a-phone:600 / 330;--in-sight:50% 10%');
+    });
+
+    it('says once whose it is, and nothing where it isn’t said', () => {
+      expect(drawn(both).match(/Ilustración: Persona de ejemplo/gu)).toHaveLength(1);
+      const none = images.map((image) => ({ ...image, credit: null }));
+      expect(drawn(both, { images: none })).not.toContain('<figcaption');
+    });
+
+    it('is asked for at once where the page starts with it, over its text, and later elsewhere', () => {
+      const body = `${both}\n\nTexto.`;
+      const opening = drawn(body, { part: 'opening' });
+      expect(opening).toContain('fetchPriority="high"');
+      expect(opening).not.toContain('Texto.');
+      const rest = drawn(body, { part: 'rest' });
+      expect(rest).toContain('<p>Texto.</p>');
+      expect(rest).not.toContain('role="img"');
+      expect(drawn(`Antes.\n\n${both}`, { part: 'rest' })).toMatch(
+        /Antes\..*role="img".*loading="lazy"/u,
+      );
+    });
+
+    it('goes on without a layer there isn’t, and is nothing without any', () => {
+      const out = drawn(both, { images: images.slice(1) });
+      expect(out.match(/<img/gu)).toHaveLength(1);
+      expect(html(both)).not.toMatch(/role="img"|<fig/u);
+    });
+
+    it('shows what is uncovered around the mouse too, the same picture', () => {
+      const out = drawn(block(`::capa{imagen="imagen:${BACK}" hace="descubre" desde="33 14"}`));
+      expect(out.match(new RegExp(`src="/api/image/${BACK}/`, 'gu'))).toHaveLength(2);
+      expect(out).toContain('--at:33% 14%');
+    });
+  });
+
   it('shows nothing for a video id that isn’t one, and inline names as written', () => {
     expect(html('::video{youtube="x"}')).not.toContain('youtube');
     expect(html('A las 10:30, Lugar:Madrid.')).toContain('A las 10:30, Lugar:Madrid.');

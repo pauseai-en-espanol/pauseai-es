@@ -1,3 +1,5 @@
+import { LAYER_MOVES, LAYER_SIDES, MAX_LAYERS } from '@backoffice/domain/content';
+
 /**
  * What the assistant is told as it connects (ADR-0008): what it may do here, and how the site's pages are written.
  * For the model, not for people, so in English and beside the tools rather than in the Spanish messages. The blocks
@@ -55,6 +57,21 @@ An info box, with Markdown inside. The title is optional.
 :::cita{fuente="Nombre de la fuente"}
 A quote, with where it comes from. The source is optional.
 :::
+
+:::escena{descripcion="Un brazo robótico le quita un billete a una mano" encuadre="50 50" recorte="25"}
+::capa{imagen="imagen:0190f8c4-0000-7000-8000-000000000001" hace="sale" por="derecha" cuanto="67" de="5" a="100" desde="50 50"}
+:::
+A drawing in layers that moves as the page goes by, for an illustration given that way: up to ${MAX_LAYERS} images of
+the library, all of the same size and see-through where the ones behind show, each over those before. As the first thing
+of a page, it's as wide as the page, over the text; elsewhere, as wide as the text.
+- The scene: "descripcion" is what is seen in all of it, whole. The other two are optional: "encuadre", the point that
+  stays in sight where it's cropped, across and down it in %; "recorte", how much of its width a phone leaves out, up to
+  60 %, so that the rest is larger there.
+- Each layer: "hace" is one of ${LAYER_MOVES.join(', ')}. It stays still, comes in to its place, leaves it, fades in, or
+  is uncovered by a circle that grows. "por" (${LAYER_SIDES.join(', ')}) and "cuanto", how far in % of the scene, are for
+  one that comes in or leaves; "desde", where the circle starts, for one that is uncovered; "de" and "a", from where to
+  where of the scene's time it does it, in %. All but the image may be left out.
+- People who ask for less motion see every layer in its place, so the scene must say what it says that way too.
 
 ::video{youtube="dQw4w9WgXcQ"}
 A link to a YouTube video, by its 11-character id.

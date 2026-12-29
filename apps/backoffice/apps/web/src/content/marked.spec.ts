@@ -128,6 +128,15 @@ describe('a body with what changes marked in its place', () => {
     expect(marked('Igual.', `Igual.\n\n${picture('Una')}`)).toBe('Igual.|[+image()+]');
   });
 
+  it('marks the layer of a scene that does something else', () => {
+    const scene = (does: string) =>
+      `:::escena{descripcion="Un dibujo"}\n::capa{imagen="imagen:0193b3c2-0000-7000-8000-000000000001"}\n::capa{imagen="imagen:0193b3c2-0000-7000-8000-000000000002" hace="${does}"}\n:::`;
+    expect(marked(scene('entra'), scene('entra'))).toBe('escena(capa()capa())');
+    expect(marked(scene('entra'), scene('sale'))).toBe(
+      '[~escena(capa()[~(::capa{imagen="imagen:0193b3c2-0000-7000-8000-000000000002" hace="entra"}) capa()~])~]',
+    );
+  });
+
   it('keeps what is printed as it was written, a time in a text', () => {
     expect(marked('A las 10:30 en punto.', 'A las 10:45 en punto.')).toBe(
       '[~A las 10:[-30-][+45+] en punto.~]',

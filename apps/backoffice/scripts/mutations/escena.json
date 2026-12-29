@@ -1,0 +1,114 @@
+[
+  {
+    "name": "a layer goes anywhere",
+    "file": "packages/domain/src/content.ts",
+    "old": "    within: 'escena',\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a scene takes anything in it",
+    "file": "packages/domain/src/content.ts",
+    "old": "    holds: { name: 'capa', most: MAX_LAYERS },\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a scene has as many layers as anyone writes",
+    "file": "packages/domain/src/content.ts",
+    "old": "          node.children.length > holds.most ||\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a scene may not say what is seen in it",
+    "file": "packages/domain/src/content.ts",
+    "old": "      descripcion: { pattern: /^\\S(?:.{0,298}\\S)?$/su, required: true },",
+    "new": "      descripcion: { pattern: /^\\S(?:.{0,298}\\S)?$/su },",
+    "cmd": "pnpm exec vitest run src/content.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a page isn't given its scene's pictures",
+    "file": "packages/domain/src/images.ts",
+    "old": "          ? node.attributes?.imagen",
+    "new": "          ? undefined",
+    "cmd": "pnpm exec vitest run src/images.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a layer that is gone is still drawn",
+    "file": "../../packages/site-ui/src/layers.ts",
+    "old": "      return child.mark.kind === 'removed' ? [] : layersIn(child);",
+    "new": "      return layersIn(child);",
+    "cmd": "pnpm exec vitest run src/layers.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "a scene has started as the page opens",
+    "file": "../../packages/site-ui/src/layers.ts",
+    "old": "  const start = Math.max(0, at + height * IN_SIGHT - room);",
+    "new": "  const start = at + height * IN_SIGHT - room;",
+    "cmd": "pnpm exec vitest run src/layers.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "a scene never ends on a short page",
+    "file": "../../packages/site-ui/src/layers.ts",
+    "old": "  const end = Math.min(most, Math.max(start + SHORTEST, at - covered));",
+    "new": "  const end = Math.max(start + SHORTEST, at - covered);",
+    "cmd": "pnpm exec vitest run src/layers.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "a scene ends under the header",
+    "file": "../../packages/site-ui/src/layers.ts",
+    "old": "Math.max(start + SHORTEST, at - covered)",
+    "new": "Math.max(start + SHORTEST, at)",
+    "cmd": "pnpm exec vitest run src/layers.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "a scene moves with the window alone",
+    "file": "../../packages/site-ui/src/SceneStage.tsx",
+    "old": "  const around = boxes.find(goesBy) ?? null;",
+    "new": "  const around = boxes.at(-99) ?? null;",
+    "cmd": "pnpm exec playwright test tests/contenido-escena.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a scene moves for whoever asks for less motion",
+    "file": "../../packages/site-ui/src/Scene.tsx",
+    "old": "'@media (scripting: enabled) and (prefers-reduced-motion: no-preference)'",
+    "new": "'@media (scripting: enabled)'",
+    "cmd": "pnpm exec playwright test tests/contenido-escena.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a scene waits for a box that never moves",
+    "file": "../../packages/site-ui/src/SceneStage.tsx",
+    "old": "  box.scrollHeight > box.clientHeight && /auto",
+    "new": "  /auto",
+    "cmd": "pnpm exec playwright test tests/contenido-escena.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  },
+  {
+    "name": "a scene stays as it was when what is around it changes size",
+    "file": "../../packages/site-ui/src/SceneStage.tsx",
+    "old": "      sizes.observe(one);\n",
+    "new": "      sizes.unobserve(one);\n",
+    "cmd": "pnpm exec playwright test tests/contenido-escena.spec.ts --project chromium",
+    "cwd": "e2e",
+    "before": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only",
+    "after": "pnpm exec turbo run build --filter=@backoffice/web --output-logs=errors-only"
+  }
+]

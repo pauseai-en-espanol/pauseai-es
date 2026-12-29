@@ -45,11 +45,17 @@ export const widthsOf = (width: number): number[] => [
 export const imageIdOf = (url: string | null | undefined): string | undefined =>
   url && IMAGE_URL.test(url) ? url.slice('imagen:'.length) : undefined;
 
-/** The pictures a page's body has, each once, in the order they come. */
+/** The pictures a page's body has, a scene's layers among them, each once, in the order they come. */
 export const imagesIn = (body: string): string[] => {
   const ids = new Set<string>();
-  visit(parseContent(body), 'image', (node) => {
-    const id = imageIdOf(node.url);
+  visit(parseContent(body), (node) => {
+    const id = imageIdOf(
+      node.type === 'image'
+        ? node.url
+        : node.type === 'leafDirective'
+          ? node.attributes?.imagen
+          : undefined,
+    );
     if (id !== undefined) {
       ids.add(id);
     }

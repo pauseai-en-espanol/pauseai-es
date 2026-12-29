@@ -6,9 +6,11 @@ import { css, cx } from '../styled-system/css/index.js';
 import { credited } from './credit.js';
 import { Heading, type Level } from './Heading.js';
 import { type ImageSource, picturesOf } from './images.js';
+import { openingOf, rootOf } from './layers.js';
 import { isLink } from './links.js';
 import * as look from './look.js';
 import { Picture } from './Picture.js';
+import { Scene } from './Scene.js';
 
 /**
  * A page's body (backoffice content spec §4): the backoffice's own parsing (@backoffice/domain), drawn as React
@@ -161,6 +163,7 @@ const quote = css({ my: '8', '& figcaption': { mt: '2', color: 'muted', fontSize
 
 export const SiteBody = ({
   body,
+  part,
   level = 1,
   narrow = false,
   anchors = false,
@@ -168,6 +171,8 @@ export const SiteBody = ({
 }: {
   /** As it's written, or parsed already. */
   body: string | BodyNode;
+  /** What the page starts with alone, or the rest of it; all of it if nothing is said. */
+  part?: 'opening' | 'rest';
   /** The page's title's level: the body's headings start one below. */
   level?: Level;
   narrow?: boolean;
@@ -176,7 +181,7 @@ export const SiteBody = ({
   draw: BodyDraw;
 }) => {
   const written = typeof body === 'string' ? body : '';
-  const root = typeof body === 'string' ? (parseContent(body) as unknown as BodyNode) : body;
+  const root = rootOf(body);
   const sections = anchors ? sectionsIn(root as Parameters<typeof sectionsIn>[0]) : undefined;
 
   const children = (node: BodyNode): ReactNode =>
@@ -377,6 +382,9 @@ export const SiteBody = ({
         </figure>
       );
     }
+    if (node.name === 'escena') {
+      return <Scene node={node} isOpening={part === 'opening'} draw={draw} />;
+    }
     return <div>{children(node)}</div>;
   };
 
@@ -402,5 +410,7 @@ export const SiteBody = ({
     return null;
   };
 
-  return <div className={cx(look.ROOT, prose)}>{children(root)}</div>;
+  const drawn =
+    part === undefined ? root : { ...root, children: openingOf(root.children ?? [])[part] };
+  return <div className={cx(look.ROOT, prose)}>{children(drawn)}</div>;
 };

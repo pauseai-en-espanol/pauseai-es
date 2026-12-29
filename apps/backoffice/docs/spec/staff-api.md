@@ -352,8 +352,9 @@ spec](content.md)); never the bot. Step C1 writes and reads; step C2 publishes a
 step C3b serves the site what is published, on a port of its own. A new page at an address that redirects is `409
 redirected`. A body is Markdown with the site's named blocks (content spec §4), checked here before the database: a
 problem answers `400 invalidBody` with `problems`, each `{ kind, line }`, plus `name` for a block and `attribute` for
-its attribute. Kinds: `html`, `unknownBlock`, `blockForm`, `blockAttribute`, `image`. Writes take bodies of up to 640
-KB, refused before they are read unless they come through the staff app from someone signed in.
+its attribute. Kinds: `html`, `unknownBlock`, `blockForm`, `blockAttribute`, `image`, `blockWithin` (it goes only in the
+block `other`) and `blockHolds` (it takes from one to `most` blocks `other`, and nothing else). Writes take bodies of up
+to 640 KB, refused before they are read unless they come through the staff app from someone signed in.
 
 A **content summary**, as the list shows one:
 

@@ -28,11 +28,30 @@ interface BlockRule {
   /** `container`: `:::name` … `:::`, with Markdown inside; `leaf`: `::name` on a line of its own. */
   form: 'container' | 'leaf';
   attributes: Readonly<Record<string, AttributeRule>>;
+  /** The only block it goes in: nowhere else is it anything. */
+  within?: string;
+  /** The only block there may be in it, and no text, from one to `most` times. */
+  holds?: { name: string; most: number };
 }
 
 const ANY_TEXT: AttributeRule = { pattern: /^\S(?:.{0,198}\S)?$/su };
 /** Names of pages, as an address has them, with a comma between two. */
 const SECTION_ORDER = /^[a-z\d]+(?:-[a-z\d]+)*(?:, ?[a-z\d]+(?:-[a-z\d]+)*)*$/u;
+
+/** A picture of the site's own, by its id (images.ts): `![what is seen in it](imagen:<uuid>)`. */
+export const IMAGE_URL = /^imagen:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
+
+/** A percentage, and a point of a picture, across and down it. */
+const PERCENT: AttributeRule = { pattern: /^(?:100|[1-9]?\d)$/u };
+const POINT: AttributeRule = { pattern: /^(?:100|[1-9]?\d) (?:100|[1-9]?\d)$/u };
+/** What a layer of a scene does as the page goes by, and the side it comes in or leaves by. */
+export const LAYER_MOVES = ['quieta', 'entra', 'sale', 'aparece', 'descubre'] as const;
+export const LAYER_SIDES = ['izquierda', 'derecha', 'arriba', 'abajo'] as const;
+const oneOf = (values: readonly string[]): AttributeRule => ({
+  pattern: new RegExp(`^(?:${values.join('|')})$`, 'u'),
+});
+/** More, and each is a picture to be loaded. */
+export const MAX_LAYERS = 12;
 
 /** The blocks the site renders (content spec §4). A new one is a change to this list and to the site's renderer. */
 export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
@@ -52,18 +71,48 @@ export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
    * themes' order before they were the page's own, is still in the versions of then, and says nothing now.
    */
   dudas: { form: 'leaf', attributes: { temas: { ...ANY_TEXT, retired: true } } },
+  /**
+   * A drawing in layers that moves as the page goes by (content spec §4b): `descripcion` is what is seen in it, whole,
+   * for whoever can't; `encuadre`, the point of it that stays in sight where there's no room for it all; `recorte`, how
+   * much of its width a phone leaves out, for the rest to be seen larger.
+   */
+  escena: {
+    form: 'container',
+    attributes: {
+      descripcion: { pattern: /^\S(?:.{0,298}\S)?$/su, required: true },
+      encuadre: POINT,
+      recorte: { pattern: /^(?:60|[1-5]?\d)$/u },
+    },
+    holds: { name: 'capa', most: MAX_LAYERS },
+  },
+  /**
+   * A layer of it, over those before: a picture, what it does, `por` which side and `cuanto` of the scene it moves, from
+   * where to where of the scene's own time (`de`, `a`), and the point it's uncovered from (`desde`).
+   */
+  capa: {
+    form: 'leaf',
+    attributes: {
+      imagen: { pattern: IMAGE_URL, required: true },
+      hace: oneOf(LAYER_MOVES),
+      por: oneOf(LAYER_SIDES),
+      cuanto: PERCENT,
+      de: PERCENT,
+      a: PERCENT,
+      desde: POINT,
+    },
+    within: 'escena',
+  },
   /** A YouTube video by its id, loaded only when played. */
   video: { form: 'leaf', attributes: { youtube: { pattern: /^[\w-]{11}$/u, required: true } } },
 };
-
-/** A picture of the site's own, by its id (images.ts): `![what is seen in it](imagen:<uuid>)`. */
-export const IMAGE_URL = /^imagen:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 
 export type ContentProblem =
   | { kind: 'html'; line: number }
   | { kind: 'unknownBlock'; line: number; name: string }
   | { kind: 'blockForm'; line: number; name: string }
   | { kind: 'blockHere'; line: number; name: string }
+  | { kind: 'blockWithin'; line: number; name: string; other: string }
+  | { kind: 'blockHolds'; line: number; name: string; other: string; most: number }
   | { kind: 'blockAttribute'; line: number; name: string; attribute: string }
   | { kind: 'image'; line: number }
   | { kind: 'imageHere'; line: number };
@@ -82,7 +131,7 @@ export const parseContent = (body: string): Root => parser.parse(body);
  */
 export const contentProblems = (body: string, blocks = true): ContentProblem[] => {
   const problems: ContentProblem[] = [];
-  visit(parseContent(body), (node) => {
+  visit(parseContent(body), (node, _index, parent) => {
     const line = node.position?.start.line ?? 0;
     if (node.type === 'html') {
       problems.push({ kind: 'html', line });
@@ -109,6 +158,28 @@ export const contentProblems = (body: string, blocks = true): ContentProblem[] =
       if ((rule.form === 'container') !== (node.type === 'containerDirective')) {
         problems.push({ kind: 'blockForm', line, name: node.name });
         return;
+      }
+      const { within, holds } = rule;
+      if (
+        within !== undefined &&
+        !(parent?.type === 'containerDirective' && parent.name === within)
+      ) {
+        problems.push({ kind: 'blockWithin', line, name: node.name, other: within });
+        return;
+      }
+      if (
+        holds !== undefined &&
+        (node.children.length === 0 ||
+          node.children.length > holds.most ||
+          node.children.some((one) => !(one.type === 'leafDirective' && one.name === holds.name)))
+      ) {
+        problems.push({
+          kind: 'blockHolds',
+          line,
+          name: node.name,
+          other: holds.name,
+          most: holds.most,
+        });
       }
       const given = node.attributes ?? {};
       for (const [attribute, value] of Object.entries(given)) {

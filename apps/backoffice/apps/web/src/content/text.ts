@@ -115,6 +115,8 @@ export const contentText = (t: Translator) => {
       unknownBlock: raw('content.problem.unknownBlock'),
       blockForm: raw('content.problem.blockForm'),
       blockHere: raw('content.problem.blockHere'),
+      blockWithin: raw('content.problem.blockWithin'),
+      blockHolds: raw('content.problem.blockHolds'),
       blockAttribute: raw('content.problem.blockAttribute'),
       image: raw('content.problem.image'),
       imageHere: raw('content.problem.imageHere'),
@@ -202,5 +204,7 @@ export const problemText = (problem: ContentProblem, words: ContentText['problem
   fill(words[problem.kind], {
     line: String(problem.line),
     name: 'name' in problem ? problem.name : '',
+    other: 'other' in problem ? problem.other : '',
+    most: 'most' in problem ? String(problem.most) : '',
     attribute: 'attribute' in problem ? problem.attribute : '',
   });

@@ -347,6 +347,7 @@ Texto del recuadro, en Markdown.
 | `dudas`                   | The page's published doubts, to look through by its themes (§3d)                                   |
 | `video`                   | A YouTube video, loaded only when played (no third-party request before)                           |
 | `cita`                    | A quote with its source                                                                            |
+| `escena`                  | A drawing in layers that moves as the page goes by, for an article's illustration (§4b)            |
 | `imagen:<id>` in an image | A picture of the library (§3), in the size that fits the screen, with its caption or none          |
 
 As built (C1, `packages/domain/src/content.ts`): `recuadro` takes an optional `titulo`, `cita` an optional `fuente`
@@ -411,6 +412,46 @@ lead to it. Nothing written is lost between one and another.
 The list of pages leads from "Publicada, con cambios sin publicar" to **Cambios**, and so does the page's own state. A
 version already saved is seen the same two last ways, compared with any other. Below are the page's address and its
 versions, with who saved each.
+
+## 4b. A scene
+
+A drawing in layers that moves as the page goes by (Dani, 2026-12-29: PLAN R126), for the risks' articles and any other:
+
+```markdown
+:::escena{descripcion="Un brazo robótico le quita un billete a una mano" recorte="28"}
+::capa{imagen="imagen:0193b3c2-…"}
+::capa{imagen="imagen:0193b3c3-…" hace="sale" por="derecha" cuanto="67" de="5"}
+::capa{imagen="imagen:0193b3c4-…"}
+:::
+```
+
+The **scene**: `descripcion`, required, is what is seen in all of it, whole (300 characters at most), for whoever can't
+see it. `encuadre` is the point that stays in sight where it's cropped, across and down it in % (`50 50`), and `recorte`
+how much of its width a phone leaves out, up to 60 %, so that the rest is larger.
+
+Its **layers**, from 1 to 12 and nothing else, are pictures of the library, each over those before. The first gives the
+scene its shape, so they're all of one size. Each does one thing (`hace`):
+
+| `hace`     | What it does                                        | What else it takes                                               |
+| ---------- | --------------------------------------------------- | ---------------------------------------------------------------- |
+| `quieta`   | Stays in its place; what one that says nothing does |                                                                  |
+| `entra`    | Comes in to its place                               | `por`: `izquierda`, `derecha`, `arriba`, `abajo`; `cuanto`, in % |
+| `sale`     | Leaves its place                                    | The same                                                         |
+| `aparece`  | Fades in                                            |                                                                  |
+| `descubre` | Is uncovered by a circle that grows, and by a mouse | `desde`: the point it starts from                                |
+
+`de` and `a` are from where to where of the scene's time it does it, in %, all of it unless they say otherwise.
+
+- **It moves only with the page**, forwards and back: nothing plays by itself, and the page never waits for it. It starts
+  as the page opens or when most of it is in sight, whichever comes last, and ends as its top reaches the header.
+- **As the first thing of a page**, it goes over the text, as wide as the page; elsewhere it's as wide as the text.
+- **Without it moving it says the same.** For whoever asks for less motion, without scripts, and where there's nothing to
+  scroll, every layer is in its place. One that leaves is then where it leaves from.
+- **It's one picture** to whoever can't see it, with its description, and says whose its layers are once each.
+- Each layer is one more picture of the page: the site has it once published, and it can't be deleted while in use.
+
+It's written in the page's text, by the assistant or by hand; it has no editor of its own. A layer that does something
+else is a change to the code, once, for every scene from then on.
 
 ## 5. Publishing
 

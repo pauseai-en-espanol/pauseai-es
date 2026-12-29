@@ -1198,6 +1198,14 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   nothing"; content spec §3c). It did open the kinds of block, but in the panel at the page's side, away from where
   whoever presses it is looking. It's now as in Menú y pie. Claude's: at the page's foot the panel went up under the
   toolbar, with the field just opened in it, so the versions are beside it too and it stays in sight.
+- **R126. The drawings that move with the page are a block, a scene in layers** (Dani, 2026-12-29: "propose the best way
+  to implement/generalize them"; the three risks' seen as a prototype and approved the same day; content spec §4b). Each
+  of the old site's three was its own code; what they do comes to five things a layer may do, so a new article's is
+  written in its text and needs no development unless it moves in some new way. Dani, on the prototype: all of them move
+  with the scroll and none by itself. No editor for now ("I do not mind depending on you for now"): the assistant or
+  Claude writes it. Claude's: the page never stops for it, as the old ones did; it's still and whole for whoever asks for
+  less motion; and a small script says how far it has gone, not the browser's own scroll timelines, which can't start at
+  nothing in a scene already in sight as the page opens.
 - **R127. Opening a page doesn't read all the others again** (Dani, 2026-12-29: "opening a page takes some time"). The
   API's log said so: its links' check read every text of the site, two seconds or more, and held back whatever else was
   asked meanwhile. Each version is now read once and kept in memory, letting other answers through (content spec §4).

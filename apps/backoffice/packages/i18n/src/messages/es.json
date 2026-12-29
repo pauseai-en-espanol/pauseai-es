@@ -2604,6 +2604,8 @@
       "unknownBlock": "Línea {line}: la web no tiene el bloque «{name}».",
       "blockForm": "Línea {line}: el bloque «{name}» se escribe de otra forma (mira la ayuda del texto).",
       "blockHere": "Línea {line}: aquí no van bloques. «{name}» puede ir en la respuesta larga.",
+      "blockWithin": "Línea {line}: «{name}» solo va dentro de «{other}».",
+      "blockHolds": "Línea {line}: dentro de «{name}» solo van líneas ::{other}, de una a {most}.",
       "blockAttribute": "Línea {line}: el bloque «{name}» no admite «{attribute}» así.",
       "image": "Línea {line}: esa imagen no está en la biblioteca de la web. Quítala y ponla con «Poner una imagen».",
       "imageHere": "Línea {line}: aquí no van imágenes. Pueden ir en la respuesta larga."

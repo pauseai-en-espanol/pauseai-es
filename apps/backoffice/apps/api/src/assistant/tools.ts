@@ -67,11 +67,15 @@ const describeProblem = (problem: ContentProblem): string => {
       return `there is no block called "${problem.name}": use only the ones in this server's instructions`;
     case 'blockForm':
       return (
-        `the block "${problem.name}" is written the wrong way: "recuadro" and "cita" open with ::: and close with ` +
-        ':::, and the others are a single line that starts with ::'
+        `the block "${problem.name}" is written the wrong way: "recuadro", "cita" and "escena" open with ::: and ` +
+        'close with :::, and the others are a single line that starts with ::'
       );
     case 'blockHere':
       return `there are no blocks here: "${problem.name}" goes in a page's body, or in a doubt's long answer`;
+    case 'blockWithin':
+      return `"${problem.name}" goes only within "${problem.other}"`;
+    case 'blockHolds':
+      return `"${problem.name}" has from 1 to ${problem.most} lines of "${problem.other}" in it, and nothing else`;
     case 'blockAttribute':
       return `the block "${problem.name}" has a wrong or missing "${problem.attribute}"`;
   }
