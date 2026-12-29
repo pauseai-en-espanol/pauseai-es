@@ -1172,6 +1172,10 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   each block over them says so (`onPhotos`), so what reads the blocks reads those too. Claude's: they stop with a
   button and don't start for whoever asked for less motion; the credit is a field of each photo; and right after a save
   «Publicar» waits for the page to be read again, since until then it published the version before.
+- **R121. A page's text has its index beside it** (Dani, 2026-12-28, of the empty side of a risk's page: "el uso del
+  ancho es muy raro"; the mock-up approved the same day; content spec §4). The text stays as wide as a line that reads
+  well, with «En esta página» at its right, which goes along with whoever reads; a page with a single part, and a
+  doubt's, is in the middle. Claude's: nothing marks the part being read, which would need a script in every page.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

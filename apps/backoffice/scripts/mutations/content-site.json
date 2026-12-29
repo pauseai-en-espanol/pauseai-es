@@ -232,5 +232,37 @@
     "new": "ALTER POLICY publicacion_update ON app.content_items\n  USING ((SELECT private.staff_can('admin', 'publicacion'))) WITH CHECK ((SELECT private.staff_can('admin', 'publicacion')));",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
     "cwd": "packages/db"
+  },
+  {
+    "name": "a page's index names what is under its main headings",
+    "file": "packages/domain/src/content.ts",
+    "old": "node.depth === main ? sections.get(node)",
+    "new": "node.depth >= main ? sections.get(node)",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a page's index leads to another part with the same words",
+    "file": "packages/domain/src/content.ts",
+    "old": "  const sections = sectionsIn(root);\n  const named",
+    "new": "  const sections = sectionsIn({ ...root, children: headings });\n  const named",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a page with a single part has an index",
+    "file": "packages/domain/src/content.ts",
+    "old": "named.length < 2 || isToLookThrough(body)",
+    "new": "isToLookThrough(body)",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a page to look through has an index",
+    "file": "packages/domain/src/content.ts",
+    "old": "named.length < 2 || isToLookThrough(body)",
+    "new": "named.length < 2",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
   }
 ]

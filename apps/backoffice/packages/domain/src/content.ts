@@ -206,6 +206,22 @@ export const usesBlock = (body: string, name: string): boolean => {
 export const isToLookThrough = (body: string): boolean =>
   usesBlock(body, 'subpaginas') || usesBlock(body, 'dudas');
 
+/**
+ * What a page's index names, for whoever reads it to go straight to a part: its main headings, but those within a
+ * block. None where there would be only one, nor for a page to look through, which is its own index.
+ */
+export const indexOf = (body: string): Section[] => {
+  const root = parseContent(body);
+  const headings = root.children.filter((node) => node.type === 'heading');
+  const main = Math.min(...headings.map(({ depth }) => depth));
+  const sections = sectionsIn(root);
+  const named = headings.flatMap((node) => {
+    const section = node.depth === main ? sections.get(node) : undefined;
+    return section === undefined || section.title === '' ? [] : [section];
+  });
+  return named.length < 2 || isToLookThrough(body) ? [] : named;
+};
+
 /** The last part of an address, a page's name in its section: `empleo` for `/riesgos/empleo`. */
 const nameIn = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 

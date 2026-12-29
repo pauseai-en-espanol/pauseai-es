@@ -120,6 +120,7 @@ export const contentText = (t: Translator) => {
       imageHere: raw('content.problem.imageHere'),
     },
     blocks: {
+      index: t('content.blocks.index'),
       joinForm: t('content.blocks.joinForm'),
       video: t('content.blocks.video'),
       image: t('content.blocks.image'),

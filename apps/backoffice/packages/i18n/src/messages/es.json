@@ -2578,6 +2578,7 @@
       "imageHere": "Línea {line}: aquí no van imágenes. Pueden ir en la respuesta larga."
     },
     "blocks": {
+      "index": "En esta página",
       "joinForm": "Aquí va el formulario de inscripción.",
       "video": "Ver el vídeo en YouTube",
       "image": "Aquí va una imagen que no está en la biblioteca.",

@@ -34,7 +34,7 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
     ),
   ).toBeVisible();
   await body.fill(
-    'Primer párrafo, a las 10:30.\n\n:::recuadro{titulo="¿Qué es la interpretabilidad?"}\nTexto del recuadro.\n:::\n\n::formulario-inscripcion',
+    'Primer párrafo, a las 10:30.\n\n:::recuadro{titulo="¿Qué es la interpretabilidad?"}\nTexto del recuadro.\n:::\n\n# Qué pedimos\n\nAlgo.\n\n# Cómo ayudar\n\n::formulario-inscripcion',
   );
   const preview = page.getByRole('region', { name: 'Vista previa' });
   await expect(preview.getByRole('heading', { name: title })).toBeVisible();
@@ -47,6 +47,13 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
   const onSite = page.getByRole('group', { name: 'La página, dentro de la web' });
   await expect(onSite.getByRole('article').getByText('Texto del recuadro.')).toBeVisible();
   await expectAccessible(page);
+  // Its index is beside the text on a computer's screen alone.
+  const index = onSite.getByRole('navigation', { name: 'En esta página' });
+  await expect(index.getByRole('listitem')).toHaveText(['Qué pedimos', 'Cómo ayudar']);
+  await page.getByRole('button', { name: 'Móvil' }).click();
+  await expect(onSite.getByRole('heading', { name: 'Cómo ayudar' })).toBeVisible();
+  await expect(index).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ordenador' }).click();
   await page.getByRole('button', { name: 'Escribir' }).click();
   await expect(page.getByLabel('Dirección en la web')).toHaveValue(path);
   await page.getByRole('button', { name: 'Crear' }).click();

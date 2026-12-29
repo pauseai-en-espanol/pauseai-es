@@ -365,6 +365,12 @@ later (`@backoffice/domain/links`):
 
 An old address that redirects counts as the page it leads to.
 
+**A page has an index of its main headings beside its text**, «En esta página» (Dani, 2026-12-28: PLAN R121), which
+stays in sight as it's read. It's made of the text (`indexOf`), so nobody writes it: those at the highest level the page
+uses, but a block's. It's there on a computer's screen; on a phone, and where the two don't fit, the text is alone. A
+page with a single part has none, as has a page to look through, a section's or the doubts', and the text of any without
+an index is in the middle.
+
 Content is data, never code (pauseai-es [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md)): the API
 refuses a body with raw HTML or an unknown block, and the site renders only these. A new block is a change to both,
 reviewed as code.

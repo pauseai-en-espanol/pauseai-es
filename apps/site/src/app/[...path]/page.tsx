@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { isToLookThrough, plainText, usesBlock } from '@backoffice/domain/content';
+import { indexOf, isToLookThrough, plainText, usesBlock } from '@backoffice/domain/content';
 import { byTheme } from '@backoffice/domain/doubts';
 import { SiteDoubt } from '@pauseai-es/site-ui/Doubt';
 import { textLink } from '@pauseai-es/site-ui/look';
@@ -17,7 +17,7 @@ import {
   SITE_PATH,
 } from '@/backoffice/client';
 import { Body } from '@/content/Body';
-import { bodyDraw } from '@/content/draw';
+import { bodyDraw, contentLink } from '@/content/draw';
 import { pagesUnder, sectionOf } from '@/content/section';
 import { t } from '@/i18n';
 import { shared } from '@/social/metadata';
@@ -144,6 +144,7 @@ const ContentPage = async ({ params }: Props) => {
         ) : null
       }
       wide={isToLookThrough(content.body)}
+      index={{ title: t('content.index'), sections: indexOf(content.body), link: contentLink }}
       title={content.title}
       lead={content.descriptionShown ? content.description : null}
       meta={

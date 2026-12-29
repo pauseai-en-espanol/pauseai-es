@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sectionsOf } from './content.js';
+import { indexOf, sectionsOf } from './content.js';
 import { type LinkedPage, linkProblems, lostSections, siteLinks } from './links.js';
 
 const page = (path: string, more: Partial<LinkedPage> = {}): LinkedPage => ({
@@ -37,6 +37,35 @@ describe('a page’s sections (content spec §4)', () => {
     expect(sectionsOf(':::recuadro\n# Dentro\n:::')).toEqual([
       { anchor: 'dentro', title: 'Dentro' },
     ]);
+  });
+});
+
+describe('a page’s index (content spec §4)', () => {
+  it('names its main headings, with the addresses they have in the page', () => {
+    expect(indexOf('# Uno\n\n## Dentro\n\n# *Uno*\n\n# Dos')).toEqual([
+      { anchor: 'uno', title: 'Uno' },
+      { anchor: 'uno-2', title: 'Uno' },
+      { anchor: 'dos', title: 'Dos' },
+    ]);
+    // Whatever the level they are written with.
+    expect(indexOf('## Uno\n\n### Dentro\n\n## Dos').map(({ title }) => title)).toEqual([
+      'Uno',
+      'Dos',
+    ]);
+  });
+
+  it('leaves out a block’s, whose address the others still count', () => {
+    expect(indexOf(':::recuadro\n# Uno\n:::\n\n# Uno\n\n# Dos')).toEqual([
+      { anchor: 'uno-2', title: 'Uno' },
+      { anchor: 'dos', title: 'Dos' },
+    ]);
+  });
+
+  it('is none for a single heading, or for a page to look through', () => {
+    expect(indexOf('Texto.')).toEqual([]);
+    expect(indexOf('# Uno\n\n## Dentro\n\n## Más')).toEqual([]);
+    expect(indexOf('# Uno\n\n# Dos\n\n::subpaginas')).toEqual([]);
+    expect(indexOf('# Uno\n\n# Dos\n\n::dudas')).toEqual([]);
   });
 });
 
