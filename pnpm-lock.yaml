@@ -965,6 +965,16 @@ importers:
   apps/presentaciones/packages/cards: {}
 
   apps/presentaciones/packages/landing:
+    dependencies:
+      '@fontsource/roboto-slab':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/saira-condensed':
+        specifier: 5.3.1
+        version: 5.3.1
+      playwright-core:
+        specifier: 1.66.1
+        version: 1.66.1
     devDependencies:
       sirv-cli:
         specifier: 3.0.1

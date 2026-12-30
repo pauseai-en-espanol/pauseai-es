@@ -30,6 +30,9 @@ RUN names=$(for f in apps/presentaciones/presentations/*/package.json; do node -
 # ------ build ------
 FROM pnpm AS build
 WORKDIR /repo
+# Draws the pictures that shared links show (packages/landing/share.js); the typefaces, for what a slide has none for.
+RUN apk add --no-cache chromium font-liberation font-noto-emoji
+ENV CHROME=/usr/bin/chromium-browser
 COPY --from=prune /repo/out/json/ ./
 RUN PACKAGED=true pnpm install --frozen-lockfile
 COPY --from=prune /repo/out/full/ ./
@@ -56,7 +59,11 @@ RUN mkdir -p "/output${BASE_PREFIX}" && \
       name=$(basename "$dir"); \
       if [ -d "$dir/dist" ]; then cp -r "$dir/dist" "/output${BASE_PREFIX}$name"; fi; \
     done && \
-    cp -r packages/landing/dist/. "/output${BASE_PREFIX}" && \
+    cp -r packages/landing/dist/. "/output${BASE_PREFIX}"
+
+# What a link to them shows when it's shared, from all of it as it's served.
+RUN echo "=== Drawing the shared links' pictures ===" && \
+    (cd packages/landing && node share.js /output --prefix "${BASE_PREFIX}") && \
     chmod -R a+rX /output
 
 # ------ serve ------

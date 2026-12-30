@@ -97,6 +97,19 @@ one:
   Never push images by hand.
 - Helm templates are `.yaml` (Helm 4's lint rejects `.gotmpl`); Prettier skips them via `.prettierignore`.
 
+## Shared links
+
+What WhatsApp and the networks show for a link (`packages/landing/share.js`) is drawn while the image is built, from
+what it serves, so nobody has to keep it up to date:
+
+- the landing's, in each language: the first slides of the three latest talks, on the brand's orange, as the
+  merchandise's. A title given in several places counts once, and an unlisted talk not at all;
+- each talk's, in each language: its title and date from `presentation.json`, as the new site's (`packages/site-ui`,
+  `SocialCard`). A presentation that names its own (Slidev's `seoMeta.ogImage`) keeps it.
+
+To see them: build the presentations with `BASE=/presentaciones/<slug>/`, put each `dist/` and the landing's under a
+folder as the Dockerfile does, and run `pnpm share <folder>` in `packages/landing`.
+
 ## Naming Convention
 
 Presentations follow the pattern: `<topic>-<venue>-<YYYY>-<MM>` (e.g., `riesgos-ia-uma-2026-03`). The slug uses the

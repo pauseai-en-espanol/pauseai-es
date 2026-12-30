@@ -7,7 +7,13 @@
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
 !turbo.json
-!**/package.json
+# Each folder of pnpm-workspace.yaml's by its place, never by `**`: pnpm hard-links the workspace's packages inside
+# node_modules, and a file that Docker finds there first, left out, reaches the image empty.
+!apps/*/package.json
+!apps/backoffice/*/package.json
+!apps/backoffice/apps/*/package.json
+!apps/*/packages/*/package.json
+!packages/*/package.json
 !apps/presentaciones/packages/**
 !apps/presentaciones/presentations/**
 
