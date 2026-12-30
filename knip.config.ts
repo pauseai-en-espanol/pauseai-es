@@ -12,6 +12,10 @@ const config: KnipConfig = {
   // A Claude Code skill's templates: copied into a new presentation, never imported.
   ignore: ['apps/presentaciones/.claude/**'],
   workspaces: {
+    'apps/merchandise/packages/web': {
+      // Packs the site's .ico (scripts/icons.ts), by hand and seldom, with the ImageMagick of whoever runs it.
+      ignoreBinaries: ['magick'],
+    },
     'apps/presentaciones/presentations/*': {
       // Slidev loads setup/*.ts by convention (shortcuts, routes) and provides what they import (its types, its
       // router, its virtual modules); the slides (Markdown, which Knip doesn't read) name the theme.

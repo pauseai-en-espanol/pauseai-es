@@ -62,7 +62,8 @@ describe('previewJpeg', () => {
 describe('sharePage', () => {
   const base = `<html><head><title>Merchandising PauseAI</title>
     <meta name="description" content="x" />
-    <link rel="icon" href="/i.svg" />
+    <link rel="icon" type="image/svg+xml" href="/i.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
     <meta property="og:url" content="https://merch.example/" />
     <meta property="og:title" content="x" />
     <meta property="og:description" content="x" />
@@ -90,7 +91,9 @@ describe('sharePage', () => {
       'content="Coxon: matarnos a todos (frase corta), en una camiseta blanca."',
     );
     expect(html).toContain('<meta property="og:image:width" content="1200"');
-    expect(html).toContain('<meta name="robots" content="noindex" />');
+    // Once, though the page has two icons, which it goes before.
+    expect(html.split('<meta name="robots" content="noindex" />')).toHaveLength(2);
+    expect(html).toContain('href="/favicon.png"');
   });
 
   it("points the English page's preview at the site's root, not /en/", () => {
