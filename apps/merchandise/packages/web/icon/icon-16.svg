@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- icon.svg for 16 pixels, each unit one of them: the bars on whole pixels, and no tilde, which would be a smudge. -->
+  <circle cx="8" cy="8" r="8" fill="#FF9416"/>
+  <path fill="#FFFFFF" d="M6 3V4H10V3H11.6L14 6.4L12.6 8L12 7.6V13H4V7.6L3.4 8L2 6.4L4.4 3Z"/>
+  <path fill="#FF9416" d="M5 6H7V12H5ZM9 6H11V12H9Z"/>
+</svg>

@@ -2,8 +2,8 @@
  * The site's icons, for whatever reads no SVG or asks for a fixed address (DuckDuckGo, and through it Plausible):
  * public/favicon.png (192 px) and public/favicon.ico (16, 32 and 48 px), on a transparent background.
  *
- * Drawn from the chapter's mark, which is a little taller than wide: it's centred on a square, never stretched. Re-run
- * after changing the mark; the .ico needs ImageMagick (`magick`):
+ * Drawn from icon/icon.svg, which the pages link too, and at 16 px from icon/icon-16.svg: the same tee on whole pixels,
+ * as the other one's bars blur into a block there. Re-run after changing either; the .ico needs ImageMagick (`magick`):
  *
  *   pnpm --filter @pauseai-es/merch-web icons
  */
@@ -13,20 +13,15 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const MARK = join(import.meta.dirname, '../../../brand/logos/pauseai-es-mark.svg');
-const OUT = join(import.meta.dirname, '..', 'public');
-
-const mark = readFileSync(MARK, 'utf8');
-const [, width = 0, height = 0] = (/\sviewBox="0 0 (\d+) (\d+)"/.exec(mark) ?? []).map(Number);
-if (!width || !height) throw new Error('No viewBox in the mark');
-const side = Math.max(width, height);
-const square = mark.replace(
-  /\sviewBox="[^"]+"/,
-  ` viewBox="${(width - side) / 2} ${(height - side) / 2} ${side} ${side}"`,
-);
+const WEB = join(import.meta.dirname, '..');
+const OUT = join(WEB, 'public');
 
 const png = (size: number): Buffer =>
-  new Resvg(square, { fitTo: { mode: 'width', value: size } }).render().asPng();
+  new Resvg(readFileSync(join(WEB, 'icon', size === 16 ? 'icon-16.svg' : 'icon.svg'), 'utf8'), {
+    fitTo: { mode: 'width', value: size },
+  })
+    .render()
+    .asPng();
 
 writeFileSync(join(OUT, 'favicon.png'), png(192));
 
