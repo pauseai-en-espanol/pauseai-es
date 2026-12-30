@@ -1,5 +1,19 @@
 # @backoffice/web
 
+## 0.46.0
+
+### Minor Changes
+
+- e090e12: The menu's groups have an arrow, open under their own button and may say what is behind each link, written in Menú y
+  pie. The home page's photos begin with a different one on each visit.
+
+### Patch Changes
+
+- Updated dependencies [e090e12]
+  - @backoffice/domain@0.21.0
+  - @backoffice/i18n@0.30.0
+  - @pauseai-es/site-ui@0.13.0
+
 ## 0.45.1
 
 ### Patch Changes

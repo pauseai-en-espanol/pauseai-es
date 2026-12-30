@@ -1,5 +1,12 @@
 # @backoffice/i18n
 
+## 0.30.0
+
+### Minor Changes
+
+- e090e12: The menu's groups have an arrow, open under their own button and may say what is behind each link, written in Menú y
+  pie. The home page's photos begin with a different one on each visit.
+
 ## 0.29.1
 
 ### Patch Changes

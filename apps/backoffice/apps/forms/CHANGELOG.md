@@ -1,5 +1,13 @@
 # @backoffice/forms
 
+## 0.3.30
+
+### Patch Changes
+
+- Updated dependencies [e090e12]
+  - @backoffice/domain@0.21.0
+  - @backoffice/i18n@0.30.0
+
 ## 0.3.29
 
 ### Patch Changes
