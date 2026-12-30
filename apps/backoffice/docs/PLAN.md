@@ -1241,6 +1241,10 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
 - **R134. The home page's photos begin with a different one on each visit** (Dani, 2026-12-30: "can we make it so that
   the first image loaded when opening the page is random?"). Claude's: the server turns them round, so nothing changes
   before the visitor's eyes and only that first one is asked for; the order they were given in goes on from there.
+- **R135. The site has a copy of its pictures, for while the backoffice restarts** (Dani, 2026-12-30: "ok with image
+  backup cache"; content spec §3b). Every release of the backoffice left the site without photos until it was up again.
+  It isn't a cache as such: the backoffice is still asked each time, so a photo taken down, which someone in it may have
+  asked for, is gone at once, and its copy with it.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

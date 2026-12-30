@@ -22,6 +22,9 @@ It runs next to the current site, on a preview, until the switch; the current si
   (`@backoffice/domain/site`); its refresh call (`src/app/api/refresh`) expires them. While the backoffice doesn't
   answer, the last good answer of each read is shown, and asked for again every 30 seconds. `/readyz`, the readiness
   probe, reads everything once, so a new process takes no visitors before it can show it all.
+- **A picture is asked for each time,** so that one taken down is gone at once, and copied in memory
+  (`src/backoffice/kept-pictures.ts`), up to 64 MB, for while the backoffice doesn't answer. `/readyz` makes the copies
+  and each refresh call makes them those of what is shown then.
 - **Spanish only:** every word in `messages/es.json`.
 - **The look** (Dani, 2026-12-27, from the "Explorar las dudas" prototype): ink on warm paper, white sheets with a thin
   rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. What

@@ -21,6 +21,7 @@ const {
   siteNavigation,
   siteNotice,
 } = await import('./client');
+const { forgetPicturesBut, keptPicture } = await import('./kept-pictures');
 
 const TOKEN = 'a-site-token-of-more-than-thirty-two-characters';
 const PAGE = {
@@ -65,6 +66,13 @@ const DOUBT = {
   hasMore: false,
 };
 
+/** The page's picture and its cover, in each of their widths. */
+const PICTURES = [
+  ...[480, 960, 1200].map((width) => `/site/images/${PAGE.images[0]?.id}/${width}`),
+  ...[480, 960, 1600].map((width) => `/site/images/${PAGE.cover.id}/${width}`),
+];
+const PICTURE = /^\/site\/(?:images|pictures)\//u;
+
 const answer = (status: number, body?: unknown) =>
   vi.fn(async () => new Response(body === undefined ? null : JSON.stringify(body), { status }));
 
@@ -72,6 +80,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   beforeEach(() => {
     vi.stubEnv('BACKOFFICE_URL', 'http://api.example.test:3004');
     vi.stubEnv('SITE_TOKEN', TOKEN);
+    forgetPicturesBut([]);
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -293,7 +302,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
             doubt: { theme: 'Control', claim: null, answer: 'No basta.', sources: null },
           },
         };
-        return Response.json(said[at]);
+        return PICTURE.test(at) ? new Response(at) : Response.json(said[at]);
       }),
     );
     await readEverything();
@@ -308,8 +317,118 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         '/site/redirects',
         '/site/content?path=%2Fpausa',
         '/site/content?path=%2Fdudas%2Fapagarla',
+        // The picture in the page and its cover, in each width.
+        ...PICTURES,
       ]),
     );
+    // Each once, though the page and the doubt have the same ones.
+    expect(asked.filter((at) => PICTURE.test(at))).toHaveLength(PICTURES.length);
+  });
+
+  describe('while the backoffice doesn’t answer', () => {
+    /** A site of one page, whose pictures the backoffice answers for as `picture` says. */
+    const backoffice = (
+      picture: (path: string) => Response,
+      { page = PAGE, isLeaving = false } = {},
+    ) => {
+      let notices = 0;
+      return vi.fn(async (url: URL) => {
+        const { body: _, descriptionShown: ____, doubt: __, images: ___, ...entry } = PAGE;
+        const said: Record<string, unknown> = {
+          '/site/index?kind=page': { items: [entry] },
+          '/site/index?kind=article': { items: [] },
+          '/site/doubts': { doubts: [] },
+          '/site/home': { home: null },
+          '/site/navigation': { navigation: null },
+          '/site/redirects': { redirects: [] },
+          '/site/content?path=%2Fpausa': page,
+        };
+        const at = `${url.pathname}${url.search}`;
+        if (at === '/site/notice') {
+          // One that goes away once its texts are read, before its pictures are.
+          notices += 1;
+          return Response.json({ notice: null }, { status: isLeaving && notices > 1 ? 503 : 200 });
+        }
+        return PICTURE.test(at) ? picture(at) : Response.json(said[at]);
+      });
+    };
+    const [ID = '', WIDTH = ''] = (PICTURES[0] ?? '').split('/').slice(-2);
+    const textOf = (file: ArrayBuffer | undefined) => file && new TextDecoder().decode(file);
+
+    beforeEach(() => void vi.spyOn(console, 'error').mockImplementation(() => undefined));
+
+    it('shows the copy of a picture it has, however it fails, and fails for one it hasn’t', async () => {
+      vi.stubGlobal(
+        'fetch',
+        backoffice((path) => new Response(path)),
+      );
+      await readEverything();
+      for (const away of [
+        answer(503),
+        vi.fn(async () => {
+          throw new TypeError('fetch failed');
+        }),
+      ]) {
+        vi.stubGlobal('fetch', away);
+        expect(textOf(await siteImage(ID, WIDTH))).toBe(`/site/images/${ID}/${WIDTH}`);
+        // Again, as whole as the first time.
+        expect(textOf(await siteImage(ID, WIDTH))).toBe(`/site/images/${ID}/${WIDTH}`);
+        await expect(siteImage('otro-id', '960')).rejects.toThrow();
+      }
+      vi.stubGlobal('fetch', answer(503));
+      await expect(feedPicture('un-id', '0123456789abcdef')).rejects.toThrow(BackofficeError);
+    });
+
+    it('doesn’t wait long for the backoffice when there’s a copy', async () => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout');
+      vi.stubGlobal(
+        'fetch',
+        backoffice((path) => new Response(path)),
+      );
+      await siteImage(ID, WIDTH);
+      await siteImage(ID, WIDTH);
+      expect(timeout.mock.calls).toEqual([[10_000], [2_000]]);
+      timeout.mockRestore();
+    });
+
+    it('has no copy of a picture taken down, in any width, from its answer or from what is shown', async () => {
+      vi.stubGlobal(
+        'fetch',
+        backoffice((path) => new Response(path)),
+      );
+      await readEverything();
+      expect(PICTURES.filter((path) => keptPicture(path))).toEqual(PICTURES);
+      vi.stubGlobal('fetch', answer(404));
+      expect(await siteImage(ID, WIDTH)).toBeUndefined();
+      expect(PICTURES.filter((path) => keptPicture(path)?.byteLength && path.includes(ID))).toEqual(
+        [],
+      );
+
+      // The page without its picture, and nobody has asked for it since.
+      vi.stubGlobal(
+        'fetch',
+        backoffice((path) => new Response(path)),
+      );
+      await readEverything();
+      const fetch = backoffice((path) => new Response(path), { page: { ...PAGE, images: [] } });
+      vi.stubGlobal('fetch', fetch);
+      await readEverything();
+      expect(PICTURES.filter((path) => keptPicture(path))).toEqual(
+        PICTURES.filter((path) => !path.includes(ID)),
+      );
+      // The rest had their copy already.
+      expect(fetch.mock.calls.filter(([url]) => PICTURE.test(url.pathname))).toEqual([]);
+    });
+
+    it('isn’t ready until it has the pictures, but one that can’t be read doesn’t hold it', async () => {
+      const broken = (path: string) =>
+        new Response(path, { status: path === PICTURES[0] ? 500 : 200 });
+      vi.stubGlobal('fetch', backoffice(broken, { isLeaving: true }));
+      await expect(readEverything()).rejects.toThrow(BackofficeError);
+      vi.stubGlobal('fetch', backoffice(broken));
+      await readEverything();
+      expect(PICTURES.filter((path) => keptPicture(path))).toEqual(PICTURES.slice(1));
+    });
   });
 
   it('isn’t ready while the backoffice is one from before the home page was its own', async () => {
@@ -412,6 +531,31 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         vi.stubGlobal('fetch', answer(200, { home: { blocks, feeds: [] } }));
         expect((await siteHome()).title).toBe('PauseAI España');
       }
+    });
+
+    it('has a copy of its pictures and its feeds’ before the first visitor', async () => {
+      const [shown] = PAGE.images;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async ({ pathname }: URL) =>
+          PICTURE.test(pathname)
+            ? new Response(pathname)
+            : Response.json({
+                home: { ...HOME, images: [shown] },
+                items: [],
+                doubts: [],
+                navigation: null,
+                notice: null,
+                redirects: [],
+              }),
+        ),
+      );
+      await readEverything();
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.stubGlobal('fetch', answer(503));
+      expect((await siteImage(shown?.id ?? '', '960'))?.byteLength).toBeGreaterThan(0);
+      const [item] = HOME.feeds[0]?.items ?? [];
+      expect((await feedPicture(item?.id ?? '', item?.image ?? ''))?.byteLength).toBeGreaterThan(0);
     });
 
     it('asks for a picture with the shared secret, and has none where there’s none', async () => {

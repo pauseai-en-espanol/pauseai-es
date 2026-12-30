@@ -1,8 +1,8 @@
 import type { ShownDoubt } from '@backoffice/domain/doubts';
-import type { SiteImage } from '@backoffice/domain/images';
 
 import { FEED_KINDS, NEWS_ORDERS, type SiteFeed } from '@backoffice/domain/feeds';
 import { emptyHome, HOME_LOOKS, resolveHome, type ShownHomeBlock } from '@backoffice/domain/home';
+import { type SiteImage, widthsOf } from '@backoffice/domain/images';
 import {
   EMPTY_NAVIGATION,
   resolveNavigation,
@@ -15,6 +15,8 @@ import { z } from 'zod';
 
 import { t } from '@/i18n';
 
+import { forgetPicture, forgetPicturesBut, keepPicture, keptPicture } from './kept-pictures';
+
 /**
  * The backoffice's site routes (its staff API spec, "the site's routes"), read from this app's server only, inside
  * the cluster: BACKOFFICE_URL is the API's site port, SITE_TOKEN the secret the two share. Every answer is checked
@@ -22,7 +24,7 @@ import { t } from '@/i18n';
  * (app/api/refresh). Without the call, a read is kept an hour.
  *
  * Each good answer is also kept in this process (`kept`), for when the backoffice doesn't answer: a page it has shown
- * goes on showing, and is asked for again soon.
+ * goes on showing, and is asked for again soon. So is each picture (kept-pictures.ts).
  */
 
 /** An address of the site, as the backoffice takes it (content spec §3). */
@@ -36,6 +38,8 @@ const RETRY_SECONDS = 30;
 /** The answers kept, the ones read longest ago going first: many more than the site has pages. */
 const KEPT = 500;
 const TIMEOUT_MS = 10_000;
+/** The same for a picture there's a copy of. */
+const COPIED_TIMEOUT_MS = 2_000;
 
 const kind = z.enum(['page', 'article', 'doubt']);
 const size = z.number().int().positive();
@@ -243,6 +247,7 @@ const call = async (
   path: string,
   accept: string,
   caching: Caching,
+  timeout = TIMEOUT_MS,
 ): Promise<Response | undefined> => {
   const base = process.env.BACKOFFICE_URL;
   const token = process.env.SITE_TOKEN;
@@ -254,7 +259,7 @@ const call = async (
   const response = await fetch(new URL(path, base), {
     headers: { accept, [SITE_TOKEN_HEADER]: token },
     redirect: 'error',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeout),
     ...caching,
   });
   if (response.status === 404) {
@@ -422,20 +427,43 @@ export const siteHome = async (): Promise<SiteHomePage> => {
   }
 };
 
+/** A picture of the backoffice's or, while it doesn't answer, the copy of it there is here. */
+const pictureAt = async (path: string, caching: Caching): Promise<ArrayBuffer | undefined> => {
+  try {
+    const patience = keptPicture(path) ? COPIED_TIMEOUT_MS : TIMEOUT_MS;
+    const file = await (await call(path, 'image/webp', caching, patience))?.arrayBuffer();
+    if (file) {
+      keepPicture(path, file);
+    } else {
+      forgetPicture(path);
+    }
+    return file;
+  } catch (error) {
+    unstable_rethrow(error);
+    const copy = keptPicture(path);
+    if (!copy) {
+      throw error;
+    }
+    console.error(`Showing the copy of ${path}: ${String(error)}`);
+    return copy;
+  }
+};
+
+const feedPicturePath = (id: string, version: string): string => `/site/pictures/${id}/${version}`;
+const siteImagePath = (id: string, width: number | string): string => `/site/images/${id}/${width}`;
+
 /** A picture of what the home page's feeds have, kept until the page changes. */
-export const feedPicture = async (id: string, version: string): Promise<ArrayBuffer | undefined> =>
-  (
-    await call(`/site/pictures/${id}/${version}`, 'image/webp', {
-      next: { tags: [siteTags.home], revalidate: REVALIDATE_SECONDS },
-    })
-  )?.arrayBuffer();
+export const feedPicture = (id: string, version: string): Promise<ArrayBuffer | undefined> =>
+  pictureAt(feedPicturePath(id, version), {
+    next: { tags: [siteTags.home], revalidate: REVALIDATE_SECONDS },
+  });
 
 /**
- * One of the site's own pictures in one of its widths, while something the site shows has it: never kept here, so one
- * taken down is gone at once. A browser keeps it.
+ * One of the site's own pictures in one of its widths, while something the site shows has it: asked for each time, so
+ * one taken down is gone at once. A browser keeps it.
  */
-export const siteImage = async (id: string, width: string): Promise<ArrayBuffer | undefined> =>
-  (await call(`/site/images/${id}/${width}`, 'image/webp', { cache: 'no-store' }))?.arrayBuffer();
+export const siteImage = (id: string, width: string): Promise<ArrayBuffer | undefined> =>
+  pictureAt(siteImagePath(id, width), { cache: 'no-store' });
 
 /**
  * The menu, the footer and its icons as published; none before the first is, or if the backoffice has never answered
@@ -463,8 +491,33 @@ export const siteNotice = async (): Promise<SiteNotice | undefined> => {
   }
 };
 
+/** A few at a time: the backoffice serves its staff meanwhile. */
+const fewAtATime = async <T, R>(all: T[], run: (one: T) => Promise<R>): Promise<R[]> => {
+  const done: R[] = [];
+  for (let from = 0; from < all.length; from += 5) {
+    done.push(...(await Promise.all(all.slice(from, from + 5).map(run))));
+  }
+  return done;
+};
+
+/** Makes the copies those of what is shown: the missing ones are asked for, and any other is forgotten. */
+const copyPictures = async (shown: string[]): Promise<void> => {
+  forgetPicturesBut(shown);
+  const missing = [...new Set(shown)].filter((path) => !keptPicture(path));
+  await fewAtATime(missing, async (path) => {
+    try {
+      await pictureAt(path, { cache: 'no-store' });
+    } catch (error) {
+      // One that can't be read doesn't hold the site back; a backoffice that has stopped answering does, and fails here.
+      await call('/site/notice', 'application/json', { cache: 'no-store' });
+      console.error(`No copy of ${path}: ${String(error)}`);
+    }
+  });
+};
+
 /**
- * Reads everything the site shows, so this process has a good answer of each before its first visitor (app/readyz).
+ * Reads everything the site shows, pictures included, so this process has a good answer of each before its first
+ * visitor (app/readyz), and again once something changes (app/api/refresh).
  */
 export const readEverything = async (): Promise<void> => {
   const entries = (
@@ -480,8 +533,15 @@ export const readEverything = async (): Promise<void> => {
     // Even with none published it says so: this one is from before the home page was the backoffice's.
     throw new BackofficeError('The backoffice doesn’t have the home page yet');
   }
-  // A few at a time: the backoffice serves its staff meanwhile.
-  for (let from = 0; from < entries.length; from += 5) {
-    await Promise.all(entries.slice(from, from + 5).map(({ path }) => publishedContent(path)));
-  }
+  const contents = await fewAtATime(entries, ({ path }) => publishedContent(path));
+  // The home page's last: they are the last to go, should they ever weigh too much.
+  const pictures = [
+    ...contents.flatMap((one) => [...(one?.images ?? []), ...(one?.cover ? [one.cover] : [])]),
+    ...(shown.home?.images ?? []),
+  ];
+  const feedItems = (shown.home?.feeds ?? []).flatMap(({ items }) => items);
+  await copyPictures([
+    ...pictures.flatMap(({ id, width }) => widthsOf(width).map((one) => siteImagePath(id, one))),
+    ...feedItems.flatMap((item) => (item.image ? [feedPicturePath(item.id, item.image)] : [])),
+  ]);
 };

@@ -1,0 +1,122 @@
+[
+  {
+    "name": "the copies weigh anything",
+    "file": "../site/src/backoffice/kept-pictures.ts",
+    "old": "bytes <= KEPT_BYTES",
+    "new": "bytes <= Infinity",
+    "cmd": "pnpm exec vitest run src/backoffice/kept-pictures.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the pictures asked for last are the ones that go",
+    "file": "../site/src/backoffice/kept-pictures.ts",
+    "old": "  files.delete(path);\n  files.set(path, file);",
+    "new": "  files.set(path, file);",
+    "cmd": "pnpm exec vitest run src/backoffice/kept-pictures.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a picture taken down leaves its other widths",
+    "file": "../site/src/backoffice/kept-pictures.ts",
+    "old": "pictureOf(one) === pictureOf(path)",
+    "new": "one === path",
+    "cmd": "pnpm exec vitest run src/backoffice/kept-pictures.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a picture isn't copied",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "      keepPicture(path, file);\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a picture taken down leaves its copy",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "      forgetPicture(path);\n",
+    "new": "      void forgetPicture;\n",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a picture is its copy while the backoffice answers",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "  try {\n    const patience =",
+    "new": "  try {\n    const had = keptPicture(path);\n    if (had) {\n      return had;\n    }\n    const patience =",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a copy waits as long as a picture without one",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "keptPicture(path) ? COPIED_TIMEOUT_MS : TIMEOUT_MS",
+    "new": "TIMEOUT_MS",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "what isn't shown any more keeps its copy",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "  forgetPicturesBut(shown);\n",
+    "new": "  void forgetPicturesBut;\n",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "every picture is asked for at each change",
+    "file": "../site/src/backoffice/client.ts",
+    "old": ".filter((path) => !keptPicture(path))",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a site is ready without its pictures, the backoffice away",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "      await call('/site/notice', 'application/json', { cache: 'no-store' });\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a picture that can't be read holds the site back",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "      console.error(`No copy of ${path}: ${String(error)}`);",
+    "new": "      throw error;",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a page's cover has no copy",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "...(one?.cover ? [one.cover] : [])",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the home page's pictures have no copy",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "    ...(shown.home?.images ?? []),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the feeds' pictures have no copy",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "item.image ? [feedPicturePath(item.id, item.image)] : []",
+    "new": "item.image ? [] : []",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the copies stay as they were after a change",
+    "file": "../site/src/app/api/refresh/route.ts",
+    "old": "      await readEverything();\n",
+    "new": "      await Promise.resolve(readEverything);\n",
+    "cmd": "pnpm exec vitest run src/app/api/refresh/route.spec.ts",
+    "cwd": "../site"
+  }
+]

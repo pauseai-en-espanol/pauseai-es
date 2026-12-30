@@ -5,6 +5,8 @@ const revalidateTag = vi.hoisted(() => vi.fn());
 vi.mock('next/cache', () => ({ revalidateTag }));
 const after = vi.hoisted(() => vi.fn());
 vi.mock('next/server', () => ({ after }));
+const readEverything = vi.hoisted(() => vi.fn<() => Promise<void>>(async () => undefined));
+vi.mock('@/backoffice/client', () => ({ readEverything }));
 
 const { POST } = await import('./route');
 
@@ -28,6 +30,7 @@ describe('the refresh call (content spec §6)', () => {
     vi.useRealTimers();
     revalidateTag.mockClear();
     after.mockClear();
+    readEverything.mockClear();
   });
 
   it('expires at once each tag the backoffice names, once', async () => {
@@ -60,12 +63,29 @@ describe('the refresh call (content spec §6)', () => {
     const later = after.mock.calls[0]?.[0]();
     await vi.advanceTimersByTimeAsync(2_000);
     expect(revalidateTag).toHaveBeenCalledTimes(2);
+    expect(readEverything).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1_000);
     await later;
     expect(revalidateTag.mock.calls.slice(2)).toEqual([
       ['index:doubt', { expire: 0 }],
       ['content:/dudas', { expire: 0 }],
     ]);
+    // Then what is shown now is read, for the pictures' copies to be its own.
+    expect(readEverything).toHaveBeenCalledOnce();
+    expect(readEverything.mock.invocationCallOrder[0]).toBeGreaterThan(
+      revalidateTag.mock.invocationCallOrder[3] ?? Infinity,
+    );
+  });
+
+  it('is done all the same when what is shown can’t be read', async () => {
+    vi.useFakeTimers();
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    readEverything.mockRejectedValueOnce(new Error('fetch failed'));
+    await refresh({ tags: ['home'] });
+    const later = after.mock.calls[0]?.[0]();
+    await vi.advanceTimersByTimeAsync(3_000);
+    await expect(later).resolves.toBeUndefined();
+    expect(said).toHaveBeenCalledOnce();
   });
 
   it('answers as if it weren’t there without the secret, or before the site has one', async () => {

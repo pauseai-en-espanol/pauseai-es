@@ -216,7 +216,9 @@ the design and the kinds of block. In the staff app, the Web group is **Páginas
   A visitor may close it, which their browser alone remembers, and it isn't shown on the page it leads to.
 - **When the backoffice doesn't answer,** the site goes on showing the last good answer of everything it reads, and
   asks again every 30 seconds; a new process of the site takes no visitors until it has read it all once. What was
-  withdrawn is forgotten as soon as the site reads that it's gone.
+  withdrawn is forgotten as soon as the site reads that it's gone. The same goes for the pictures (PLAN R135): the site
+  has a copy of each one it shows, served only while the backoffice doesn't answer, and forgets it a few seconds after
+  nothing published has it.
 
 ## 3c. The home page and its feeds
 
