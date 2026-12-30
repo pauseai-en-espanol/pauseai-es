@@ -1,5 +1,11 @@
 # @backoffice/i18n
 
+## 0.29.1
+
+### Patch Changes
+
+- 9235622: «Nueva página» opens the editor of a page at once: a doubt is added from the page that shows it.
+
 ## 0.29.0
 
 ### Minor Changes

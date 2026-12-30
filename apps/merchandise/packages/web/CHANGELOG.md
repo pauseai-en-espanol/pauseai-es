@@ -1,5 +1,11 @@
 # @pauseai-es/merch-web
 
+## 1.6.13
+
+### Patch Changes
+
+- a93a471: The site's image builds again: the workspace's manifests reach it whole, whatever is in `node_modules`.
+
 ## 1.6.12
 
 ### Patch Changes
