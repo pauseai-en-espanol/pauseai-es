@@ -17,12 +17,7 @@ test('a page has its themes and its doubts, and a doubt is written, seen as the 
   const mark = tag();
   const theme = `Tema ${mark}`;
 
-  // What is new is a page or a doubt, chosen first.
-  await page.goto('/contenido');
-  await page.getByRole('link', { name: 'Nueva página o duda' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: '¿Qué quieres crear?' })).toBeVisible();
-  await expectAccessible(page);
-  await page.getByRole('link', { name: 'Página', exact: true }).click();
+  await page.goto('/contenido/nuevo');
   await page.getByLabel('Dirección en la web').fill(`/dudas-${mark}`);
   await page.getByLabel('Título', { exact: true }).fill(`Dudas de prueba ${mark}`);
   await page.getByLabel('Texto', { exact: true }).fill('::dudas');
@@ -152,7 +147,7 @@ test('Redacción adds a theme, and leaves their names and their order to Publica
 }) => {
   await signedInStaff(page, ['redaccion']);
   const mark = tag();
-  await page.goto('/contenido/nuevo?tipo=pagina');
+  await page.goto('/contenido/nuevo');
   await page.getByLabel('Dirección en la web').fill(`/dudas-${mark}`);
   await page.getByLabel('Título', { exact: true }).fill(`Dudas de prueba ${mark}`);
   await page.getByLabel('Texto', { exact: true }).fill('::dudas');

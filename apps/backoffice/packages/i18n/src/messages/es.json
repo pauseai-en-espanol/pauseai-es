@@ -2507,7 +2507,7 @@
   "content": {
     "title": "Páginas",
     "intro": "Las páginas de la web, ordenadas por su dirección: la que cuelga de otra va debajo de ella. Las dudas están en la página que las muestra. Redacción escribe y guarda versiones; Publicación decide qué versión muestra la web.",
-    "new": "Nueva página o duda",
+    "new": "Nueva página",
     "empty": "Todavía no hay páginas.",
     "columns": {
       "title": "Título",
@@ -3379,13 +3379,6 @@
     "doubtsOne": "1 duda",
     "doubtsMany": "{count} dudas",
     "doubtsPending": "{pending} con algo sin publicar",
-    "kinds": {
-      "title": "¿Qué quieres crear?",
-      "page": "Página",
-      "pageHint": "Un texto en una dirección propia, con los bloques que necesite.",
-      "doubt": "Duda",
-      "doubtHint": "Una pregunta con su respuesta corta y sus fuentes. Sale en la página que muestra las dudas, en el tema que elijas."
-    },
     "themes": {
       "title": "Temas y dudas",
       "intro": "Las dudas que muestra esta página, por temas y en este orden. Lo que cambies en los temas se ve en la web al momento, sin guardar una versión.",

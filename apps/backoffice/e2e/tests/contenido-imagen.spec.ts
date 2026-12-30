@@ -13,7 +13,7 @@ test('Redacción gives a page its cover, and its section is seen with it', async
   const mine = crypto.randomUUID().slice(0, 8);
   const [section, alt] = [`/seccion-${mine}`, `Una portada ${mine}`];
   const write = async (path: string, title: string, body: string) => {
-    await page.goto('/contenido/nuevo?tipo=pagina');
+    await page.goto('/contenido/nuevo');
     await page.getByLabel('Dirección en la web').fill(path);
     await page.getByLabel('Título', { exact: true }).fill(title);
     await page.getByLabel('Texto', { exact: true }).fill(body);

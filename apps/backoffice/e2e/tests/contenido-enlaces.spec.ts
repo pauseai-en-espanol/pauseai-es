@@ -14,7 +14,7 @@ test('a dead link is said where it is, until it’s mended', async ({ page }) =>
   await signedInStaff(page, ['redaccion', 'publicacion']);
   const title = `Con un enlace ${tag()}`;
   const gone = `https://ejemplo.test/${tag()}`;
-  await page.goto('/contenido/nuevo?tipo=pagina');
+  await page.goto('/contenido/nuevo');
   await page.getByLabel('Dirección en la web').fill(`/prueba-${tag()}`);
   await page.getByLabel('Título', { exact: true }).fill(title);
   await page.getByLabel('Texto', { exact: true }).fill(`Lee [esto](${gone}#parte).`);

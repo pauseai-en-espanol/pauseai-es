@@ -1229,6 +1229,9 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   make it so that there is a loader at least?"). A bar over the page, and its words if it takes longer. The first page
   opened after each release still waited some four seconds for the links' check of R127: each text is now read once for
   it and not three times, the list of pages has it read ahead, and the page opens without it, its warnings coming after.
+- **R132. Páginas creates pages, and a page its doubts** (Dani, 2026-12-30, of «Nueva página o duda»: "i am not sure o
+  duda makes a lot of sense, does it?"). The button is «Nueva página», straight to the editor; the screen that asked
+  what to create (R118) is gone, since a doubt is always one of a page, whose own screen has «Nueva duda».
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

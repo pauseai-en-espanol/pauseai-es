@@ -36,7 +36,7 @@ test('a scene moves as the page goes by, and stays still for whoever asks for le
   ]);
   const { id } = (await added.json()) as { id: string };
 
-  await page.goto('/contenido/nuevo?tipo=pagina');
+  await page.goto('/contenido/nuevo');
   await page.getByLabel('Dirección en la web').fill(`/escena-${tag()}`);
   await page.getByLabel('Título', { exact: true }).fill('Con una escena');
   const layer = (does: string) => `::capa{imagen="imagen:${id}"${does}}`;

@@ -10,7 +10,7 @@ const tag = () => crypto.randomUUID().slice(0, 8);
 const writtenPage = async (page: Page, body: string) => {
   const title = `Página de prueba ${tag()}`;
   const path = `/prueba-${tag()}`;
-  await page.goto('/contenido/nuevo?tipo=pagina');
+  await page.goto('/contenido/nuevo');
   await page.getByLabel('Dirección en la web').fill(path);
   await page.getByLabel('Título', { exact: true }).fill(title);
   await page.getByLabel('Texto', { exact: true }).fill(body);
@@ -183,9 +183,8 @@ test('leaving a page with unsaved changes asks first', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Páginas' })).toBeVisible();
   expect(asked).toEqual([]);
 
-  // A new one is unsaved from its first word, and going back to choose what it is loses it too.
+  // A new one is unsaved from its first word, and going back to the list loses it too.
   await page.getByRole('link', { name: 'Nueva página' }).click();
-  await page.getByRole('link', { name: 'Página', exact: true }).click();
   await page.getByLabel('Título', { exact: true }).pressSequentially('A medias');
   await page.evaluate('history.back()');
   await expect.poll(() => asked).toEqual(['confirm']);

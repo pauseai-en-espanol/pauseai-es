@@ -104,7 +104,7 @@ test('Redacción prepares the menu and the footer on the site’s own drawing; P
 }) => {
   test.setTimeout(90_000);
   await signedInStaff(page, ['redaccion']);
-  await page.goto('/contenido/nuevo?tipo=pagina');
+  await page.goto('/contenido/nuevo');
   const path = `/prueba-${tag()}`;
   const title = `Página del menú ${tag()}`;
   await page.getByLabel('Dirección en la web').fill(path);

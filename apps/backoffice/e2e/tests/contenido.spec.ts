@@ -18,8 +18,7 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
   await signedInStaff(page, ['redaccion']);
   await page.goto('/contenido');
   await expect(page.getByRole('heading', { level: 1, name: 'Páginas' })).toBeVisible();
-  await page.getByRole('link', { name: 'Nueva página' }).click();
-  await page.getByRole('link', { name: 'Página', exact: true }).click();
+  await page.getByRole('link', { name: 'Nueva página', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Nueva página' })).toBeVisible();
 
   const path = `/prueba-${tag()}`;
@@ -116,7 +115,7 @@ test('Redacción writes a page and saves a version; Publicación publishes it, a
 test('a link to a page’s heading says when it leads nowhere, in both pages', async ({ page }) => {
   await signedInStaff(page, ['redaccion']);
   const write = async (path: string, title: string, body: string) => {
-    await page.goto('/contenido/nuevo?tipo=pagina');
+    await page.goto('/contenido/nuevo');
     await page.getByLabel('Dirección en la web').fill(path);
     await page.getByLabel('Título', { exact: true }).fill(title);
     await page.getByLabel('Texto', { exact: true }).fill(body);
@@ -353,7 +352,7 @@ test('Publicación moves a page, whose old address redirects, and adds and remov
   // Two people sign in and enrol a second factor: room for a busy runner.
   test.setTimeout(60_000);
   await signedInStaff(page, ['publicacion']);
-  await page.goto('/contenido/nuevo?tipo=pagina');
+  await page.goto('/contenido/nuevo');
   const path = `/prueba-${tag()}`;
   const title = `Página que se mueve ${tag()}`;
   await page.getByLabel('Dirección en la web').fill(path);
