@@ -1218,6 +1218,17 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   links?"; content spec §4). Checked by hand that day, 7 of 286 were dead. Claude's: only what is surely gone is said,
   and after two nights, so that nobody learns to ignore the list; it changes nothing by itself, since where a page has
   gone is for a person to find; and the writing assistant isn't told, which its own record (ADR-0008) would have to say.
+- **R130. A page may have a cover, which its cards and its shared link show** (Dani, 2026-12-30: "the cards in riesgos
+  (look at the legacy to know what i mean) and also these need to be taken into account (if possible better than legacy
+  implementation) for the whatsapp/social media preview"; content spec §3 and §6). The old site's were pictures made by
+  hand, two for each article, with its number, its title and the logo drawn in them. Claude's: one picture, chosen in the
+  page's editor, without words, since the title is written beside it, is read by whoever can't see and changes with the
+  page; a section is shared with its pages' covers; and the site keeps no drawing of any page in its code any more, so a
+  new article needs nobody to have its own.
+- **R131. Opening a page says so at once, and waits for less** (Dani, 2026-12-30: "loading a page is still slow, can you
+  make it so that there is a loader at least?"). A bar over the page, and its words if it takes longer. The first page
+  opened after each release still waited some four seconds for the links' check of R127: each text is now read once for
+  it and not three times, the list of pages has it read ahead, and the page opens without it, its warnings coming after.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

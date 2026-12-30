@@ -1,27 +1,14 @@
+import type { ShownCover } from '@backoffice/domain/images';
+
+import { widthsOf } from '@backoffice/domain/images';
+import { siteColors } from '@pauseai-es/site-ui/colors';
+import { placeOf, SOCIAL_CARD, type SocialCover } from '@pauseai-es/site-ui/social';
+import { SocialCard } from '@pauseai-es/site-ui/SocialCard';
 import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
 
-import { type Art, Card, type CardProps } from './Card';
-import { CARD } from './size';
-
-/**
- * The risks' illustrations, cut for the card (their originals are the current site's, CC BY 4.0). Each file is named
- * where it is read, so the build knows which ones to take with it.
- */
-const ART: Record<string, { read: () => Promise<string>; place: Art['place'] }> = {
-  '/riesgos/empleo': {
-    read: () => readFile(new URL('./art/empleo.png', import.meta.url), 'base64'),
-    place: 'above',
-  },
-  '/riesgos/la-carrera': {
-    read: () => readFile(new URL('./art/la-carrera.png', import.meta.url), 'base64'),
-    place: 'above',
-  },
-  '/riesgos/noticias-falsas': {
-    read: () => readFile(new URL('./art/noticias-falsas.png', import.meta.url), 'base64'),
-    place: 'beside',
-  },
-};
+import { cardType } from './metadata';
 
 const saira = () =>
   readFile(
@@ -52,26 +39,88 @@ export const drawable = (text: string): string =>
     .replace(/\s+/gu, ' ')
     .trim();
 
-type Asked = Omit<CardProps, 'art'> & { path: string };
+interface Asked {
+  kicker: string;
+  title: string;
+  isHome?: boolean;
+  covers?: readonly ShownCover[];
+  /** A picture's file, WebP, in one of its widths. */
+  read: (id: string, width: string) => Promise<ArrayBuffer | undefined>;
+}
 
-const draw = async ({ path, ...card }: Asked): Promise<ArrayBuffer> => {
-  const drawing = ART[path];
-  const [titles, labels, picture] = await Promise.all([saira(), slab(), drawing?.read()]);
-  const art: Art | undefined =
-    drawing && picture
-      ? { src: `data:image/png;base64,${picture}`, place: drawing.place }
-      : undefined;
+/**
+ * A cover as large as its box on the card and cropped around its point: the drawing library reads no WebP, and makes a
+ * large picture smaller worse.
+ */
+const cropped = async (
+  { id, x, y, ...image }: ShownCover,
+  box: { width: number; height: number },
+  read: Asked['read'],
+): Promise<SocialCover> => {
+  const scale = Math.max(box.width / image.width, box.height / image.height);
+  const needed = image.width * scale;
+  const width = widthsOf(image.width).find((one) => one >= needed) ?? image.width;
+  const file = await read(id, String(width));
+  if (file === undefined) {
+    throw new Error('A cover isn’t there any more');
+  }
+  const [wide, tall] = [Math.ceil(needed), Math.ceil(image.height * scale)];
+  const jpeg = await sharp(file)
+    .resize(wide, tall, { fit: 'fill' })
+    .extract({
+      left: Math.round(((wide - box.width) * x) / 100),
+      top: Math.round(((tall - box.height) * y) / 100),
+      ...box,
+    })
+    .flatten({ background: siteColors.surface })
+    .jpeg({ quality: 95, chromaSubsampling: '4:4:4' })
+    .toBuffer();
+  return { src: `data:image/jpeg;base64,${jpeg.toString('base64')}`, ...box, x, y };
+};
+
+const draw = async ({
+  kicker,
+  title,
+  isHome = false,
+  covers = [],
+  read,
+}: Asked): Promise<ArrayBuffer | Uint8Array<ArrayBuffer>> => {
+  const place = placeOf(covers);
+  const [titles, labels, pictures] = await Promise.all([
+    saira(),
+    slab(),
+    place
+      ? Promise.all(
+          covers.map(async (cover) => ({
+            ...(await cropped(cover, { width: place.width, height: place.height }, read)),
+            credit: cover.credit && drawable(cover.credit.text),
+          })),
+        )
+      : [],
+  ]);
   const image = new ImageResponse(
-    <Card {...card} kicker={drawable(card.kicker)} title={drawable(card.title)} art={art} />,
+    <SocialCard
+      kicker={drawable(kicker)}
+      title={drawable(title)}
+      isHome={isHome}
+      covers={pictures}
+    />,
     {
-      ...CARD,
+      ...SOCIAL_CARD,
       fonts: [
         { name: 'Saira Condensed', data: titles, weight: 700, style: 'normal' },
         { name: 'Roboto Slab', data: labels, weight: 700, style: 'normal' },
       ],
     },
   );
-  return image.arrayBuffer();
+  const png = await image.arrayBuffer();
+  return cardType(covers) === 'image/png'
+    ? png
+    : new Uint8Array(
+        await sharp(png)
+          .jpeg({ quality: 82, mozjpeg: true, chromaSubsampling: '4:4:4' })
+          .toBuffer(),
+      );
 };
 
 /**
@@ -79,17 +128,23 @@ const draw = async ({ path, ...card }: Asked): Promise<ArrayBuffer> => {
  * ask. The oldest goes when there are too many (some 10 MB).
  */
 const KEPT = 100;
-const drawn = new Map<string, Promise<ArrayBuffer>>();
+const drawn = new Map<string, ReturnType<typeof draw>>();
 
-/** The card as a PNG. `path` finds the illustration of a risk that has one. */
+/** The card as a picture (`cardType`); without its covers for whoever asks while they can't be read. */
 export const renderCard = async (card: Asked): Promise<Response> => {
-  const key = JSON.stringify([card.look, card.path, card.kicker, card.title]);
-  let png = drawn.get(key);
-  if (!png) {
-    png = draw(card);
-    drawn.set(key, png);
+  const { kicker, title, isHome, covers = [] } = card;
+  const key = JSON.stringify([
+    kicker,
+    title,
+    isHome,
+    covers.map(({ id, x, y, credit }) => [id, x, y, credit?.text]),
+  ]);
+  let picture = drawn.get(key);
+  if (!picture) {
+    picture = draw(card);
+    drawn.set(key, picture);
     // One that failed is drawn again the next time.
-    png.catch(() => drawn.delete(key));
+    picture.catch(() => drawn.delete(key));
     for (const oldest of drawn.keys()) {
       if (drawn.size <= KEPT) {
         break;
@@ -97,11 +152,22 @@ export const renderCard = async (card: Asked): Promise<Response> => {
       drawn.delete(oldest);
     }
   }
-  return new Response(await png, {
-    headers: {
-      'content-type': 'image/png',
-      // Its address changes with the page's publication (metadata.ts), so what a network keeps is never stale.
-      'cache-control': 'public, max-age=86400',
-    },
-  });
+  try {
+    return new Response(await picture, {
+      headers: {
+        'content-type': cardType(covers),
+        // Its address changes with the page's publication (metadata.ts), so what a network keeps is never stale.
+        'cache-control': 'public, max-age=86400',
+      },
+    });
+  } catch (error) {
+    if (covers.length === 0) {
+      throw error;
+    }
+    console.error('A shared page’s card is drawn without its cover:', error);
+    const plain = await renderCard({ ...card, covers: [] });
+    return new Response(plain.body, {
+      headers: { 'content-type': 'image/png', 'cache-control': 'no-store' },
+    });
+  }
 };

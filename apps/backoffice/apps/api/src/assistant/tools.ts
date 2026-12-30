@@ -22,7 +22,7 @@ import {
   getContent,
   listContent,
   listLinks,
-  type RevisionInput,
+  type RevisionToSave,
   saveRevision,
 } from '../content/content.js';
 import { listDoubtPages } from '../content/doubts.js';
@@ -183,6 +183,8 @@ const PATH = z
       'accents, digits and single hyphens, with no slash at the end.',
   );
 
+const PERCENTAGE = z.number().int().min(0).max(100).default(50);
+
 const BASE = z
   .uuid()
   .nullable()
@@ -260,7 +262,7 @@ export const createAssistantServer = ({
     kind: 'doubt' | 'page',
     path: string,
     base: string | null,
-    write: (before: ContentItem['draft'] | undefined) => Promise<RevisionInput> | RevisionInput,
+    write: (before: ContentItem['draft'] | undefined) => Promise<RevisionToSave> | RevisionToSave,
   ): Promise<CallToolResult> => {
     const saved = async (id: string, revisionId: string) => {
       const links = await linksToCheck(trx, path);
@@ -423,7 +425,7 @@ export const createAssistantServer = ({
     'read_page',
     {
       description:
-        'Reads a page’s draft, which is its latest version: its title, description and draft_revision, and then its ' +
+        'Reads a page’s draft, which is its latest version: its title, description, cover and draft_revision, and then its ' +
         'whole body in Markdown. Call it before you change a page, even one you have just saved: save_draft needs the ' +
         'draft_revision it returns, and replaces the whole body. "headings" has the address of each heading, to link to ' +
         'it from any page. A doubt’s body is its long answer, and may be empty; the ' +
@@ -446,7 +448,15 @@ export const createAssistantServer = ({
             path: page.path,
             title: draft.title,
             ...(draft.doubt === null
-              ? { description: draft.description, description_shown: draft.descriptionShown }
+              ? {
+                  description: draft.description,
+                  description_shown: draft.descriptionShown,
+                  cover: draft.cover && {
+                    image: draft.cover.id,
+                    across: draft.cover.x,
+                    down: draft.cover.y,
+                  },
+                }
               : { doubt: doubtTexts(draft.doubt) }),
             draft_revision: draft.id,
             draft_saved_at: draft.savedAt,
@@ -496,11 +506,28 @@ export const createAssistantServer = ({
             'Whether the description is under the title too, or for search engines and cards alone. Leave it out to keep ' +
               'it as it is; a new page has it there.',
           ),
+        cover: z
+          .object({
+            image: z.uuid().describe('Its id, as list_images gives it.'),
+            across: PERCENTAGE.describe(
+              'Which part of it stays in sight when its sides are cropped: 0 its left, 100 its right.',
+            ),
+            down: PERCENTAGE.describe(
+              'Which part of it stays in sight when its top and foot are cropped: 0 its top, 100 its foot.',
+            ),
+          })
+          .nullable()
+          .optional()
+          .describe(
+            'The image on the cards that lead to the page and on the one shown when it’s shared, where it may lose its ' +
+              'sides or its top and foot: best one twice as wide as it’s tall, or nearly, without words in it. Leave it ' +
+              'out to keep the one it has; null for none.',
+          ),
         base_revision: BASE,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
-    async ({ path, title, description, description_shown, body, base_revision: base }) =>
+    async ({ path, title, description, description_shown, cover, body, base_revision: base }) =>
       act(async (trx) => {
         const problems = contentProblems(body);
         if (problems.length > 0) {
@@ -516,6 +543,7 @@ export const createAssistantServer = ({
           body,
           happenedOn: null,
           byline: null,
+          cover: cover && { id: cover.image, x: cover.across, y: cover.down },
           doubt: null,
         }));
       }),
@@ -609,6 +637,7 @@ export const createAssistantServer = ({
           body,
           happenedOn: null,
           byline: null,
+          cover: null,
           doubt: {
             ...(await themeFor(trx, path, before?.doubt?.themeId, fields.theme)),
             ...texts,

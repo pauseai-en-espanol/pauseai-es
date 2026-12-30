@@ -8,6 +8,7 @@ import {
   blocksIn,
   compareBlocks,
   comparePhrases,
+  coverChange,
   isSpace,
   type Phrase,
   wordsOf,
@@ -311,8 +312,12 @@ export const markedBody = (before: string, after: string): Marked => {
   return { body: { type: 'root', children }, hasUnseen };
 };
 
-/** Whether something changes that the page doesn't show: what a doubt is found by, or words written another way. */
+/**
+ * Whether something changes that the page doesn't show: its cover, what a doubt is found by, or words written another
+ * way.
+ */
 export const hasUnseenChanges = (before: Written, after: Written): boolean =>
+  coverChange(before.cover ?? null, after.cover ?? null) !== undefined ||
   (before.doubt?.keywords ?? null) !== (after.doubt?.keywords ?? null) ||
   [
     [before.body, after.body],

@@ -49,6 +49,7 @@
   },
   "web": {
     "skip": "Ir al contenido",
+    "opening": "Abriendo la página…",
     "signedInAs": "Has entrado como {name}",
     "nav": {
       "label": "Secciones",
@@ -2602,6 +2603,13 @@
       "changes": "Cambios ({count})",
       "changesUnread": "Cambios"
     },
+    "cover": {
+      "label": "Imagen para tarjetas y redes",
+      "hint": "Sale en las tarjetas que llevan a esta página y al compartirla por WhatsApp o en redes. Mejor apaisada y sin letras: el título ya va aparte.",
+      "hintSection": "Sale al compartir esta página por WhatsApp o en redes. Si no eliges ninguna, salen las de las páginas que muestra.",
+      "shared": "Al compartirla",
+      "card": "En una tarjeta"
+    },
     "changes": {
       "label": "Cambios",
       "see": "Ver los cambios",
@@ -2630,6 +2638,10 @@
       "descriptionShown": "La descripción, bajo el título",
       "underTitleYes": "Pasa a verse bajo el título.",
       "underTitleNo": "Deja de verse bajo el título. Los buscadores y las redes la siguen mostrando.",
+      "coverNew": "Pasa a tener imagen.",
+      "coverGone": "Deja de tener imagen.",
+      "coverOther": "Es otra imagen.",
+      "coverMoved": "La misma, con otra parte a la vista.",
       "heading": "Título de un apartado",
       "under": "En «{heading}»",
       "start": "Al principio",

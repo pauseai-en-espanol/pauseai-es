@@ -33,6 +33,15 @@ const PAGE = {
   happenedOn: null,
   byline: null,
   publishedAt: '2026-12-13T10:00:00+01:00',
+  cover: {
+    id: '0193b3c2-0000-7000-8000-00000000000a',
+    alt: 'Otra',
+    width: 1600,
+    height: 840,
+    credit: null,
+    x: 50,
+    y: 27,
+  },
   doubt: null,
   images: [
     {
@@ -231,9 +240,9 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   });
 
   it('reads a page, and an empty list of doubts, from a backoffice of before them', async () => {
-    const { descriptionShown: _, doubt: __, images: ___, ...before } = PAGE;
+    const { descriptionShown: _, doubt: __, images: ___, cover: ____, ...before } = PAGE;
     vi.stubGlobal('fetch', answer(200, before));
-    expect(await publishedContent('/pausa')).toEqual({ ...PAGE, images: [] });
+    expect(await publishedContent('/pausa')).toEqual({ ...PAGE, cover: null, images: [] });
     vi.stubGlobal('fetch', answer(404));
     expect(await publishedDoubts()).toEqual([]);
     // One that doesn't say whose they are yet: every page with the block has them all, as then.

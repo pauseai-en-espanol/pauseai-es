@@ -1,3 +1,5 @@
+import type { PageCover } from '@backoffice/domain/images';
+
 import { foldName } from '@backoffice/domain/identities';
 import {
   MENU_ROOM,
@@ -353,6 +355,7 @@ export const pageMatches = ({ title, path }: PageOption, query: string): boolean
 export interface PageCard extends PageOption {
   kind: ContentKind;
   description: string | null;
+  cover: PageCover | null;
 }
 
 /** The pages the site shows, as `resolveNavigation` takes them. */

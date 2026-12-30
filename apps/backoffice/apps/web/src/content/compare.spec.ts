@@ -1,3 +1,5 @@
+import type { PageCover } from '@backoffice/domain/images';
+
 import { describe, expect, it } from 'vitest';
 
 import { aroundChanges, type Change, compareWords, contentChanges, type Written } from './compare';
@@ -196,13 +198,29 @@ describe('two versions of a doubt (content spec §3d)', () => {
   });
 });
 
+/** What changes and what is said of it, for what isn't words. */
+const what = (before: Written, after: Written) =>
+  contentChanges(before, after).map((change) => [change.what, change.said]);
+
 describe('whether a description is under the title', () => {
   it('is a change of its own, whichever way it goes, and one that doesn’t say has it', () => {
     const [shown, kept] = [page('Uno.'), page('Uno.', { descriptionShown: false })];
-    const what = (before: Written, after: Written) =>
-      contentChanges(before, after).map((change) => [change.what, change.parts[0]?.kind]);
-    expect(what(shown, kept)).toEqual([['descriptionShown', 'removed']]);
-    expect(what(kept, shown)).toEqual([['descriptionShown', 'added']]);
+    expect(what(shown, kept)).toEqual([['descriptionShown', 'underTitleNo']]);
+    expect(what(kept, shown)).toEqual([['descriptionShown', 'underTitleYes']]);
     expect(what(shown, { ...shown, descriptionShown: true })).toEqual([]);
+  });
+});
+
+describe('a page’s cover', () => {
+  it('is a change of its own: a new one, none, another or another part of it', () => {
+    const at = (cover: PageCover | null) => page('Uno.', { cover });
+    const cover = { id: 'a', x: 50, y: 50 };
+    expect(what(page('Uno.'), at(null))).toEqual([]);
+    expect(what(at(cover), at({ ...cover }))).toEqual([]);
+    expect(what(at(null), at(cover))).toEqual([['cover', 'coverNew']]);
+    expect(what(at(cover), at(null))).toEqual([['cover', 'coverGone']]);
+    expect(what(at(cover), at({ ...cover, id: 'b' }))).toEqual([['cover', 'coverOther']]);
+    expect(what(at(cover), at({ ...cover, x: 0 }))).toEqual([['cover', 'coverMoved']]);
+    expect(what(at(cover), at({ ...cover, y: 0 }))).toEqual([['cover', 'coverMoved']]);
   });
 });

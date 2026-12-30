@@ -999,6 +999,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
       happenedOn: null,
       byline: null,
       publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u),
+      cover: null,
       doubt: null,
       images: [],
     });

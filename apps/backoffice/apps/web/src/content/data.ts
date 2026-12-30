@@ -137,8 +137,8 @@ export interface SiteAround {
   drawings: Drawings;
   /** The pictures it may have. */
   library: ImageLibrary;
-  /** What its links may lead to, and what links to it; none where the API doesn't say. */
-  links: LinkedSite | null;
+  /** What its links may lead to, and what links to it; none where the API doesn't say. The page doesn't wait for it. */
+  links: Promise<LinkedSite | null>;
 }
 
 /** The version of a document the site shows, in full; none while it shows none, or where the API doesn't say. */
@@ -168,12 +168,16 @@ const publishedNavigation = async (): Promise<SiteNavigation> => {
 
 /** For a page's preview. What the API doesn't say is left out of it, which stops nobody from writing. */
 export const getSiteAround = async (): Promise<SiteAround> => {
-  const [list, doubts, navigation, library, links] = await Promise.all([
+  const links = getLinks().then(
+    (read) => (isUnavailable(read) ? null : read),
+    // A session that ended meanwhile, which the other reads say too.
+    () => null,
+  );
+  const [list, doubts, navigation, library] = await Promise.all([
     getContentList(),
     getDoubts(),
     publishedNavigation(),
     getLibrary(),
-    getLinks(),
   ]);
   return {
     pages: isUnavailable(list) ? [] : pageOptions(list),
@@ -182,7 +186,7 @@ export const getSiteAround = async (): Promise<SiteAround> => {
     navigation,
     drawings: drawingsOf(navigation),
     library: isUnavailable(library) ? { on: false, images: [] } : library,
-    links: isUnavailable(links) ? null : links,
+    links,
   };
 };
 
@@ -209,11 +213,12 @@ export const getAgainst = async (
 /** The site's pages as a link may choose one, by their address. */
 export const pageOptions = (items: readonly ContentSummary[]): PageCard[] =>
   items
-    .map(({ id, kind, title, description, path, published }) => ({
+    .map(({ id, kind, title, description, cover, path, published }) => ({
       id,
       kind,
       title,
       description,
+      cover,
       path,
       published,
     }))

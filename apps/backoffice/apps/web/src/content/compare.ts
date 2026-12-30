@@ -1,4 +1,5 @@
 import type { Doubt } from '@backoffice/domain/doubts';
+import type { PageCover } from '@backoffice/domain/images';
 import type { BodyNode } from '@pauseai-es/site-ui/Body';
 
 import { parseContent } from '@backoffice/domain/content';
@@ -15,12 +16,15 @@ export interface Change {
     | 'title'
     | 'description'
     | 'descriptionShown'
+    | 'cover'
     | 'heading'
     | 'text'
     | Exclude<keyof Doubt, 'themeId'>;
   /** The heading a paragraph or block is under; null before the first. */
   under: string | null;
   parts: Part[];
+  /** What happens to it, for what isn't words: it's said where it's listed (Changes.tsx). */
+  said?: Said;
 }
 export interface Part {
   kind: 'same' | 'added' | 'removed';
@@ -31,10 +35,13 @@ export interface Written {
   description: string | null;
   /** Under its title, unless it says not. */
   descriptionShown?: boolean;
+  cover?: PageCover | null;
   body: string;
   /** A doubt's own fields (content spec §3d); none for what isn't one. */
   doubt?: Doubt | null;
 }
+type Said =
+  'underTitleYes' | 'underTitleNo' | 'coverNew' | 'coverGone' | 'coverOther' | 'coverMoved';
 
 interface Step<T> {
   kind: Part['kind'];
@@ -383,6 +390,20 @@ const bodyChanges = (before: string, after: string): Change[] =>
         ],
   );
 
+/** What happens to a page's cover, if anything. */
+export const coverChange = (before: PageCover | null, after: PageCover | null): Said | undefined =>
+  before === null || after === null
+    ? before === after
+      ? undefined
+      : before === null
+        ? 'coverNew'
+        : 'coverGone'
+    : before.id !== after.id
+      ? 'coverOther'
+      : before.x !== after.x || before.y !== after.y
+        ? 'coverMoved'
+        : undefined;
+
 /** Every change from one version to another, in the order of the page. */
 export const contentChanges = (before: Written, after: Written): Change[] => {
   const field = (what: Change['what'], old: string, now: string): Change[] =>
@@ -391,24 +412,21 @@ export const contentChanges = (before: Written, after: Written): Change[] => {
     field(what, before.doubt?.[what] ?? '', after.doubt?.[what] ?? '').map(
       ({ parts, ...change }) => ({ ...change, parts: aroundChanges(parts) }),
     );
+  const inWords = (what: Change['what'], said: Said | undefined): Change[] =>
+    said === undefined ? [] : [{ what, under: null, parts: [], said }];
+  const isUnder = after.descriptionShown ?? true;
   return [
     ...field('title', before.title, after.title),
     ...field('description', before.description ?? '', after.description ?? ''),
-    // Whether it is or not is said in words where it's listed (Changes.tsx).
-    ...((before.descriptionShown ?? true) === (after.descriptionShown ?? true)
-      ? []
-      : [
-          {
-            what: 'descriptionShown' as const,
-            under: null,
-            parts: [
-              {
-                kind: (after.descriptionShown ?? true) ? ('added' as const) : ('removed' as const),
-                text: '',
-              },
-            ],
-          },
-        ]),
+    ...inWords(
+      'descriptionShown',
+      (before.descriptionShown ?? true) === isUnder
+        ? undefined
+        : isUnder
+          ? 'underTitleYes'
+          : 'underTitleNo',
+    ),
+    ...inWords('cover', coverChange(before.cover ?? null, after.cover ?? null)),
     ...ofDoubt('claim'),
     ...ofDoubt('theme'),
     ...ofDoubt('answer'),

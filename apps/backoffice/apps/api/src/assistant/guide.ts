@@ -48,6 +48,8 @@ The body
   Say what is seen, for whoever can't see it, not what it means. If the library has none that fits and the person has
   given you one, or says where it is, add_image adds it: send the file with the command it gives, and put what that
   answers in the page. Never look for one on your own: tell the person which one the page needs.
+- A page may have a cover, which isn't in its body: the image on the cards that lead to it, in the page of its section,
+  and on the one shown when its link is shared. save_draft's "cover" sets it.
 - These blocks do what Markdown can't. Each marker goes on a line of its own:
 
 :::recuadro{titulo="¿Qué es la interpretabilidad?"}

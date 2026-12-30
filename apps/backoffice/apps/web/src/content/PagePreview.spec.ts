@@ -1,3 +1,5 @@
+import type { PageCover } from '@backoffice/domain/images';
+
 import { getTranslator } from '@backoffice/i18n/messages';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -25,6 +27,7 @@ const page = (path: string, title: string, published = true) => ({
   path,
   title,
   description: `Sobre ${title}.`,
+  cover: null as PageCover | null,
   published,
 });
 const PAGES = [
@@ -53,6 +56,18 @@ describe('a page’s preview (content spec §4)', () => {
     expect(out).toMatch(/<h4[^>]*>Sección<\/h4>/u);
     expect(out).toMatch(/<h5[^>]*>Apartado<\/h5>/u);
     expect(out).toContain('<strong>negrita</strong>');
+  });
+
+  it('has the covers of a section’s pages, while it’s written and as the site shows it', () => {
+    const image = { id: 'foto', alt: 'Una mano', width: 1000, height: 500, credit: null };
+    const pages = [PAGES[0]!, { ...PAGES[1]!, cover: { id: 'foto', x: 10, y: 90 } }, PAGES[2]!];
+    const at = (more: Partial<Parameters<typeof PagePreview>[0]>) =>
+      preview('::subpaginas', { path: '/riesgos', pages, images: [image], ...more });
+    for (const out of [at({}), at({ onBody: () => undefined })]) {
+      expect(out).toContain('src="/api/images/foto/960"');
+      expect(out).toContain('object-position:10% 90%');
+    }
+    expect(at({ images: [] })).not.toContain('<img');
   });
 
   it('has its section over the title, when the site shows it, and nothing otherwise', () => {
@@ -291,7 +306,7 @@ describe('a version of a page', () => {
           },
           drawings: {},
           library: { on: true, images: [] },
-          links: null,
+          links: Promise.resolve(null),
         },
         text,
         siteText,

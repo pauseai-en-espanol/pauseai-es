@@ -130,7 +130,7 @@
   },
   {
     "name": "the site reads a draft",
-    "file": "db/migrations/20261228210100_description_under_title.sql",
+    "file": "db/migrations/20261230100000_page_cover.sql",
     "old": "      JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.id = p.published_revision_id\n      LEFT JOIN app.doubt_themes t ON t.id = r.theme_id\n     WHERE i.path = published_content.content_path",
     "new": "      LEFT JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.item_id = i.id\n      LEFT JOIN app.doubt_themes t ON t.id = r.theme_id\n     WHERE i.path = published_content.content_path",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -138,7 +138,7 @@
   },
   {
     "name": "the index lists the unpublished",
-    "file": "db/migrations/20261208100000_content_site.sql",
+    "file": "db/migrations/20261230100000_page_cover.sql",
     "old": "      JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.id = p.published_revision_id\n     WHERE i.kind = published_index.content_kind",
     "new": "      LEFT JOIN app.content_publications p ON p.item_id = i.id\n      JOIN app.content_revisions r ON r.item_id = i.id\n     WHERE i.kind = published_index.content_kind",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -146,7 +146,7 @@
   },
   {
     "name": "the index lists the oldest first",
-    "file": "db/migrations/20261208100000_content_site.sql",
+    "file": "db/migrations/20261230100000_page_cover.sql",
     "old": "ORDER BY coalesce(r.happened_on, (p.published_at AT TIME ZONE 'Europe/Madrid')::date) DESC, i.path",
     "new": "ORDER BY coalesce(r.happened_on, (p.published_at AT TIME ZONE 'Europe/Madrid')::date), i.path",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",
@@ -154,7 +154,7 @@
   },
   {
     "name": "the index ignores the kind",
-    "file": "db/migrations/20261208100000_content_site.sql",
+    "file": "db/migrations/20261230100000_page_cover.sql",
     "old": "     WHERE i.kind = published_index.content_kind\n",
     "new": "\n",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/rls/matrix.spec.ts tests/catalog.spec.ts",

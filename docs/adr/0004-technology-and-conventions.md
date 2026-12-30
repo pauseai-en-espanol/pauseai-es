@@ -59,6 +59,7 @@ Auth, Zod, use-intl, GlitchTip through the Sentry SDKs. Nothing changes with the
 - **Content is data, never code:** Markdown and a fixed set of named blocks, rendered on the server. Nothing read
   from the database runs as code: no MDX compiled from it, no raw HTML passed through.
 - **Zod** checks every form and every API response the site reads.
+- **sharp**, which Next.js brings and the backoffice's API uses, crops the covers for the social cards (2026-12-30).
 - **Accessibility:** WCAG 2.2 AA, checked with axe in the Playwright tests, as the backoffice's are.
 - **Speed:** Google's "good" Core Web Vitals as the budget: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1. Images resized
   when uploaded and served as AVIF or WebP.

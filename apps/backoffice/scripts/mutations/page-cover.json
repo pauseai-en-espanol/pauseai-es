@@ -1,0 +1,278 @@
+[
+  {
+    "name": "a cover has no point to stay in sight",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": "num_nonnulls(cover_image, cover_x, cover_y) IN (0, 3)",
+    "new": "true",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a cover's point is past its left or its right",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": "ADD COLUMN cover_x smallint CHECK (cover_x BETWEEN 0 AND 100)",
+    "new": "ADD COLUMN cover_x smallint",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a cover's point is past its top or its foot",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": "ADD COLUMN cover_y smallint CHECK (cover_y BETWEEN 0 AND 100)",
+    "new": "ADD COLUMN cover_y smallint",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a doubt has a cover",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": " AND (cover_image IS NULL OR theme IS NULL)",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page is saved with a cover there isn't",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": "concat_ws(' ', NEW.body, 'imagen:' || NEW.cover_image)",
+    "new": "NEW.body",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page is shown with a cover there isn't",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": "string_agg(concat_ws(' ', r.body, 'imagen:' || r.cover_image), ' ')",
+    "new": "string_agg(r.body, ' ')",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page's cover is deleted",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": " OR latest.cover_image = OLD.id",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a cover the site shows is deleted",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": " OR r.cover_image = OLD.id",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site has no picture for a cover",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": " OR r.cover_image = i.id",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the staff app can't write a cover",
+    "file": "db/migrations/20261230100000_page_cover.sql",
+    "old": "GRANT INSERT (cover_image, cover_x, cover_y) ON app.content_revisions TO pauseai_backoffice_app;",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/page-cover.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a version that says nothing of its cover loses it",
+    "file": "apps/api/src/content/content.ts",
+    "old": "cover === undefined\n      ?",
+    "new": "cover === undefined && itemId === ''\n      ?",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a cover comes from any version of the page, not the latest",
+    "file": "apps/api/src/content/content.ts",
+    "old": "          .orderBy('created_at', 'desc')\n          .orderBy('id', 'desc')\n          .limit(1)\n          .executeTakeFirst()\n      :",
+    "new": "          .orderBy('created_at', 'asc')\n          .orderBy('id', 'asc')\n          .limit(1)\n          .executeTakeFirst()\n      :",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a cover's point may be anywhere",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "      x: { type: 'integer', minimum: 0, maximum: 100 },",
+    "new": "      x: { type: 'number' },",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the library doesn't say a cover is in use",
+    "file": "apps/api/src/content/images.ts",
+    "old": " OR latest.cover_image = m.id",
+    "new": "",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the library doesn't say a published cover is in use",
+    "file": "apps/api/src/content/images.ts",
+    "old": "(strpos(r.body, 'imagen:' || m.id) > 0 OR r.cover_image = m.id)",
+    "new": "(strpos(r.body, 'imagen:' || m.id) > 0)",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a cover's words change and its page isn't told",
+    "file": "apps/api/src/content/images.ts",
+    "old": " OR r.cover_image = ${id}::uuid",
+    "new": "",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a cover's words change and the cards aren't told",
+    "file": "apps/api/src/content/images.ts",
+    "old": "covered ? [siteTags.index(kind)] : []",
+    "new": "covered ? [] : []",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site gets a cover among the pictures of the text",
+    "file": "apps/api/src/site/site.ts",
+    "old": "images: images.filter(({ id }) => named.includes(id)),",
+    "new": "images,",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the index says nothing of the covers",
+    "file": "apps/api/src/site/site.ts",
+    "old": "cover: pictured(row.cover, images) }));",
+    "new": "cover: null }));",
+    "cmd": "pnpm test:db tests/images-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant takes a page's cover off by saying nothing of it",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "cover: cover && { id: cover.image, x: cover.across, y: cover.down },",
+    "new": "cover: cover ? { id: cover.image, x: cover.across, y: cover.down } : null,",
+    "cmd": "pnpm test:db tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a page of its own cover is shared with its pages'",
+    "file": "../site/src/content/section.ts",
+    "old": "  if (cover) {\n    return [cover];\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/section.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a page that doesn't show those under it is shared with their covers",
+    "file": "../site/src/content/section.ts",
+    "old": "order === undefined\n    ? []",
+    "new": "order === 'nunca'\n    ? []",
+    "cmd": "pnpm exec vitest run src/content/section.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a section's covers go in any order",
+    "file": "../site/src/content/section.ts",
+    "old": "inSectionOrder(pagesUnder(path, pages), order)",
+    "new": "pagesUnder(path, pages)",
+    "cmd": "pnpm exec vitest run src/content/section.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a card keeps its address when its covers change",
+    "file": "../site/src/social/metadata.ts",
+    "old": "    ...(covers.length === 0\n      ? []",
+    "new": "    ...(covers.length >= 0\n      ? []",
+    "cmd": "pnpm exec vitest run src/social/social.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a card isn't cropped around its cover's point",
+    "file": "../site/src/social/render.tsx",
+    "old": "((wide - box.width) * x) / 100",
+    "new": "((wide - box.width) * 50) / 100",
+    "cmd": "pnpm exec vitest run src/social/social.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a photo's card is a PNG",
+    "file": "../site/src/social/render.tsx",
+    "old": "cardType(covers) === 'image/png'\n",
+    "new": "cardType(covers) !== 'image/gif'\n",
+    "cmd": "pnpm exec vitest run src/social/social.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a card without its cover is kept as if it were whole",
+    "file": "../site/src/social/render.tsx",
+    "old": "'cache-control': 'no-store'",
+    "new": "'cache-control': 'public, max-age=86400'",
+    "cmd": "pnpm exec vitest run src/social/social.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a card that couldn't be drawn is remembered",
+    "file": "../site/src/social/render.tsx",
+    "old": "picture.catch(() => drawn.delete(key));",
+    "new": "picture.catch(() => undefined);",
+    "cmd": "pnpm exec vitest run src/social/social.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a tall cover is over the title, where little of it is seen",
+    "file": "../../packages/site-ui/src/social.ts",
+    "old": "seen(first, BESIDE) > seen(first, ABOVE)",
+    "new": "seen(first, BESIDE) > 1",
+    "before": "pnpm build",
+    "after": "pnpm build",
+    "cmd": "cd ../../apps/site && pnpm exec vitest run src/social/social.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "a card without a cover has nothing in its place beside those that do",
+    "file": "../../packages/site-ui/src/Cards.tsx",
+    "old": "<Mark width={96} />",
+    "new": "null",
+    "before": "pnpm build",
+    "after": "pnpm build",
+    "cmd": "cd ../../apps/site && pnpm exec vitest run src/content/Body.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "a cover moved isn't among the changes",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "before.x !== after.x || before.y !== after.y",
+    "new": "before.x !== after.x",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a cover taken off isn't among the changes",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "        ? 'coverNew'\n        : 'coverGone'",
+    "new": "        ? 'coverNew'\n        : undefined",
+    "cmd": "pnpm exec vitest run src/content/compare.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the page doesn't say its cover changes, out of sight",
+    "file": "apps/web/src/content/marked.ts",
+    "old": "  coverChange(before.cover ?? null, after.cover ?? null) !== undefined ||\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the preview's cards have no covers",
+    "file": "apps/web/src/content/PagePreview.tsx",
+    "old": "cover: coverSource(images, one.cover)",
+    "new": "cover: null",
+    "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
+    "cwd": "apps/web"
+  }
+]

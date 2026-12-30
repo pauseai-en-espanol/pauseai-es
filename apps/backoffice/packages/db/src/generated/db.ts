@@ -399,6 +399,9 @@ export interface AppContentRevisions {
   byline: string | null;
   channel: string | null;
   claim: string | null;
+  cover_image: string | null;
+  cover_x: number | null;
+  cover_y: number | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   description: string | null;

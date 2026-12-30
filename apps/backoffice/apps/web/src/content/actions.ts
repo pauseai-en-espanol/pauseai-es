@@ -3,6 +3,7 @@
 import type { Doubt } from '@backoffice/domain/doubts';
 import type { FeedKind } from '@backoffice/domain/feeds';
 import type { SiteHome } from '@backoffice/domain/home';
+import type { PageCover } from '@backoffice/domain/images';
 import type { SiteNavigation } from '@backoffice/domain/navigation';
 
 import { MAX_IMAGE_BYTES } from '@backoffice/domain/images';
@@ -20,6 +21,7 @@ export interface RevisionFields {
   body: string;
   happenedOn: string | null;
   byline: string | null;
+  cover: PageCover | null;
   doubt: Doubt | null;
 }
 

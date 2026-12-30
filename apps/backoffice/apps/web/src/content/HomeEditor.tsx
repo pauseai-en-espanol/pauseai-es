@@ -51,6 +51,7 @@ import { PublishVersion } from './PublishVersion';
 import { SiteSize } from './SiteFrame';
 import { useDraftHistory } from './use-draft-history';
 import { useItemDrag } from './use-item-drag';
+import { useLater } from './use-later';
 import { useSiteSize } from './use-site-size';
 import { useToPublish } from './use-to-publish';
 
@@ -131,7 +132,7 @@ export const HomeEditor = ({
   const document_ = documentOf(draft);
   const isDirty = JSON.stringify(document_) !== saved;
   useUnsaved(isDirty, text.leave);
-  const places = linkPlaces('/', '', around.pages, around.links);
+  const places = linkPlaces('/', '', around.pages, useLater(around.links));
   const found = problemsIn(draft);
   const problems = hasTried ? found : NO_PROBLEMS;
   const block = draft.blocks.find(({ key }) => key === selected);

@@ -1,6 +1,8 @@
+import type { Root } from 'mdast';
+
 import { visit } from 'unist-util-visit';
 
-import { parseContent } from './content.js';
+import { parseContent, sectionsIn } from './content.js';
 
 /**
  * The links from a page of the site to another, or to a part of one (content spec §4), and whether each leads where it
@@ -66,11 +68,11 @@ const isSame = (one: SiteLink, other: SiteLink): boolean =>
   one.path === other.path && one.anchor === other.anchor;
 
 /** Where a text's links lead, as they are written, those of its pictures' captions too. */
-const addressesIn = (text: string): string[] => {
+const addressesIn = (text: Root): string[] => {
   const addresses: string[] = [];
-  visit(parseContent(text), (node) => {
+  visit(text, (node) => {
     if (node.type === 'image') {
-      addresses.push(...addressesIn(node.title ?? ''));
+      addresses.push(...addressesIn(parseContent(node.title ?? '')));
     } else if (node.type === 'link' || node.type === 'definition') {
       addresses.push(node.url);
     }
@@ -78,10 +80,12 @@ const addressesIn = (text: string): string[] => {
   return addresses;
 };
 
-/** The links to the site's pages in the texts of the one at `from`, once each, in order. */
-export const siteLinks = (texts: readonly string[], from: string): SiteLink[] => {
+const inTexts = (texts: readonly string[]): string[] =>
+  texts.flatMap((text) => addressesIn(parseContent(text)));
+
+const toSite = (addresses: readonly string[], from: string): SiteLink[] => {
   const links: SiteLink[] = [];
-  for (const address of texts.flatMap(addressesIn)) {
+  for (const address of addresses) {
     const link = linkOf(address, from);
     if (link && !links.some((one) => isSame(one, link))) {
       links.push(link);
@@ -89,6 +93,10 @@ export const siteLinks = (texts: readonly string[], from: string): SiteLink[] =>
   }
   return links;
 };
+
+/** The links to the site's pages in the texts of the one at `from`, once each, in order. */
+export const siteLinks = (texts: readonly string[], from: string): SiteLink[] =>
+  toSite(inTexts(texts), from);
 
 /** The longest address of another site's that is looked at. */
 const MAX_OUTSIDE = 2000;
@@ -103,10 +111,32 @@ const outsideOf = (address: string): string[] => {
   return url.href.length <= MAX_OUTSIDE ? [url.href] : [];
 };
 
-/** The links to other sites in some texts, once each, in order. */
-export const outsideLinks = (texts: readonly string[]): string[] => [
-  ...new Set(texts.flatMap(addressesIn).flatMap(outsideOf)),
+const toOutside = (addresses: readonly string[]): string[] => [
+  ...new Set(addresses.flatMap(outsideOf)),
 ];
+
+/** The links to other sites in some texts, once each, in order. */
+export const outsideLinks = (texts: readonly string[]): string[] => toOutside(inTexts(texts));
+
+/** What a page or a doubt has that a link may lead to, and where its own lead. */
+export interface Linked {
+  /** The addresses of its parts, by its first text's headings. */
+  anchors: string[];
+  links: SiteLink[];
+  /** Those to other sites. */
+  outside: string[];
+}
+
+/** All of that at once, of the texts of the one at `from`: reading a text is what takes long, so each is read once. */
+export const linkedIn = (texts: readonly string[], from: string): Linked => {
+  const [first, ...others] = texts.map(parseContent);
+  const addresses = [first, ...others].flatMap((text) => (text ? addressesIn(text) : []));
+  return {
+    anchors: first ? [...sectionsIn(first).values()].map(({ anchor }) => anchor) : [],
+    links: toSite(addresses, from),
+    outside: toOutside(addresses),
+  };
+};
 
 /** Those of a document, the home page's or the menu's: each address it has, and its texts' own. */
 export const outsideLinksIn = (document: unknown): string[] => {

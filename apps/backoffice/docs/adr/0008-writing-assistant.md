@@ -64,7 +64,8 @@ build and run.
    at aal 2, for an active staff member who holds one of the roles. `staff_can` and `bot_can` stay false there, so the
    assistant is closed to everything by default, as the bot is. Policies open to it, on purpose:
    - `content_items` and `content_revisions`: pages and doubts only, never articles, read and added to by `redaccion` or
-     `publicacion`; a revision only without a byline;
+     `publicacion`; a revision only without a byline. A page's cover is one more field of its draft, and a version that
+     says nothing of it keeps the one it had;
    - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken;
    - `doubt_themes`: read, to save a doubt under one that is there. It adds, renames and removes none: a person does;
    - `content_images`: read and added to, for a draft to have one. It learns what is seen in each, its size and whether

@@ -22,6 +22,7 @@ import type { DoubtSummary } from './types';
 import { bodyDraw } from './body-draw';
 import { compareWords, type Written } from './compare';
 import { DoubtsPreview } from './DoubtsPreview';
+import { coverSource } from './library';
 import { markedBody } from './marked';
 import { Mark, Parts } from './Marks';
 import { SectionPages } from './SectionPages';
@@ -189,6 +190,7 @@ export const PagePreview = ({
                 <SectionPages
                   pages={ordered}
                   level={LEVEL}
+                  images={images}
                   onOrder={(next) => onBody(written(sectionBlock(next)))}
                   text={text.section}
                 />
@@ -196,7 +198,7 @@ export const PagePreview = ({
             }
             return ordered.length === 0 ? null : (
               <SiteCards
-                pages={ordered}
+                pages={ordered.map((one) => ({ ...one, cover: coverSource(images, one.cover) }))}
                 level={LEVEL}
                 narrow={narrow}
                 link={(one, className) => (

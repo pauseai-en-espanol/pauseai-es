@@ -4,6 +4,7 @@ import {
   creditFrom,
   type ImageCredit,
   MAX_IMAGE_CREDIT,
+  type PageCover,
   type SiteImage,
   widthsOf,
 } from '@backoffice/domain/images';
@@ -23,6 +24,15 @@ export const thumbnailUrl = ({ id, width }: SiteImage): string =>
 export const imageSource = (images: readonly SiteImage[], id: string): ImageSource | undefined => {
   const image = images.find((one) => one.id === id);
   return image && { ...image, src: (width) => imageUrl(id, width) };
+};
+
+/** A page's cover as the site's cards take it; none for one whose picture isn't there. */
+export const coverSource = (
+  images: readonly SiteImage[],
+  cover: PageCover | null,
+): (ImageSource & PageCover) | null => {
+  const image = cover ? imageSource(images, cover.id) : undefined;
+  return cover && image ? { ...image, ...cover } : null;
 };
 
 /** Those with every word looked for in what is seen in them or in whose they are; all where there's none. */

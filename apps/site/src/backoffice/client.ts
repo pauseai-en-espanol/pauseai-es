@@ -38,6 +38,17 @@ const KEPT = 500;
 const TIMEOUT_MS = 10_000;
 
 const kind = z.enum(['page', 'article', 'doubt']);
+const size = z.number().int().positive();
+const percentage = z.number().min(0).max(100);
+const https = z.string().regex(/^https:\/\/\S+$/u);
+const picture = z.object({
+  id: z.uuid(),
+  alt: z.string(),
+  width: size,
+  height: size,
+  // A backoffice from before that was said doesn't say whose it is.
+  credit: z.object({ text: z.string(), url: https.nullable() }).nullable().default(null),
+});
 const entry = z.object({
   kind,
   path: z.string().regex(SITE_PATH),
@@ -46,22 +57,11 @@ const entry = z.object({
   happenedOn: z.string().nullable(),
   byline: z.string().nullable(),
   publishedAt: z.string(),
+  // A backoffice from before the covers doesn't say it, while both are released.
+  cover: picture.extend({ x: percentage, y: percentage }).nullable().default(null),
 });
-const size = z.number().int().positive();
-const https = z.string().regex(/^https:\/\/\S+$/u);
 /** The pictures something has. A backoffice from before them doesn't say it, while both are released. */
-const images = z
-  .array(
-    z.object({
-      id: z.uuid(),
-      alt: z.string(),
-      width: size,
-      height: size,
-      // Nor whose it is, one from before that.
-      credit: z.object({ text: z.string(), url: https.nullable() }).nullable().default(null),
-    }),
-  )
-  .default([]);
+const images = z.array(picture).default([]);
 const image = z.string().optional();
 const doubt = { theme: z.string(), claim: z.string().nullable(), answer: z.string() };
 const content = entry.extend({
@@ -131,7 +131,6 @@ const fromFeeds = {
   feedLinks: z.boolean(),
   link: homeLink.nullable(),
 };
-const percentage = z.number().min(0).max(100);
 /** Of every block but the photos: whether it's over those before it. */
 const onPhotos = { onPhotos: z.boolean().optional() };
 const block: z.ZodType<ShownHomeBlock> = z.discriminatedUnion('type', [

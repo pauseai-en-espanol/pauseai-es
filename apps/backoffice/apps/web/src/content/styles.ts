@@ -13,6 +13,14 @@ export const editorLayout = css({
   alignItems: 'start',
 });
 
+/** What is said of a page before its text, its cover beside the rest where there's room. */
+export const head = css({
+  display: 'grid',
+  gap: '6',
+  gridTemplateColumns: { base: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 1fr)' },
+  alignItems: 'start',
+});
+
 /** The editor: its buttons, then the fields, or the page seen another way. */
 export const editor = css({ display: 'flex', flexDirection: 'column', gap: '2' });
 export const fields = css({

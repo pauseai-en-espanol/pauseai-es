@@ -1,6 +1,7 @@
 import type { ShownDoubt } from '@backoffice/domain/doubts';
 import type { SiteImage } from '@backoffice/domain/images';
 import type { BodyDraw } from '@pauseai-es/site-ui/Body';
+import type { ImageSource } from '@pauseai-es/site-ui/images';
 import type { ReactNode } from 'react';
 
 import { inSectionOrder } from '@backoffice/domain/content';
@@ -29,6 +30,12 @@ export const contentLink = (href: string, className: string, children: ReactNode
     </a>
   );
 
+/** One of the site's pictures, in the widths this app gives it in. */
+const sourceOf = <T extends SiteImage>(image: T): T & ImageSource => ({
+  ...image,
+  src: (width) => `/api/image/${image.id}/${width}`,
+});
+
 /** What a text needs of the site: its links, its pictures, its form, its section's pages and the doubts. */
 export const bodyDraw = ({
   images = [],
@@ -42,7 +49,7 @@ export const bodyDraw = ({
   link: contentLink,
   image: (id) => {
     const image = images.find((one) => one.id === id);
-    return image && { ...image, src: (width) => `/api/image/${id}/${width}` };
+    return image && sourceOf(image);
   },
   joinForm: () => (
     <JoinForm
@@ -85,7 +92,10 @@ export const bodyDraw = ({
   subpages: (order) =>
     subpages.length === 0 ? null : (
       <SiteCards
-        pages={inSectionOrder(subpages, order)}
+        pages={inSectionOrder(subpages, order).map((page) => ({
+          ...page,
+          cover: page.cover && sourceOf(page.cover),
+        }))}
         link={(page, className) => (
           <Link href={page.path} className={className}>
             {page.title}

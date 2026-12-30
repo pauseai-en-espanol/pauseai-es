@@ -29,13 +29,7 @@ export const Changes = ({
     {changes.map((change, index) => (
       <li key={index}>
         <p className={ui.hint}>{whereOf(change, text)}</p>
-        <p>
-          {change.what === 'descriptionShown' ? (
-            text[change.parts[0]?.kind === 'removed' ? 'underTitleNo' : 'underTitleYes']
-          ) : (
-            <Parts parts={change.parts} text={text} />
-          )}
-        </p>
+        <p>{change.said ? text[change.said] : <Parts parts={change.parts} text={text} />}</p>
       </li>
     ))}
   </ol>

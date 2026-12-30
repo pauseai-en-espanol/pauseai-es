@@ -1,4 +1,4 @@
-import type { SiteImage } from '@backoffice/domain/images';
+import type { ShownCover, SiteImage } from '@backoffice/domain/images';
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -270,6 +270,7 @@ describe('a page’s body (content spec §4)', () => {
         happenedOn: null,
         byline: null,
         publishedAt: '2026-12-13T10:00:00+01:00',
+        cover: null,
       },
     ];
     const out = renderToStaticMarkup(
@@ -288,6 +289,7 @@ describe('a page’s body (content spec §4)', () => {
       happenedOn: null,
       byline: null,
       publishedAt: '2026-12-13T10:00:00+01:00',
+      cover: null,
     });
     const subpages = [
       page('empleo', 'Empleo'),
@@ -306,5 +308,43 @@ describe('a page’s body (content spec §4)', () => {
       '03 empleo',
     ]);
     expect(order('::subpaginas')).toEqual(['01 empleo', '02 noticias-falsas', '03 la-carrera']);
+  });
+
+  it('shows each one’s cover over its title, around its point, and says whose it is', () => {
+    const page = (name: string, cover: ShownCover | null) => ({
+      kind: 'page' as const,
+      path: `/riesgos/${name}`,
+      title: name,
+      description: null,
+      happenedOn: null,
+      byline: null,
+      publishedAt: '2026-12-13T10:00:00+01:00',
+      cover,
+    });
+    const id = '0190f8c4-0000-7000-8000-000000000001';
+    const cover: ShownCover = {
+      id,
+      alt: 'Una mano',
+      width: 1000,
+      height: 500,
+      credit: { text: 'Foto: Persona de ejemplo', url: 'https://ejemplo.test' },
+      x: 10,
+      y: 90,
+    };
+    const drawn = (subpages: ReturnType<typeof page>[]) =>
+      renderToStaticMarkup(createElement(Body, { body: '::subpaginas', subpages }));
+    const [first = '', second = ''] = drawn([page('a', cover), page('b', null)])
+      .split('<li')
+      .slice(1);
+    expect(first).toContain(`src="/api/image/${id}/960"`);
+    expect(first).toContain('object-position:10% 90%');
+    // The title already says what it leads to; and the whole card is one link, so the credit isn't another.
+    expect(first).toContain('alt=""');
+    expect(first).toContain('Foto: Persona de ejemplo');
+    expect(first.match(/<a /gu)).toHaveLength(1);
+    // One without a cover, beside another that has one, has the brand's mark in its place.
+    expect(second).not.toContain('<img');
+    expect(second).toContain('<svg');
+    expect(drawn([page('a', null), page('b', null)])).not.toMatch(/<img|<svg/u);
   });
 });

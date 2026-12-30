@@ -1,5 +1,5 @@
 import type { Doubt, DoubtPage, DoubtTheme, ShownDoubt } from '@backoffice/domain/doubts';
-import type { ImageCredit, SiteImage } from '@backoffice/domain/images';
+import type { ImageCredit, PageCover, SiteImage } from '@backoffice/domain/images';
 import type { GoneLink, LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
 
 import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
@@ -23,6 +23,7 @@ export interface ContentSummary {
   path: string;
   title: string;
   description: string | null;
+  cover: PageCover | null;
   /** A doubt's; null for what isn't one. */
   theme: string | null;
   /** The page that shows it, a doubt's; null for one no page does. */
@@ -44,6 +45,8 @@ export interface Revision {
   body: string;
   happenedOn: string | null;
   byline: string | null;
+  /** The picture on the cards that lead to it, and when it's shared (content spec §3); null for none. */
+  cover: PageCover | null;
   /** A doubt's own fields (content spec §3d); null for what isn't one. */
   doubt: Doubt | null;
   savedAt: string;
@@ -90,6 +93,15 @@ const every = <T>(value: unknown, parse: (item: unknown) => T | undefined): T[] 
   return parsed;
 };
 
+/** The API says it since the covers are there: while both are released, one before them may answer. */
+const parseCover = (value: unknown): PageCover | null =>
+  isRecord(value) &&
+  isString(value.id) &&
+  typeof value.x === 'number' &&
+  typeof value.y === 'number'
+    ? { id: value.id, x: value.x, y: value.y }
+    : null;
+
 const parseSummary = (value: unknown): ContentSummary | undefined =>
   isRecord(value) &&
   isString(value.id) &&
@@ -112,6 +124,7 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
         path: value.path,
         title: value.title,
         description: isString(value.description) ? value.description : null,
+        cover: parseCover(value.cover),
         theme: isString(value.theme) ? value.theme : null,
         doubtPageId: isString(value.doubtPageId) ? value.doubtPageId : null,
         savedAt: value.savedAt,
@@ -228,6 +241,7 @@ export const parseRevision = (value: unknown): Revision | undefined =>
         body: value.body,
         happenedOn: value.happenedOn,
         byline: value.byline,
+        cover: parseCover(value.cover),
         doubt: parseDoubtFields(value.doubt) ?? null,
         savedAt: value.savedAt,
         savedBy: value.savedBy,

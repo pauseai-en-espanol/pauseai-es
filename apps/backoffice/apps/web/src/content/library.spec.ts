@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   altOf,
+  coverSource,
   creditAs,
   creditSaid,
   imageSource,
@@ -41,6 +42,16 @@ describe('the library of pictures', () => {
     expect(imageSource(IMAGES, 'a')).toMatchObject({ alt: 'Una protesta en Málaga', width: 1200 });
     expect(imageSource(IMAGES, 'a')?.src(960)).toBe('/api/images/a/960');
     expect(imageSource(IMAGES, 'z')).toBeUndefined();
+  });
+
+  it('gives a page’s cover with its picture, and none without it', () => {
+    expect(coverSource(IMAGES, { id: 'a', x: 10, y: 90 })).toMatchObject({
+      alt: 'Una protesta en Málaga',
+      x: 10,
+      y: 90,
+    });
+    expect(coverSource(IMAGES, { id: 'z', x: 10, y: 90 })).toBeNull();
+    expect(coverSource(IMAGES, null)).toBeNull();
   });
 
   it('takes whose it is with a word before their name, chosen, and gives it as it’s read', () => {

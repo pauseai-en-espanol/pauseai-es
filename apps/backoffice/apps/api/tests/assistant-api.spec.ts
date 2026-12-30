@@ -2,7 +2,7 @@ import { createAuthPool } from '@backoffice/db/auth-pool';
 import { createDatabase } from '@backoffice/db/client';
 import { MAX_IMAGE_BYTES } from '@backoffice/domain/images';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -748,6 +748,47 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
       }),
     );
     expect(await shown()).toBe(true);
+  });
+
+  it('keep a page’s cover, unless told of another or of none', async () => {
+    const path = freshPath();
+    const image = randomUUID();
+    await superuser.query(
+      `INSERT INTO app.content_images (id, alt, width, height) VALUES ($1, 'Una', 1000, 500)`,
+      [image],
+    );
+    const { revisionId } = await pageByHand(writer, path);
+    const cover = async () =>
+      (
+        JSON.parse((await call(client, 'read_page', { path })).parts[0] ?? '') as {
+          cover: unknown;
+        }
+      ).cover;
+    let base = revisionId;
+    const save = async (fields: object) => {
+      const { text } = await call(
+        client,
+        'save_draft',
+        draft(path, { base_revision: base, ...fields }),
+      );
+      base = saved(text).draft_revision;
+    };
+    expect(await cover()).toBeNull();
+    await save({ cover: { image } });
+    expect(await cover()).toEqual({ image, across: 50, down: 50 });
+    await save({});
+    expect(await cover()).toEqual({ image, across: 50, down: 50 });
+    await save({ cover: { image, across: 0, down: 100 } });
+    expect(await cover()).toEqual({ image, across: 0, down: 100 });
+    await save({ cover: null });
+    expect(await cover()).toBeNull();
+    const gone = await call(
+      client,
+      'save_draft',
+      draft(path, { base_revision: base, cover: { image: randomUUID() } }),
+    );
+    expect(gone.text).toContain('isn’t in the library');
+    await superuser.query('DELETE FROM app.content_images WHERE id = $1', [image]);
   });
 
   it('keep doubts and pages apart, and say what to fix in each of a doubt’s texts', async () => {

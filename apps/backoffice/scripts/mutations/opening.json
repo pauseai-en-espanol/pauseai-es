@@ -1,0 +1,34 @@
+[
+  {
+    "name": "only a page's first text is looked at for links",
+    "file": "packages/domain/src/links.ts",
+    "old": "[first, ...others].flatMap(",
+    "new": "[first].flatMap(",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a page's links to itself have no page",
+    "file": "packages/domain/src/links.ts",
+    "old": "links: toSite(addresses, from),",
+    "new": "links: toSite(addresses, ''),",
+    "cmd": "pnpm exec vitest run src/links.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "another view of the same page opens nothing",
+    "file": "apps/web/src/shell/asked-page.ts",
+    "old": "`${pathname}?${searchParams}`",
+    "new": "pathname",
+    "cmd": "pnpm exec vitest run src/shell/asked-page.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "another part of the same page opens one",
+    "file": "apps/web/src/shell/asked-page.ts",
+    "old": "const { pathname, searchParams } = new URL(address, here);\n  return `${pathname}?${searchParams}`;",
+    "new": "return new URL(address, here).href;",
+    "cmd": "pnpm exec vitest run src/shell/asked-page.spec.ts",
+    "cwd": "apps/web"
+  }
+]

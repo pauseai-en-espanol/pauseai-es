@@ -170,7 +170,7 @@
   {
     "name": "a caption's links aren't seen",
     "file": "packages/domain/src/links.ts",
-    "old": "      addresses.push(...addressesIn(node.title ?? ''));\n",
+    "old": "      addresses.push(...addressesIn(parseContent(node.title ?? '')));\n",
     "new": "",
     "cmd": "pnpm exec vitest run src/links.spec.ts",
     "cwd": "packages/domain"

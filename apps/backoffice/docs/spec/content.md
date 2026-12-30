@@ -75,6 +75,7 @@ and its old address then redirects to the new one, in the same transaction (`app
 | `happened_on`                                     | `date`, null  | An article's day, never in the future                                  |
 | `byline`                                          | `text`, null  | Optional (C-Q2): a name, with the person's agreement; `personal data`  |
 | `description_shown`                               | `boolean`     | Whether the page has its description under its title too; it does      |
+| `cover_image`, `cover_x`, `cover_y`               | null          | Its cover, a picture of §3, and the point that stays in sight, 0–100   |
 | `theme_id`                                        | `uuid`, null  | The theme a doubt is under (§3d)                                       |
 | `theme`, `claim`, `answer`, `sources`, `keywords` | `text`, null  | A doubt's own (§3d), and null for what isn't one                       |
 | `channel`                                         | `text`        | `web`, or `assistant` for a writing assistant's (ADR-0008); stamped    |
@@ -134,6 +135,11 @@ otherwise. A schedule already due that the job (C5) hasn't acted on yet doesn't 
   written: under a page's, after its caption, unless the caption says it already; in brackets after one among words; on
   the home page's photos; under whoever said a quote, after their portrait. An outlet's logo has none beside it: it's
   the outlet's own mark. Changing it changes them all at once.
+- **A page's cover** (PLAN R130) is a picture of the library's on the cards that lead to the page (`subpaginas`) and on
+  the one shown when its link is shared (§6). It's a page's or an article's, never a doubt's; it counts as a use of its
+  picture, as one in the text does; and it has a point, in hundredths of its width and its height, that stays in sight
+  however it's cropped, since each place has another shape. It has no words of its own to whoever can't see it: the title
+  beside it is the card's name.
 - **A picture of people that can be told apart** needs their agreement, as anywhere, and one someone else made, its
   licence, which may be said with whose it is; the backoffice doesn't record that either was given (C-Q3).
 
@@ -403,8 +409,9 @@ reviewed as code.
 **The editor** (Páginas; PLAN R112) shows a page three ways, the one in sight in its address (`?vista=`), so a link can
 lead to it. Nothing written is lost between one and another.
 
-- **Escribir:** the fields, whether the description is under the title too (PLAN R118), and beside the text the page as
-  the site shows it, as it's typed, with the buttons that put a section's pages in order and those it doesn't show yet.
+- **Escribir:** the fields, whether the description is under the title too (PLAN R118), the page's cover, seen as it will
+  be on a card and when it's shared (PLAN R130), and beside the text the page as the site shows it, as it's typed, with
+  the buttons that put a section's pages in order and those it doesn't show yet.
 - **Vista previa:** the whole page within the site, its published menu and footer around it, on a computer's screen or a
   phone's. The site and the staff app draw it with the same code (`packages/site-ui`), so it can't look other than the
   site. Links to the site's own pages say where they lead and don't lead there; the join form is said in words, since
@@ -417,9 +424,9 @@ lead to it. Nothing written is lost between one and another.
   - **En la página:** in its place, over the page as it would be. A paragraph or block that comes or goes is beside a
     rule, with what happens to it said over it; where the words don't tell what changes (a link's address, a heading's
     level, a block's options), how it was is said too.
-  - **En una lista:** the title, the description, whether it's under the title, and each paragraph or block that isn't
-    the same, under its heading, as it's written. What the page doesn't show, a doubt's search words or the same thing
-    written another way, is only here, and the page says when there's some.
+  - **En una lista:** the title, the description, whether it's under the title, the cover, and each paragraph or block
+    that isn't the same, under its heading, as it's written. What the page doesn't show, its cover, a doubt's search
+    words or the same thing written another way, is only here, and the page says when there's some.
 
 **The text's buttons** (PLAN R128) are over it, for whoever doesn't know how Markdown is written: bold, a link, a heading
 and one under it, a quote, a box, a video and a picture. Each does it to what is selected, or where the cursor is, and is
@@ -512,6 +519,11 @@ census form has its own:
   `GET /site/pictures/<id>/<version>` (§3c); `GET /site/doubts` (§3d); `GET /site/images/<id>/<width>` (C4) and
   `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The site serves the images under its own
   address, so its pages load nothing from another (C-Q5).
+- **A shared link's card** is drawn by the site for each page, from its title and its section's name, and its cover: over
+  the title or beside it, where more of the picture is seen. A page that shows those under it (`subpaginas`) and has no
+  cover of its own has theirs, side by side, four at most, in their order; and one with neither, the brand's mark. The
+  drawing is the one the editor shows (`packages/site-ui`). One with a picture is a JPEG, so that a photo weighs little
+  enough for WhatsApp; and its address changes with whatever it shows, since networks remember a card by its address.
 - **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache tags
   to drop (`content:<path>`, `index:<kind>`, `redirects`, `navigation`, `notice`, `home`: `@backoffice/domain/site`),
   once the change is committed and without waiting for it; the site drops them from its cache (Next.js's cache tags)

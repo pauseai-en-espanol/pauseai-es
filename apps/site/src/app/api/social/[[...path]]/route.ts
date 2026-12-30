@@ -1,5 +1,11 @@
-import { publishedContent, publishedIndex, SITE_PATH, siteHome } from '@/backoffice/client';
-import { sectionOf } from '@/content/section';
+import {
+  publishedContent,
+  publishedIndex,
+  SITE_PATH,
+  siteHome,
+  siteImage,
+} from '@/backoffice/client';
+import { coversOf, sectionOf } from '@/content/section';
 import { t } from '@/i18n';
 import { renderCard } from '@/social/render';
 
@@ -16,21 +22,22 @@ export const GET = async (
   const path = `/${((await params).path ?? []).join('/')}`;
   if (path === '/') {
     return renderCard({
-      look: 'home',
-      path,
+      isHome: true,
       kicker: t('social.home'),
       title: (await siteHome()).title,
+      read: siteImage,
     });
   }
   const content = SITE_PATH.test(path) ? await publishedContent(path) : undefined;
   if (!content) {
     return new Response(null, { status: 404 });
   }
-  const section = sectionOf(path, await publishedIndex('page'));
+  const pages = await publishedIndex('page');
+  const section = sectionOf(path, pages);
   return renderCard({
-    look: path.startsWith('/riesgos/') ? 'risk' : 'page',
-    path,
     kicker: section?.title ?? t(content.kind === 'article' ? 'content.article' : 'content.page'),
     title: content.title,
+    covers: coversOf(content, pages),
+    read: siteImage,
   });
 };

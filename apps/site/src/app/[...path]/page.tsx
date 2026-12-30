@@ -19,7 +19,7 @@ import {
 } from '@/backoffice/client';
 import { Body } from '@/content/Body';
 import { bodyDraw, contentLink } from '@/content/draw';
-import { pagesUnder, sectionOf } from '@/content/section';
+import { coversOf, pagesUnder, sectionOf } from '@/content/section';
 import { t } from '@/i18n';
 import { shared } from '@/social/metadata';
 
@@ -55,6 +55,7 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
           description: content.doubt ? opening(content.doubt.answer) : content.description,
           version: content.publishedAt,
           article: content.kind === 'article',
+          covers: coversOf(content, await publishedIndex('page')),
         }),
         title: content.title,
       }

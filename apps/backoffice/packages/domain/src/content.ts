@@ -312,6 +312,17 @@ export const inSectionOrder = <T extends { path: string; title: string }>(
   return [...pages].sort((a, b) => place(a) - place(b) || a.title.localeCompare(b.title, 'es'));
 };
 
+/** The order a body shows its section's pages in, empty where it says none; undefined for one that doesn't show them. */
+export const sectionOrderIn = (body: string): string | undefined => {
+  let order: string | undefined;
+  visit(parseContent(body), (node) => {
+    if (node.type === 'leafDirective' && node.name === 'subpaginas') {
+      order ??= node.attributes?.orden ?? '';
+    }
+  });
+  return order;
+};
+
 /** The block that shows a section's pages in this order, as it's written in the body. */
 export const sectionBlock = (pages: readonly { path: string }[]): string =>
   `::subpaginas{orden="${pages.map(({ path }) => nameIn(path)).join(', ')}"}`;

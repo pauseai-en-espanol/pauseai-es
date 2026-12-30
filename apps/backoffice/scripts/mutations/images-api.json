@@ -114,8 +114,8 @@
   {
     "name": "a page isn't told which pictures it has",
     "file": "apps/api/src/site/site.ts",
-    "old": "images: await publishedImages(db, imagesNamedIn(found.body)) }",
-    "new": "images: [] }",
+    "old": "images: images.filter(({ id }) => named.includes(id)),",
+    "new": "images: [],",
     "cmd": "pnpm test:db tests/images-api.spec.ts",
     "cwd": "apps/api"
   },

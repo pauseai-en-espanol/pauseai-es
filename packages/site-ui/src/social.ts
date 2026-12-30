@@ -1,7 +1,9 @@
+import type { PageCover } from '@backoffice/domain/images';
+
 /**
  * The card's size: what WhatsApp, X, LinkedIn, Facebook, Telegram, Discord and Mastodon show whole.
  */
-export const CARD = { width: 1200, height: 630 } as const;
+export const SOCIAL_CARD = { width: 1200, height: 630 } as const;
 
 /** The room a title has, by where the card puts it, in pixels. */
 export const ROOMS = {
@@ -14,6 +16,14 @@ export const ROOMS = {
 } as const;
 
 export const LINE_HEIGHT = 1.02;
+/** The orange line over it all. */
+export const SOCIAL_TOP = 14;
+const ABOVE = { width: SOCIAL_CARD.width, height: 350 };
+const BESIDE = { width: 580, height: SOCIAL_CARD.height };
+const GAP = 6;
+/** How many of its pages' covers a section's card has side by side: with more, none is seen well on a phone. */
+export const MOST_COVERS = 4;
+
 const SMALLEST = 46;
 /** A letter's width in Saira Condensed Bold, in ems: a little over the average, measured on the cards. */
 const LETTER = 0.42;
@@ -49,4 +59,41 @@ export const fit = (title: string, room: keyof typeof ROOMS): { size: number; li
     }
   }
   return { size: SMALLEST, lines: roomFor(SMALLEST) };
+};
+
+interface Size {
+  width: number;
+  height: number;
+}
+
+/** A picture a card has, and its own size. */
+export interface SocialCover extends Size, Omit<PageCover, 'id'> {
+  src: string;
+}
+
+/** How much of a picture is seen where it fills a box, from 0 to 1. */
+const seen = (picture: Size, box: Size): number => {
+  const ratio = (picture.width * box.height) / (picture.height * box.width);
+  return Math.min(ratio, 1 / ratio);
+};
+
+/**
+ * Where a card has its pictures and the box each one fills: several side by side over the title; one alone, over it or
+ * beside it, where more of it is seen.
+ */
+export const placeOf = (
+  covers: readonly Size[],
+): (Size & { place: 'above' | 'beside' }) | undefined => {
+  const [first] = covers;
+  if (first === undefined) {
+    return undefined;
+  }
+  const count = Math.min(covers.length, MOST_COVERS);
+  return count === 1 && seen(first, BESIDE) > seen(first, ABOVE)
+    ? { place: 'beside', ...BESIDE }
+    : {
+        place: 'above',
+        width: Math.floor((ABOVE.width - GAP * (count - 1)) / count),
+        height: ABOVE.height,
+      };
 };

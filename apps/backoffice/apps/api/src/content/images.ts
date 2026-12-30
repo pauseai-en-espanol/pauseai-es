@@ -2,7 +2,7 @@ import type { DB } from '@backoffice/db/generated/db';
 import type { ImageCredit, SiteImage } from '@backoffice/domain/images';
 import type { Transaction } from 'kysely';
 
-import { siteTags } from '@backoffice/domain/site';
+import { type SiteKind, siteTags } from '@backoffice/domain/site';
 import { sql } from 'kysely';
 
 /**
@@ -35,14 +35,14 @@ export const listImages = async (trx: Transaction<DB>): Promise<StaffImage[]> =>
              SELECT jsonb_agg(jsonb_build_object('id', i.id, 'path', i.path, 'title', latest.title) ORDER BY i.path)
                FROM app.content_items i
                JOIN LATERAL (
-                 SELECT r.title, r.body FROM app.content_revisions r
+                 SELECT r.title, r.body, r.cover_image FROM app.content_revisions r
                   WHERE r.item_id = i.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1
                ) latest ON true
-              WHERE strpos(latest.body, 'imagen:' || m.id) > 0
+              WHERE strpos(latest.body, 'imagen:' || m.id) > 0 OR latest.cover_image = m.id
                  OR EXISTS (
                       SELECT 1 FROM app.content_publications p
                         JOIN app.content_revisions r ON r.id IN (p.published_revision_id, p.scheduled_revision_id)
-                       WHERE p.item_id = i.id AND strpos(r.body, 'imagen:' || m.id) > 0)
+                       WHERE p.item_id = i.id AND (strpos(r.body, 'imagen:' || m.id) > 0 OR r.cover_image = m.id))
            ), '[]') AS pages,
            EXISTS (
              SELECT 1 FROM app.site_home_revisions r
@@ -115,16 +115,18 @@ export const removeImage = async (trx: Transaction<DB>, id: string): Promise<boo
 /** What the site shows with a picture in it, by the names of its reads: what to drop when its words change. */
 export const shownWith = async (trx: Transaction<DB>, id: string): Promise<string[]> => {
   const named = `imagen:${id}`;
-  const { rows: pages } = await sql<{ path: string }>`
-    SELECT i.path FROM app.content_items i
+  const { rows: pages } = await sql<{ path: string; kind: SiteKind; covered: boolean }>`
+    SELECT i.path, i.kind, r.cover_image IS NOT DISTINCT FROM ${id}::uuid AS covered FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
-     WHERE strpos(r.body, ${named}) > 0`.execute(trx);
+     WHERE strpos(r.body, ${named}) > 0 OR r.cover_image = ${id}::uuid`.execute(trx);
   const { rows: home } = await sql<{ shown: boolean }>`
     SELECT EXISTS (SELECT 1 FROM app.site_home_publication p JOIN app.site_home_revisions r ON r.id = p.revision_id
                     WHERE strpos(r.document::text, ${named}) > 0) AS shown`.execute(trx);
   return [
     ...pages.map(({ path }) => siteTags.content(path)),
+    // The cards that lead to a page have its cover, which the index says.
+    ...new Set(pages.flatMap(({ kind, covered }) => (covered ? [siteTags.index(kind)] : []))),
     ...(home[0]?.shown === true ? [siteTags.home] : []),
   ];
 };

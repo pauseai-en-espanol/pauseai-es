@@ -2086,12 +2086,12 @@ CREATE FUNCTION private.image_is_unused() RETURNS trigger
     named constant text := 'imagen:' || OLD.id;
   BEGIN
     IF EXISTS (SELECT 1 FROM app.content_items i
-                CROSS JOIN LATERAL (SELECT r.body FROM app.content_revisions r WHERE r.item_id = i.id
+                CROSS JOIN LATERAL (SELECT r.body, r.cover_image FROM app.content_revisions r WHERE r.item_id = i.id
                                      ORDER BY r.created_at DESC, r.id DESC LIMIT 1) latest
-                WHERE strpos(latest.body, named) > 0)
+                WHERE strpos(latest.body, named) > 0 OR latest.cover_image = OLD.id)
        OR EXISTS (SELECT 1 FROM app.content_publications p
                     JOIN app.content_revisions r ON r.id IN (p.published_revision_id, p.scheduled_revision_id)
-                   WHERE strpos(r.body, named) > 0)
+                   WHERE strpos(r.body, named) > 0 OR r.cover_image = OLD.id)
        OR EXISTS (SELECT 1 FROM (SELECT r.document FROM app.site_home_revisions r
                                   ORDER BY r.created_at DESC, r.id DESC LIMIT 1) latest
                    WHERE strpos(latest.document::text, named) > 0)
@@ -2119,9 +2119,10 @@ CREATE FUNCTION private.images_are_there() RETURNS trigger
   BEGIN
     CASE TG_TABLE_NAME
       WHEN 'content_revisions' THEN
-        written := NEW.body;
+        written := concat_ws(' ', NEW.body, 'imagen:' || NEW.cover_image);
       WHEN 'content_publications' THEN
-        SELECT string_agg(r.body, ' ') INTO written FROM app.content_revisions r
+        SELECT string_agg(concat_ws(' ', r.body, 'imagen:' || r.cover_image), ' ') INTO written
+          FROM app.content_revisions r
          WHERE r.id IN (NEW.published_revision_id, NEW.scheduled_revision_id);
       WHEN 'site_home_revisions' THEN
         written := NEW.document::text;
@@ -3409,12 +3410,12 @@ ALTER FUNCTION private.private_rules() OWNER TO pauseai_backoffice_owner;
 -- Name: published_content(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, description_shown boolean, body text, happened_on date, byline text, published_at timestamp with time zone, theme text, claim text, answer text, sources text)
+CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, description_shown boolean, body text, happened_on date, byline text, published_at timestamp with time zone, theme text, claim text, answer text, sources text, cover_image uuid, cover_x smallint, cover_y smallint)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
     SELECT i.kind, i.path, r.title, r.description, r.description_shown, r.body, r.happened_on, r.byline, p.published_at,
-           coalesce(t.name, r.theme), r.claim, r.answer, r.sources
+           coalesce(t.name, r.theme), r.claim, r.answer, r.sources, r.cover_image, r.cover_x, r.cover_y
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
@@ -3499,7 +3500,7 @@ CREATE FUNCTION private.published_images(images uuid[]) RETURNS TABLE(id uuid, a
      WHERE i.id = ANY (images)
        AND (EXISTS (SELECT 1 FROM app.content_publications p
                       JOIN app.content_revisions r ON r.id = p.published_revision_id
-                     WHERE strpos(r.body, 'imagen:' || i.id) > 0)
+                     WHERE strpos(r.body, 'imagen:' || i.id) > 0 OR r.cover_image = i.id)
             OR EXISTS (SELECT 1 FROM app.site_home_publication p
                          JOIN app.site_home_revisions r ON r.id = p.revision_id
                         WHERE strpos(r.document::text, 'imagen:' || i.id) > 0))
@@ -3512,11 +3513,12 @@ ALTER FUNCTION private.published_images(images uuid[]) OWNER TO pauseai_backoffi
 -- Name: published_index(app.content_kind); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_index(content_kind app.content_kind) RETURNS TABLE(kind app.content_kind, path text, title text, description text, happened_on date, byline text, published_at timestamp with time zone)
+CREATE FUNCTION private.published_index(content_kind app.content_kind) RETURNS TABLE(kind app.content_kind, path text, title text, description text, happened_on date, byline text, published_at timestamp with time zone, cover_image uuid, cover_x smallint, cover_y smallint)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-    SELECT i.kind, i.path, r.title, r.description, r.happened_on, r.byline, p.published_at
+    SELECT i.kind, i.path, r.title, r.description, r.happened_on, r.byline, p.published_at,
+           r.cover_image, r.cover_x, r.cover_y
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
@@ -5124,11 +5126,17 @@ CREATE TABLE app.content_revisions (
     keywords text,
     theme_id uuid,
     description_shown boolean DEFAULT true NOT NULL,
+    cover_image uuid,
+    cover_x smallint,
+    cover_y smallint,
     CONSTRAINT content_revisions_answer_check CHECK (((btrim(answer) <> ''::text) AND (length(answer) <= 3000))),
     CONSTRAINT content_revisions_body_check CHECK ((length(body) <= 200000)),
     CONSTRAINT content_revisions_byline_check CHECK (((btrim(byline) <> ''::text) AND (length(byline) <= 200))),
     CONSTRAINT content_revisions_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
     CONSTRAINT content_revisions_claim_check CHECK (((btrim(claim) <> ''::text) AND (length(claim) <= 200))),
+    CONSTRAINT content_revisions_cover CHECK (((num_nonnulls(cover_image, cover_x, cover_y) = ANY (ARRAY[0, 3])) AND ((cover_image IS NULL) OR (theme IS NULL)))),
+    CONSTRAINT content_revisions_cover_x_check CHECK (((cover_x >= 0) AND (cover_x <= 100))),
+    CONSTRAINT content_revisions_cover_y_check CHECK (((cover_y >= 0) AND (cover_y <= 100))),
     CONSTRAINT content_revisions_description_check CHECK (((btrim(description) <> ''::text) AND (length(description) <= 300))),
     CONSTRAINT content_revisions_doubt CHECK (
 CASE
@@ -13109,6 +13117,27 @@ GRANT INSERT(theme_id) ON TABLE app.content_revisions TO pauseai_backoffice_app;
 --
 
 GRANT INSERT(description_shown) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.cover_image; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(cover_image) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.cover_x; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(cover_x) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.cover_y; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(cover_y) ON TABLE app.content_revisions TO pauseai_backoffice_app;
 
 
 --

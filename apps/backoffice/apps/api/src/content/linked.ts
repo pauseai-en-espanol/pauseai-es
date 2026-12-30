@@ -1,14 +1,5 @@
-import { sectionsOf } from '@backoffice/domain/content';
-import { outsideLinks, type SiteLink, siteLinks } from '@backoffice/domain/links';
+import { type Linked, linkedIn } from '@backoffice/domain/links';
 import { setImmediate } from 'node:timers/promises';
-
-/** What a version has that a link may lead to, and where its own lead. */
-export interface Linked {
-  anchors: string[];
-  links: SiteLink[];
-  /** Those to other sites. */
-  outside: string[];
-}
 
 /** A version of a page's or a doubt's, with its texts, the one with headings first, and its address. */
 export interface Version {
@@ -32,12 +23,10 @@ export const linkedOf = async (versions: readonly Version[]): Promise<Linked[]> 
     const key = keyOf(version);
     let linked = known.get(key);
     if (linked === undefined) {
-      const texts = version.texts.map((text) => text ?? '');
-      linked = {
-        anchors: sectionsOf(texts[0] ?? '').map(({ anchor }) => anchor),
-        links: siteLinks(texts, version.path),
-        outside: outsideLinks(texts),
-      };
+      linked = linkedIn(
+        version.texts.map((text) => text ?? ''),
+        version.path,
+      );
       known.set(key, linked);
       // So that whatever else is asked for meanwhile isn't held back.
       await setImmediate();

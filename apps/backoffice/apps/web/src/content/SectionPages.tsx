@@ -1,5 +1,6 @@
 'use client';
 
+import type { SiteImage } from '@backoffice/domain/images';
 import type { Level } from '@pauseai-es/site-ui/Heading';
 
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
@@ -11,6 +12,7 @@ import * as ui from '@/ui/styles';
 import type { PageCard } from './navigation-draft';
 import type { ContentText } from './text';
 
+import { coverSource } from './library';
 import { tag } from './navigation-styles';
 import * as styles from './styles';
 
@@ -23,12 +25,15 @@ type Way = 'up' | 'down';
 export const SectionPages = ({
   pages,
   level,
+  images,
   onOrder,
   text,
 }: {
   /** The pages under this one, in their order, the unpublished too. */
   pages: readonly PageCard[];
   level: Level;
+  /** The library's, for their covers. */
+  images: readonly SiteImage[];
   /** Gives the pages in their new order. */
   onOrder: (pages: PageCard[]) => void;
   text: ContentText['blocks']['section'];
@@ -71,7 +76,7 @@ export const SectionPages = ({
   return (
     <section ref={section} aria-label={text.title}>
       <SiteCards
-        pages={pages}
+        pages={pages.map((page) => ({ ...page, cover: coverSource(images, page.cover) }))}
         level={level}
         narrow
         link={(page, className) => (

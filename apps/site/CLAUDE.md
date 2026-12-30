@@ -34,7 +34,9 @@ It runs next to the current site, on a preview, until the switch; the current si
 - **Icons** are Font Awesome's free sets (icons CC BY 4.0), drawn on the server from their path data: no script or style
   of the package reaches the visitor. The footer's are any of them, by name (`drawingOf`).
 - **Social cards** (`src/social`): every page states its own through `shared()`, and `/api/social/<path>` draws it from
-  the page's title, so nobody makes an image by hand. A risk with an illustration has it in `src/social/art`. The title
+  the page's title and its cover, chosen in the backoffice, or its pages' covers for a section without one
+  (`coversOf`). The drawing is `SocialCard`'s, in `packages/site-ui`, which the editor shows too: inline styles alone, as
+  its library (Satori) needs, which reads no WebP either, so `sharp` crops the covers for it. The title
   is never cut while it fits (`fit`), and only signs the typefaces have are drawn (`drawable`): for any other the
   library would ask a font service. Raise `DESIGN` in `metadata.ts` when the drawing changes: networks remember a card
   by its address.

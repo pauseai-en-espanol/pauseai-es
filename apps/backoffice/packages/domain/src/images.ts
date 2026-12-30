@@ -25,6 +25,18 @@ export interface SiteImage {
   credit: ImageCredit | null;
 }
 
+/**
+ * A page's cover: the picture on the cards that lead to it and on the one shown when it's shared, with the point of it,
+ * in hundredths of its width and its height, that stays in sight however it's cropped.
+ */
+export interface PageCover {
+  id: string;
+  x: number;
+  y: number;
+}
+/** The same, for whoever shows it. */
+export type ShownCover = SiteImage & PageCover;
+
 /** 20 MB: more than a phone's photo. */
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 export const MAX_IMAGE_ALT = 300;

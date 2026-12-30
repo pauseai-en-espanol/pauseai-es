@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from 'next';
-import type { PropsWithChildren } from 'react';
 
+import { getTranslator } from '@backoffice/i18n/messages';
 import { connection } from 'next/server';
+import { type PropsWithChildren, Suspense } from 'react';
 
 import { productName } from '@/product';
+import { Opening } from '@/shell/Opening';
 
 import './globals.css';
+
+const t = getTranslator();
 
 // The product's name comes from configuration, never from code (CLAUDE.md). Without connection(), Next prerenders this
 // at build time and the title would come from the build environment, not the deployment's. Pages add their own title
@@ -28,7 +32,12 @@ export const viewport: Viewport = {
 // Spanish only (D6): every page is in Spanish, so screen readers read it so.
 const RootLayout = ({ children }: Readonly<PropsWithChildren>) => (
   <html lang="es">
-    <body>{children}</body>
+    <body>
+      <Suspense>
+        <Opening words={t('web.opening')} />
+      </Suspense>
+      {children}
+    </body>
   </html>
 );
 

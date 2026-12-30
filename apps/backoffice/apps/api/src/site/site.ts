@@ -4,7 +4,12 @@ import type { SiteFeed } from '@backoffice/domain/feeds';
 import type { SiteKind } from '@backoffice/domain/site';
 
 import { resolveHome, type ShownHome, type SiteHome } from '@backoffice/domain/home';
-import { imagesNamedIn, type SiteImage } from '@backoffice/domain/images';
+import {
+  imagesNamedIn,
+  type PageCover,
+  type ShownCover,
+  type SiteImage,
+} from '@backoffice/domain/images';
 import {
   channelsOf,
   currentNavigation,
@@ -34,6 +39,8 @@ export interface PublishedContent {
   happenedOn: string | null;
   byline: string | null;
   publishedAt: string;
+  /** The picture on the cards that lead to it, and when it's shared; null for none. */
+  cover: ShownCover | null;
   /** A doubt's own (content spec §3d); its search words are the explorer's. Null for what isn't one. */
   doubt: Omit<Doubt, 'keywords' | 'themeId'> | null;
   /** The pictures its body has. */
@@ -49,6 +56,9 @@ export interface Redirect {
 }
 
 const day = (column: string) => sql.raw(`to_json(${column})#>>'{}'`);
+/** Where its cover is cropped around, before its picture is read. */
+const COVER = sql<PageCover | null>`CASE WHEN c.cover_image IS NOT NULL
+  THEN jsonb_build_object('id', c.cover_image, 'x', c.cover_x, 'y', c.cover_y) END AS cover`;
 
 /** Of these pictures, the ones something the site shows has: never one that only a draft does. */
 export const publishedImages = async (
@@ -65,20 +75,37 @@ export const publishedImages = async (
   return rows;
 };
 
+const pictured = (cover: PageCover | null, images: readonly SiteImage[]): ShownCover | null => {
+  const image = cover && images.find(({ id }) => id === cover.id);
+  return image ? { ...image, ...cover } : null;
+};
+
 /** The published page or article at an address, or undefined when there's none. */
 export const publishedContent = async (
   db: Database,
   path: string,
 ): Promise<PublishedContent | undefined> => {
-  const { rows } = await sql<Omit<PublishedContent, 'images'>>`
+  const { rows } = await sql<
+    Omit<PublishedContent, 'cover' | 'images'> & { cover: PageCover | null }
+  >`
     SELECT c.kind, c.path, c.title, c.description, c.description_shown AS "descriptionShown", c.body, ${day('c.happened_on')} AS "happenedOn", c.byline,
-           ${day('c.published_at')} AS "publishedAt",
+           ${day('c.published_at')} AS "publishedAt", ${COVER},
            CASE WHEN c.theme IS NOT NULL
                 THEN jsonb_build_object('theme', c.theme, 'claim', c.claim, 'answer', c.answer, 'sources', c.sources)
            END AS doubt
       FROM private.published_content(${path}) AS c`.execute(db);
   const [found] = rows;
-  return found && { ...found, images: await publishedImages(db, imagesNamedIn(found.body)) };
+  if (found === undefined) {
+    return undefined;
+  }
+  const named = imagesNamedIn(found.body);
+  const { cover } = found;
+  const images = await publishedImages(db, cover ? [...named, cover.id] : named);
+  return {
+    ...found,
+    cover: pictured(cover, images),
+    images: images.filter(({ id }) => named.includes(id)),
+  };
 };
 
 /**
@@ -86,12 +113,16 @@ export const publishedContent = async (
  * Postgres to take as the function's: the public role can't name a type in `app`.
  */
 export const publishedIndex = async (db: Database, kind: SiteKind): Promise<IndexEntry[]> => {
-  const { rows } = await sql<IndexEntry>`
+  const { rows } = await sql<Omit<IndexEntry, 'cover'> & { cover: PageCover | null }>`
     SELECT c.kind, c.path, c.title, c.description, ${day('c.happened_on')} AS "happenedOn", c.byline,
-           ${day('c.published_at')} AS "publishedAt"
+           ${day('c.published_at')} AS "publishedAt", ${COVER}
       FROM private.published_index(${kind}) WITH ORDINALITY AS c
      ORDER BY c.ordinality`.execute(db);
-  return rows;
+  const images = await publishedImages(
+    db,
+    rows.flatMap(({ cover }) => (cover ? [cover.id] : [])),
+  );
+  return rows.map((row) => ({ ...row, cover: pictured(row.cover, images) }));
 };
 
 /** Every published doubt with its short answer, by its address. */

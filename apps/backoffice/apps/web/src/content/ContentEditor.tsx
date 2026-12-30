@@ -1,6 +1,6 @@
 'use client';
 
-import { contentProblems } from '@backoffice/domain/content';
+import { contentProblems, inSectionOrder, sectionOrderIn } from '@backoffice/domain/content';
 import { type DoubtPage, doubtProblems } from '@backoffice/domain/doubts';
 import { contentNarrow, paper } from '@pauseai-es/site-ui/look';
 import { cx } from '@styled-system/css';
@@ -14,13 +14,14 @@ import { useUnsaved } from '@/ui/use-unsaved';
 import { useWrite } from '@/ui/useWrite';
 
 import type { Against } from './against';
-import type { Written } from './compare';
 import type { SiteAround } from './data';
 import type { NavigationText } from './navigation-text';
 import type { ContentKind, Revision } from './types';
 
 import { createContent, type RevisionFields, saveRevision } from './actions';
+import { coverChange, type Written } from './compare';
 import { ComparedChanges } from './ComparedChanges';
+import { CoverField } from './CoverField';
 import {
   type DoubtDraft,
   doubtMissing,
@@ -41,6 +42,7 @@ import { SITE_PATH } from './path';
 import { SiteSize } from './SiteFrame';
 import * as styles from './styles';
 import { type ContentText, problemText } from './text';
+import { useLater } from './use-later';
 import { useSiteSize } from './use-site-size';
 import { useAgainst, useView, type View } from './use-view';
 
@@ -79,6 +81,7 @@ export const ContentEditor = ({
   const write = useWrite(text.errors);
   const isDoubt = kind === 'doubt';
   const { doubtPages } = around;
+  const links = useLater(around.links);
   const [path, setPath] = useState(
     item?.path ??
       (isDoubt ? doubtsRoot(doubtPages.find(({ id }) => id === doubtPageId) ?? doubtPages[0]) : ''),
@@ -87,6 +90,7 @@ export const ContentEditor = ({
   const [description, setDescription] = useState(item?.draft.description ?? '');
   const [descriptionShown, setDescriptionShown] = useState(item?.draft.descriptionShown ?? true);
   const [body, setBody] = useState(item?.draft.body ?? '');
+  const [cover, setCover] = useState(item?.draft.cover ?? null);
   const [doubt, setDoubt] = useState(() => draftOf(item?.draft.doubt ?? null, doubtPages));
   // What stopped the last save, as it was then: the alert isn't rewritten (and re-announced) at every keystroke.
   const [stopped, setStopped] = useState<string>();
@@ -104,9 +108,10 @@ export const ContentEditor = ({
         description: optional(description),
         descriptionShown,
         body,
+        cover,
         doubt: isDoubt ? doubtOf(doubt) : null,
       }),
-      [title, description, descriptionShown, body, isDoubt, doubt],
+      [title, description, descriptionShown, body, cover, isDoubt, doubt],
     ),
   );
   const compared = useAgainst(against, written);
@@ -116,14 +121,16 @@ export const ContentEditor = ({
       optional(description) !== item.draft.description ||
       descriptionShown !== item.draft.descriptionShown ||
       body !== item.draft.body ||
+      coverChange(item.draft.cover, cover) !== undefined ||
       (isDoubt && !isSameDoubt(doubt, draftOf(item.draft.doubt, doubtPages))));
 
   /** A new one's, which is unsaved from its first word. */
   const isBegun =
     item === null &&
-    [title, description, body, doubt.claim, doubt.answer, doubt.sources, doubt.keywords].some(
-      (one) => one.trim() !== '',
-    );
+    (cover !== null ||
+      [title, description, body, doubt.claim, doubt.answer, doubt.sources, doubt.keywords].some(
+        (one) => one.trim() !== '',
+      ));
   useUnsaved(isUnsaved || isBegun, words.leave);
 
   const changeBody = (next: string) => {
@@ -141,13 +148,25 @@ export const ContentEditor = ({
     }
   };
 
+  const address = path.trim();
+  const above = (one: string) => one.slice(0, one.lastIndexOf('/'));
+  const shown = around.pages.filter((page) => page.kind === 'page' && page.published);
+  const order = isDoubt ? undefined : sectionOrderIn(written.body);
+  const under =
+    order === undefined
+      ? null
+      : inSectionOrder(
+          shown.filter((page) => above(page.path) === address),
+          order,
+        ).flatMap((page) => page.cover ?? []);
+
   const problems = contentProblems(body);
   const ofDoubt = isDoubt ? doubtProblems(doubtOf(doubt)) : {};
   const errorId = `${base}-error`;
   const error = stopped ?? write.error;
 
   /** What stops the save, the first of it, in the order of the form. */
-  const refusal = (address: string): string | undefined => {
+  const refusal = (): string | undefined => {
     if (!item && address === '') {
       return words.pathMissing;
     }
@@ -169,8 +188,7 @@ export const ContentEditor = ({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const address = path.trim();
-    const why = refusal(address);
+    const why = refusal();
     setStopped(why);
     if (why !== undefined) {
       write.clear();
@@ -185,6 +203,7 @@ export const ContentEditor = ({
       // Kept as they are where there are any: articles' (content spec §3), which the editor no longer writes.
       happenedOn: item?.draft.happenedOn ?? null,
       byline: item?.draft.byline ?? null,
+      cover,
       doubt: isDoubt ? doubtOf(doubt) : null,
     };
     if (item) {
@@ -202,17 +221,11 @@ export const ContentEditor = ({
   };
 
   const linkWarnings =
-    around.links === null ? null : (
-      <LinkWarnings
-        id={base}
-        path={path.trim()}
-        page={written}
-        site={around.links}
-        text={text.links}
-      />
+    links === null ? null : (
+      <LinkWarnings id={base} path={address} page={written} site={links} text={text.links} />
     );
 
-  const places = linkPlaces(path.trim(), body, around.pages, around.links);
+  const places = linkPlaces(address, body, around.pages, links);
 
   const bodyField = (
     <MarkdownField
@@ -255,7 +268,7 @@ export const ContentEditor = ({
       {view === 'previa' ? (
         <section aria-label={words.preview}>
           <PageOnSite
-            path={path.trim()}
+            path={address}
             page={written}
             around={around}
             narrow={narrow}
@@ -267,89 +280,105 @@ export const ContentEditor = ({
         <section aria-label={text.changes.label}>
           <ComparedChanges
             {...{ against, compared, around, narrow, text, siteText }}
-            path={path.trim()}
+            path={address}
             page={written}
             onNarrow={setNarrow}
           />
         </section>
       ) : (
         <>
-          <div className={styles.fields}>
-            {item ? null : (
+          <div className={isDoubt ? undefined : styles.head}>
+            <div className={styles.fields}>
+              {item ? null : (
+                <div className={ui.field}>
+                  <label className={ui.label} htmlFor={`${base}-direccion`}>
+                    {words.path}
+                  </label>
+                  <input
+                    id={`${base}-direccion`}
+                    name="path"
+                    className={ui.input}
+                    value={path}
+                    onChange={(event) => setPath(event.target.value)}
+                    required
+                    maxLength={200}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-describedby={describedBy(
+                      `${base}-direccion-pista`,
+                      error ? errorId : undefined,
+                    )}
+                  />
+                  <span id={`${base}-direccion-pista`} className={ui.hint}>
+                    {isDoubt ? text.doubt.pathHint : words.pathHint}
+                  </span>
+                </div>
+              )}
               <div className={ui.field}>
-                <label className={ui.label} htmlFor={`${base}-direccion`}>
-                  {words.path}
+                <label className={ui.label} htmlFor={`${base}-titulo`}>
+                  {isDoubt ? text.doubt.question : words.titleLabel}
                 </label>
                 <input
-                  id={`${base}-direccion`}
-                  name="path"
+                  id={`${base}-titulo`}
+                  name="title"
                   className={ui.input}
-                  value={path}
-                  onChange={(event) => setPath(event.target.value)}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
                   required
                   maxLength={200}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  aria-describedby={describedBy(
-                    `${base}-direccion-pista`,
-                    error ? errorId : undefined,
-                  )}
+                  aria-describedby={error ? errorId : undefined}
                 />
-                <span id={`${base}-direccion-pista`} className={ui.hint}>
-                  {isDoubt ? text.doubt.pathHint : words.pathHint}
-                </span>
               </div>
-            )}
-            <div className={ui.field}>
-              <label className={ui.label} htmlFor={`${base}-titulo`}>
-                {isDoubt ? text.doubt.question : words.titleLabel}
-              </label>
-              <input
-                id={`${base}-titulo`}
-                name="title"
-                className={ui.input}
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                required
-                maxLength={200}
-                aria-describedby={error ? errorId : undefined}
-              />
+              {isDoubt ? (
+                <DoubtHead
+                  id={base}
+                  draft={doubt}
+                  onChange={changeDoubt}
+                  errorId={error ? errorId : undefined}
+                  pages={doubtPages}
+                  text={text}
+                />
+              ) : (
+                <div className={ui.field}>
+                  <label className={ui.label} htmlFor={`${base}-descripcion`}>
+                    {words.description}
+                  </label>
+                  <input
+                    id={`${base}-descripcion`}
+                    name="description"
+                    className={ui.input}
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    maxLength={300}
+                    aria-describedby={`${base}-descripcion-pista`}
+                  />
+                  <span id={`${base}-descripcion-pista`} className={ui.hint}>
+                    {words.descriptionHint}
+                  </span>
+                  <label className={ui.checkbox}>
+                    <input
+                      type="checkbox"
+                      checked={descriptionShown}
+                      onChange={(event) => setDescriptionShown(event.target.checked)}
+                    />
+                    {words.descriptionShown}
+                  </label>
+                </div>
+              )}
             </div>
-            {isDoubt ? (
-              <DoubtHead
-                id={base}
-                draft={doubt}
-                onChange={changeDoubt}
-                errorId={error ? errorId : undefined}
-                pages={doubtPages}
+            {isDoubt ? null : (
+              <CoverField
+                id={`${base}-imagen`}
+                cover={cover}
+                onChange={setCover}
+                title={written.title}
+                kicker={
+                  shown.find((page) => page.path === above(address))?.title ?? text.cover.site
+                }
+                under={under}
+                library={around.library}
                 text={text}
               />
-            ) : (
-              <div className={ui.field}>
-                <label className={ui.label} htmlFor={`${base}-descripcion`}>
-                  {words.description}
-                </label>
-                <input
-                  id={`${base}-descripcion`}
-                  name="description"
-                  className={ui.input}
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  maxLength={300}
-                  aria-describedby={`${base}-descripcion-pista`}
-                />
-                <span id={`${base}-descripcion-pista`} className={ui.hint}>
-                  {words.descriptionHint}
-                </span>
-                <label className={ui.checkbox}>
-                  <input
-                    type="checkbox"
-                    checked={descriptionShown}
-                    onChange={(event) => setDescriptionShown(event.target.checked)}
-                  />
-                  {words.descriptionShown}
-                </label>
-              </div>
             )}
           </div>
           <div className={styles.editorLayout}>
@@ -385,7 +414,7 @@ export const ContentEditor = ({
                 >
                   <div className={cx(contentNarrow, styles.besideRoom)}>
                     <PagePreview
-                      path={path.trim()}
+                      path={address}
                       page={written}
                       pages={around.pages}
                       doubts={around.doubts}

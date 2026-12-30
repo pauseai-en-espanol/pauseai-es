@@ -459,6 +459,94 @@ describe('the library of pictures (content spec §3)', () => {
   });
 });
 
+describe('a page’s cover (content spec §3)', () => {
+  const cover = (id: string, x = 50, y = 20) => ({ id, x, y });
+  const covered = async (one: ReturnType<typeof cover> | null | undefined, item?: string) => {
+    const path = `/prueba-${randomBytes(6).toString('hex')}`;
+    const fields = { title: 'Con portada', body: 'Texto.', cover: one };
+    const response = await writer.who.send(
+      'POST',
+      item === undefined ? '/api/content' : `/api/content/${item}/revisions`,
+      item === undefined ? { kind: 'page', path, ...fields } : fields,
+    );
+    return { path, response, ...response.json<{ id: string; revisionId: string }>() };
+  };
+  const draftOf = async (id: string) =>
+    (await writer.who.send('GET', `/api/content/${id}`)).json<{ draft: { cover: unknown } }>().draft
+      .cover;
+
+  it('is saved with a version, and kept by the next one unless it says another, or none', async () => {
+    const [one, other] = [await added('Una'), await added('Otra')];
+    const { id } = await covered(cover(one));
+    expect(await draftOf(id)).toEqual(cover(one));
+    const { items } = (await writer.who.send('GET', '/api/content')).json<{
+      items: { id: string; cover: unknown }[];
+    }>();
+    expect(items.find((item) => item.id === id)?.cover).toEqual(cover(one));
+    // As a staff app from before the covers saves one.
+    await covered(undefined, id);
+    expect(await draftOf(id)).toEqual(cover(one));
+    await covered(cover(other, 0, 100), id);
+    expect(await draftOf(id)).toEqual(cover(other, 0, 100));
+    await covered(undefined, id);
+    expect(await draftOf(id)).toEqual(cover(other, 0, 100));
+    await covered(null, id);
+    expect(await draftOf(id)).toBeNull();
+    expect(await draftOf((await covered(undefined)).id)).toBeNull();
+  });
+
+  it('is refused if it isn’t a picture there is, or the point isn’t one of it', async () => {
+    const id = await added();
+    const missing = await covered(cover(NOBODY));
+    expect([missing.response.statusCode, missing.response.json()]).toEqual([
+      409,
+      { error: 'imageGone' },
+    ]);
+    for (const wrong of [cover(id, 101), cover(id, 50, -1), cover(id, 0.5), cover('una')]) {
+      expect((await covered(wrong)).response.statusCode, JSON.stringify(wrong)).toBe(400);
+    }
+  });
+
+  it('is a use of its picture: the library says so, and it isn’t deleted meanwhile', async () => {
+    const id = await added();
+    const { path, ...item } = await covered(cover(id));
+    expect((await inLibrary(id))?.pages).toEqual([{ id: item.id, path, title: 'Con portada' }]);
+    expect((await publish(item.id, item.revisionId)).statusCode).toBe(204);
+    const without = await covered(null, item.id);
+    expect((await inLibrary(id))?.pages).toHaveLength(1);
+    expect((await writer.who.send('DELETE', `/api/images/${id}`)).json()).toEqual({
+      error: 'imageUsed',
+    });
+    await publish(item.id, without.revisionId);
+    expect((await writer.who.send('DELETE', `/api/images/${id}`)).statusCode).toBe(204);
+  });
+
+  it('is the site’s with its picture, in the page and in the index, and the cards change when its words do', async () => {
+    const id = await added('Una');
+    const { path, ...item } = await covered(cover(id, 10, 90));
+    const onSite = async () => {
+      const page = await site(`/content?path=${path}`);
+      const { items } = (await site('/index?kind=page')).json<{
+        items: { path: string; cover: unknown }[];
+      }>();
+      return [
+        page.json<{ cover?: unknown }>().cover,
+        items.find((one) => one.path === path)?.cover,
+        (await site(`/images/${id}/480`)).statusCode,
+      ];
+    };
+    expect(await onSite()).toEqual([undefined, undefined, 404]);
+    await publish(item.id, item.revisionId);
+    const shown = { id, alt: 'Una', width: 1000, height: 500, credit: null, x: 10, y: 90 };
+    expect(await onSite()).toEqual([shown, shown, 200]);
+    // Not one of the pictures its body has.
+    expect((await site(`/content?path=${path}`)).json()).toMatchObject({ images: [] });
+    refreshed.length = 0;
+    await writer.who.send('PATCH', `/api/images/${id}`, { alt: 'Otra' });
+    expect(refreshed).toEqual([[`content:${path}`, 'index:page']]);
+  });
+});
+
 describe('the pictures as the site reads them (content spec §6)', () => {
   it('gives those of what it shows, never one that only a draft has', async () => {
     const [shown, drafted] = [await added('A la vista'), await added('En borrador')];

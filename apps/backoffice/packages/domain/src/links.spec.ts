@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { indexOf, sectionsOf } from './content.js';
 import {
   goneIn,
+  linkedIn,
   type LinkedPage,
   linkProblems,
   lostSections,
@@ -217,5 +218,22 @@ describe('the links to other sites (content spec §4)', () => {
     ];
     expect(goneIn(['[a](https://ejemplo.test/no-esta#parte)'], { gone })).toEqual([gone[0]]);
     expect(goneIn(['Ya sin el enlace.'], { gone })).toEqual([]);
+  });
+});
+
+describe('all that a page has of links, read at once', () => {
+  it('is what each of its texts would give, with the parts of the first alone', () => {
+    const body =
+      '# Una parte\n\n[otra](/otra#parte), [aquí](#una-parte) y [fuera](https://ejemplo.test/a#b)';
+    const more = '# Otra parte\n\n[tercera](/tercera) y [otra](/otra#parte)';
+    const read = linkedIn([body, more], '/una');
+    expect(read).toEqual({
+      anchors: ['una-parte'],
+      links: siteLinks([body, more], '/una'),
+      outside: outsideLinks([body, more]),
+    });
+    expect(read.links.map(({ path }) => path)).toEqual(['/otra', '/una', '/tercera']);
+    expect(read.outside).toEqual(['https://ejemplo.test/a']);
+    expect(linkedIn([], '/una')).toEqual({ anchors: [], links: [], outside: [] });
   });
 });

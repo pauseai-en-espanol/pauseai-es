@@ -1,4 +1,5 @@
 import type { DB } from '@backoffice/db/generated/db';
+import type { PageCover } from '@backoffice/domain/images';
 import type { FastifyInstance } from 'fastify';
 import type { Transaction } from 'kysely';
 
@@ -20,6 +21,7 @@ import {
   createContent,
   getContent,
   getRevision,
+  linkedItems,
   listContent,
   listLinks,
   listRedirects,
@@ -27,7 +29,7 @@ import {
   PUBLISH,
   publishRevision,
   removeRedirect,
-  type RevisionInput,
+  type RevisionToSave,
   saveRevision,
   type SiteItem,
   withdrawContent,
@@ -79,6 +81,16 @@ const REVISION_PROPERTIES = {
   body: { type: 'string', maxLength: 200_000 },
   happenedOn: { type: ['string', 'null'], format: 'date' },
   byline: { type: ['string', 'null'], maxLength: 200 },
+  cover: {
+    type: ['object', 'null'],
+    properties: {
+      id: UUID,
+      x: { type: 'integer', minimum: 0, maximum: 100 },
+      y: { type: 'integer', minimum: 0, maximum: 100 },
+    },
+    required: ['id', 'x', 'y'],
+    additionalProperties: false,
+  },
   doubt: {
     type: ['object', 'null'],
     properties: {
@@ -104,6 +116,8 @@ interface RevisionBody {
   body: string;
   happenedOn?: string | null;
   byline?: string | null;
+  /** Left out, it's the one the version before has. */
+  cover?: PageCover | null;
   doubt?: (Pick<Doubt, 'answer'> & Partial<Doubt>) | null;
 }
 
@@ -181,14 +195,14 @@ const doubtOf = (given: RevisionBody['doubt']): Doubt | null => {
 };
 
 /** A doubt is saved under a theme there is: someone may have removed it since. */
-const themeThere = async (trx: Transaction<DB>, { doubt }: RevisionInput): Promise<void> => {
+const themeThere = async (trx: Transaction<DB>, { doubt }: RevisionToSave): Promise<void> => {
   if (doubt?.themeId && !(await isTheme(trx, doubt.themeId))) {
     throw new Refusal(409, 'themeGone');
   }
 };
 
 /** The revision to save, once its body and day pass; refused otherwise, before the database is reached. */
-const revisionOf = (body: RevisionBody): RevisionInput => {
+const revisionOf = (body: RevisionBody): RevisionToSave => {
   const problems = contentProblems(body.body);
   if (problems.length > 0) {
     throw new Refusal(400, 'invalidBody', { problems });
@@ -204,6 +218,7 @@ const revisionOf = (body: RevisionBody): RevisionInput => {
     body: body.body,
     happenedOn,
     byline: optional(body.byline),
+    cover: body.cover,
     doubt: doubtOf(body.doubt),
   };
 };
@@ -215,10 +230,22 @@ export const contentRoutes =
     refuseInvalid(scope);
     const { signedIn, content, guarded, found } = contentRequests(options);
 
+    let areLinksRead = false;
     scope.get('/content', async (request, reply) =>
-      signedIn(request, reply, async (db, actor) => ({
-        items: await content(db, actor, (trx) => listContent(trx)),
-      })),
+      signedIn(request, reply, async (db, actor) => {
+        const items = await content(db, actor, (trx) => listContent(trx));
+        // Whoever sees the list opens a page next, and the first since the API started would wait for the links of every
+        // text to be read (linked.ts): they are read meanwhile.
+        if (!areLinksRead) {
+          areLinksRead = true;
+          content(db, actor, (trx) => linkedItems(trx)).catch((error: unknown) => {
+            areLinksRead = false;
+            const { code } = (error ?? {}) as { code?: unknown };
+            request.log.warn({ code }, "The site's links couldn't be read ahead");
+          });
+        }
+        return { items };
+      }),
     );
 
     scope.get('/content/links', async (request, reply) =>
