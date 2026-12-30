@@ -2823,6 +2823,8 @@
       "url": "Dirección",
       "urlHint": "Completa, empezando por https://",
       "urlIconHint": "Una web completa (https://…), un correo o un teléfono.",
+      "text": "Descripción corta",
+      "textHint": "Opcional. Sale bajo el nombre al abrir el grupo; en el móvil, no.",
       "option": "{title} ({path})",
       "optionHidden": "{path}, sin publicar",
       "highlighted": "Destacado",

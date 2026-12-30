@@ -4,13 +4,14 @@ import { HomeBlocks } from '@pauseai-es/site-ui/Home';
 
 import { siteHome } from '@/backoffice/client';
 import { bodyDraw, contentLink } from '@/content/draw';
+import { fromAnyPhoto } from '@/content/first-photo';
 import { t } from '@/i18n';
 import { shared } from '@/social/metadata';
 
 /**
  * The home page: the backoffice's blocks (content spec §3c), as its editor shows them too (@pauseai-es/site-ui).
  * Rendered on each visit, from answers that are kept: an event is gone once it's over, whether or not anything else
- * changed.
+ * changed; and its photos begin with a different one.
  */
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ const HomePage = async () => {
   const { blocks, feeds, images } = await siteHome();
   return (
     <HomeBlocks
-      blocks={blocks}
+      blocks={fromAnyPhoto(blocks)}
       level={1}
       feeds={feeds}
       now={new Date()}

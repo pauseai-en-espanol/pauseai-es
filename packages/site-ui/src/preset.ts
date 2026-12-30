@@ -10,6 +10,10 @@ export const siteTokens = definePreset({
   name: 'site-tokens',
   theme: {
     extend: {
+      keyframes: {
+        /** A list of the menu's, as it opens. */
+        opens: { from: { opacity: '0', translate: '0 -6px' } },
+      },
       tokens: {
         colors: Object.fromEntries(
           Object.entries(siteColors).map(([name, value]) => [name, { value }]),

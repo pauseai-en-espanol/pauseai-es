@@ -175,7 +175,10 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         { label: 'La pausa', href: '/pausa', highlighted: false },
         {
           label: 'Actúa',
-          links: [{ label: 'Dona', href: 'https://example.org/dona', highlighted: false }],
+          links: [
+            { label: 'Dona', href: 'https://example.org/dona', highlighted: false, text: 'Aquí' },
+            { label: 'La pausa', href: '/pausa', highlighted: false },
+          ],
           highlighted: true,
         },
       ],

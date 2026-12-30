@@ -129,6 +129,7 @@ describe('the menu while it is edited (content spec §3b)', () => {
       target: '',
       url: '',
       highlighted: false,
+      text: '',
     };
     expect(read(added(draft, INFO, link))[1]).toBe('Más info: Podcast, Nuevo');
     expect(read(added(draft, 'menu', link)).at(3)).toBe('Nuevo');
@@ -150,6 +151,28 @@ describe('the menu while it is edited (content spec §3b)', () => {
     ]);
   });
 
+  it('saves what a link says is there only in a menu’s group, and keeps it wherever it goes', () => {
+    const said = changed(draft, 'menu-1-0', { text: ' En YouTube ' });
+    const podcast = { label: 'Podcast', url: 'https://podcast.example.org' };
+    expect(documentOf(said).menu[1]).toStrictEqual({
+      label: 'Más info',
+      links: [{ ...podcast, text: 'En YouTube' }],
+    });
+    expect(draftOf(documentOf(said))).toEqual(changed(draft, 'menu-1-0', { text: 'En YouTube' }));
+    // Alone in the menu or in the footer, where the site has no room for it.
+    const alone = moved(said, 'menu-1-0', 'menu', 0);
+    expect(documentOf(alone).menu[0]).toStrictEqual(podcast);
+    expect(problemsIn(alone).has('menu-1-0')).toBe(false);
+    const below = moved(said, 'menu-1-0', 'columna-0', 0);
+    expect(documentOf(below).footer.columns[0]?.links[0]).toStrictEqual(podcast);
+    expect(documentOf(moved(alone, 'menu-1-0', INFO, 0)).menu[1]).toStrictEqual(
+      documentOf(said).menu[1],
+    );
+    // Nothing but spaces is nothing.
+    const blank = documentOf(changed(draft, 'menu-1-0', { text: '  ' }));
+    expect(blank).toStrictEqual(documentOf(draft));
+  });
+
   it('says what each thing lacks, by its key', () => {
     const link: LinkDraft = {
       kind: 'link',
@@ -158,6 +181,7 @@ describe('the menu while it is edited (content spec §3b)', () => {
       target: '',
       url: '',
       highlighted: false,
+      text: '',
     };
     const wrong = removed(added(draft, 'menu', link), 'menu-1-0');
     expect([...problemsIn(wrong)]).toEqual([

@@ -17,14 +17,14 @@ import { type Drawings, SiteFrame, SiteSize } from './SiteFrame';
 import { useSiteSize } from './use-site-size';
 
 /** A link as a visitor finds it. One to the site's own pages leads nowhere from here, so it only says where it would. */
-const link = ({ label, href }: ShownLink, className: string) =>
+const link = ({ label, href }: ShownLink, className: string, _at: string, words?: ReactNode) =>
   href.startsWith('/') ? (
     <span className={className} title={href}>
-      {label}
+      {words ?? label}
     </span>
   ) : (
     <a href={href} className={className} target="_blank" rel="noreferrer">
-      {label}
+      {words ?? label}
     </a>
   );
 
@@ -75,7 +75,7 @@ export const NavigationPreview = ({
   const [open, setOpen] = useState<string>();
   const menu: MenuDraw = {
     link,
-    group: ({ label }, className, links, at) => (
+    group: (_group, className, links, at, words) => (
       <>
         <button
           type="button"
@@ -83,7 +83,7 @@ export const NavigationPreview = ({
           aria-expanded={open === at}
           onClick={() => setOpen(open === at ? undefined : at)}
         >
-          {label}
+          {words}
         </button>
         {open === at ? links : null}
       </>

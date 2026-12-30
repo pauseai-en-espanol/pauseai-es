@@ -1,7 +1,6 @@
 'use client';
 
-import type { NavigationProblem } from '@backoffice/domain/navigation';
-
+import { NAVIGATION_LIMITS, type NavigationProblem } from '@backoffice/domain/navigation';
 import { type PropsWithChildren, type Ref, useEffect, useRef } from 'react';
 
 import { describedBy } from '@/auth/client';
@@ -14,7 +13,13 @@ import type { Drawings } from './SiteFrame';
 import { IconPicker } from './IconPicker';
 import { LinkTarget } from './LinkTarget';
 import * as styles from './navigation-styles';
-import { kindOf, nameOf, type NavigationText, problemTexts } from './navigation-text';
+import {
+  isInMenuGroup,
+  kindOf,
+  nameOf,
+  type NavigationText,
+  problemTexts,
+} from './navigation-text';
 
 type Part = Partial<LinkDraft> | Partial<GroupDraft> | Partial<IconDraft>;
 
@@ -62,8 +67,8 @@ export const Panel = ({
 );
 
 /**
- * All there is to say of one thing of the menu's or the footer's (content spec §3b): its name, where it leads, whether
- * it stands out, and its icon; and moving it, to its sides or to another list, without dragging it.
+ * All there is to say of one thing of the menu's or the footer's (content spec §3b): its name, where it leads, what is
+ * there, whether it stands out, and its icon; and moving it, to its sides or to another list, without dragging it.
  */
 export const NavigationPanel = ({
   ref,
@@ -182,7 +187,7 @@ export const NavigationPanel = ({
           className={ui.input}
           value={item.label}
           onChange={(event) => onChange({ label: event.target.value }, 'nombre')}
-          maxLength={60}
+          maxLength={NAVIGATION_LIMITS.label}
           autoComplete="off"
           aria-invalid={wrong('label')}
           aria-describedby={describedBy(
@@ -208,6 +213,25 @@ export const NavigationPanel = ({
           onChange={(change) => changeTarget(item, change)}
         />
       ) : null}
+      {item.kind === 'link' && isInMenuGroup(place) ? (
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor={`${ID}-texto`}>
+            {text.text}
+          </label>
+          <input
+            id={`${ID}-texto`}
+            className={ui.input}
+            value={item.text}
+            onChange={(event) => onChange({ text: event.target.value }, 'texto')}
+            maxLength={NAVIGATION_LIMITS.text}
+            autoComplete="off"
+            aria-describedby={`${ID}-texto-pista`}
+          />
+          <span id={`${ID}-texto-pista`} className={ui.hint}>
+            {text.textHint}
+          </span>
+        </div>
+      ) : null}
       {item.kind === 'icon' ? (
         <div className={ui.field}>
           <label className={ui.label} htmlFor={`${ID}-url`}>
@@ -218,7 +242,7 @@ export const NavigationPanel = ({
             className={ui.input}
             value={item.url}
             onChange={(event) => onChange({ url: event.target.value }, 'url')}
-            maxLength={500}
+            maxLength={NAVIGATION_LIMITS.url}
             autoCapitalize="none"
             autoComplete="off"
             spellCheck={false}

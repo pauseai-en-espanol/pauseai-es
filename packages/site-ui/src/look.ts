@@ -62,7 +62,14 @@ export const entry = {
   fontWeight: '700',
   textDecoration: 'none',
   // Within it: they are side by side, and one around it would be over the next.
-  _focusVisible: { outline: '2px solid', outlineColor: 'text', outlineOffset: '-2px' },
+  _focusVisible: { outline: '2px solid', outlineColor: 'link', outlineOffset: '-2px' },
+} as const;
+/** One that looks like a button: the ring of the others wouldn't be seen on it. */
+export const entryAction = {
+  ...entry,
+  bg: 'brand',
+  _hover: { color: 'text' },
+  _focusVisible: { ...entry._focusVisible, outlineColor: 'text' },
 } as const;
 /** The one button the menu is where it doesn't fit in a line. */
 export const menuButton = css({

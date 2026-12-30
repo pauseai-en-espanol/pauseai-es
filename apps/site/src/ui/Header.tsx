@@ -42,13 +42,18 @@ const lineOf = (menu: readonly ShownEntry[]) => {
 
 /** The menu's things as a visitor uses them: links, and groups that open on a click, as a disclosure (MenuGroup). */
 const draw: MenuDraw = {
-  link: (link: ShownLink, className) => <NavLink link={link} className={className} />,
-  group: ({ label }, className, links) => (
-    <MenuGroup summary={<summary className={`${className} ${summary}`}>{label}</summary>}>
+  link: (link: ShownLink, className, _at, words) => (
+    <NavLink link={link} className={className}>
+      {words}
+    </NavLink>
+  ),
+  group: (_group, className, links, _at, words) => (
+    <MenuGroup summary={<summary className={`${className} ${summary}`}>{words}</summary>}>
       {links}
     </MenuGroup>
   ),
   title: ({ label }, className) => <p className={className}>{label}</p>,
+  outside: t('header.outside'),
 };
 
 /**

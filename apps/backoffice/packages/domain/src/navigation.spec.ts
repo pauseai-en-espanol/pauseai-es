@@ -4,6 +4,7 @@ import {
   channelsOf,
   currentNavigation,
   EMPTY_NAVIGATION,
+  menuWidth,
   NAVIGATION_LIMITS,
   navigationProblems,
   resolveNavigation,
@@ -82,6 +83,21 @@ describe('navigationProblems', () => {
     expect(kinds({ ...navigation(), menu: [{ ...one, highlighted: 'sí' }] })).toEqual([
       'menu.0: shape',
     ]);
+  });
+
+  it('takes a few words of what is there from a menu’s group’s links, and from no other', () => {
+    const says = (text: unknown) => ({ label: 'Uno', page: PAUSE, text });
+    const inGroup = (text: unknown) =>
+      kinds({ ...navigation(), menu: [{ label: 'Grupo', links: [says(text)] }] });
+    expect(inGroup('Por qué frenar')).toEqual([]);
+    expect(inGroup('x'.repeat(NAVIGATION_LIMITS.text))).toEqual([]);
+    for (const text of ['', ' con espacios ', 'x'.repeat(NAVIGATION_LIMITS.text + 1), 7, null]) {
+      expect(inGroup(text)).toEqual(['menu.0.links.0: shape']);
+    }
+    expect(kinds({ ...navigation(), menu: [says('Suelto')] })).toEqual(['menu.0: shape']);
+    expect(
+      kinds({ ...navigation(), footer: { columns: [{ label: 'Pie', links: [says('Pie')] }] } }),
+    ).toEqual(['footer.columns.0.links.0: shape']);
   });
 
   it('takes the same icon twice, leading to a site, an email address or a telephone, and to nothing else', () => {
@@ -212,6 +228,17 @@ describe('resolveNavigation', () => {
     ]);
   });
 
+  it('gives what is there in a link of a group’s, only where it’s said', () => {
+    const links = [{ ...link, text: 'Por qué frenar' }, link];
+    const { menu } = resolveNavigation(navigation({ menu: [{ label: 'Debate', links }] }), {
+      [PAUSE]: '/pausa',
+    });
+    const shown = { label: 'La pausa', href: '/pausa', highlighted: false };
+    expect(menu).toStrictEqual([
+      { label: 'Debate', links: [{ ...shown, text: 'Por qué frenar' }, shown], highlighted: false },
+    ]);
+  });
+
   it('drops a link to a page the site doesn’t show, and a group left with none', () => {
     const shown = resolveNavigation(
       navigation({
@@ -235,5 +262,27 @@ describe('resolveNavigation', () => {
     expect(shown.footer.columns).toEqual([
       { label: 'Más', links: [{ label: 'La pausa', href: '/pausa', highlighted: false }] },
     ]);
+  });
+});
+
+describe('menuWidth', () => {
+  it('counts the arrow of a group and of a link to another site, as saved and as shown', () => {
+    const label = 'Uno';
+    const plain = menuWidth([{ label, page: PAUSE }]);
+    expect(menuWidth([{ label, href: '/uno', highlighted: false }])).toBe(plain);
+    const group = menuWidth([{ label, links: [] }]);
+    expect(group).toBeGreaterThan(plain);
+    for (const outside of [
+      { label, url: 'https://example.org' },
+      { label, href: 'https://example.org', highlighted: false },
+    ]) {
+      expect(menuWidth([outside])).toBe(group);
+    }
+    expect(
+      menuWidth([
+        { label, page: PAUSE },
+        { label, links: [] },
+      ]),
+    ).toBe(plain + group);
   });
 });

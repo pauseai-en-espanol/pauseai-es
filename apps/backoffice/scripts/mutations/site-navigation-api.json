@@ -41,8 +41,8 @@
   },
   {
     "name": "a menu that isn't there is published",
-    "file": "apps/api/src/content/surroundings.ts",
-    "old": "  if (!(await getNavigationRevision(trx, revisionId))) {\n    return false;\n  }\n",
+    "file": "apps/api/src/content/versions.ts",
+    "old": "      if (!(await get(trx, revisionId))) {\n        return false;\n      }\n",
     "new": "",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
@@ -89,9 +89,9 @@
   },
   {
     "name": "an earlier menu is given as it was saved",
-    "file": "apps/api/src/content/surroundings.ts",
-    "old": "return found && { ...found, document: currentNavigation(found.document, channelName) };",
-    "new": "return found as unknown as NavigationRevision;",
+    "file": "apps/api/src/content/versions.ts",
+    "old": "return found && { ...found, document: current(found.document) };",
+    "new": "return found as unknown as Version<T>;",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
   },

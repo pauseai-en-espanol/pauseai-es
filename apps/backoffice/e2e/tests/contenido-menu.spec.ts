@@ -377,6 +377,40 @@ test('without dragging, a link goes to another list from its panel, on a phone�
   await expect(page.getByText('«Beta», ahora en el puesto 1 de 3.')).toBeAttached();
 });
 
+test('a link of a group says what is there under its name, which it keeps out of the group for when it’s back', async ({
+  page,
+}) => {
+  await signedInStaff(page, ['redaccion']);
+  await page.goto('/contenido/menu');
+  const mine = tag();
+  const group = `Uno ${mine}`;
+  await addGroup(page, group, ['Alfa']);
+  const alfa = menuOf(page).getByRole('button', { name: /^Alfa/u });
+  await alfa.click();
+  const panel = page.getByRole('dialog');
+  const says = panel.getByLabel('Descripción corta');
+  await says.fill('Lo primero de todo');
+  await expect(alfa).toHaveText('AlfaLo primero de todo');
+  await expectAccessible(page);
+  // Alone in the menu there's no room for it; back in the group, it's as it was.
+  await panel.getByLabel('Está en').selectOption({ label: 'El menú' });
+  await expect(says).toHaveCount(0);
+  await expect(alfa).toHaveText('Alfa');
+  await panel.getByLabel('Está en').selectOption({ label: `Menú, grupo «${group}»` });
+  await expect(says).toHaveValue('Lo primero de todo');
+  await page.keyboard.press('Escape');
+
+  // As a visitor finds it: on a computer, and not in a phone's one list.
+  await page.getByLabel('Ver como visitante').check();
+  await menuOf(page).getByRole('button', { name: group }).click();
+  await expect(menuOf(page).getByRole('link', { name: 'Alfa' })).toContainText(
+    'Lo primero de todo',
+  );
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Móvil' }).click();
+  await expect(menuOf(page).getByRole('link', { name: 'Alfa' })).toHaveText('Alfa');
+});
+
 test('an icon is chosen from the whole catalogue, looked for in Spanish, and may be repeated', async ({
   page,
 }) => {

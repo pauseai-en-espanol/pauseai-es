@@ -92,7 +92,7 @@ describe('the header and the footer, as they are drawn', () => {
       }),
     );
     expect(html.match(/data-key=/gu)).toHaveLength(5);
-    expect(html).toMatch(/<span>Por salir<\/span><span[^>]*>no sale todavía<\/span>/u);
+    expect(html).toMatch(/<span>Por salir<\/span>.*?<\/svg><\/span><span[^>]*>no sale todavía</u);
     expect(html.match(/no sale todavía/gu)).toHaveLength(1);
     // Without the legal pages, which the site doesn't have either: said, with nothing to add.
     expect(html).toContain('El pie no enlaza al aviso legal');

@@ -68,6 +68,7 @@ const newLink = (key: string, part: Partial<LinkDraft> = {}): LinkDraft => ({
   target: '',
   url: '',
   highlighted: false,
+  text: '',
   ...part,
 });
 const newGroup = (key: string, part: Partial<GroupDraft> = {}): GroupDraft => ({
@@ -90,8 +91,10 @@ const newIcon = (key: string): IconDraft => ({
 const asShown = (draft: NavigationDraft, text: NavigationText): ShownNavigation => {
   const link = (one: LinkDraft): ShownLink => ({
     label: nameOf(one, text),
-    href: '',
+    // Nothing here is followed; the drawing marks what leads to another site.
+    href: one.target === 'url' ? one.url.trim() : '',
     highlighted: one.highlighted,
+    text: one.text.trim() || undefined,
   });
   const group = (one: GroupDraft) => ({
     label: nameOf(one, text),
@@ -379,7 +382,9 @@ export const NavigationEditor = ({
   const item = (
     at: string,
     className: string,
-    { isIcon = false, children }: { isIcon?: boolean; children?: ReactNode } = {},
+    // What it says as the site draws it; its name, unless something else is given.
+    words?: ReactNode,
+    isIcon = false,
   ) => {
     const one = byPlace.get(at);
     if (one === undefined) {
@@ -419,7 +424,7 @@ export const NavigationEditor = ({
           }
         }}
       >
-        {isIcon ? children : <span>{name}</span>}
+        {words ?? <span>{name}</span>}
         {tag === undefined ? null : (
           <span
             className={styles.tag}
@@ -461,10 +466,10 @@ export const NavigationEditor = ({
   };
 
   const menu: MenuDraw = {
-    link: (_link, className, at) => item(at, className),
-    group: (_group, className, links, at) => (
+    link: (_link, className, at, words) => item(at, className, words),
+    group: (_group, className, links, at, words) => (
       <>
-        {item(at, className)}
+        {item(at, className, words)}
         {open !== undefined && byPlace.get(at)?.item.key === open ? links : null}
       </>
     ),
@@ -476,8 +481,7 @@ export const NavigationEditor = ({
   };
   const footer: FooterDraw = {
     link: (_link, className, at) => item(at, className),
-    icon: (_icon, className, picture, at) =>
-      item(at, className, { isIcon: true, children: picture }),
+    icon: (_icon, className, picture, at) => item(at, className, picture, true),
     title: (_column, className, id, at) => (
       <h3 id={id}>{item(at, cx(className, styles.itemTitle))}</h3>
     ),

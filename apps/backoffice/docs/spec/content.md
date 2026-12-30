@@ -185,11 +185,17 @@ the design and the kinds of block. In the staff app, the Web group is **Páginas
   is a migration's (`navigation_first_version`, PLAN R108), so none of these links is in the code.
   - Any link, and any group of the menu, may be **highlighted** (`highlighted`, "Destacado"): it looks like a button,
     whatever colour the site gives one, and there may be several. A column of the footer may not.
+  - A link in a group of the menu may say **what is there** in a few words (`text`, "Descripción corta", up to 80
+    letters), under its name in the list the group opens. Nowhere else is there room for it, a phone's menu included,
+    where the whole of it is one list; a link taken out of its group loses it on saving.
   - An **icon** is a drawing, a name and an address: another site, an email address or a telephone. The drawing is any
     of Font Awesome's free ones, named by style and name (`brands/whatsapp`, `solid/envelope`), and the same one may be
     there twice. Its name is what a screen reader says and a pointer shows.
   - Versions saved until 2026-12-28 had one highlighted entry, a button of the footer's own and channels without a name
     (PLAN R110). They are never rewritten: `currentNavigation` reads them as one is now.
+- **The menu's groups say they are one** (PLAN R133): an arrow beside the name, which turns as the list opens, under
+  its button, or back from the button's end near the page's own. They open on a click, or with the keyboard, never by
+  passing over them. A link to another site has an arrow too, which a screen reader reads as "en otra web".
 - **Menú y pie is the site's own header and footer, edited in place** (PLAN R110). The site and the staff app draw them
   with the same code (`packages/site-ui`), so what is edited is what a visitor gets.
   - Pressing a thing opens its panel beside it (along the foot of a phone's screen): its name, where it leads, whether
@@ -247,7 +253,8 @@ first version is a migration's (`home_first_version`), so none of its words is i
   are as tall as those need; with none, they are photos alone. Each is a picture of the library's, which says whose it
   is (§3), with the part of it that is always in sight, since the screen crops it. They pass by themselves, every 4 to
   20 seconds, with buttons to stop them and to see another (WCAG 2.2.2); for whoever asks their device for less motion
-  they don't start. Only the first is asked for with the page. On a phone, where what is over them is several screens
+  they don't start. Each visit begins with any of them, and the rest follow in their order (PLAN R134). Only the first
+  is asked for with the page. On a phone, where what is over them is several screens
   long, they are never taller than the screen, and stay in sight as it goes by. What is written on them is light, over a
   veil that reads on the whitest photo (`packages/site-ui/src/contrast.spec.ts`); cards, long texts and logos keep their
   sheet. Hidden or taken out, what was over them stays on the page.

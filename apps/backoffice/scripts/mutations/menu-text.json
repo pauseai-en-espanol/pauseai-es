@@ -1,0 +1,132 @@
+[
+  {
+    "name": "what is there is said of any length",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "      value.length <= NAVIGATION_LIMITS.text);",
+    "new": "      value.length > 0);",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "what is there is anything",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "      !isText(value.text)\n",
+    "new": "      false\n",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a link of the footer says what is there",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "group(column, `footer.columns.${index}`)",
+    "new": "group(column, `footer.columns.${index}`, [], ['text'])",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the site isn't told what is there",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "...(text === undefined ? {} : { text })",
+    "new": "...(text === undefined ? {} : {})",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a menu's arrows take no room",
+    "file": "packages/domain/src/navigation.ts",
+    "old": "(hasArrow ? ARROW : 0)",
+    "new": "(hasArrow ? 0 : 0)",
+    "cmd": "pnpm exec vitest run src/navigation.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "what is there is lost on saving",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "...(text === '' ? {} : { text })",
+    "new": "...(text === '' ? {} : {})",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "what is there is saved as spaces",
+    "file": "apps/web/src/content/navigation-draft.ts",
+    "old": "const text = link.text.trim();",
+    "new": "const { text } = link;",
+    "cmd": "pnpm exec vitest run src/content/navigation-draft.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the site forgets what is there",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "  text: z.string().optional(),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a group's button looks like a link",
+    "file": "../../packages/site-ui/src/Header.tsx",
+    "old": "<Icon drawing={CHEVRON} height={11} />",
+    "new": "null",
+    "before": "pnpm build",
+    "after": "pnpm build",
+    "cmd": "cd ../../apps/site && pnpm exec vitest run src/ui/surroundings.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "a link that leaves the site doesn't say so to a screen reader",
+    "file": "../../packages/site-ui/src/Header.tsx",
+    "old": "{ role: 'img', 'aria-label': said }",
+    "new": "{}",
+    "before": "pnpm build",
+    "after": "pnpm build",
+    "cmd": "cd ../../apps/site && pnpm exec vitest run src/ui/surroundings.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "the phone's list has the few words too",
+    "file": "../../packages/site-ui/src/Header.tsx",
+    "old": "draw={draw} isSheet />",
+    "new": "draw={draw} />",
+    "before": "pnpm build",
+    "after": "pnpm build",
+    "cmd": "cd ../../apps/site && pnpm exec vitest run src/ui/surroundings.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "a list at the page's end goes out of it",
+    "file": "../../packages/site-ui/src/Header.tsx",
+    "old": "menuWidth(menu.slice(index)) < GROUP",
+    "new": "menuWidth(menu.slice(index)) < 0",
+    "before": "pnpm build",
+    "after": "pnpm build",
+    "cmd": "cd ../../apps/site && pnpm exec vitest run src/ui/surroundings.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "every list opens back from its button's end",
+    "file": "../../packages/site-ui/src/Header.tsx",
+    "old": "menuWidth(menu.slice(index)) < GROUP",
+    "new": "menuWidth(menu.slice(index)) > 0",
+    "before": "pnpm build",
+    "after": "pnpm build",
+    "cmd": "cd ../../apps/site && pnpm exec vitest run src/ui/surroundings.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "the photos always begin with the first",
+    "file": "../site/src/content/first-photo.ts",
+    "old": "Math.floor(random() * block.photos.length)",
+    "new": "Math.floor(random() * 0)",
+    "cmd": "pnpm exec vitest run src/content/first-photo.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the photos before the first one seen are lost",
+    "file": "../site/src/content/first-photo.ts",
+    "old": ", ...block.photos.slice(0, first)]",
+    "new": "]",
+    "cmd": "pnpm exec vitest run src/content/first-photo.spec.ts",
+    "cwd": "../site"
+  }
+]

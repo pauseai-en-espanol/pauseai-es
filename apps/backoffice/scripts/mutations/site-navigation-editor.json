@@ -82,8 +82,8 @@
   {
     "name": "the site shows a link to a page it doesn't have",
     "file": "packages/domain/src/navigation.ts",
-    "old": "return href === undefined ? [] : [{ label, href, highlighted }];",
-    "new": "return [{ label, href: href ?? '', highlighted }];",
+    "old": "    return href === undefined\n      ? []\n",
+    "new": "    return href === 'nunca'\n      ? []\n",
     "cmd": "pnpm exec vitest run src/navigation.spec.ts",
     "cwd": "packages/domain"
   },

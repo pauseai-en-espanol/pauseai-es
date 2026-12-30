@@ -59,6 +59,8 @@ export const navigationText = (t: Translator) => {
     labelIconHint: t(n('labelIconHint')),
     linkTarget: linkTargetText(t),
     urlIconHint: t(n('urlIconHint')),
+    text: t(n('text')),
+    textHint: t(n('textHint')),
     highlighted: t(n('highlighted')),
     highlightedHint: t(n('highlightedHint')),
     within: t(n('within')),
@@ -120,6 +122,10 @@ export type NavigationText = ReturnType<typeof navigationText>;
 /** What a thing is, by its place: a group of the menu's and a column of the footer's are the same thing within. */
 export const kindOf = ({ item, list }: Place): keyof NavigationText['kind'] =>
   item.kind === 'group' && list === 'columns' ? 'column' : item.kind;
+
+/** Whether it's one of a menu's group's links: the ones that may say what is there. */
+export const isInMenuGroup = ({ at }: Pick<Place, 'at'>): boolean =>
+  /^menu\.\d+\.links\./u.test(at);
 
 /** What an item is called, where it has to be called something. */
 export const nameOf = (item: ItemDraft, text: Pick<NavigationText, 'unnamed'>): string =>

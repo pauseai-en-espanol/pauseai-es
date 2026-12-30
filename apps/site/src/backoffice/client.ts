@@ -98,7 +98,12 @@ const redirects = z.object({
 
 /** Where a link of the menu's leads: an address of the site's, or another site's. */
 const href = z.union([z.string().regex(SITE_PATH), z.string().regex(/^https:\/\/\S+$/u)]);
-const link = z.object({ label: z.string(), href, highlighted: z.boolean() });
+const link = z.object({
+  label: z.string(),
+  href,
+  highlighted: z.boolean(),
+  text: z.string().optional(),
+});
 const group = z.object({ label: z.string(), links: z.array(link) });
 const navigation = z.object({
   navigation: z

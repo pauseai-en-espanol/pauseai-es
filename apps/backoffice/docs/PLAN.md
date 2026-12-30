@@ -1232,6 +1232,15 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
 - **R132. Páginas creates pages, and a page its doubts** (Dani, 2026-12-30, of «Nueva página o duda»: "i am not sure o
   duda makes a lot of sense, does it?"). The button is «Nueva página», straight to the editor; the screen that asked
   what to create (R118) is gone, since a doubt is always one of a page, whose own screen has «Nueva duda».
+- **R133. The menu's lists look like lists, and say what is in them** (Dani, 2026-12-30: "not sure if it is the
+  placement, the fact that there is no visual cue that a button is an expandable list, both or the menu itself not being
+  very sexy"; content spec §3b). Chosen among three mock-ups on the real page: each list under its own button, an arrow
+  that turns, and a line under each link, written in Menú y pie, since «IA con ñ» or «La pausa» say little to whoever
+  comes for the first time. The others were the same list without the lines, and a dark band across the page, which
+  covered much of it for four links.
+- **R134. The home page's photos begin with a different one on each visit** (Dani, 2026-12-30: "can we make it so that
+  the first image loaded when opening the page is random?"). Claude's: the server turns them round, so nothing changes
+  before the visitor's eyes and only that first one is asked for; the order they were given in goes on from there.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

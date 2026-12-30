@@ -1,4 +1,4 @@
-import type { ShownEntry } from '@backoffice/domain/navigation';
+import type { ShownEntry, ShownLink } from '@backoffice/domain/navigation';
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -11,7 +11,7 @@ const { Footer } = await import('./Footer');
 const { Header } = await import('./Header');
 const { Notice } = await import('./Notice');
 
-const entries = (count: number): ShownEntry[] =>
+const entries = (count: number): ShownLink[] =>
   Array.from({ length: count }, (_, index) => ({
     label: `Una sección ${index}`,
     href: `/seccion-${index}`,
@@ -25,13 +25,35 @@ describe('the menu and the footer, as the backoffice has them', () => {
       { label: 'La pausa', href: '/pausa', highlighted: false },
       {
         label: 'Actúa',
-        links: [{ label: 'Dona', href: 'https://example.org/dona', highlighted: false }],
+        links: [
+          {
+            label: 'Dona',
+            href: 'https://example.org/dona',
+            highlighted: false,
+            text: 'A la causa',
+          },
+          { label: 'Únete', href: '/inscripcion', highlighted: false },
+        ],
         highlighted: true,
       },
     ]);
     expect(html.match(/href="\/pausa"/gu)).toHaveLength(2);
     expect(html.match(/href="https:\/\/example.org\/dona"/gu)).toHaveLength(2);
-    expect(html).toContain('Actúa</summary>');
+    // The group's button says it's one, and a link that leaves the site says so, seen or read out; in both menus.
+    expect(html).toMatch(/<summary[^>]*><span>Actúa<\/span><span[^>]*data-chevron[^>]*><svg/u);
+    expect(html.match(/aria-label="en otra web"/gu)).toHaveLength(2);
+    // What is there, only where there's room for it: not on a phone's list.
+    expect(html.match(/A la causa/gu)).toHaveLength(1);
+  });
+
+  it('opens a group’s list under its button, or back from its end where the page ends', () => {
+    const group = { label: 'Grupo', links: entries(1), highlighted: false };
+    const side = (menu: ShownEntry[]) =>
+      /<ul class="[^"]*pos_absolute[^"]*(left_0|right_0)[^"]*"[^>]*><li><a[^>]*><span class/u.exec(
+        header(menu),
+      )?.[1];
+    expect(side([group, ...entries(3)])).toBe('left_0');
+    expect(side([...entries(3), group])).toBe('right_0');
   });
 
   it('puts in one line only a menu that fits, and draws none when there’s nothing in it', () => {

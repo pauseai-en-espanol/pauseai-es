@@ -4,6 +4,7 @@ import { foldName } from '@backoffice/domain/identities';
 import {
   MENU_ROOM,
   type MenuEntry,
+  type MenuGroup,
   menuWidth,
   NAVIGATION_LIMITS,
   type NavigationGroup,
@@ -36,7 +37,8 @@ export type ItemDraft = LinkDraft | GroupDraft | IconDraft;
 /**
  * The menu, the footer and its icons while they are edited (content spec §3b): the document with a key for each thing,
  * which stays with it wherever it goes, and every field as it is typed. A link's `target` is a page's id, `url` for
- * another site's address, or nothing yet.
+ * another site's address, or nothing yet. Its `text` stays with it wherever it goes, and is saved only where it's shown:
+ * in a group of the menu's.
  */
 export interface LinkDraft {
   kind: 'link';
@@ -45,6 +47,7 @@ export interface LinkDraft {
   target: string;
   url: string;
   highlighted: boolean;
+  text: string;
 }
 export interface NavigationDraft {
   menu: (LinkDraft | GroupDraft)[];
@@ -71,13 +74,18 @@ const addressOf = (text: string): string => {
 };
 
 const linkDraft = (
-  { label, page, url, highlighted = false }: NavigationLink,
+  { label, page, url, highlighted = false, text = '' }: MenuGroup['links'][number],
   key: string,
-): LinkDraft => ({ kind: 'link', key, label, target: page ?? 'url', url: url ?? '', highlighted });
-const groupDraft = (
-  { label, links, highlighted = false }: NavigationGroup & { highlighted?: boolean },
-  key: string,
-): GroupDraft => ({
+): LinkDraft => ({
+  kind: 'link',
+  key,
+  label,
+  target: page ?? 'url',
+  url: url ?? '',
+  highlighted,
+  text,
+});
+const groupDraft = ({ label, links, highlighted = false }: MenuGroup, key: string): GroupDraft => ({
   kind: 'group',
   key,
   label,
@@ -111,11 +119,19 @@ const groupOf = ({ label, links }: GroupDraft): NavigationGroup => ({
   label: label.trim(),
   links: links.map(linkOf),
 });
+const menuGroupOf = (group: GroupDraft): MenuGroup => ({
+  label: group.label.trim(),
+  links: group.links.map((link) => {
+    const text = link.text.trim();
+    return { ...linkOf(link), ...(text === '' ? {} : { text }) };
+  }),
+  ...highlight(group),
+});
 
 /** What the editor holds as the document to save, each thing in its place: a problem's `at` names the draft's too. */
 export const documentOf = ({ menu, columns, icons }: NavigationDraft): SiteNavigation => ({
   menu: menu.map((entry): MenuEntry =>
-    entry.kind === 'group' ? { ...groupOf(entry), ...highlight(entry) } : linkOf(entry),
+    entry.kind === 'group' ? menuGroupOf(entry) : linkOf(entry),
   ),
   footer: { columns: columns.map(groupOf) },
   icons: icons.map(({ icon, label, url }): NavigationIcon => ({

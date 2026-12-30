@@ -15,14 +15,21 @@ export interface NavigationLink {
   highlighted?: boolean;
 }
 
-/** Links under a name: a menu's group, or a column of the footer. One level deep. */
+/** A group of the menu's: each of its links may say in a few words what is there (`text`), which goes under its name. */
+export interface MenuGroup {
+  label: string;
+  links: (NavigationLink & { text?: string })[];
+  highlighted?: boolean;
+}
+
+/** Links under a name, one level deep: a column of the footer. */
 export interface NavigationGroup {
   label: string;
   links: NavigationLink[];
 }
 
 /** An entry of the menu; a group may be highlighted too, a column may not. */
-export type MenuEntry = NavigationLink | (NavigationGroup & { highlighted?: boolean });
+export type MenuEntry = NavigationLink | MenuGroup;
 
 /**
  * An icon of the footer's: a drawing of the catalogue's (`brands/whatsapp`, `solid/envelope`: Font Awesome's style and
@@ -48,6 +55,7 @@ export const NAVIGATION_LIMITS = {
   icons: 30,
   icon: 80,
   label: 60,
+  text: 80,
   url: 500,
 } as const;
 
@@ -90,11 +98,19 @@ export const navigationProblems = (document: unknown): NavigationProblem[] => {
     }
   };
   const isHighlight = (value: unknown) => value === undefined || typeof value === 'boolean';
-  const link = (value: unknown, at: string) => {
+  /** None, or a few words: an empty one is left out. */
+  const isText = (value: unknown) =>
+    value === undefined ||
+    (typeof value === 'string' &&
+      value.trim() === value &&
+      value !== '' &&
+      value.length <= NAVIGATION_LIMITS.text);
+  const link = (value: unknown, at: string, extra: readonly string[] = []) => {
     if (
       !isRecord(value) ||
-      !onlyKeys(value, ['label', 'page', 'url', 'highlighted']) ||
-      !isHighlight(value.highlighted)
+      !onlyKeys(value, ['label', 'page', 'url', 'highlighted', ...extra]) ||
+      !isHighlight(value.highlighted) ||
+      !isText(value.text)
     ) {
       report(at, 'shape');
       return;
@@ -106,7 +122,12 @@ export const navigationProblems = (document: unknown): NavigationProblem[] => {
       report(at, 'target');
     }
   };
-  const group = (value: unknown, at: string, extra: readonly string[] = []) => {
+  const group = (
+    value: unknown,
+    at: string,
+    extra: readonly string[] = [],
+    ofLinks: readonly string[] = [],
+  ) => {
     if (
       !isRecord(value) ||
       !onlyKeys(value, ['label', 'links', ...extra]) ||
@@ -123,7 +144,7 @@ export const navigationProblems = (document: unknown): NavigationProblem[] => {
     if (value.links.length > NAVIGATION_LIMITS.links) {
       report(at, 'tooMany');
     }
-    value.links.forEach((one, index) => link(one, `${at}.links.${index}`));
+    value.links.forEach((one, index) => link(one, `${at}.links.${index}`, ofLinks));
   };
 
   if (
@@ -143,7 +164,7 @@ export const navigationProblems = (document: unknown): NavigationProblem[] => {
   }
   document.menu.forEach((entry: unknown, index) => {
     if (isRecord(entry) && 'links' in entry) {
-      group(entry, `menu.${index}`, ['highlighted']);
+      group(entry, `menu.${index}`, ['highlighted'], ['text']);
     } else {
       link(entry, `menu.${index}`);
     }
@@ -263,7 +284,12 @@ export interface ShownLink {
   label: string;
   href: string;
   highlighted: boolean;
+  /** What is there, in a few words: a menu's group's links may say it. */
+  text?: string | undefined;
 }
+/** Whether a link leaves the site, which it says beside its name. */
+export const isOutside = ({ href }: Pick<ShownLink, 'href'>): boolean =>
+  href.startsWith('https://');
 export interface ShownNavigation {
   menu: ShownEntry[];
   footer: { columns: ShownColumn[] };
@@ -278,11 +304,19 @@ export const resolveNavigation = (
   { menu, footer, icons }: SiteNavigation,
   pages: Readonly<Record<string, string>>,
 ): ShownNavigation => {
-  const link = ({ label, page, url, highlighted = false }: NavigationLink): ShownLink[] => {
+  const link = ({
+    label,
+    page,
+    url,
+    highlighted = false,
+    text,
+  }: MenuGroup['links'][number]): ShownLink[] => {
     const href = page === undefined ? url : Object.hasOwn(pages, page) ? pages[page] : undefined;
-    return href === undefined ? [] : [{ label, href, highlighted }];
+    return href === undefined
+      ? []
+      : [{ label, href, highlighted, ...(text === undefined ? {} : { text }) }];
   };
-  const column = ({ label, links }: NavigationGroup): ShownColumn[] => {
+  const column = ({ label, links }: NavigationGroup | MenuGroup): ShownColumn[] => {
     const shown = links.flatMap(link);
     return shown.length === 0 ? [] : [{ label, links: shown }];
   };
@@ -302,12 +336,17 @@ export const EMPTY_NAVIGATION: SiteNavigation = { menu: [], footer: { columns: [
 
 /**
  * About how wide a menu is on the site, in pixels: each name's letters (0.9rem and bold), with the space around it and
- * between two (apps/site, Header.tsx). The site shows in one line a menu that fits beside its logo, and the editor
- * warns of one that doesn't.
+ * between two, and the arrow of a group and of a link to another site (packages/site-ui, Header.tsx). The site shows in
+ * one line a menu that fits beside its logo, and the editor warns of one that doesn't.
  */
 const LETTER = 8.6;
 const AROUND = 30;
-export const menuWidth = (menu: readonly { label: string }[]): number =>
-  menu.reduce((sum, { label }) => sum + label.length * LETTER + AROUND, 0);
+const ARROW = 17;
+export const menuWidth = (menu: readonly (MenuEntry | ShownEntry)[]): number =>
+  menu.reduce((sum, entry) => {
+    const hasArrow =
+      'links' in entry || ('href' in entry ? isOutside(entry) : entry.url !== undefined);
+    return sum + entry.label.length * LETTER + AROUND + (hasArrow ? ARROW : 0);
+  }, 0);
 /** The room beside the site's logo, on a laptop's 1024px and at the site's full width. */
 export const MENU_ROOM = { laptop: 690, full: 880 } as const;

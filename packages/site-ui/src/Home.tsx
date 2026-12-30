@@ -12,7 +12,6 @@ import type {
   StatsBlock,
   TextBlock,
 } from '@backoffice/domain/home';
-import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import type { ComponentProps, ReactNode } from 'react';
 
 import {
@@ -33,6 +32,7 @@ import { faNewspaper } from '@fortawesome/free-solid-svg-icons/faNewspaper';
 import { faPlay } from '@fortawesome/free-solid-svg-icons/faPlay';
 
 import type { BodyDraw } from './Body.js';
+import type { IconDrawing } from './icons.js';
 import type { ImageSource } from './images.js';
 
 import { css, cx } from '../styled-system/css/index.js';
@@ -40,6 +40,7 @@ import { SiteBody } from './Body.js';
 import { Carousel } from './Carousel.js';
 import { photoVeil, veil } from './colors.js';
 import { credited } from './credit.js';
+import { drawing } from './drawing.js';
 import { Heading, type Level } from './Heading.js';
 import { Icon } from './Icon.js';
 import * as look from './look.js';
@@ -417,12 +418,7 @@ type Columns = keyof typeof styles.columns;
 const inColumns = (columns: number): Columns =>
   Math.min(4, Math.max(1, Math.round(columns))) as Columns;
 
-const drawing = ({ icon: [width, height, , , path] }: IconDefinition) => ({
-  width,
-  height,
-  paths: Array.isArray(path) ? [...path] : [String(path)],
-});
-const KINDS: Readonly<Record<FeedKind, ReturnType<typeof drawing>>> = {
+const KINDS: Readonly<Record<FeedKind, IconDrawing>> = {
   youtube_videos: drawing(faYoutube),
   youtube_shorts: drawing(faYoutube),
   substack: drawing(faSubstack),
