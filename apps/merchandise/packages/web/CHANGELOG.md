@@ -1,5 +1,11 @@
 # @pauseai-es/merch-web
 
+## 1.7.0
+
+### Minor Changes
+
+- 1972f56: The site's icon is a tee with the pause on its chest, with a drawing of its own for the smallest size.
+
 ## 1.6.13
 
 ### Patch Changes
