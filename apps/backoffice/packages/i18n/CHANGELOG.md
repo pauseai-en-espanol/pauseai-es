@@ -1,5 +1,14 @@
 # @backoffice/i18n
 
+## 0.29.0
+
+### Minor Changes
+
+- 8a7fea3: The backoffice says at once that a page is opening, and a page of the site's opens without waiting for its links to be
+  looked at.
+- 8a7fea3: A page has a cover, chosen in its editor and seen there as it will be: it's on the cards that lead to the page and on
+  the one shown when its link is shared, and a section is shared with those of its pages.
+
 ## 0.28.0
 
 ### Minor Changes

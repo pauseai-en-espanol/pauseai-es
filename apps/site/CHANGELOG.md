@@ -1,5 +1,19 @@
 # site
 
+## 0.16.0
+
+### Minor Changes
+
+- 8a7fea3: A page has a cover, chosen in its editor and seen there as it will be: it's on the cards that lead to the page and on
+  the one shown when its link is shared, and a section is shared with those of its pages.
+
+### Patch Changes
+
+- Updated dependencies [8a7fea3]
+- Updated dependencies [8a7fea3]
+  - @backoffice/domain@0.20.0
+  - @pauseai-es/site-ui@0.12.0
+
 ## 0.15.1
 
 ### Patch Changes

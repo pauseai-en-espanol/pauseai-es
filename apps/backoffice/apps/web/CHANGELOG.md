@@ -1,5 +1,22 @@
 # @backoffice/web
 
+## 0.45.0
+
+### Minor Changes
+
+- 8a7fea3: The backoffice says at once that a page is opening, and a page of the site's opens without waiting for its links to be
+  looked at.
+- 8a7fea3: A page has a cover, chosen in its editor and seen there as it will be: it's on the cards that lead to the page and on
+  the one shown when its link is shared, and a section is shared with those of its pages.
+
+### Patch Changes
+
+- Updated dependencies [8a7fea3]
+- Updated dependencies [8a7fea3]
+  - @backoffice/domain@0.20.0
+  - @backoffice/i18n@0.29.0
+  - @pauseai-es/site-ui@0.12.0
+
 ## 0.44.0
 
 ### Minor Changes
