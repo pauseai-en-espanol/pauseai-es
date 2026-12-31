@@ -36,18 +36,17 @@ import { listDoubtPages } from '../content/doubts.js';
 import { altOf } from '../content/image-adding.js';
 import { imagesToUse } from '../content/images.js';
 import { databaseRefusal } from '../database-errors.js';
+import { type Act, data, onTheSite, text, ToolRefusal } from './answers.js';
+import { registerDocumentTools } from './document-tools.js';
 import { WRITING_GUIDE } from './guide.js';
 import { UPLOAD_MINUTES } from './image-uploads.js';
 
 /**
  * The writing assistant's tools (ADR-0008): the site's pages and doubts listed, one read, and a draft of either saved;
- * and the pictures there are, to put in one, and another added. Each runs in its person's transaction through the
- * `assistant` channel, so what they may do is the database's policies': nothing here publishes, moves or withdraws, and
- * nothing here says who anyone is.
+ * and the pictures there are, to put in one, and another added; and, in document-tools.ts, the home page and the menu.
+ * Each runs in its person's transaction through the `assistant` channel, so what they may do is the database's
+ * policies': nothing here publishes, moves or withdraws, and nothing here says who anyone is.
  */
-
-/** Something the assistant can put right, or tell its person: words for the model, never the database's own. */
-class ToolRefusal extends Error {}
 
 export const MAY_WRITE = sql<{
   ok: boolean;
@@ -55,12 +54,6 @@ export const MAY_WRITE = sql<{
 
 const NOT_ALLOWED =
   "This key's owner no longer writes the site's pages. They need the Redacción or Publicación role in the backoffice.";
-
-const text = (...parts: string[]): CallToolResult => ({
-  content: parts.map((part) => ({ type: 'text' as const, text: part })),
-});
-
-const data = (value: unknown): string => JSON.stringify(value, null, 2);
 
 const describeProblem = (problem: ContentProblem): string => {
   switch (problem.kind) {
@@ -91,14 +84,6 @@ const describeProblem = (problem: ContentProblem): string => {
 /** A body's problems, a line each, for the assistant to put right. */
 export const describeProblems = (problems: readonly ContentProblem[]): string =>
   problems.map((problem) => `- Line ${problem.line}: ${describeProblem(problem)}.`).join('\n');
-
-/** What the site shows of a page, in the words the tools' descriptions use. */
-const onTheSite = (published: boolean, publishedIsDraft: boolean): string => {
-  if (!published) {
-    return 'not shown';
-  }
-  return publishedIsDraft ? 'shows the draft' : 'shows an earlier version';
-};
 
 const describeLink = ({ kind, path, anchor }: LinkProblem): string => {
   const link = anchor === null ? path : `${path}#${anchor}`;
@@ -264,9 +249,7 @@ export const createAssistantServer = ({
   );
 
   /** Runs `run` in the person's transaction once they may write the pages; a refusal is the tool's answer. */
-  const act = async (
-    run: (trx: Transaction<DB>) => Promise<CallToolResult>,
-  ): Promise<CallToolResult> => {
+  const act: Act = async (run) => {
     const refuse = (message: string): CallToolResult => ({ ...text(message), isError: true });
     try {
       return await withActor(app, actor, async (trx) => {
@@ -711,5 +694,6 @@ export const createAssistantServer = ({
       }),
   );
 
+  registerDocumentTools(server, act, staffOrigin);
   return server;
 };

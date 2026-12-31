@@ -5,7 +5,10 @@ import { getTranslator } from '@backoffice/i18n/messages';
 import Link from 'next/link';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getFeeds, getHome, getSiteAround } from '@/content/data';
+import { getFeeds, getHome, getShownHome, getSiteAround } from '@/content/data';
+import { homeChanges } from '@/content/document-changes';
+import { documentChangesText } from '@/content/document-changes-text';
+import { DocumentChanges, SeeChanges } from '@/content/DocumentChanges';
 import { homeText } from '@/content/home-text';
 import { HomeEditor } from '@/content/HomeEditor';
 import { navigationText } from '@/content/navigation-text';
@@ -47,6 +50,9 @@ const HomePage = async () => {
   }
   const { draft, publishedAt, revisions } = home;
   const isShown = revisions[0]?.shown === true;
+  // What the site would change with the latest version: nothing to say while it shows that one, or none.
+  const shown = isShown ? undefined : await getShownHome(home);
+  const changesText = documentChangesText(t);
   const state =
     publishedAt === null
       ? t(draft === null ? 'content.home.state.never' : 'content.home.state.waiting')
@@ -58,6 +64,7 @@ const HomePage = async () => {
       <Announcer>
         <h1 className={styles.h1}>{t('content.home.title')}</h1>
         <p className={styles.text}>{t('content.home.intro')}</p>
+        {draft && shown ? <SeeChanges draft={draft} text={changesText} /> : null}
         <HomeEditor
           start={draft?.document ?? emptyHome(t('content.home.name'))}
           feeds={feeds}
@@ -77,6 +84,18 @@ const HomePage = async () => {
           text={homeText(t)}
           siteText={navigationText(t)}
         >
+          {draft && shown ? (
+            <DocumentChanges
+              changes={homeChanges(
+                shown,
+                draft.document,
+                { pages: around.pages, feeds, images: around.library.images },
+                changesText,
+              )}
+              isSame={JSON.stringify(shown) === JSON.stringify(draft.document)}
+              text={changesText}
+            />
+          ) : null}
           {revisions.length === 0 ? null : (
             <section aria-labelledby="versiones">
               <h2 id="versiones" className={styles.h2}>
@@ -92,6 +111,7 @@ const HomePage = async () => {
                       {fill(raw('content.home.of'), { date: formatInstant(revision.savedAt) })}
                     </Link>
                     {revision.savedBy === null ? null : ` · ${revision.savedBy}`}
+                    {revision.byAssistant ? ` ${t('content.revisions.byAssistant')}` : null}
                     {index === 0 ? ` · ${t('content.revisions.draft')}` : null}
                     {revision.shown ? ` · ${t('content.revisions.shown')}` : null}
                   </li>

@@ -10,7 +10,8 @@
   feeds (§7); and the doubts, a kind of the content's, which the writing assistant drafts too (§4) and the site reads
   with a function of its own (§7); and the site's pictures, the content's one table with a delete (§4), with a function
   for the site (§7); and the doubts' themes, a page's (§4); and the writing assistant adds pictures (§4), through a way
-  in of their own (§7). Amended 2026-12-29: the nightly look at the site's links to other sites (§7)
+  in of their own (§7). Amended 2026-12-29: the nightly look at the site's links to other sites (§7).
+  Amended 2026-12-31: the writing assistant drafts the home page and the menu too (§4)
 - **Date:** 2026-10-15
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) G5, §3, §5; [ADR-0001](0001-hosting-and-delivery.md),
@@ -141,8 +142,9 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
 - **Closed to the writing assistant by default** too ([ADR-0008](0008-writing-assistant.md), 2026-12-27): neither
   `staff_can` nor `bot_can` is true through it. Policies open to it name `assistant_can`, and the catalog test lists
   them (`ASSISTANT_POLICIES`): the site's pages and their versions, read and added to by `redaccion` or `publicacion`
-  (pages, never articles; a version only without a byline), the pictures, the same, and what is published and
-  redirected, read. It publishes nothing, and reaches nothing about anyone, the team included.
+  (pages, never articles; a version only without a byline), the home page's and the menu's versions (2026-12-31) and the
+  pictures, the same, and what is published and redirected, read. It publishes nothing, and reaches nothing about
+  anyone, the team included.
 - A `SECURITY DEFINER` function, which bypasses RLS, checks the channel itself.
 - No channel set: every policy denies.
 - **M1's narrow functions** (migration `intake`), each `SECURITY DEFINER`, each checking its caller and channel

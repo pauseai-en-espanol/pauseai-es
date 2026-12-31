@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getFeeds, getHome, getHomeRevision, getSiteAround } from '@/content/data';
+import { getFeeds, getHome, getHomeRevision, getShownHome, getSiteAround } from '@/content/data';
+import { homeChanges } from '@/content/document-changes';
+import { documentChangesText } from '@/content/document-changes-text';
+import { DocumentChanges } from '@/content/DocumentChanges';
 import { homeText } from '@/content/home-text';
 import { HomeVersion } from '@/content/HomePreview';
 import { navigationText } from '@/content/navigation-text';
@@ -54,6 +57,8 @@ const HomeRevisionPage = async ({ params }: { params: Promise<{ revisionId: stri
   }
   const text = homeText(t);
   const isShown = home.revisions.some((one) => one.id === revision.id && one.shown);
+  const shown = isShown ? undefined : await getShownHome(home);
+  const changesText = documentChangesText(t);
   return (
     <AppShell me={me} wide>
       <Announcer>
@@ -67,6 +72,7 @@ const HomeRevisionPage = async ({ params }: { params: Promise<{ revisionId: stri
         </h1>
         <p className={styles.text}>
           {revision.savedBy}
+          {revision.byAssistant ? ` ${t('content.revisions.byAssistant')}` : null}
           {isShown ? ` · ${t('content.revisions.shown')}` : null}
         </p>
         {canPublish(me) && !isShown ? (
@@ -85,6 +91,18 @@ const HomeRevisionPage = async ({ params }: { params: Promise<{ revisionId: stri
           text={text}
           siteText={navigationText(t)}
         />
+        {shown ? (
+          <DocumentChanges
+            changes={homeChanges(
+              shown,
+              revision.document,
+              { pages: around.pages, feeds, images: around.library.images },
+              changesText,
+            )}
+            isSame={JSON.stringify(shown) === JSON.stringify(revision.document)}
+            text={changesText}
+          />
+        ) : null}
       </Announcer>
     </AppShell>
   );

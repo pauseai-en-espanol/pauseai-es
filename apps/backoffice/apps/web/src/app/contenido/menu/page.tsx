@@ -5,7 +5,10 @@ import { getTranslator } from '@backoffice/i18n/messages';
 import Link from 'next/link';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentList, getNavigation, pageOptions } from '@/content/data';
+import { getContentList, getNavigation, getShownNavigation, pageOptions } from '@/content/data';
+import { navigationChanges } from '@/content/document-changes';
+import { documentChangesText } from '@/content/document-changes-text';
+import { DocumentChanges, SeeChanges } from '@/content/DocumentChanges';
 import { drawingsOf } from '@/content/drawings';
 import { NEW_ICON } from '@/content/navigation-draft';
 import { navigationText } from '@/content/navigation-text';
@@ -55,14 +58,19 @@ const NavigationPage = async () => {
           date: formatInstant(publishedAt),
         });
   const start = draft?.document ?? EMPTY_NAVIGATION;
+  const pages = pageOptions(items);
+  // What the site would change with the latest version: nothing to say while it shows that one, or none.
+  const shown = isShown ? undefined : await getShownNavigation(navigation);
+  const changesText = documentChangesText(t);
   return (
     <AppShell me={me}>
       <Announcer>
         <h1 className={styles.h1}>{t('content.navigation.title')}</h1>
         <p className={styles.text}>{t('content.navigation.intro')}</p>
+        {draft && shown ? <SeeChanges draft={draft} text={changesText} /> : null}
         <NavigationEditor
           start={start}
-          pages={pageOptions(items)}
+          pages={pages}
           drawings={drawingsOf(start, NEW_ICON)}
           savedState={
             canPublish(me) || isShown
@@ -80,6 +88,14 @@ const NavigationPage = async () => {
           text={navigationText(t)}
         />
 
+        {draft && shown ? (
+          <DocumentChanges
+            changes={navigationChanges(shown, draft.document, { pages }, changesText)}
+            isSame={JSON.stringify(shown) === JSON.stringify(draft.document)}
+            text={changesText}
+          />
+        ) : null}
+
         {revisions.length === 0 ? null : (
           <section aria-labelledby="versiones">
             <h2 id="versiones" className={styles.h2}>
@@ -92,6 +108,7 @@ const NavigationPage = async () => {
                     {fill(raw('content.navigation.of'), { date: formatInstant(revision.savedAt) })}
                   </Link>
                   {revision.savedBy === null ? null : ` · ${revision.savedBy}`}
+                  {revision.byAssistant ? ` ${t('content.revisions.byAssistant')}` : null}
                   {index === 0 ? ` · ${t('content.revisions.draft')}` : null}
                   {revision.shown ? ` · ${t('content.revisions.shown')}` : null}
                 </li>

@@ -251,6 +251,15 @@ afterAll(async () => {
   await superuser.query('DELETE FROM app.content_images WHERE created_by = ANY($1::uuid[])', [
     accounts,
   ]);
+  for (const name of ['home', 'navigation']) {
+    await superuser.query(
+      `DELETE FROM app.site_${name}_revisions WHERE created_by = ANY($1::uuid[])`,
+      [accounts],
+    );
+  }
+  await superuser.query('DELETE FROM app.site_feeds WHERE created_by = ANY($1::uuid[])', [
+    accounts,
+  ]);
   await rm(volume, { recursive: true, force: true });
   await superuser.query('DELETE FROM auth.assistant_keys WHERE user_id = ANY($1::uuid[])', [
     accounts,
@@ -479,15 +488,19 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     await writer.who.send('DELETE', `/api/assistant/keys/${mine.id}`);
   });
 
-  it('are six, and none publishes', async () => {
+  it('are ten, and none publishes', async () => {
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name).sort()).toEqual([
       'add_image',
       'list_images',
       'list_pages',
+      'read_home',
+      'read_menu',
       'read_page',
       'save_doubt',
       'save_draft',
+      'save_home',
+      'save_menu',
     ]);
     expect(client.getInstructions()).toContain('::formulario-inscripcion');
   });
@@ -911,6 +924,205 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
       true,
       expect.stringContaining('redirects'),
     ]);
+  });
+});
+
+describe('the home page and the menu, to an assistant (ADR-0008)', () => {
+  let client: Connected;
+  beforeAll(async () => {
+    client = await connect((await addKey(writer, 'Portada y menú')).key);
+  });
+  afterAll(() => client.close());
+
+  const read = async (tool: 'read_home' | 'read_menu') => {
+    const { parts } = await call(client, tool);
+    return {
+      about: JSON.parse(parts[0] ?? '') as { draft_revision: string; on_the_site: string },
+      document: JSON.parse(parts[1] ?? '') as Record<string, unknown>,
+    };
+  };
+  /** A version saved in the staff app by someone: its id. */
+  const byHand = async (what: 'home' | 'navigation', document: unknown) => {
+    const response = await publisher.who.send('POST', `/api/${what}/revisions`, { document });
+    expect(response.statusCode, response.body).toBe(201);
+    return response.json<{ revisionId: string }>().revisionId;
+  };
+  const hero = (page: string) => ({
+    type: 'hero',
+    kicker: '',
+    title: 'Portada de prueba',
+    lead: '',
+    buttons: [{ label: 'Leer', page }],
+  });
+  const quotes = (extra: Record<string, unknown> = {}) => ({
+    type: 'quotes',
+    title: 'Citas',
+    columns: 2,
+    quotes: [{ text: 'Una frase.', who: 'Persona de ejemplo', role: '', ...extra }],
+  });
+  const menuTo = (page: string, extra: Record<string, unknown> = {}) => ({
+    menu: [{ label: 'Grupo', links: [{ label: 'Prueba', page, ...extra }] }],
+    footer: { columns: [] },
+    icons: [{ icon: 'brands/x-twitter', label: 'X', url: 'https://x.ejemplo.test' }],
+  });
+
+  it('give the page whole, its links by their addresses, and take it back as a draft', async () => {
+    const path = freshPath();
+    const { id } = await pageByHand(writer, path);
+    const base = await byHand('home', { blocks: [hero(id), quotes()] });
+    const refreshes = refreshed.length;
+    const { rows: before } = await superuser.query('SELECT * FROM app.site_home_publication');
+
+    const { about, document } = await read('read_home');
+    expect(about).toMatchObject({
+      draft_revision: base,
+      on_the_site: 'shows an earlier version',
+      review_at: `${STAFF_ORIGIN}/contenido/portada`,
+    });
+    expect(document).toEqual({ blocks: [hero(path), quotes()] });
+
+    const next = await call(client, 'save_home', {
+      document: { blocks: [hero(path), quotes({ role: 'De ejemplo' })] },
+      base_revision: base,
+    });
+    expect(next.refused, next.text).toBe(false);
+    expect(JSON.parse(next.text)).toMatchObject({
+      saved: true,
+      review_at: `${STAFF_ORIGIN}/contenido/portada`,
+      // The page is a draft: visitors don't get the button until it's published.
+      links_not_shown_yet: [path],
+    });
+
+    // Kept with the page's id, as the staff app does, and said to be the assistant's.
+    const home = (await writer.who.send('GET', '/api/home')).json<{
+      draft: Record<string, unknown>;
+      revisions: { byAssistant: boolean }[];
+    }>();
+    expect(home.draft).toMatchObject({
+      document: { blocks: [hero(id), quotes({ role: 'De ejemplo' })] },
+      savedBy: 'Persona de ejemplo',
+      byAssistant: true,
+    });
+    expect(home.revisions.slice(0, 2).map(({ byAssistant }) => byAssistant)).toEqual([true, false]);
+    const { rows: after } = await superuser.query('SELECT * FROM app.site_home_publication');
+    expect(after).toEqual(before);
+    expect(refreshed).toHaveLength(refreshes);
+  });
+
+  it('give the menu the same way, and take a link’s few words', async () => {
+    const path = freshPath();
+    const { id } = await pageByHand(writer, path);
+    const base = await byHand('navigation', menuTo(id));
+    const { about, document } = await read('read_menu');
+    expect(about.draft_revision).toBe(base);
+    expect(document).toEqual(menuTo(path));
+
+    const next = await call(client, 'save_menu', {
+      document: menuTo(path, { text: 'Lo que hay ahí' }),
+      base_revision: base,
+    });
+    expect(next.refused, next.text).toBe(false);
+    expect(JSON.parse(next.text)).toMatchObject({ review_at: `${STAFF_ORIGIN}/contenido/menu` });
+    const menu = (await writer.who.send('GET', '/api/navigation')).json<{
+      draft: Record<string, unknown>;
+    }>();
+    expect(menu.draft).toMatchObject({
+      document: menuTo(id, { text: 'Lo que hay ahí' }),
+      byAssistant: true,
+    });
+  });
+
+  it('are never written over what someone saved since', async () => {
+    const { id } = await pageByHand(writer, freshPath());
+    const old = await byHand('home', { blocks: [hero(id)] });
+    const last = await byHand('home', { blocks: [hero(id), quotes()] });
+    for (const base_revision of [old, null]) {
+      const answer = await call(client, 'save_home', {
+        document: { blocks: [hero(id)] },
+        base_revision,
+      });
+      expect(answer.refused).toBe(true);
+      expect(answer.text).toContain('newer draft');
+    }
+    expect((await read('read_home')).about.draft_revision).toBe(last);
+  });
+
+  it('say where each thing that can’t be is, and save nothing', async () => {
+    const { id } = await pageByHand(writer, freshPath());
+    const base_revision = await byHand('home', { blocks: [hero(id)] });
+    const refusal = async (tool: string, document: unknown, base: string = base_revision) => {
+      const answer = await call(client, tool, { document, base_revision: base });
+      expect(answer.refused, answer.text).toBe(true);
+      return answer.text;
+    };
+    expect(
+      await refusal('save_home', { blocks: [hero(id), quotes({ text: '', image: 'cara.png' })] }),
+    ).toMatch(/blocks\.1\.quotes\.0\.text can’t be empty.*\n.*blocks\.1\.quotes\.0\.image isn’t/u);
+    expect(await refusal('save_home', { blocks: [hero('/no-existe')] })).toContain(
+      'there is no page at /no-existe',
+    );
+    // An id is only good where it was there already.
+    const nobodys = randomUUID();
+    expect(await refusal('save_home', { blocks: [hero(nobodys)] })).toContain(nobodys);
+    expect(
+      await refusal('save_home', {
+        blocks: [hero(id), quotes({ image: `imagen:${randomUUID()}` })],
+      }),
+    ).toContain('list_images');
+    expect((await read('read_home')).about.draft_revision).toBe(base_revision);
+
+    const menu = await byHand('navigation', menuTo(id));
+    const wrong = menuTo(id, { text: 'x'.repeat(81) });
+    expect(await refusal('save_menu', wrong, menu)).toContain('menu.0.links.0 isn’t');
+    expect((await read('read_menu')).about.draft_revision).toBe(menu);
+  });
+
+  it('keep the home page’s feeds, and take no other', async () => {
+    const { id } = await pageByHand(writer, freshPath());
+    const addFeed = async (name: string) =>
+      (
+        await superuser.query<{ id: string }>(
+          `INSERT INTO app.site_feeds (kind, name, url, source_url, created_by)
+           VALUES ('rss', $1, 'https://ejemplo.test', $2, $3) RETURNING id`,
+          [name, `https://ejemplo.test/${randomUUID()}`, publisher.id],
+        )
+      ).rows[0]?.id ?? '';
+    const [mine, other] = [await addFeed('Una'), await addFeed('Otra')];
+    const news = (...feeds: string[]) => ({
+      type: 'news',
+      title: '',
+      feeds,
+      count: 3,
+      look: 'list',
+      columns: 1,
+      photo: false,
+      feedLinks: false,
+      link: null,
+      order: 'latest',
+      date: true,
+      summary: false,
+    });
+    const base_revision = await byHand('home', { blocks: [hero(id), news(mine)] });
+    const refused = await call(client, 'save_home', {
+      document: { blocks: [hero(id), news(mine, other)] },
+      base_revision,
+    });
+    expect(refused.refused).toBe(true);
+    expect(refused.text).toContain('a feed the home page didn’t have');
+    const kept = await call(client, 'save_home', {
+      document: { blocks: [hero(id), news(mine), quotes()] },
+      base_revision,
+    });
+    expect(kept.refused, kept.text).toBe(false);
+  });
+
+  it('are for whoever writes the pages, while they do', async () => {
+    const leaving = await staffMember('redaccion');
+    const theirs = await connect((await addKey(leaving)).key);
+    expect((await call(theirs, 'read_menu')).refused).toBe(false);
+    await superuser.query('UPDATE app.staff SET active = false WHERE user_id = $1', [leaving.id]);
+    await expect(call(theirs, 'read_menu')).rejects.toThrow();
+    await theirs.close();
   });
 });
 

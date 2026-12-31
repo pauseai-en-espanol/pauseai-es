@@ -173,4 +173,10 @@ export const ASSISTANT_POLICIES: readonly string[] = [
   'content_revisions assistant_read',
   'doubt_themes assistant_read',
   'redirects assistant_read',
+  'site_home_publication assistant_read',
+  'site_home_revisions assistant_insert',
+  'site_home_revisions assistant_read',
+  'site_navigation_publication assistant_read',
+  'site_navigation_revisions assistant_insert',
+  'site_navigation_revisions assistant_read',
 ];

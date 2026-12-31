@@ -6,7 +6,16 @@ import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentList, getNavigation, getNavigationRevision, pageOptions } from '@/content/data';
+import {
+  getContentList,
+  getNavigation,
+  getNavigationRevision,
+  getShownNavigation,
+  pageOptions,
+} from '@/content/data';
+import { navigationChanges } from '@/content/document-changes';
+import { documentChangesText } from '@/content/document-changes-text';
+import { DocumentChanges } from '@/content/DocumentChanges';
 import { drawingsOf } from '@/content/drawings';
 import { navigationTargets } from '@/content/navigation-draft';
 import { targets } from '@/content/navigation-styles';
@@ -57,7 +66,9 @@ const NavigationRevisionPage = async ({ params }: { params: Promise<{ revisionId
   const text = navigationText(t);
   const pages = pageOptions(items);
   const links = navigationTargets(revision.document, pages);
-  const shown = navigation.revisions.some((one) => one.id === revision.id && one.shown);
+  const isShown = navigation.revisions.some((one) => one.id === revision.id && one.shown);
+  const shown = isShown ? undefined : await getShownNavigation(navigation);
+  const changesText = documentChangesText(t);
   return (
     <AppShell me={me}>
       <Announcer>
@@ -71,9 +82,10 @@ const NavigationRevisionPage = async ({ params }: { params: Promise<{ revisionId
         </h1>
         <p className={styles.text}>
           {revision.savedBy}
-          {shown ? ` · ${t('content.revisions.shown')}` : null}
+          {revision.byAssistant ? ` ${t('content.revisions.byAssistant')}` : null}
+          {isShown ? ` · ${t('content.revisions.shown')}` : null}
         </p>
-        {canPublish(me) && !shown ? (
+        {canPublish(me) && !isShown ? (
           <PublishVersion
             of="navigation"
             revisionId={revision.id}
@@ -87,6 +99,13 @@ const NavigationRevisionPage = async ({ params }: { params: Promise<{ revisionId
           drawings={drawingsOf(revision.document)}
           text={text}
         />
+        {shown ? (
+          <DocumentChanges
+            changes={navigationChanges(shown, revision.document, { pages }, changesText)}
+            isSame={JSON.stringify(shown) === JSON.stringify(revision.document)}
+            text={changesText}
+          />
+        ) : null}
         <section aria-labelledby="destinos">
           <h2 id="destinos" className={styles.h2}>
             {t('content.navigation.targets')}

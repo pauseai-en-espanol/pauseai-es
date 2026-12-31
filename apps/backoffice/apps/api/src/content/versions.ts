@@ -14,6 +14,8 @@ export interface Version<T> {
   document: T;
   savedAt: string;
   savedBy: string | null;
+  /** Whether their writing assistant saved it (ADR-0008). */
+  byAssistant: boolean;
 }
 
 export interface Versions<T> {
@@ -21,10 +23,12 @@ export interface Versions<T> {
   draft: Version<T> | null;
   publishedAt: string | null;
   /** Every version, the latest first, without its document. */
-  revisions: { id: string; savedAt: string; savedBy: string | null; shown: boolean }[];
+  revisions: (Omit<Version<T>, 'document'> & { shown: boolean })[];
 }
 
 const instant = (column: string) => sql.raw(`to_json(${column})#>>'{}'`);
+/** Who saved a version, `v`, and which way, `s` being the team. */
+const saver = sql`s.display_name AS "savedBy", v.channel IS NOT DISTINCT FROM 'assistant' AS "byAssistant"`;
 
 /** `current` gives a version as one is now, from as it was saved: they stay as they were for good. */
 export const versionedDocument = <T, Stored = T>(
@@ -37,7 +41,7 @@ export const versionedDocument = <T, Stored = T>(
   /** One version in full, or undefined when there's none. */
   const get = async (trx: Transaction<DB>, id: string): Promise<undefined | Version<T>> => {
     const { rows } = await sql<Omit<Version<T>, 'document'> & { document: Stored }>`
-      SELECT v.id, v.document, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy"
+      SELECT v.id, v.document, ${instant('v.created_at')} AS "savedAt", ${saver}
         FROM ${revisions} v
         LEFT JOIN app.staff s ON s.user_id = v.created_by
        WHERE v.id = ${id}`.execute(trx);
@@ -51,7 +55,7 @@ export const versionedDocument = <T, Stored = T>(
     /** The draft in full, when the site was given what it shows, and every version. */
     list: async (trx: Transaction<DB>): Promise<Versions<T>> => {
       const { rows: all } = await sql<Versions<T>['revisions'][number]>`
-        SELECT v.id, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
+        SELECT v.id, ${instant('v.created_at')} AS "savedAt", ${saver},
                p.revision_id IS NOT NULL AS shown
           FROM ${revisions} v
           LEFT JOIN app.staff s ON s.user_id = v.created_by

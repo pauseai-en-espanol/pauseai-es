@@ -154,6 +154,11 @@ test('Redacción changes the home page on the site’s own drawing; Publicación
   await open(other);
   await expect(other.getByText(/la web muestra una versión anterior, desde el /u)).toBeVisible();
 
+  // What publishing the latest would change is said: the block goes.
+  const changes = other.getByRole('region', { name: 'Qué cambia al publicarla' });
+  await expect(changes.getByRole('deletion')).toContainText([`Texto: Texto ${mine}`]);
+  await expect(changes.getByRole('insertion')).toHaveCount(0);
+
   // Right after a save, until the page has been read again, the version before it isn't there to publish.
   const publish = other.getByRole('button', { name: 'Publicar' });
   await expect(publish).toHaveAttribute('aria-disabled', 'false');

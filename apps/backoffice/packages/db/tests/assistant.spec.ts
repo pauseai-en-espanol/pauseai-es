@@ -200,6 +200,56 @@ describe('what an assistant writes (ADR-0008)', () => {
     });
   });
 
+  it.each([
+    ['home page', 'site_home'],
+    ['menu', 'site_navigation'],
+  ])('says so on a version of the %s, which it never publishes', async (_, name) => {
+    await inRolledBackTransaction(async (client) => {
+      const add = async () =>
+        (
+          await client.query<{ id: string; created_by: string; channel: string }>(
+            `INSERT INTO app.${name}_revisions (document) VALUES ('{}') RETURNING id, created_by, channel`,
+          )
+        ).rows[0];
+      await client.query(`DELETE FROM app.${name}_publication`);
+      await asAssistant(client);
+      const version = await add();
+      expect(version).toMatchObject({ created_by: USERS.writer, channel: 'assistant' });
+      expect(
+        await errorCode(
+          client,
+          `INSERT INTO app.${name}_revisions (document, channel) VALUES ('{}', 'web')`,
+        ),
+      ).toBe(NOT_ALLOWED);
+      // Not even through the key of someone who may.
+      await actAs(client, 'pauseai_backoffice_app', {
+        userId: USERS.publisher,
+        aal: 2,
+        channel: 'assistant',
+      });
+      expect(
+        await errorCode(client, `INSERT INTO app.${name}_publication (revision_id) VALUES ($1)`, [
+          version?.id,
+        ]),
+      ).toBe(NOT_ALLOWED);
+      await actAs(client, 'pauseai_backoffice_app', {
+        userId: USERS.writer,
+        aal: 2,
+        channel: 'web',
+      });
+      expect(await add()).toMatchObject({ created_by: USERS.writer, channel: 'web' });
+    });
+  });
+
+  it('knows neither the home page’s feeds nor the notices', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await asAssistant(client);
+      for (const table of ['site_feeds', 'site_feed_items', 'site_notices']) {
+        expect((await client.query(`SELECT 1 FROM app.${table}`)).rowCount, table).toBe(0);
+      }
+    });
+  });
+
   it('may be a new page or a new doubt, and no article', async () => {
     await inRolledBackTransaction(async (client) => {
       await asAssistant(client);

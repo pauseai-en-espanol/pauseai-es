@@ -1259,6 +1259,12 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   their face and an outlet its logo: the faces are bigger, and the logos all look as big. A figure had nothing: its
   percentage is now drawn as people of ten, from the number itself, rather than a picture somebody would have to
   change with it. It's a tick in the block; new blocks have it, and the one there was asks for it.
+- **R138. The writing assistant drafts the home page and the menu** (Dani, 2026-12-31, "i see you uploaded images but
+  you did not update the portada", and yes to its saving drafts of both; [ADR-0008](adr/0008-writing-assistant.md),
+  amended). It reads each whole and saves it whole, as a draft; publishing stays a person's. Claude's: it names pages by
+  their addresses, doesn't see the feeds, and can't write over a newer version; and, since a link changed in a menu is
+  easy to miss, Portada and Menú y pie now list what publishing the latest version would change, whoever saved it, which
+  neither did. The site's other languages will need it too: both are translated.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

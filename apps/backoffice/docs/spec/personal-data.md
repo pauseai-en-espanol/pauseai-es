@@ -154,9 +154,10 @@ from the site as soon as it's taken out in Imágenes. Nothing is recorded about 
 
 Everything else runs on our own cluster, in the EU. No third-party analytics in the staff app. Sending personal data
 to an LLM is a separate decision, not taken (D10). The writing assistant
-([ADR-0008](../adr/0008-writing-assistant.md)) is not that: the database gives it the site's pages and doubts, written
-to be public, without their bylines, and nothing about anyone. Its provider is whichever its person chose. The pictures
-it adds are files its person gave it, which that provider may see; the backoffice gives it none back.
+([ADR-0008](../adr/0008-writing-assistant.md)) is not that: the database gives it the site's pages, doubts, home page
+and menu, written to be public, without their bylines, and nothing about anyone. Its provider is whichever its person
+chose. The pictures it adds are files its person gave it, which that provider may see; the backoffice gives it none
+back.
 
 ## 11. Backups
 

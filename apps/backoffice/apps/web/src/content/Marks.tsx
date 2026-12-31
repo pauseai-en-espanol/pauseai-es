@@ -18,7 +18,7 @@ const WordsMark = ({
   children,
 }: {
   kind: 'added' | 'removed';
-  text: MarkText;
+  text: Pick<MarkText, 'added' | 'removed'>;
   children: ReactNode;
 }) =>
   kind === 'removed' ? (
@@ -34,7 +34,13 @@ const WordsMark = ({
   );
 
 /** A text with what changes in it marked, the spaces around it left out. */
-export const Parts = ({ parts, text }: { parts: readonly Part[]; text: MarkText }) =>
+export const Parts = ({
+  parts,
+  text,
+}: {
+  parts: readonly Part[];
+  text: Pick<MarkText, 'added' | 'removed'>;
+}) =>
   parts.map(({ kind, text: words }, index) =>
     kind === 'same' || words.trim() === '' ? (
       <span key={index}>{words}</span>

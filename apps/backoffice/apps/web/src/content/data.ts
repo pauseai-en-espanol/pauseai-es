@@ -158,11 +158,12 @@ const shownOf = async <D>(
 };
 export const getShownHome = (home: DocumentState<SiteHome>) => shownOf(home, getHomeRevision);
 
+export const getShownNavigation = (navigation: DocumentState<SiteNavigation>) =>
+  shownOf(navigation, getNavigationRevision);
+
 const publishedNavigation = async (): Promise<SiteNavigation> => {
   const navigation = await getNavigation();
-  const shown = isUnavailable(navigation)
-    ? undefined
-    : await shownOf(navigation, getNavigationRevision);
+  const shown = isUnavailable(navigation) ? undefined : await getShownNavigation(navigation);
   return shown ?? EMPTY_NAVIGATION;
 };
 

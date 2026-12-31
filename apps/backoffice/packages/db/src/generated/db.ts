@@ -903,6 +903,7 @@ export interface AppSiteHomePublication {
 }
 
 export interface AppSiteHomeRevisions {
+  channel: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   document: Json;
@@ -917,6 +918,7 @@ export interface AppSiteNavigationPublication {
 }
 
 export interface AppSiteNavigationRevisions {
+  channel: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   document: Json;

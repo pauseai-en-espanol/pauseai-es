@@ -1,3 +1,4 @@
+import { toolsWith } from '../assistant.js';
 import { expectAccessible } from '../axe.js';
 import { STAFF_URL } from '../servers.js';
 import { signedInStaff } from '../staff.js';
@@ -6,7 +7,8 @@ import { expect, test } from '../test.js';
 /**
  * The writing assistant (ADR-0008), end to end: Redacción makes a key in Ajustes, a program uses it to add a picture and
  * save a page's draft with it, which the staff app says of both, and the key revoked opens nothing. The
- * program is this test itself, asking as one would: over HTTP, with the key and no browser.
+ * program is this test itself, asking as one would: over HTTP, with the key and no browser. The menu, of which there is
+ * one, is drafted by one in its own test (contenido-menu.spec.ts).
  */
 test('Redacción connects a writing assistant, reads the draft it saves, and revokes its key', async ({
   page,
@@ -26,30 +28,7 @@ test('Redacción connects a writing assistant, reads the draft it saves, and rev
   await expect(shown.getByText(key, { exact: true })).toBeVisible();
   await expectAccessible(page);
 
-  /** What a tool answers, called with the key. */
-  const call = async (name: string, args: Record<string, unknown>) => {
-    const response = await fetch(`${STAFF_URL}/api/mcp`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${key}`,
-        accept: 'application/json, text/event-stream',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name, arguments: args },
-      }),
-    });
-    if (!response.ok) {
-      return { status: response.status, text: '' };
-    }
-    // A client of the protocol's older versions is answered with a stream of one message.
-    const message = /^data: (.+)$/mu.exec(await response.text())?.[1] ?? '';
-    const { result } = JSON.parse(message) as { result: { content: { text: string }[] } };
-    return { status: response.status, text: result.content[0]?.text ?? '' };
-  };
+  const call = toolsWith(key);
 
   // A picture goes to an address of its own, as `curl --upload-file` sends it.
   const mine = crypto.randomUUID().slice(0, 8);

@@ -58,7 +58,7 @@ const BOOKS: Rule = { web: ['admin', 'tesoreria'] };
 const TESORERIA: Rule = { web: ['tesoreria'] };
 /** The site's content (content spec §2): redacción writes, publicación too; admins only with one of them (R105). */
 const CONTENT_STAFF: Rule = { web: ['redaccion', 'publicacion'] };
-/** The site's pages (not its articles), which their writing assistant reads and drafts too (ADR-0008). */
+/** The site's pages (not its articles), home page and menu, which a writing assistant reads and drafts too (ADR-0008). */
 const PAGES: Rule = { ...CONTENT_STAFF, assistant: ['redaccion', 'publicacion'] };
 /** What the site shows: publicación decides, not redacción, nor an admin as such; never an assistant. */
 const PUBLISHERS: Rule = { web: ['publicacion'] };
@@ -1342,10 +1342,10 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
   'app.site_navigation_revisions': {
     rows: [
       {
-        // Never changed nor deleted, as the pages' revisions.
+        // Never changed nor deleted, as the pages' revisions. The assistant drafts it as it does them (ADR-0008).
         id: 'the menu the site shows',
         where: `id = ${quote(CONTENT.navigation)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: `document = '{}'`, rule: NOBODY },
         delete: NOBODY,
       },
@@ -1354,7 +1354,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: "the menu's next draft",
         sql: `INSERT INTO app.site_navigation_revisions (document) VALUES ('{"menu": []}')`,
-        rule: CONTENT_STAFF,
+        rule: PAGES,
       },
     ],
   },
@@ -1363,7 +1363,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: "showing the menu's draft",
         where: 'singleton',
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: `revision_id = ${quote(CONTENT.navigationDraft)}`, rule: PUBLISHERS },
         delete: NOBODY,
       },
@@ -1395,7 +1395,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         // Never changed nor deleted, as the menu's.
         id: 'the home page the site shows',
         where: `id = ${quote(CONTENT.home)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: `document = '{}'`, rule: NOBODY },
         delete: NOBODY,
       },
@@ -1404,7 +1404,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: "the home page's next draft",
         sql: `INSERT INTO app.site_home_revisions (document) VALUES ('{"blocks": []}')`,
-        rule: CONTENT_STAFF,
+        rule: PAGES,
       },
     ],
   },
@@ -1413,7 +1413,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: "showing the home page's draft",
         where: 'singleton',
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: `revision_id = ${quote(CONTENT.homeDraft)}`, rule: PUBLISHERS },
         delete: NOBODY,
       },

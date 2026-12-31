@@ -447,12 +447,13 @@ export interface DocumentRevision<D> {
   document: D;
   savedAt: string;
   savedBy: string | null;
+  byAssistant: boolean;
 }
 
 export interface DocumentState<D> {
   draft: DocumentRevision<D> | null;
   publishedAt: string | null;
-  revisions: { id: string; savedAt: string; savedBy: string | null; shown: boolean }[];
+  revisions: (Omit<DocumentRevision<D>, 'document'> & { shown: boolean })[];
 }
 
 /** The answers about such a document: one version in full, and the draft with every version, the latest first. */
@@ -468,6 +469,8 @@ const documentParsers = <D>(problems: (document: unknown) => readonly unknown[])
           document: value.document as D,
           savedAt: value.savedAt,
           savedBy: value.savedBy,
+          // The API says it since an assistant may save one: while both are released, one before that may answer.
+          byAssistant: value.byAssistant === true,
         }
       : undefined;
   const state = (body: unknown): DocumentState<D> | undefined => {
@@ -481,7 +484,13 @@ const documentParsers = <D>(problems: (document: unknown) => readonly unknown[])
       isString(value.savedAt) &&
       isNullableString(value.savedBy) &&
       isBoolean(value.shown)
-        ? { id: value.id, savedAt: value.savedAt, savedBy: value.savedBy, shown: value.shown }
+        ? {
+            id: value.id,
+            savedAt: value.savedAt,
+            savedBy: value.savedBy,
+            byAssistant: value.byAssistant === true,
+            shown: value.shown,
+          }
         : undefined,
     );
     return draft !== undefined && revisions

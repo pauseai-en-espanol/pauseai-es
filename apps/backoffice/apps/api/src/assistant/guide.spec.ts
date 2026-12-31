@@ -1,6 +1,8 @@
 import { CONTENT_BLOCKS, contentProblems } from '@backoffice/domain/content';
+import { HOME_BLOCK_TYPES } from '@backoffice/domain/home';
 import { describe, expect, it } from 'vitest';
 
+import { HOME_BLOCKS } from './document-tools.js';
 import { WRITING_GUIDE } from './guide.js';
 import { describeProblems } from './tools.js';
 
@@ -20,6 +22,14 @@ describe('the writing guide', () => {
 
   it('is written as it asks: its examples would be saved', () => {
     expect(contentProblems(WRITING_GUIDE)).toEqual([]);
+  });
+});
+
+describe('what is said of the home page’s blocks', () => {
+  it('names every type there is', () => {
+    for (const type of HOME_BLOCK_TYPES) {
+      expect(HOME_BLOCKS).toMatch(new RegExp(`^- .*"${type}"|\\. "${type}": `, 'mu'));
+    }
   });
 });
 

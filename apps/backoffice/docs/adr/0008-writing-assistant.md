@@ -4,7 +4,9 @@
   the right way"), as one that reads the pages, saves drafts and never publishes. The details below are this record's.
   Amended 2026-12-28: it reads the doubts too, and saves drafts of them ([content](../spec/content.md) §3d); and it adds
   pictures to the library, for its drafts to have them (Dani: "quiero que pueda subir imágenes y que genere el borrador
-  con ellas"). Amended 2026-12-31: its drafts say an AI had a hand in them ([content](../spec/content.md) §3e)
+  con ellas"). Amended 2026-12-31: its drafts say an AI had a hand in them ([content](../spec/content.md) §3e); and it
+  saves drafts of the home page and of the menu with the footer too (Dani, asked whether it may, with publishing still
+  a person's alone: yes)
 - **Date:** 2026-12-27
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) §4; [ADR-0002](0002-authorization-and-data-protection.md) (channels, RLS, public
@@ -57,9 +59,10 @@ build and run.
 
 1. **An MCP server in the API, at `/api/mcp`** on the staff host. No new deployable, port or host. It keeps no
    session: each request stands alone.
-2. **Six tools:** `list_pages`, `read_page`, `save_draft` and, since 2026-12-28, `save_doubt` for a doubt, `list_images`
-   and `add_image`. Nothing publishes, moves, withdraws or deletes, and nothing reaches the menu, the notices or the
-   redirects. Its instructions say how the site's pages are written, with every block (a test keeps them complete).
+2. **Ten tools:** `list_pages`, `read_page`, `save_draft` and, since 2026-12-28, `save_doubt` for a doubt, `list_images`
+   and `add_image`; and, since 2026-12-31, `read_home`, `save_home`, `read_menu` and `save_menu`. Nothing publishes,
+   moves, withdraws or deletes, and nothing reaches the notices, the redirects or the feeds. Its instructions say how
+   the site's pages are written, with every block (a test keeps them complete).
 3. **A third channel, `assistant`** (`app.channel`), with its own helper, `private.assistant_can`, true only through it,
    at aal 2, for an active staff member who holds one of the roles. `staff_can` and `bot_can` stay false there, so the
    assistant is closed to everything by default, as the bot is. Policies open to it, on purpose:
@@ -69,11 +72,18 @@ build and run.
      through: a constraint of the table refuses it, whosever role it is (PLAN R136);
    - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken;
    - `doubt_themes`: read, to save a doubt under one that is there. It adds, renames and removes none: a person does;
+   - `site_home_revisions` and `site_navigation_revisions` (2026-12-31): read and added to, by either role; and
+     `site_home_publication` and `site_navigation_publication`, read, to say which version visitors see. It doesn't see
+     the feeds the home page takes its news from: a draft keeps those there were, and one with another is refused;
    - `content_images`: read and added to, for a draft to have one. It learns what is seen in each, its size and whether
      it says whose it is, never whose nor who added it, and doesn't get the picture itself. It describes none anew and
      deletes none: a person does.
-4. **Who wrote what:** each revision and each picture keeps the channel it came through (`channel`, stamped), and the
-   staff app shows "con su asistente" beside its person's name. The audit log keeps the channel too.
+4. **Who wrote what:** each revision, the home page's and the menu's included, and each picture keeps the channel it
+   came through (`channel`, stamped), and the staff app shows "con su asistente" beside its person's name. The audit log
+   keeps the channel too.
+   What is in the menu or the home page is on every visitor's way, and one link changed in it is easy to miss: so, since
+   2026-12-31, their editors list what publishing the latest version would change on the site, in words, with every
+   address, whoever saved it ([content](../spec/content.md) §3b, §3c), as a page's Cambios does.
 5. **No personal data.** The assistant never gets a byline, nor who saved a version. A signed page is read without its
    byline, and saving over one is refused, so the byline isn't lost: a person does it.
 6. **Nobody's work is overwritten:** a save names the revision it started from, and is refused if there's a newer
@@ -112,6 +122,9 @@ build and run.
   - What a page says goes to the assistant's provider, whom its person chose. Nobody should put in a draft what can't
     be public, which was so already.
   - An assistant writes convincing mistakes. The person who publishes answers for the page.
+  - A misled assistant could send a link of the menu, or a button of the home page, somewhere else. It stays a draft,
+    its person's editor lists the address that changes and that an assistant saved it, and what the site showed before
+    is a version to publish again.
   - A picture may be someone's face, or someone else's work. The tool asks for those its person gave or chose, and the
     library says which ones an assistant added; the person answers for them, and nobody outside the team sees one until
     a page that has it is published. Whoever finds one that shouldn't be there deletes it.

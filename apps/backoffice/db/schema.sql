@@ -6162,6 +6162,8 @@ CREATE TABLE app.site_home_revisions (
     document jsonb NOT NULL,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    channel text,
+    CONSTRAINT site_home_revisions_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
     CONSTRAINT site_home_revisions_document_check CHECK (((jsonb_typeof(document) = 'object'::text) AND (length((document)::text) <= 200000)))
 );
 
@@ -6192,6 +6194,8 @@ CREATE TABLE app.site_navigation_revisions (
     document jsonb NOT NULL,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    channel text,
+    CONSTRAINT site_navigation_revisions_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
     CONSTRAINT site_navigation_revisions_document_check CHECK (((jsonb_typeof(document) = 'object'::text) AND (length((document)::text) <= 50000)))
 );
 
@@ -8979,6 +8983,20 @@ CREATE TRIGGER stamp_channel BEFORE INSERT ON app.person_events FOR EACH ROW EXE
 
 
 --
+-- Name: site_home_revisions stamp_channel; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp_channel BEFORE INSERT ON app.site_home_revisions FOR EACH ROW EXECUTE FUNCTION private.stamp_channel();
+
+
+--
+-- Name: site_navigation_revisions stamp_channel; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp_channel BEFORE INSERT ON app.site_navigation_revisions FOR EACH ROW EXECUTE FUNCTION private.stamp_channel();
+
+
+--
 -- Name: census_links template; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9942,6 +9960,20 @@ CREATE POLICY assistant_insert ON app.content_revisions FOR INSERT TO pauseai_ba
 
 
 --
+-- Name: site_home_revisions assistant_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_insert ON app.site_home_revisions FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
+-- Name: site_navigation_revisions assistant_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_insert ON app.site_navigation_revisions FOR INSERT TO pauseai_backoffice_app WITH CHECK (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
 -- Name: content_images assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9985,6 +10017,34 @@ CREATE POLICY assistant_read ON app.doubt_themes FOR SELECT TO pauseai_backoffic
 --
 
 CREATE POLICY assistant_read ON app.redirects FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
+-- Name: site_home_publication assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.site_home_publication FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
+-- Name: site_home_revisions assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.site_home_revisions FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
+-- Name: site_navigation_publication assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.site_navigation_publication FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
+-- Name: site_navigation_revisions assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.site_navigation_revisions FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
 
 
 --

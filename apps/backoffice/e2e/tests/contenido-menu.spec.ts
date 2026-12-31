@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { toolsWith } from '../assistant.js';
 import { expectAccessible } from '../axe.js';
 import { signedInStaff } from '../staff.js';
 import { expect, test } from '../test.js';
@@ -228,6 +229,40 @@ test('Redacción prepares the menu and the footer on the site’s own drawing; P
   await expect(other.getByText('Menú y pie publicados.')).toBeVisible();
   await other.goto('/contenido/menu');
   await expect(other.getByText(/la web muestra una versión anterior, desde el /u)).toBeVisible();
+
+  // What publishing the latest would change is said, over the editor and under it: the group goes, with its links.
+  await other.getByRole('link', { name: 'Ver qué cambia' }).click();
+  const changes = other.getByRole('region', { name: 'Qué cambia al publicarla' });
+  await expect(changes.getByRole('heading')).toBeInViewport();
+  await expect(changes.getByRole('deletion').first()).toContainText('Más cosas (grupo)');
+  await expect(changes.getByRole('insertion')).toHaveCount(0);
+  await expectAccessible(other);
+
+  // A writing assistant drafts it (ADR-0008): it says so, with the address that changes whole, and the site's is as it was.
+  await other.goto('/ajustes');
+  const settings = other.getByRole('region', { name: 'Asistente de escritura' });
+  await settings.getByLabel('Nombre de la clave').fill('Claude de ejemplo');
+  await settings.getByRole('button', { name: 'Crear una clave' }).click();
+  const command = await settings.getByText(/^claude mcp add /u).innerText();
+  const call = toolsWith(/Bearer (asistente_[\w-]{43})"$/u.exec(command)?.[1] ?? '');
+  const [about = '', whole = ''] = (await call('read_menu', {})).content;
+  const { draft_revision: base } = JSON.parse(about) as { draft_revision: string };
+  const document = JSON.parse(whole) as { menu: Record<string, unknown>[] };
+  const address = `https://example.org/asistente-${tag()}`;
+  const saved = await call('save_menu', {
+    document: { ...document, menu: [...document.menu, { label: 'De un asistente', url: address }] },
+    base_revision: base,
+  });
+  const { review_at: review } = JSON.parse(saved.text) as { review_at: string };
+  await other.goto(review);
+  await expect(other.getByText(/^El borrador lo guardó .+ con su asistente\./u)).toBeVisible();
+  await expect(changes.getByRole('insertion')).toHaveText([
+    `Se añade: De un asistente → ${address}`,
+  ]);
+  await expect(other.getByText(/la web muestra una versión anterior, desde el /u)).toBeVisible();
+  await expect(
+    other.getByRole('region', { name: 'Versiones' }).getByRole('listitem').first(),
+  ).toContainText('con su asistente');
 });
 
 test('a link is dragged within a group, to another, out to the menu and into the footer', async ({

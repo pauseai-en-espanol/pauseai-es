@@ -35,9 +35,10 @@ member does, and nothing else outside the content.
 | The site (read route) | published only         | no                              | read           | those what it shows has     |
 
 Whoever has one of the two may also connect **a writing assistant** of their own, in Ajustes
-([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages and the doubts (§3d) and saves drafts of
-them in their name, never publishes, and never sees an article, a byline or anything about anyone. It also sees which
-pictures there are and adds others, to put them in a draft; it describes none anew and deletes none.
+([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages, the doubts (§3d), the home page (§3c)
+and the menu (§3b) and saves drafts of them in their name, never publishes, and never sees an article, a byline or
+anything about anyone. It also sees which pictures there are and adds others, to put them in a draft; it describes
+none anew and deletes none.
 
 In the staff app's menu, the Web group (Páginas, Portada, Imágenes, Menú y pie, Fuentes, Avisos) is for whoever holds
 `redaccion` or `publicacion`, who are also the only ones its pages, the API and the database let in. An admin who opens
@@ -212,6 +213,12 @@ the design and the kinds of block. In the staff app, the Web group is **Páginas
     long for a laptop's line.
   - The icons are found by their Spanish words (`packages/i18n`, `icons.es.json` and `brands.es.json`), or by browsing
     the whole catalogue.
+- **What publishing would change is listed** under the editor, in Menú y pie and in Portada, while the latest version
+  isn't the one the site shows (since 2026-12-31, PLAN R138); and on each version's own page, against the same one. A
+  line for each thing, with where it is: a name, a link's address, a picture by what is seen in it, a block that comes,
+  goes or changes places. It's worked out from the documents themselves, so no address changes without being there; if
+  two versions differ in something no line says, it says that. Over the editor, a link to it, and that an assistant
+  saved the draft, when one did (`channel`, as the pages').
 - **A notice** (`app.site_notices`) is a line over the header, with a link or none, between two moments; the site shows
   one, the last to start. Publicación writes them, since each is on the site when its time comes; Redacción reads them.
   A visitor may close it, which their browser alone remembers, and it isn't shown on the page it leads to.

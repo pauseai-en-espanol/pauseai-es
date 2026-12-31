@@ -1269,7 +1269,7 @@
   },
   "assistantKeys": {
     "title": "Asistente de escritura",
-    "intro": "Conecta un asistente de IA, como Claude, para que te ayude con las páginas de la web. Con tu clave puede leerlas, guardar borradores y subir imágenes en tu nombre, y nada más: no publica, y no ve los datos de ninguna persona.",
+    "intro": "Conecta un asistente de IA, como Claude, para que te ayude con la web. Con tu clave puede leer las páginas, la portada y el menú, guardar borradores y subir imágenes en tu nombre, y nada más: no publica, y no ve los datos de ninguna persona.",
     "none": "Aún no has conectado ningún asistente.",
     "listLabel": "Tus claves",
     "addedOn": "Creada el {date}",
@@ -2668,6 +2668,26 @@
       "start": "Al principio",
       "removed": "Se quita:",
       "added": "Se añade:"
+    },
+    "documentChanges": {
+      "title": "Qué cambia al publicarla",
+      "intro": "Comparada con lo que muestra la web: lo tachado se quita y lo subrayado se añade.",
+      "none": "Nada: es igual que lo que muestra la web.",
+      "unsaid": "Es distinta de la que muestra la web, pero en algo que no se puede decir con palabras. Mírala antes de publicarla.",
+      "see": "Ver qué cambia",
+      "bySaver": "El borrador lo guardó {name} con su asistente.",
+      "moved": "cambia de sitio",
+      "yes": "sí",
+      "nowhere": "sin dirección",
+      "pageGone": "una página que ya no existe",
+      "feedGone": "una fuente quitada",
+      "unpublished": "sin publicar",
+      "undescribed": "una imagen sin describir",
+      "highlighted": "destacado",
+      "group": "grupo",
+      "hidden": "Oculto",
+      "button": "Botón",
+      "card": "Tarjeta"
     },
     "problem": {
       "html": "Línea {line}: lleva HTML, que la web no muestra. Usa Markdown o uno de los bloques.",

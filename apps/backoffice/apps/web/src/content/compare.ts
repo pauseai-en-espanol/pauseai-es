@@ -186,10 +186,11 @@ export const comparePhrases = <T>(
   return phrases;
 };
 
-export const compareWords = (before: string, after: string): Part[] =>
-  comparePhrases(wordsOf(before), wordsOf(after), (word) => word, isSpace).map(
-    ({ kind, words }) => ({ kind, text: words.join('') }),
-  );
+export const compareWords = (before: string, after: string, words = wordsOf): Part[] =>
+  comparePhrases(words(before), words(after), (word) => word, isSpace).map(({ kind, words }) => ({
+    kind,
+    text: words.join(''),
+  }));
 
 /** How many words of what stays the same are kept beside what changes. */
 const BESIDE = 12;

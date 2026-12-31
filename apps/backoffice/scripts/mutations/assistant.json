@@ -406,5 +406,125 @@
     "new": "          credit: null,\n",
     "cmd": "pnpm test:db tests/assistant-api.spec.ts",
     "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant publishes the home page",
+    "file": "db/migrations/20261231140000_assistant_home_and_menu.sql",
+    "old": "CREATE POLICY assistant_read ON app.site_home_publication FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.assistant_can('redaccion', 'publicacion')));",
+    "new": "CREATE POLICY assistant_read ON app.site_home_publication FOR ALL TO pauseai_backoffice_app\n  USING ((SELECT private.assistant_can('redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an assistant's version of the home page doesn't say so",
+    "file": "db/migrations/20261231140000_assistant_home_and_menu.sql",
+    "old": "CREATE TRIGGER stamp_channel BEFORE INSERT ON app.site_home_revisions\n  FOR EACH ROW EXECUTE FUNCTION private.stamp_channel();\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant publishes the menu",
+    "file": "db/migrations/20261231140000_assistant_home_and_menu.sql",
+    "old": "CREATE POLICY assistant_read ON app.site_navigation_publication FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.assistant_can('redaccion', 'publicacion')));",
+    "new": "CREATE POLICY assistant_read ON app.site_navigation_publication FOR ALL TO pauseai_backoffice_app\n  USING ((SELECT private.assistant_can('redaccion', 'publicacion')));",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an assistant's version of the menu doesn't say so",
+    "file": "db/migrations/20261231140000_assistant_home_and_menu.sql",
+    "old": "CREATE TRIGGER stamp_channel BEFORE INSERT ON app.site_navigation_revisions\n  FOR EACH ROW EXECUTE FUNCTION private.stamp_channel();\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant.spec.ts tests/catalog.spec.ts tests/rls/matrix.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant writes over a newer home page or menu",
+    "file": "apps/api/src/assistant/document-tools.ts",
+    "old": "if ((draft?.id ?? null) !== base) {",
+    "new": "if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant saves a home page or a menu as it comes",
+    "file": "apps/api/src/assistant/document-tools.ts",
+    "old": "if (problems.length > 0) {",
+    "new": "if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant links the home page to a page there isn't",
+    "file": "apps/api/src/assistant/document-tools.ts",
+    "old": "if (lost.length > 0) {",
+    "new": "if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant adds a feed to the home page",
+    "file": "apps/api/src/assistant/document-tools.ts",
+    "old": "feedsOf(document).every((feed) => there.has(feed))",
+    "new": "there.size >= 0",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant isn't told a link leads to a page not shown",
+    "file": "apps/api/src/assistant/document-tools.ts",
+    "old": "!page.published && linked.has(page.id)",
+    "new": "false",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the staff app isn't told which versions an assistant saved",
+    "file": "apps/api/src/content/versions.ts",
+    "old": "v.channel IS NOT DISTINCT FROM 'assistant' AS \"byAssistant\"",
+    "new": "false AS \"byAssistant\"",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a picture that is another isn't a change",
+    "file": "apps/web/src/content/document-changes.ts",
+    "old": "`${text}\\n${id}`",
+    "new": "text",
+    "cmd": "pnpm exec vitest run src/content/document-changes.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a link in another place is one that goes and one that comes",
+    "file": "apps/web/src/content/document-changes.ts",
+    "old": "  pair((line, old) => identityOf(line) === identityOf(old));\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content/document-changes.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a block that goes isn't said",
+    "file": "apps/web/src/content/document-changes.ts",
+    "old": "      .filter((section) => !kept.has(section))",
+    "new": "      .filter(() => false)",
+    "cmd": "pnpm exec vitest run src/content/document-changes.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a block in another place isn't said",
+    "file": "apps/web/src/content/document-changes.ts",
+    "old": "...(moved.has(placeOf(old))",
+    "new": "...(false",
+    "cmd": "pnpm exec vitest run src/content/document-changes.spec.ts",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a changed address is said in pieces",
+    "file": "apps/web/src/content/document-changes.ts",
+    "old": "compareWords(before, after, wordsAndAddresses)",
+    "new": "compareWords(before, after)",
+    "cmd": "pnpm exec vitest run src/content/document-changes.spec.ts",
+    "cwd": "apps/web"
   }
 ]

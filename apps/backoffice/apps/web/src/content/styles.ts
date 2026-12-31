@@ -146,6 +146,9 @@ export const blockMarkBody = css({
   '& > * + *': { marginBlockStart: '4' },
 });
 
+/** What a document changes, under its editor: come to from a link, its title stays clear of the bar over the drawing. */
+export const documentChanges = css({ '& > h2': { scrollMarginBlockStart: '7.5rem' } });
+
 /** The bar over the changes: what they are compared with, and how they are seen. */
 export const changesBar = css({
   display: 'flex',

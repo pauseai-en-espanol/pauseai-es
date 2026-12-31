@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import { parseFeeds, parseHome, parseHomeRevision, parseRevision } from './types';
 
-const saved = { savedAt: '2026-12-28T10:00:00Z', savedBy: 'Persona de ejemplo' };
+const saved = {
+  savedAt: '2026-12-28T10:00:00Z',
+  savedBy: 'Persona de ejemplo',
+  byAssistant: true,
+};
 const draft = { id: 'uno', document: emptyHome('Portada de ejemplo'), ...saved };
 
 describe('the home page’s answers', () => {
@@ -11,6 +15,9 @@ describe('the home page’s answers', () => {
     const revisions = [{ id: 'uno', ...saved, shown: true }];
     const body = { draft, publishedAt: saved.savedAt, revisions };
     expect(parseHome(body)).toEqual(body);
+    // An API from before an assistant could save one doesn't say it.
+    const { byAssistant: _, ...older } = draft;
+    expect(parseHome({ ...body, draft: older })?.draft?.byAssistant).toBe(false);
     expect(parseHome({ draft: null, publishedAt: null, revisions: [] })).toEqual({
       draft: null,
       publishedAt: null,
@@ -36,7 +43,6 @@ describe('how a version was made', () => {
     body: 'Texto.',
     happenedOn: null,
     byline: null,
-    byAssistant: false,
     ...saved,
   };
   const made = (authorship?: unknown) => parseRevision({ ...version, authorship })?.authorship;
