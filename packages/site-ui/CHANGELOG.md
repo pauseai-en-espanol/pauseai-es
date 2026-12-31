@@ -1,5 +1,18 @@
 # @pauseai-es/site-ui
 
+## 0.14.0
+
+### Minor Changes
+
+- a56055a: Each page and doubt says how it was written and, if it's a translation, how it was translated: chosen in its editor and
+  shown under its title, in place of the line some had by hand at their end. What a writing assistant saves never says
+  that people wrote it, translated it or read it through.
+
+### Patch Changes
+
+- Updated dependencies [a56055a]
+  - @backoffice/domain@0.22.0
+
 ## 0.13.0
 
 ### Minor Changes
