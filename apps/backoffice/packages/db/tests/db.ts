@@ -53,6 +53,12 @@ export const actAs = async (
   );
 };
 
+/** Today in Spain, as the rules say it, whatever the session's time zone. */
+export const SPAINS_TODAY = "(now() AT TIME ZONE 'Europe/Madrid')::date";
+
+/** Half a day behind Spain and ahead of it: at any hour, the day in one of them isn't Spain's. */
+export const OTHER_ZONES = ['Etc/GMT+12', 'Etc/GMT-14'] as const;
+
 export const RUNTIME_ROLES = [
   'pauseai_backoffice_app',
   'pauseai_backoffice_auth',

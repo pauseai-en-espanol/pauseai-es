@@ -633,6 +633,26 @@ describe('catalog: audit', () => {
     );
   });
 
+  it('takes no day from the session, whose midnight isn’t Spain’s', async () => {
+    const sessions = await rows<{ name: string }>(
+      `SELECT name FROM (
+         SELECT f.proname AS name, coalesce(f.prosrc, '') || coalesce(pg_get_function_sqlbody(f.oid), '') AS written
+           FROM pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace WHERE n.nspname = ANY($1)
+         UNION ALL
+         SELECT c.conname, pg_get_constraintdef(c.oid)
+           FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace WHERE n.nspname = ANY($1)
+         UNION ALL
+         SELECT a.attrelid::regclass || '.' || a.attname, pg_get_expr(d.adbin, d.adrelid)
+           FROM pg_attrdef d JOIN pg_attribute a ON (a.attrelid, a.attnum) = (d.adrelid, d.adnum)
+         UNION ALL
+         SELECT v.viewname, v.definition FROM pg_views v WHERE v.schemaname = ANY($1)) everything
+        WHERE written ~* 'current_date|localtimestamp|now\\(\\)\\)*::date'
+        ORDER BY name`,
+      [SCHEMAS],
+    );
+    expect(sessions).toEqual([]);
+  });
+
   it('protects every append-only table with UPDATE, DELETE and TRUNCATE triggers', async () => {
     const triggers = await rows<{ name: string; type: number }>(
       `SELECT c.relname AS name, t.tgtype AS type

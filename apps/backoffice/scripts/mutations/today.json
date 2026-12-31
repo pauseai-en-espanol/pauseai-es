@@ -1,0 +1,42 @@
+[
+  {
+    "name": "an article takes the session's day",
+    "file": "db/migrations/20261231090000_today_is_spains.sql",
+    "old": "IF NEW.happened_on > (now() AT TIME ZONE 'Europe/Madrid')::date THEN",
+    "new": "IF NEW.happened_on > current_date THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an article is of a day to come",
+    "file": "db/migrations/20261231090000_today_is_spains.sql",
+    "old": "IF NEW.happened_on > (now() AT TIME ZONE 'Europe/Madrid')::date THEN",
+    "new": "IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assembly takes the session's day",
+    "file": "db/migrations/20261231090000_today_is_spains.sql",
+    "old": "IF NEW.assembly_on > (now() AT TIME ZONE 'Europe/Madrid')::date THEN",
+    "new": "IF NEW.assembly_on > current_date THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assembly is of a day to come",
+    "file": "db/migrations/20261231090000_today_is_spains.sql",
+    "old": "IF NEW.assembly_on > (now() AT TIME ZONE 'Europe/Madrid')::date THEN",
+    "new": "IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/accounting.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "nobody says that a rule takes the session's day",
+    "file": "db/migrations/20261231090000_today_is_spains.sql",
+    "old": "IF NEW.assembly_on > (now() AT TIME ZONE 'Europe/Madrid')::date THEN",
+    "new": "IF NEW.assembly_on > current_date THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  }
+]

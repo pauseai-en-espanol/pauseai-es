@@ -26,7 +26,7 @@ PostgreSQL 18, database `pauseai_backoffice`.
 - **When something happened** is a second, separate date (PLAN M5): `people.arrived_on` ("Fecha de alta", null when
   nobody knows) and `person_events.happened_on` ("Fecha", on contact attempts, notes and stage changes made by hand;
   a stage change takes it from the transaction's `app.happened_on`; a join or a leave from its stay's day, PLAN R56).
-  Both are what someone says, never in the future (triggers refuse it), and shown next to the record's own
+  Both are what someone says, never after Spain's today (triggers refuse it), and shown next to the record's own
   `created_at` and actor, which stay as above.
 - **Personal data.** Every column that holds personal data is commented `personal data`. The audit trigger never
   copies those columns into `audit_log`; an update that changes only such a column is logged with its name and no

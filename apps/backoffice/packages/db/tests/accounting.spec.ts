@@ -1,7 +1,7 @@
 import pg from 'pg';
 import { describe, expect, it } from 'vitest';
 
-import { actAs, errorCode, inRolledBackTransaction } from './db.js';
+import { actAs, errorCode, inRolledBackTransaction, OTHER_ZONES, SPAINS_TODAY } from './db.js';
 import { superuserUrl } from './env.js';
 import { ACCOUNTING, USERS } from './fixtures.js';
 
@@ -633,7 +633,6 @@ describe('closing a year (accounting spec §3)', () => {
     await inRolledBackTransaction(async (client) => {
       await asTreasurer(client);
       expect(await close(client, `${THIS_YEAR} - 1`, LAST(12, 31))).toBe(CHECK);
-      expect(await close(client, `${THIS_YEAR} - 1`, 'current_date + 1')).toBe(CHECK);
       expect(await close(client, `${THIS_YEAR} - 1`, 'NULL')).toBe(CHECK);
       // This year hasn't ended: no assembly can have approved it yet.
       expect(await close(client, THIS_YEAR)).toBe(CHECK);
@@ -646,6 +645,21 @@ describe('closing a year (accounting spec §3)', () => {
       ).toBe(CHECK);
     });
   });
+
+  it.each(OTHER_ZONES)(
+    "takes an assembly of Spain's today, not of tomorrow, asked from %s",
+    async (zone) => {
+      await inRolledBackTransaction(async (client) => {
+        // Before the zone, which may be in another year.
+        const { rows } = await client.query<{ last: number }>(`SELECT ${THIS_YEAR} - 1 AS last`);
+        const last = String(rows[0]?.last);
+        await client.query("SELECT set_config('TimeZone', $1, true)", [zone]);
+        await asTreasurer(client);
+        expect(await close(client, last, `${SPAINS_TODAY} + 1`)).toBe(CHECK);
+        expect(await close(client, last, SPAINS_TODAY)).toBeNull();
+      });
+    },
+  );
 
   it('refuses a year with drafts, or with an earlier year still open', async () => {
     await inRolledBackTransaction(async (client) => {

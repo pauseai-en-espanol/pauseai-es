@@ -1580,7 +1580,7 @@ CREATE FUNCTION private.content_revision_rules() RETURNS trigger
     SET search_path TO ''
     AS $$
   BEGIN
-    IF NEW.happened_on > current_date THEN
+    IF NEW.happened_on > (now() AT TIME ZONE 'Europe/Madrid')::date THEN
       RAISE EXCEPTION 'an article''s day can''t be in the future' USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
@@ -1887,7 +1887,7 @@ CREATE FUNCTION private.fiscal_year_rules() RETURNS trigger
     END IF;
 
     -- Closing. The table's checks want the assembly's date, after the year; it can't be in the future either.
-    IF NEW.assembly_on > current_date THEN
+    IF NEW.assembly_on > (now() AT TIME ZONE 'Europe/Madrid')::date THEN
       RAISE EXCEPTION 'a year closes after the assembly that approved it has met'
         USING ERRCODE = 'check_violation', CONSTRAINT = 'fiscal_years_assembly_on';
     END IF;

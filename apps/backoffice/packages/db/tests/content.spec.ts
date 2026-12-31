@@ -3,7 +3,7 @@ import type pg from 'pg';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { actAs, errorCode, inRolledBackTransaction } from './db.js';
+import { actAs, errorCode, inRolledBackTransaction, OTHER_ZONES, SPAINS_TODAY } from './db.js';
 import { CONTENT, USERS } from './fixtures.js';
 
 /**
@@ -100,20 +100,24 @@ describe('a revision is history (content spec §3, §5)', () => {
     });
   });
 
-  it("refuses an article's day in the future, and takes today's", async () => {
-    await inRolledBackTransaction(async (client) => {
-      await as(client, USERS.writer);
-      const save = (day: string) =>
-        errorCode(
-          client,
-          `INSERT INTO app.content_revisions (item_id, title, body, happened_on)
+  it.each(OTHER_ZONES)(
+    "refuses an article's day after Spain's today, asked from %s",
+    async (zone) => {
+      await inRolledBackTransaction(async (client) => {
+        await client.query("SELECT set_config('TimeZone', $1, true)", [zone]);
+        await as(client, USERS.writer);
+        const save = (day: string) =>
+          errorCode(
+            client,
+            `INSERT INTO app.content_revisions (item_id, title, body, happened_on)
            VALUES ($1, 'Artículo', 'Texto.', ${day})`,
-          [CONTENT.article],
-        );
-      expect(await save('current_date + 1')).toBe(CHECK);
-      expect(await save('current_date')).toBeNull();
-    });
-  });
+            [CONTENT.article],
+          );
+        expect(await save(`${SPAINS_TODAY} + 1`)).toBe(CHECK);
+        expect(await save(SPAINS_TODAY)).toBeNull();
+      });
+    },
+  );
 });
 
 describe('a publication shows a revision of its own item (content spec §3)', () => {
