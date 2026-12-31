@@ -1,5 +1,12 @@
 # @backoffice/migrations
 
+## 0.32.0
+
+### Minor Changes
+
+- 4b83134: A writing assistant saves drafts of the home page and the menu too, never published by it; and Portada and Menú y pie
+  list what publishing the latest version would change
+
 ## 0.31.0
 
 ### Minor Changes

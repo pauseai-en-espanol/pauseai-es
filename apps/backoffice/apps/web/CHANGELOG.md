@@ -1,5 +1,17 @@
 # @backoffice/web
 
+## 0.49.0
+
+### Minor Changes
+
+- 4b83134: A writing assistant saves drafts of the home page and the menu too, never published by it; and Portada and Menú y pie
+  list what publishing the latest version would change
+
+### Patch Changes
+
+- Updated dependencies [4b83134]
+  - @backoffice/i18n@0.33.0
+
 ## 0.48.0
 
 ### Minor Changes
