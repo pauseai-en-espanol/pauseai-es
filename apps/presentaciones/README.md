@@ -151,6 +151,16 @@ Opciones: `--lang`, `--titulo`, `--subtitulo`, `--ponente`, `--afiliacion` (por 
 (por defecto «Charlas PauseAI», como la lista de YouTube), `--foto`, `--out`. El título salta de línea tras los dos
 puntos o donde se ponga `|`. Si Chrome no está en la ruta habitual de macOS, indícala con la variable `CHROME`.
 
+Para algo que no es una charla, como la bienvenida a nuevos miembros, está el fondo `personas`. Lleva la letra mucho más
+grande, porque Luma enseña la portada a unos 330 px de ancho. `--serie` dice qué es, y sin fecha ni ponente la portada
+sirve para todas las convocatorias:
+
+```bash
+pnpm card --fondo personas --serie "Encuentro online" --titulo "Bienvenida | a nuevos | miembros" \
+  --subtitulo "Conócenos, pregunta y participa" \
+  --out packages/cards/out/bienvenida-nuevos-miembros.png
+```
+
 El fondo de la portada sale del `presentation.json` de la charla (`"fondo"`, ver [Fondos](#fondos)); `--fondo` lo cambia
 para una portada.
 
@@ -198,9 +208,10 @@ charla elige en su `presentation.json`:
 ```
 
 Sin `fondo`, va `neutro`: el azul de la marca con un brillo naranja suave. `enjambre` es el de las charlas del verano de
-2026 (un enjambre de agentes). El color, las fuentes, el logo y la composición no cambian: son la marca y lo que hace
-reconocible la serie. Los fondos están en `packages/cards/fondos.js`; uno nuevo es una función más ahí, que pinta en un
-`<canvas>` y deja el contexto como estaba.
+2026 (un enjambre de agentes). `personas` es el de los encuentros: un marco de personas alrededor del texto, que va
+más grande; está pensado para la portada cuadrada. Lo demás (el color, las fuentes, el logo y la composición) no cambia:
+es la marca y lo que hace reconocible la serie. Los fondos están en `packages/cards/fondos.js`; uno nuevo es una función
+más ahí, que pinta en un `<canvas>` y deja el contexto como estaba.
 
 ## Vídeos de las charlas
 

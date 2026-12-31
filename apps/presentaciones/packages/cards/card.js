@@ -4,6 +4,7 @@
 //   pnpm card ia-fuera-sandbox-euronova-2026-10
 //   pnpm card ia-fuera-sandbox-euronova-2026-10 --subtitulo "La IA de frontera se sale del sandbox" --foto ~/dani.jpg
 //   pnpm card --titulo "Otra charla | en dos líneas" --ponente "Nombre" --afiliacion "PauseAI España"
+//   pnpm card --fondo personas --serie "Encuentro online" --titulo "Bienvenida | a nuevos | miembros"
 //   pnpm card ia-fuera-sandbox-charlas-pauseai-2026-10 --formato youtube --texto "Ya ha|pasado" --subtitulo "Verano 2026" --foto ~/dani.jpg
 //
 // El título salta de línea tras los dos puntos, o donde se ponga «|».
@@ -21,7 +22,7 @@ import { parseArgs, promisify } from 'node:util';
 
 import { ASSETS, capturar, dataUri, escapar } from './captura.js';
 import { semillaDe } from './enjambre.js';
-import { fondo } from './fondos.js';
+import { dejaHueco, fondo } from './fondos.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
@@ -114,19 +115,25 @@ const tituloHtml = escapar(datos.titulo).includes('|')
 const tema = values.fondo ?? meta.fondo;
 const semilla = semillaDe(datos.titulo);
 
+// Con un fondo que deja libre el centro, el texto lo llena: Luma enseña la portada a unos 330 px de ancho.
+const grande = dejaHueco(tema);
+const tituloPx = grande ? 210 : 104;
+const interlinea = grande ? 0.9 : 0.98;
+
 const luma = `<!doctype html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&family=Saira+Condensed:wght@800&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;width:1080px;height:1080px;background:#0f172a;overflow:hidden}
 canvas{position:absolute;inset:0}
 .c{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
-.box{width:840px;background:rgba(15,23,42,.82);border-radius:28px;padding:56px 60px;box-shadow:0 0 80px 40px rgba(15,23,42,.8)}
+.box{width:840px;padding:56px 60px;${grande ? '' : 'background:rgba(15,23,42,.82);border-radius:28px;box-shadow:0 0 80px 40px rgba(15,23,42,.8)'}}
 .logo{height:110px}
 .serie{font-family:Montserrat;font-weight:600;color:#cbd5e1;font-size:28px;letter-spacing:.18em;text-transform:uppercase;margin-top:40px}
-h1{font-family:'Saira Condensed';font-weight:800;color:#ff9416;text-transform:uppercase;font-size:104px;line-height:.98;margin:18px 0 0;letter-spacing:.01em}
+h1{font-family:'Saira Condensed';font-weight:800;color:#ff9416;text-transform:uppercase;font-size:${tituloPx}px;line-height:${interlinea};margin:${datos.serie ? 18 : 48}px 0 0;letter-spacing:.01em}
 .sub{font-family:Montserrat;color:#f1f5f9;font-size:38px;margin-top:26px;opacity:.9}
 .bar{width:110px;height:6px;background:#ff9416;border-radius:3px;margin:36px auto 0}
 .by{display:flex;align-items:center;justify-content:center;gap:22px;font-family:Montserrat;font-weight:600;color:#cbd5e1;font-size:30px;margin-top:30px}
+${grande ? '.box{width:860px;padding:0}.logo{height:136px;display:block;margin:0 auto}.serie{font-size:44px;letter-spacing:.12em;margin-top:34px}.sub{font-size:48px;font-weight:600;margin-top:32px;opacity:1;text-wrap:balance}.by{font-size:42px}' : ''}
 .foto{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #ff9416}
 </style></head><body>
 <canvas id="k" width="1080" height="1080"></canvas>
@@ -135,16 +142,18 @@ h1{font-family:'Saira Condensed';font-weight:800;color:#ff9416;text-transform:up
 ${datos.serie ? `<div class="serie">${escapar(datos.serie)}</div>` : ''}
 <h1 id="t">${tituloHtml}</h1>
 ${datos.subtitulo ? `<div class="sub">${escapar(datos.subtitulo)}</div>` : ''}
-<div class="bar"></div>
+${grande && !datos.ponente ? '' : '<div class="bar"></div>'}
 ${datos.ponente ? `<div class="by">${foto ? `<img class="foto" src="${foto}">` : ''}<span>${escapar([datos.ponente, datos.afiliacion].filter(Boolean).join(' · '))}</span></div>` : ''}
 </div></div>
 <script>
 ${fondo(tema, { ancho: 1080, alto: 1080, puntos: 1200, semilla })}
-// Títulos largos: se reduce la letra hasta que quepan en 3 líneas.
+// Títulos largos: se reduce la letra hasta que quepan en 3 líneas (y, con la letra grande, dentro del marco).
 document.fonts.ready.then(() => {
   const t = document.getElementById('t');
-  let px = 104;
-  while (px > 56 && t.getBoundingClientRect().height > px * 0.98 * 3 + 2) t.style.fontSize = (px -= 4) + 'px';
+  const caja = document.querySelector('.box');
+  let px = ${tituloPx};
+  const sobra = () => t.getBoundingClientRect().height > px * ${interlinea} * 3 + 2${grande ? ' || t.scrollWidth > t.clientWidth || caja.getBoundingClientRect().height > 900' : ''};
+  while (px > 56 && sobra()) t.style.fontSize = (px -= 4) + 'px';
 });
 </script></body></html>`;
 

@@ -7,10 +7,13 @@
 // marco recorta después los huecos de las slides y la cámara con el relleno que haya.
 
 import { enjambre } from './enjambre.js';
+import { personas } from './personas.js';
 
 const FONDOS = {
   // El de la charla del verano de 2026: un enjambre de agentes.
   enjambre,
+  // El de los encuentros (la bienvenida a nuevos miembros): un marco de personas.
+  personas,
   // Sin motivo: el azul de la marca con un brillo naranja suave arriba a la derecha y otro, más tenue, abajo.
   neutro: ({ ancho, alto, intensidad = 1 }) => `
 {
@@ -30,8 +33,12 @@ const FONDOS = {
 export const NOMBRES = Object.keys(FONDOS);
 
 // Los fondos con mucho detalle necesitan una zona lisa detrás del texto pequeño del marco.
-const CON_DETALLE = new Set(['enjambre']);
+const CON_DETALLE = new Set(['enjambre', 'personas']);
 export const necesitaCalma = (nombre = 'neutro') => CON_DETALLE.has(nombre);
+
+// Los que solo ocupan el borde: la portada va sin el recuadro oscuro detrás del texto y con la letra mucho más grande.
+const CON_HUECO = new Set(['personas']);
+export const dejaHueco = (nombre = 'neutro') => CON_HUECO.has(nombre);
 
 export function fondo(nombre = 'neutro', opciones) {
   if (!FONDOS[nombre]) {
