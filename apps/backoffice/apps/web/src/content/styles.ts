@@ -185,6 +185,33 @@ export const linkWarnings = css({
   '& li': { overflowWrap: 'anywhere' },
 });
 
+/** What changed in Spanish since a page was translated, before its fields: what there is to do in it. */
+export const originalChanges = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '3',
+  padding: '4',
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: 'border.attention',
+  borderRadius: 'md',
+  bg: 'bg.attention',
+  color: 'fg.default',
+  marginBlockEnd: '4',
+  '& > ol > li': { bg: 'bg.canvas' },
+});
+/** The original's title and the rest, beside the fields they are translated in. */
+export const originalHead = css({
+  '& > dl': { display: 'flex', flexDirection: 'column', gap: '5', marginBlockStart: '2' },
+  '& dd': { overflowWrap: 'anywhere' },
+});
+/** A page's languages, in its row. */
+export const languages = css({ listStyle: 'none', padding: '0' });
+export const languageName = css({
+  display: 'inline-block',
+  _firstLetter: { textTransform: 'uppercase' },
+});
+
 /** What stops a body from being saved, a line each. */
 export const problems = css({ paddingInlineStart: '5', listStyle: 'disc' });
 

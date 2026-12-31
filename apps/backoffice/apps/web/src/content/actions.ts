@@ -5,6 +5,7 @@ import type { Doubt } from '@backoffice/domain/doubts';
 import type { FeedKind } from '@backoffice/domain/feeds';
 import type { SiteHome } from '@backoffice/domain/home';
 import type { PageCover } from '@backoffice/domain/images';
+import type { TranslationLanguage } from '@backoffice/domain/languages';
 import type { SiteNavigation } from '@backoffice/domain/navigation';
 
 import { MAX_IMAGE_BYTES } from '@backoffice/domain/images';
@@ -25,11 +26,23 @@ export interface RevisionFields {
   cover: PageCover | null;
   authorship: Authorship;
   doubt: Doubt | null;
+  /** A translation's: the version of its original it's made from; the same as before where it isn't said. */
+  translatedFrom?: string;
 }
 
 /** A new page at `path`, with its first revision. */
 export const createContent = (content: RevisionFields & { kind: ContentKind; path: string }) =>
   send('POST', '/api/content', content);
+
+/** A page's or a doubt's translation to a language it hasn't, with its first revision. */
+export const createTranslation = (
+  original: string,
+  translation: RevisionFields & {
+    language: TranslationLanguage;
+    path: string;
+    translatedFrom: string;
+  },
+) => send('POST', `/api/content/${encodeURIComponent(original)}/translations`, translation);
 
 /** A new revision of an item, which becomes its draft. */
 export const saveRevision = (id: string, revision: RevisionFields) =>

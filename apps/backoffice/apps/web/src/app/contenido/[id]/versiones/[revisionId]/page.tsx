@@ -86,7 +86,7 @@ const RevisionPage = async ({
         ) : null}
         <h2 className={styles.h2}>{revision.title}</h2>
         <PageVersion
-          path={item.path}
+          path={item.original?.path ?? item.path}
           page={revision}
           against={against}
           around={around}

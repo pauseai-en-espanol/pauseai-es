@@ -1,5 +1,6 @@
 import type { Doubt, DoubtPage, DoubtTheme, ShownDoubt } from '@backoffice/domain/doubts';
 import type { ImageCredit, PageCover, SiteImage } from '@backoffice/domain/images';
+import type { SiteLanguage } from '@backoffice/domain/languages';
 import type { GoneLink, LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
 
 import {
@@ -10,6 +11,7 @@ import {
 } from '@backoffice/domain/authorship';
 import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
 import { homeProblems, type SiteHome } from '@backoffice/domain/home';
+import { isTranslationLanguage, ORIGINAL_LANGUAGE } from '@backoffice/domain/languages';
 import { navigationProblems, type SiteNavigation } from '@backoffice/domain/navigation';
 
 import { isNullableString, isRecord, isString } from '@/shape';
@@ -27,6 +29,11 @@ export interface ContentSummary {
   id: string;
   kind: ContentKind;
   path: string;
+  language: SiteLanguage;
+  /** What it translates; null for what is in Spanish. */
+  translationOf: string | null;
+  /** Whether the site shows its original in other words than it was translated from. */
+  isBehind: boolean;
   title: string;
   description: string | null;
   cover: PageCover | null;
@@ -75,10 +82,25 @@ export interface RevisionSummary {
   scheduled: boolean;
 }
 
+/** What a translation is of, and what there is to translate (ADR-0005 of the repository). */
+export interface Original {
+  id: string;
+  path: string;
+  /** What the site shows of it or, while it shows none, its draft. */
+  current: Revision;
+  /** The version the translation was made from. */
+  madeFrom: Revision;
+}
+
 export interface ContentItem {
   id: string;
   kind: ContentKind;
   path: string;
+  language: SiteLanguage;
+  /** Null for what is in Spanish. */
+  original: Original | null;
+  /** What it's translated to, one for each language that has it; none of a translation's. */
+  translations: ContentSummary[];
   createdAt: string;
   publishedRevisionId: string | null;
   publishedAt: string | null;
@@ -125,6 +147,10 @@ const parseAuthorship = (value: unknown): Authorship =>
       }
     : NOT_SAID;
 
+/** The API says it since there are translations: while both are released, one before them has none. */
+const parseLanguage = (value: unknown): SiteLanguage =>
+  isTranslationLanguage(value) ? value : ORIGINAL_LANGUAGE;
+
 const parseSummary = (value: unknown): ContentSummary | undefined =>
   isRecord(value) &&
   isString(value.id) &&
@@ -145,6 +171,9 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
         id: value.id,
         kind: value.kind,
         path: value.path,
+        language: parseLanguage(value.language),
+        translationOf: isString(value.translationOf) ? value.translationOf : null,
+        isBehind: value.isBehind === true,
         title: value.title,
         description: isString(value.description) ? value.description : null,
         cover: parseCover(value.cover),
@@ -294,6 +323,15 @@ const parseRevisionSummary = (value: unknown): RevisionSummary | undefined =>
       }
     : undefined;
 
+const parseOriginal = (value: unknown): Original | null => {
+  if (!isRecord(value) || !isString(value.id) || !isString(value.path)) {
+    return null;
+  }
+  const current = parseRevision(value.current);
+  const madeFrom = parseRevision(value.madeFrom);
+  return current && madeFrom ? { id: value.id, path: value.path, current, madeFrom } : null;
+};
+
 /** `GET /api/content/:id`'s body: the item, its draft in full and every revision, the latest first. */
 export const parseContentItem = (body: unknown): ContentItem | undefined => {
   if (
@@ -316,6 +354,9 @@ export const parseContentItem = (body: unknown): ContentItem | undefined => {
         id: body.id,
         kind: body.kind,
         path: body.path,
+        language: parseLanguage(body.language),
+        original: parseOriginal(body.original),
+        translations: every(body.translations ?? [], parseSummary) ?? [],
         createdAt: body.createdAt,
         publishedRevisionId: body.publishedRevisionId,
         publishedAt: body.publishedAt,

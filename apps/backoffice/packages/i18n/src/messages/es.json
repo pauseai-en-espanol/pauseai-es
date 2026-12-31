@@ -2631,6 +2631,47 @@
         "ai": "Traducido con IA"
       }
     },
+    "languages": {
+      "title": "Idiomas",
+      "intro": "Cada traducción es una página aparte, con su dirección, y se publica cuando esté lista.",
+      "names": {
+        "ca": "catalán / valenciano",
+        "gl": "gallego",
+        "eu": "euskera"
+      },
+      "translate": "Traducir",
+      "translateTo": "Traducir al {language}",
+      "shown": "publicada",
+      "notShown": "sin publicar",
+      "earlierShown": "con cambios sin publicar",
+      "behind": "por actualizar",
+      "behindMany": "Traducciones por actualizar ({count}):",
+      "leavesBehind": "El texto en español ha cambiado: al publicarla habrá que actualizar su traducción al {languages}."
+    },
+    "translation": {
+      "newTitle": "Traducir al {language}",
+      "of": "Traducción al {language}",
+      "start": "Empieza con el texto en español: escribe la traducción encima. Así las imágenes, los recuadros y los enlaces se quedan en su sitio.",
+      "inSpanish": "En español",
+      "pathHint": "Empieza por /{language}/ y va en ese idioma. Sale del título; puedes cambiarla.",
+      "bodyHint": "En Markdown. Deja los enlaces a otras páginas de la web con su dirección en español: la web llevará a su traducción cuando la haya.",
+      "madeHint": "La web lo dice bajo el título, junto a cómo se escribió el original.",
+      "madeChoose": "Elige cómo",
+      "madeMissing": "Elige cómo se ha traducido.",
+      "changed": "El texto en español ha cambiado",
+      "changedIntro": "Esto es lo distinto desde que se hizo la traducción: lo tachado se quitó y lo subrayado se añadió.",
+      "upToDate": "La traducción ya recoge estos cambios",
+      "upToDateHint": "Márcalo y guarda, también si no hace falta cambiar nada en ella.",
+      "still": "Todavía en español",
+      "stillOne": "Hay un párrafo igual que en el original:",
+      "stillMany": "Hay {count} párrafos iguales que en el original:",
+      "stillMore": "Y {count} más.",
+      "created": "Traducción creada.",
+      "errors": {
+        "translated": "Ya hay una traducción a ese idioma. Recarga la página para verla.",
+        "languagePath": "La dirección de una traducción empieza por la de su idioma (/ca/, /gl/ o /eu/), y la de una página en español no."
+      }
+    },
     "changes": {
       "label": "Cambios",
       "see": "Ver los cambios",

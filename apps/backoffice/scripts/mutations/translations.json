@@ -1,0 +1,258 @@
+[
+  {
+    "name": "a page is in a language there isn't",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": " CHECK (language IN ('es', 'ca', 'gl', 'eu'))",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page in another language is of none",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "  ADD CONSTRAINT content_items_translation CHECK ((language = 'es') = (translation_of IS NULL)),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page has two translations in a language",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "  ADD CONSTRAINT content_items_one_translation UNIQUE (translation_of, language),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page in Spanish is at another language's address",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "WHEN 'es' THEN path !~ '^/(ca|gl|eu)(/|$)'",
+    "new": "WHEN 'es' THEN true",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation is at an address in Spanish",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "ELSE starts_with(path, '/' || language || '/') END",
+    "new": "ELSE true END",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation is changed to another page's",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "GRANT INSERT (language, translation_of) ON",
+    "new": "GRANT INSERT (language, translation_of), UPDATE (language, translation_of) ON",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation is of another translation",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "i.id = NEW.translation_of AND i.language = 'es' AND",
+    "new": "i.id = NEW.translation_of AND",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a doubt is a page's translation",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": " AND i.kind = NEW.kind AND",
+    "new": " AND",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an article has a translation",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "i.kind = NEW.kind AND i.kind <> 'article')",
+    "new": "i.kind = NEW.kind)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page in Spanish is made from another text",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "      IF NEW.translated_from IS NOT NULL THEN",
+    "new": "      IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation is made from another page's version",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "WHERE r.id = NEW.translated_from AND r.item_id = original_id",
+    "new": "WHERE r.id = NEW.translated_from",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation is made from nothing",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "    IF NOT FOUND THEN\n      RAISE EXCEPTION 'a translation is made",
+    "new": "    IF false THEN\n      RAISE EXCEPTION 'a translation is made",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation doesn't say how it was translated",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "IF NEW.translated_by IS NULL THEN",
+    "new": "IF false THEN",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation says who wrote the original",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "    NEW.written_by := original.written_by;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translated doubt is under a theme of its own",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "    NEW.theme := original.theme;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation holds on to its original's old theme",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "    NEW.theme_id := NULL;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation says whether its description shows",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "    NEW.description_shown := original.description_shown;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation has a day",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "    NEW.happened_on := NULL;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation is signed",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "    NEW.byline := NULL;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation has a cover",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "    NEW.cover_image := NULL;\n    NEW.cover_x := NULL;\n    NEW.cover_y := NULL;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a change of theme or cover leaves a translation behind",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "private.content_words(shown) IS DISTINCT FROM private.content_words(was)",
+    "new": "shown.id <> was.id",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a change of the title leaves no translation behind",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "ARRAY[version.title, ",
+    "new": "ARRAY[",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a change of the description leaves no translation behind",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "version.description, ",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a change of the text leaves no translation behind",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "version.body, ",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a change of the claim leaves no translation behind",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "version.claim, ",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a change of the answer leaves no translation behind",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "version.answer, ",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a change of the sources leaves no translation behind",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "version.sources,",
+    "new": "NULL,",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a change of the keywords leaves no translation behind",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "\n                 version.keywords]",
+    "new": "\n                 NULL]",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site is given a translation's page",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "WHERE i.path = published_content.content_path AND i.translation_of IS NULL",
+    "new": "WHERE i.path = published_content.content_path",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site lists a translation",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "WHERE i.kind = published_index.content_kind AND i.translation_of IS NULL",
+    "new": "WHERE i.kind = published_index.content_kind",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site lists a translated doubt",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "WHERE i.kind = 'doubt' AND i.translation_of IS NULL",
+    "new": "WHERE i.kind = 'doubt'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site is given a translation's pictures",
+    "file": "db/migrations/20261231150000_translations.sql",
+    "old": "WHERE c.translation_of IS NULL\n                       AND (",
+    "new": "WHERE true\n                       AND (",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
+    "cwd": "packages/db"
+  }
+]

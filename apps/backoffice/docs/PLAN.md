@@ -1265,6 +1265,13 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   their addresses, doesn't see the feeds, and can't write over a newer version; and, since a link changed in a menu is
   easy to miss, Portada and Menú y pie now list what publishing the latest version would change, whoever saved it, which
   neither did. The site's other languages will need it too: both are translated.
+- **R139. A page's translations, in the backoffice** (Dani, 2026-12-31: "at least all co-official languages in Spain",
+  "if we make a change in spanish … will there be a warning to review/update rest of translations?", and "go for it" to
+  the proposal; pauseai-es ADR-0005; content spec §3f). Each is an item of its own that knows the version it was made
+  from, so what changed in Spanish since can be shown, and only words count. Claude's: it starts as a copy of the
+  Spanish, since an empty page loses its pictures, boxes and links; being up to date is said by whoever translates and
+  never taken for granted from a save; and Páginas keeps one row for a page, whatever it's translated to. The site
+  shows none yet.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

@@ -54,6 +54,8 @@ Auth, Zod, use-intl, GlitchTip through the Sentry SDKs. Nothing changes with the
   needs them.
 - **Panda CSS and Ark UI** through the shared preset (`packages/ui`), its tokens from `packages/brand`.
 - **Spanish only,** the text in message files read through use-intl, as the backoffice's. No translation pipeline.
+  _(Changed by [ADR-0005](0005-languages-of-the-site.md): the site's pages are translated to Catalan, Galician and
+  Basque, each by whoever takes it on; still none by itself.)_
 - **No database:** content comes from the backoffice's API; pages are static and refreshed when something is
   published ([ADR-0003](0003-site-content.md)).
 - **Content is data, never code:** Markdown and a fixed set of named blocks, rendered on the server. Nothing read

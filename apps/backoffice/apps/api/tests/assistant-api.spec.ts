@@ -658,6 +658,32 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     ).toBe(true);
   });
 
+  it('leave the translations to people', async () => {
+    const original = await pageByHand(writer, freshPath());
+    const path = `/ca${freshPath()}`;
+    const added = await writer.who.send('POST', `/api/content/${original.id}/translations`, {
+      language: 'ca',
+      path,
+      title: 'Pàgina a mà',
+      body: 'Text.',
+      authorship: { written: null, translated: 'people' },
+      translatedFrom: original.revisionId,
+    });
+    expect(added.statusCode, added.body).toBe(201);
+    const { revisionId } = added.json<{ revisionId: string }>();
+    expect((await call(client, 'list_pages')).text).not.toContain(path);
+    for (const [to, base] of [
+      [path, revisionId],
+      [`/ca${freshPath()}`, null],
+    ] as const) {
+      const refused = await call(client, 'save_draft', draft(to, { base_revision: base }));
+      expect([refused.refused, refused.text]).toEqual([
+        true,
+        expect.stringContaining('address for a translation'),
+      ]);
+    }
+  });
+
   it('say what to fix in a body, all at once, and save nothing', async () => {
     const path = freshPath();
     const refused = await call(

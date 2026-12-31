@@ -15,6 +15,7 @@ import {
 import { type ContentProblem, contentProblems, sectionsOf } from '@backoffice/domain/content';
 import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
 import { creditFrom, MAX_IMAGE_ALT, MAX_IMAGE_CREDIT } from '@backoffice/domain/images';
+import { languageOf, ORIGINAL_LANGUAGE } from '@backoffice/domain/languages';
 import { type LinkProblem, linkProblems, lostSections } from '@backoffice/domain/links';
 import { type CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { sql } from 'kysely';
@@ -27,8 +28,8 @@ import {
   type ContentItem,
   createContent,
   getContent,
-  listContent,
   listLinks,
+  listOriginals,
   type RevisionToSave,
   saveRevision,
 } from '../content/content.js';
@@ -306,6 +307,12 @@ export const createAssistantServer = ({
         }),
       );
     };
+    if (languageOf(path) !== ORIGINAL_LANGUAGE) {
+      throw new ToolRefusal(
+        `Nothing was saved: ${path} is an address for a translation, which people write in the backoffice, beside the ` +
+          'page in Spanish.',
+      );
+    }
     const page = await pageAt(trx, path);
     if (!page) {
       if (base !== null) {
@@ -357,7 +364,7 @@ export const createAssistantServer = ({
     },
     async () =>
       act(async (trx) => {
-        const pages = await listContent(trx);
+        const pages = await listOriginals(trx);
         const themes = new Map(
           (await listDoubtPages(trx)).map((page) => [page.id, page.themes.map(({ name }) => name)]),
         );

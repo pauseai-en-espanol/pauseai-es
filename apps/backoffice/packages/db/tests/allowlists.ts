@@ -17,6 +17,8 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.current_channel()',
   'pauseai_backoffice_app private.current_user_id()',
   'pauseai_backoffice_app private.doubt_theme_used(theme uuid)',
+  // Whether a translation is behind its original (ADR-0005 of the repository), an invoker, and the words it compares.
+  'pauseai_backoffice_app private.content_words(version app.content_revisions)',
   // Outreach's private records (PLAN M5, step 6): a rights request's export and lookup, and a departed member's
   // records, for admins; sharing one's own private contact into a team one, for its own person.
   'pauseai_backoffice_app private.export_contact(contact uuid)',
@@ -52,6 +54,7 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.team_card(person uuid)',
   'pauseai_backoffice_app private.team_unposted(chat bigint)',
   'pauseai_backoffice_app private.texts_with_links()',
+  'pauseai_backoffice_app private.words_have_changed(version uuid)',
   // The census form's (ADR-0002 §7): its lists and greeting, and one answer at a time; nothing else.
   'pauseai_backoffice_public private.census_form(token_hash text)',
   'pauseai_backoffice_public private.submit_census(token_hash text, answer jsonb)',

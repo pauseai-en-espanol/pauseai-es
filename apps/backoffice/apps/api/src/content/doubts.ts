@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 /** A doubt as the site's explorer has it, and whether the site shows it: its latest version where it doesn't. */
 export type DoubtSummary = ShownDoubt & { themeId: string | null; published: boolean };
 
-/** Every doubt, by its address, with the page that shows it whether or not the site shows that one yet. */
+/** Every doubt in Spanish, by its address, with the page that shows it whether or not the site shows that one yet. */
 export const listDoubts = async (trx: Transaction<DB>): Promise<DoubtSummary[]> => {
   const { rows } = await sql<DoubtSummary>`
     SELECT i.path, r.title, coalesce(t.name, r.theme) AS theme, r.theme_id AS "themeId", r.claim, r.answer, r.keywords,
@@ -29,12 +29,12 @@ export const listDoubts = async (trx: Transaction<DB>): Promise<DoubtSummary[]> 
       ) r ON true
       LEFT JOIN app.doubt_themes t ON t.id = r.theme_id
       LEFT JOIN app.content_items page ON page.id = t.page_id
-     WHERE i.kind = 'doubt'
+     WHERE i.kind = 'doubt' AND i.translation_of IS NULL
      ORDER BY i.path`.execute(trx);
   return rows;
 };
 
-/** The pages that show doubts, by their address: those with the block in their draft, and any with themes already. */
+/** The pages in Spanish that show doubts, by their address: those with the block in their draft, and any with themes already. */
 export const listDoubtPages = async (trx: Transaction<DB>): Promise<DoubtPage[]> => {
   const { rows } = await sql<DoubtPage & { body: string }>`
     SELECT i.id, i.path, r.title, r.body,
@@ -44,7 +44,7 @@ export const listDoubtPages = async (trx: Transaction<DB>): Promise<DoubtPage[]>
       JOIN LATERAL (
         SELECT * FROM app.content_revisions v WHERE v.item_id = i.id ORDER BY v.created_at DESC, v.id DESC LIMIT 1
       ) r ON true
-     WHERE i.kind = 'page'
+     WHERE i.kind = 'page' AND i.translation_of IS NULL
        AND (r.body LIKE '%::dudas%' OR EXISTS (SELECT 1 FROM app.doubt_themes t WHERE t.page_id = i.id AND NOT t.removed))
      ORDER BY i.path`.execute(trx);
   return rows

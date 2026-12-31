@@ -1465,6 +1465,13 @@ CREATE FUNCTION private.content_item_rules() RETURNS trigger
     IF EXISTS (SELECT 1 FROM app.redirects r WHERE r.from_path = NEW.path) THEN
       RAISE EXCEPTION 'that address redirects' USING ERRCODE = 'check_violation', HINT = 'redirected';
     END IF;
+    -- An article is left in the language it was published in.
+    IF NEW.translation_of IS NOT NULL AND NOT EXISTS (
+         SELECT 1 FROM app.content_items i
+          WHERE i.id = NEW.translation_of AND i.language = 'es' AND i.kind = NEW.kind AND i.kind <> 'article') THEN
+      RAISE EXCEPTION 'a translation is of a page or a doubt in Spanish, and is what that is'
+        USING ERRCODE = 'check_violation', HINT = 'translationOf';
+    END IF;
     RETURN NEW;
   END
   $$;
@@ -1614,6 +1621,136 @@ CREATE FUNCTION private.content_revision_theme() RETURNS trigger
 
 
 ALTER FUNCTION private.content_revision_theme() OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: content_revision_translation(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_revision_translation() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+  DECLARE
+    original_id uuid;
+    original app.content_revisions;
+  BEGIN
+    SELECT i.translation_of INTO original_id FROM app.content_items i WHERE i.id = NEW.item_id;
+    IF original_id IS NULL THEN
+      IF NEW.translated_from IS NOT NULL THEN
+        RAISE EXCEPTION 'only a translation is made from another text''s version'
+          USING ERRCODE = 'check_violation', HINT = 'translatedFrom';
+      END IF;
+      RETURN NEW;
+    END IF;
+    SELECT * INTO original FROM app.content_revisions r WHERE r.id = NEW.translated_from AND r.item_id = original_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'a translation is made from a version of its original'
+        USING ERRCODE = 'check_violation', HINT = 'translatedFrom';
+    END IF;
+    IF NEW.translated_by IS NULL THEN
+      RAISE EXCEPTION 'a translation says how it was translated' USING ERRCODE = 'check_violation', HINT = 'translatedBy';
+    END IF;
+    NEW.written_by := original.written_by;
+    NEW.theme := original.theme;
+    NEW.theme_id := NULL;
+    NEW.description_shown := original.description_shown;
+    NEW.happened_on := NULL;
+    NEW.byline := NULL;
+    NEW.cover_image := NULL;
+    NEW.cover_x := NULL;
+    NEW.cover_y := NULL;
+    RETURN NEW;
+  END
+  $$;
+
+
+ALTER FUNCTION private.content_revision_translation() OWNER TO pauseai_backoffice_owner;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: content_revisions; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.content_revisions (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    item_id uuid NOT NULL,
+    title text NOT NULL,
+    description text,
+    body text NOT NULL,
+    happened_on date,
+    byline text,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    channel text,
+    theme text,
+    claim text,
+    answer text,
+    sources text,
+    keywords text,
+    theme_id uuid,
+    description_shown boolean DEFAULT true NOT NULL,
+    cover_image uuid,
+    cover_x smallint,
+    cover_y smallint,
+    written_by text,
+    translated_by text,
+    translated_from uuid,
+    CONSTRAINT content_revisions_answer_check CHECK (((btrim(answer) <> ''::text) AND (length(answer) <= 3000))),
+    CONSTRAINT content_revisions_assistant_authorship CHECK (
+CASE
+    WHEN (channel IS DISTINCT FROM 'assistant'::text) THEN true
+    WHEN (translated_by IS NULL) THEN (written_by = ANY (ARRAY['people_with_ai'::text, 'ai'::text]))
+    ELSE (translated_by = 'ai'::text)
+END),
+    CONSTRAINT content_revisions_body_check CHECK ((length(body) <= 200000)),
+    CONSTRAINT content_revisions_byline_check CHECK (((btrim(byline) <> ''::text) AND (length(byline) <= 200))),
+    CONSTRAINT content_revisions_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
+    CONSTRAINT content_revisions_claim_check CHECK (((btrim(claim) <> ''::text) AND (length(claim) <= 200))),
+    CONSTRAINT content_revisions_cover CHECK (((num_nonnulls(cover_image, cover_x, cover_y) = ANY (ARRAY[0, 3])) AND ((cover_image IS NULL) OR (theme IS NULL)))),
+    CONSTRAINT content_revisions_cover_x_check CHECK (((cover_x >= 0) AND (cover_x <= 100))),
+    CONSTRAINT content_revisions_cover_y_check CHECK (((cover_y >= 0) AND (cover_y <= 100))),
+    CONSTRAINT content_revisions_description_check CHECK (((btrim(description) <> ''::text) AND (length(description) <= 300))),
+    CONSTRAINT content_revisions_doubt CHECK (
+CASE
+    WHEN (theme IS NULL) THEN ((answer IS NULL) AND (claim IS NULL) AND (sources IS NULL) AND (keywords IS NULL))
+    ELSE ((answer IS NOT NULL) AND (description IS NULL) AND (happened_on IS NULL) AND (byline IS NULL))
+END),
+    CONSTRAINT content_revisions_keywords_check CHECK (((btrim(keywords) <> ''::text) AND (length(keywords) <= 300))),
+    CONSTRAINT content_revisions_sources_check CHECK (((btrim(sources) <> ''::text) AND (length(sources) <= 5000))),
+    CONSTRAINT content_revisions_theme_check CHECK (((btrim(theme) = theme) AND (theme <> ''::text) AND (length(theme) <= 60))),
+    CONSTRAINT content_revisions_theme_id_check CHECK (((theme_id IS NULL) OR (theme IS NOT NULL))),
+    CONSTRAINT content_revisions_title_check CHECK (((btrim(title) <> ''::text) AND (length(title) <= 200))),
+    CONSTRAINT content_revisions_translated_by_check CHECK ((translated_by = ANY (ARRAY['people'::text, 'ai_reviewed'::text, 'ai'::text]))),
+    CONSTRAINT content_revisions_written_by_check CHECK ((written_by = ANY (ARRAY['people'::text, 'people_with_ai'::text, 'ai_reviewed'::text, 'ai'::text])))
+);
+
+
+ALTER TABLE app.content_revisions OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: COLUMN content_revisions.byline; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+COMMENT ON COLUMN app.content_revisions.byline IS 'personal data';
+
+
+--
+-- Name: content_words(app.content_revisions); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.content_words(version app.content_revisions) RETURNS text[]
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+    SELECT ARRAY[version.title, version.description, version.body, version.claim, version.answer, version.sources,
+                 version.keywords]
+  $$;
+
+
+ALTER FUNCTION private.content_words(version app.content_revisions) OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: current_aal(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -2270,10 +2407,6 @@ CREATE FUNCTION private.inherit_privacy() RETURNS trigger
 
 
 ALTER FUNCTION private.inherit_privacy() OWNER TO pauseai_backoffice_owner;
-
-SET default_tablespace = '';
-
-SET default_table_access_method = heap;
 
 --
 -- Name: intake_records; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
@@ -3421,7 +3554,7 @@ CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind 
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
       LEFT JOIN app.doubt_themes t ON t.id = r.theme_id
-     WHERE i.path = published_content.content_path
+     WHERE i.path = published_content.content_path AND i.translation_of IS NULL
   $$;
 
 
@@ -3443,7 +3576,7 @@ CREATE FUNCTION private.published_doubts() RETURNS TABLE(path text, title text, 
       LEFT JOIN app.doubt_themes t ON t.id = r.theme_id
       LEFT JOIN app.content_items page ON page.id = t.page_id
       LEFT JOIN app.content_publications shown ON shown.item_id = page.id
-     WHERE i.kind = 'doubt'
+     WHERE i.kind = 'doubt' AND i.translation_of IS NULL
      ORDER BY i.path
   $$;
 
@@ -3499,9 +3632,11 @@ CREATE FUNCTION private.published_images(images uuid[]) RETURNS TABLE(id uuid, a
     SELECT i.id, i.alt, i.width, i.height, i.credit, i.credit_url
       FROM app.content_images i
      WHERE i.id = ANY (images)
-       AND (EXISTS (SELECT 1 FROM app.content_publications p
+       AND (EXISTS (SELECT 1 FROM app.content_items c
+                      JOIN app.content_publications p ON p.item_id = c.id
                       JOIN app.content_revisions r ON r.id = p.published_revision_id
-                     WHERE strpos(r.body, 'imagen:' || i.id) > 0 OR r.cover_image = i.id)
+                     WHERE c.translation_of IS NULL
+                       AND (strpos(r.body, 'imagen:' || i.id) > 0 OR r.cover_image = i.id))
             OR EXISTS (SELECT 1 FROM app.site_home_publication p
                          JOIN app.site_home_revisions r ON r.id = p.revision_id
                         WHERE strpos(r.document::text, 'imagen:' || i.id) > 0))
@@ -3523,7 +3658,7 @@ CREATE FUNCTION private.published_index(content_kind app.content_kind) RETURNS T
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
-     WHERE i.kind = published_index.content_kind
+     WHERE i.kind = published_index.content_kind AND i.translation_of IS NULL
      ORDER BY coalesce(r.happened_on, (p.published_at AT TIME ZONE 'Europe/Madrid')::date) DESC, i.path
   $$;
 
@@ -4590,6 +4725,26 @@ CREATE FUNCTION private.unsubscribe(token_hash text) RETURNS boolean
 ALTER FUNCTION private.unsubscribe(token_hash text) OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: words_have_changed(uuid); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.words_have_changed(version uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+    SELECT EXISTS (
+      SELECT 1
+        FROM app.content_revisions was
+        JOIN app.content_publications p ON p.item_id = was.item_id
+        JOIN app.content_revisions shown ON shown.id = p.published_revision_id
+       WHERE was.id = words_have_changed.version
+         AND private.content_words(shown) IS DISTINCT FROM private.content_words(was))
+  $$;
+
+
+ALTER FUNCTION private.words_have_changed(version uuid) OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: arrival_channels; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -5080,7 +5235,16 @@ CREATE TABLE app.content_items (
     path text NOT NULL,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT content_items_path_check CHECK (((path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$'::text) AND (length(path) <= 200)))
+    language text DEFAULT 'es'::text NOT NULL,
+    translation_of uuid,
+    CONSTRAINT content_items_language_check CHECK ((language = ANY (ARRAY['es'::text, 'ca'::text, 'gl'::text, 'eu'::text]))),
+    CONSTRAINT content_items_language_path CHECK (
+CASE language
+    WHEN 'es'::text THEN (path !~ '^/(ca|gl|eu)(/|$)'::text)
+    ELSE starts_with(path, (('/'::text || language) || '/'::text))
+END),
+    CONSTRAINT content_items_path_check CHECK (((path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$'::text) AND (length(path) <= 200))),
+    CONSTRAINT content_items_translation CHECK (((language = 'es'::text) = (translation_of IS NULL)))
 );
 
 
@@ -5104,72 +5268,6 @@ CREATE TABLE app.content_publications (
 
 
 ALTER TABLE app.content_publications OWNER TO pauseai_backoffice_owner;
-
---
--- Name: content_revisions; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE TABLE app.content_revisions (
-    id uuid DEFAULT uuidv7() NOT NULL,
-    item_id uuid NOT NULL,
-    title text NOT NULL,
-    description text,
-    body text NOT NULL,
-    happened_on date,
-    byline text,
-    created_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    channel text,
-    theme text,
-    claim text,
-    answer text,
-    sources text,
-    keywords text,
-    theme_id uuid,
-    description_shown boolean DEFAULT true NOT NULL,
-    cover_image uuid,
-    cover_x smallint,
-    cover_y smallint,
-    written_by text,
-    translated_by text,
-    CONSTRAINT content_revisions_answer_check CHECK (((btrim(answer) <> ''::text) AND (length(answer) <= 3000))),
-    CONSTRAINT content_revisions_assistant_authorship CHECK (
-CASE
-    WHEN (channel IS DISTINCT FROM 'assistant'::text) THEN true
-    WHEN (translated_by IS NULL) THEN (written_by = ANY (ARRAY['people_with_ai'::text, 'ai'::text]))
-    ELSE (translated_by = 'ai'::text)
-END),
-    CONSTRAINT content_revisions_body_check CHECK ((length(body) <= 200000)),
-    CONSTRAINT content_revisions_byline_check CHECK (((btrim(byline) <> ''::text) AND (length(byline) <= 200))),
-    CONSTRAINT content_revisions_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
-    CONSTRAINT content_revisions_claim_check CHECK (((btrim(claim) <> ''::text) AND (length(claim) <= 200))),
-    CONSTRAINT content_revisions_cover CHECK (((num_nonnulls(cover_image, cover_x, cover_y) = ANY (ARRAY[0, 3])) AND ((cover_image IS NULL) OR (theme IS NULL)))),
-    CONSTRAINT content_revisions_cover_x_check CHECK (((cover_x >= 0) AND (cover_x <= 100))),
-    CONSTRAINT content_revisions_cover_y_check CHECK (((cover_y >= 0) AND (cover_y <= 100))),
-    CONSTRAINT content_revisions_description_check CHECK (((btrim(description) <> ''::text) AND (length(description) <= 300))),
-    CONSTRAINT content_revisions_doubt CHECK (
-CASE
-    WHEN (theme IS NULL) THEN ((answer IS NULL) AND (claim IS NULL) AND (sources IS NULL) AND (keywords IS NULL))
-    ELSE ((answer IS NOT NULL) AND (description IS NULL) AND (happened_on IS NULL) AND (byline IS NULL))
-END),
-    CONSTRAINT content_revisions_keywords_check CHECK (((btrim(keywords) <> ''::text) AND (length(keywords) <= 300))),
-    CONSTRAINT content_revisions_sources_check CHECK (((btrim(sources) <> ''::text) AND (length(sources) <= 5000))),
-    CONSTRAINT content_revisions_theme_check CHECK (((btrim(theme) = theme) AND (theme <> ''::text) AND (length(theme) <= 60))),
-    CONSTRAINT content_revisions_theme_id_check CHECK (((theme_id IS NULL) OR (theme IS NOT NULL))),
-    CONSTRAINT content_revisions_title_check CHECK (((btrim(title) <> ''::text) AND (length(title) <= 200))),
-    CONSTRAINT content_revisions_translated_by_check CHECK ((translated_by = ANY (ARRAY['people'::text, 'ai_reviewed'::text, 'ai'::text]))),
-    CONSTRAINT content_revisions_written_by_check CHECK ((written_by = ANY (ARRAY['people'::text, 'people_with_ai'::text, 'ai_reviewed'::text, 'ai'::text])))
-);
-
-
-ALTER TABLE app.content_revisions OWNER TO pauseai_backoffice_owner;
-
---
--- Name: COLUMN content_revisions.byline; Type: COMMENT; Schema: app; Owner: pauseai_backoffice_owner
---
-
-COMMENT ON COLUMN app.content_revisions.byline IS 'personal data';
-
 
 --
 -- Name: counterparties; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
@@ -6804,6 +6902,14 @@ ALTER TABLE ONLY app.contacts
 
 ALTER TABLE ONLY app.content_images
     ADD CONSTRAINT content_images_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: content_items content_items_one_translation; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_items
+    ADD CONSTRAINT content_items_one_translation UNIQUE (translation_of, language);
 
 
 --
@@ -9053,6 +9159,13 @@ CREATE TRIGGER transition BEFORE UPDATE ON app.invitations FOR EACH ROW EXECUTE 
 
 
 --
+-- Name: content_revisions translation; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER translation BEFORE INSERT ON app.content_revisions FOR EACH ROW EXECUTE FUNCTION private.content_revision_translation();
+
+
+--
 -- Name: staff unlinks_telegram; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9327,6 +9440,14 @@ ALTER TABLE ONLY app.contacts
 
 
 --
+-- Name: content_items content_items_translation_of_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_items
+    ADD CONSTRAINT content_items_translation_of_fkey FOREIGN KEY (translation_of) REFERENCES app.content_items(id);
+
+
+--
 -- Name: content_publications content_publications_item_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9364,6 +9485,14 @@ ALTER TABLE ONLY app.content_revisions
 
 ALTER TABLE ONLY app.content_revisions
     ADD CONSTRAINT content_revisions_theme_id_fkey FOREIGN KEY (theme_id) REFERENCES app.doubt_themes(id);
+
+
+--
+-- Name: content_revisions content_revisions_translated_from_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.content_revisions
+    ADD CONSTRAINT content_revisions_translated_from_fkey FOREIGN KEY (translated_from) REFERENCES app.content_revisions(id);
 
 
 --
@@ -11562,6 +11691,161 @@ REVOKE ALL ON FUNCTION private.content_revision_theme() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION content_revision_translation(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_revision_translation() FROM PUBLIC;
+
+
+--
+-- Name: TABLE content_revisions; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.item_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(item_id) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.title; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(title) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.description; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(description) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.body; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(body) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.happened_on; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(happened_on) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.byline; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(byline) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.theme; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(theme) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.claim; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(claim) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.answer; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(answer) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.sources; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(sources) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.keywords; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(keywords) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.theme_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(theme_id) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.description_shown; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(description_shown) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.cover_image; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(cover_image) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.cover_x; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(cover_x) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.cover_y; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(cover_y) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.written_by; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(written_by) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.translated_by; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(translated_by) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.translated_from; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(translated_from) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION content_words(version app.content_revisions); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.content_words(version app.content_revisions) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.content_words(version app.content_revisions) TO pauseai_backoffice_app;
+
+
+--
 -- Name: FUNCTION current_aal(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -12250,6 +12534,14 @@ REVOKE ALL ON FUNCTION private.unlink_telegram() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION private.unsubscribe(token_hash text) FROM PUBLIC;
 GRANT ALL ON FUNCTION private.unsubscribe(token_hash text) TO pauseai_backoffice_public;
+
+
+--
+-- Name: FUNCTION words_have_changed(version uuid); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.words_have_changed(version uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.words_have_changed(version uuid) TO pauseai_backoffice_app;
 
 
 --
@@ -13058,6 +13350,20 @@ GRANT INSERT(path),UPDATE(path) ON TABLE app.content_items TO pauseai_backoffice
 
 
 --
+-- Name: COLUMN content_items.language; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(language) ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_items.translation_of; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(translation_of) ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
 -- Name: TABLE content_publications; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -13090,139 +13396,6 @@ GRANT INSERT(scheduled_revision_id),UPDATE(scheduled_revision_id) ON TABLE app.c
 --
 
 GRANT INSERT(publish_at),UPDATE(publish_at) ON TABLE app.content_publications TO pauseai_backoffice_app;
-
-
---
--- Name: TABLE content_revisions; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT SELECT ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.item_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(item_id) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.title; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(title) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.description; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(description) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.body; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(body) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.happened_on; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(happened_on) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.byline; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(byline) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.theme; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(theme) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.claim; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(claim) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.answer; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(answer) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.sources; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(sources) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.keywords; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(keywords) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.theme_id; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(theme_id) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.description_shown; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(description_shown) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.cover_image; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(cover_image) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.cover_x; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(cover_x) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.cover_y; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(cover_y) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.written_by; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(written_by) ON TABLE app.content_revisions TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_revisions.translated_by; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(translated_by) ON TABLE app.content_revisions TO pauseai_backoffice_app;
 
 
 --

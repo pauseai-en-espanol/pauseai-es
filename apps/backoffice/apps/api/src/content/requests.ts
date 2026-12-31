@@ -40,10 +40,29 @@ export const ID_PARAMS = { type: 'object', properties: { id: UUID }, required: [
  * from a page's address, or to an address without one; a new page at an address that redirects. And a version with a
  * doubt's fields of what isn't one, or without them of one that is (migration doubts). And a picture deleted while a page
  * has it, or a page with one there isn't (migration content_images). And a theme removed while a doubt is under it, or an
- * older version of a doubt shown again under one that is gone (migration doubt_themes).
+ * older version of a doubt shown again under one that is gone (migration doubt_themes). And a second translation to a
+ * language, one of what has none, one made from another text's version, and an address that isn't its language's
+ * (migration translations).
  */
 const contentRefusal = (error: unknown): Refusal | undefined => {
-  const { code, hint } = (error ?? {}) as { code?: unknown; hint?: unknown };
+  const { code, hint, constraint } = (error ?? {}) as Record<
+    'code' | 'constraint' | 'hint',
+    unknown
+  >;
+  if (constraint === 'content_items_one_translation') {
+    return new Refusal(409, 'translated');
+  }
+  if (constraint === 'content_items_language_path') {
+    return new Refusal(400, 'languagePath');
+  }
+  const wrong = {
+    translationOf: 'id',
+    translatedFrom: 'translatedFrom',
+    translatedBy: 'authorship',
+  }[String(hint)];
+  if (code === '23514' && wrong !== undefined) {
+    return new Refusal(400, 'invalid', { field: wrong });
+  }
   if (code === '23514' && (hint === 'pageThere' || hint === 'noPage' || hint === 'redirected')) {
     return new Refusal(409, hint);
   }

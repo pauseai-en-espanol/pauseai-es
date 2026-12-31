@@ -9,11 +9,20 @@ import type { ContentSummary } from './types';
 
 import { DoubtThemes } from './DoubtThemes';
 import { ItemCells } from './ItemCells';
+import { LanguagesCell } from './Languages';
 import { themesText } from './themes-text';
 
 const t = getTranslator();
 
-const DoubtTable = ({ doubts }: { doubts: readonly ContentSummary[] }) => (
+type Translations = ReadonlyMap<string | null, ContentSummary[]>;
+
+const DoubtTable = ({
+  doubts,
+  translations,
+}: {
+  doubts: readonly ContentSummary[];
+  translations: Translations;
+}) => (
   <div className={styles.tableWrap}>
     <table className={styles.table}>
       <thead>
@@ -22,6 +31,7 @@ const DoubtTable = ({ doubts }: { doubts: readonly ContentSummary[] }) => (
           <th scope="col">{t('content.made.label')}</th>
           <th scope="col">{t('content.columns.state')}</th>
           <th scope="col">{t('content.columns.saved')}</th>
+          {translations.size === 0 ? null : <th scope="col">{t('content.languages.title')}</th>}
         </tr>
       </thead>
       <tbody>
@@ -33,6 +43,9 @@ const DoubtTable = ({ doubts }: { doubts: readonly ContentSummary[] }) => (
               </Link>
             </th>
             <ItemCells item={item} />
+            {translations.size === 0 ? null : (
+              <LanguagesCell translations={translations.get(item.id)} />
+            )}
           </tr>
         ))}
       </tbody>
@@ -44,11 +57,13 @@ const DoubtTable = ({ doubts }: { doubts: readonly ContentSummary[] }) => (
 export const PageDoubts = ({
   page,
   items,
+  translations,
   canChange,
 }: {
   page: DoubtPage;
   /** Everything there is, the doubts among it. */
   items: readonly ContentSummary[];
+  translations: Translations;
   /** Publicación. */
   canChange: boolean;
 }) => {
@@ -57,7 +72,11 @@ export const PageDoubts = ({
     .toSorted((a, b) => a.title.localeCompare(b.title, 'es', { ignorePunctuation: true }));
   const themes = page.themes.map((theme) => {
     const own = doubts.filter((doubt) => doubt.theme === theme.name);
-    return { ...theme, count: own.length, list: <DoubtTable doubts={own} /> };
+    return {
+      ...theme,
+      count: own.length,
+      list: <DoubtTable doubts={own} translations={translations} />,
+    };
   });
   return (
     <section aria-labelledby="dudas">

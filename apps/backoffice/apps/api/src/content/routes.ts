@@ -7,6 +7,7 @@ import { type Authorship, TRANSLATED_BY, WRITTEN_BY } from '@backoffice/domain/a
 import { contentProblems } from '@backoffice/domain/content';
 import { madridToday } from '@backoffice/domain/days';
 import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
+import { TRANSLATION_LANGUAGES, type TranslationLanguage } from '@backoffice/domain/languages';
 import {
   type NavigationProblem,
   navigationProblems,
@@ -20,6 +21,7 @@ import {
   CONTENT_PATH,
   type ContentKind,
   createContent,
+  createTranslation,
   getContent,
   getRevision,
   linkedItems,
@@ -117,6 +119,8 @@ const REVISION_PROPERTIES = {
   },
 } as const;
 const REVISION_REQUIRED = ['title', 'body'] as const;
+/** A translation's: the version of its original it was made from (ADR-0005 of the repository). */
+const TRANSLATED_FROM = { translatedFrom: UUID } as const;
 
 interface RevisionBody {
   title: string;
@@ -130,6 +134,8 @@ interface RevisionBody {
   cover?: PageCover | null;
   /** The same. */
   authorship?: Authorship;
+  /** The same, a translation's. */
+  translatedFrom?: string;
   doubt?: (Pick<Doubt, 'answer'> & Partial<Doubt>) | null;
 }
 
@@ -232,6 +238,7 @@ const revisionOf = (body: RevisionBody): RevisionToSave => {
     byline: optional(body.byline),
     cover: body.cover,
     authorship: body.authorship,
+    translatedFrom: body.translatedFrom,
     doubt: doubtOf(body.doubt),
   };
 };
@@ -308,6 +315,39 @@ export const contentRoutes =
         ),
     );
 
+    scope.post<{
+      Params: { id: string };
+      Body: RevisionBody & { language: TranslationLanguage; path: string; translatedFrom: string };
+    }>(
+      '/content/:id/translations',
+      {
+        ...guarded,
+        schema: {
+          params: ID_PARAMS,
+          body: {
+            type: 'object',
+            properties: {
+              language: { type: 'string', enum: [...TRANSLATION_LANGUAGES] },
+              path: { type: 'string', maxLength: 200, pattern: CONTENT_PATH },
+              ...REVISION_PROPERTIES,
+              ...TRANSLATED_FROM,
+            },
+            required: ['language', 'path', 'translatedFrom', ...REVISION_REQUIRED],
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request, reply) =>
+        signedIn(request, reply, async (db, actor) => {
+          const { language, path, translatedFrom } = request.body;
+          const revision = { ...revisionOf(request.body), translatedFrom };
+          const created = await content(db, actor, (trx) =>
+            createTranslation(trx, request.params.id, language, path, revision),
+          );
+          return reply.code(201).send(found(created));
+        }),
+    );
+
     scope.post<{ Params: { id: string }; Body: RevisionBody }>(
       '/content/:id/revisions',
       {
@@ -316,7 +356,7 @@ export const contentRoutes =
           params: ID_PARAMS,
           body: {
             type: 'object',
-            properties: REVISION_PROPERTIES,
+            properties: { ...REVISION_PROPERTIES, ...TRANSLATED_FROM },
             required: [...REVISION_REQUIRED],
             additionalProperties: false,
           },

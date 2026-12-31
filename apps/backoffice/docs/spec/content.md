@@ -60,9 +60,12 @@ mutations (`scripts/mutations/content.json`). Nothing is deleted, but a picture 
 | `id`                       | `uuid`             | `uuidv7()`                                                               |
 | `kind`                     | `app.content_kind` | `page` (stands alone), `article` (dated, unused: §3b) or `doubt` (§3d)   |
 | `path`                     | `text`             | Unique: `/pausa`, `/riesgos/empleo`; lower case segments, single hyphens |
+| `language`                 | `text`             | `es`, or the language it's translated to: `ca`, `gl` or `eu` (§3f)       |
+| `translation_of`           | `uuid`, null       | What it translates; null for what is in Spanish                          |
 | `created_by`, `created_at` | as everywhere      | Stamped                                                                  |
 
-Its kind is fixed once written. An address is in Spanish (pauseai-es PLAN D12). Publicación may move it to another,
+Its kind is fixed once written, and so are its language and what it translates. An address is in Spanish (pauseai-es PLAN
+D12), a translation's in its own language and under it (`/ca/proposta`). Publicación may move it to another,
 and its old address then redirects to the new one, in the same transaction (`app.redirects`, below).
 
 ### `app.content_revisions`: every saved version, append-only (C1, built)
@@ -80,6 +83,7 @@ and its old address then redirects to the new one, in the same transaction (`app
 | `written_by`, `translated_by`                     | `text`, null  | How it was made (§3e); null where nobody has said it                   |
 | `theme_id`                                        | `uuid`, null  | The theme a doubt is under (§3d)                                       |
 | `theme`, `claim`, `answer`, `sources`, `keywords` | `text`, null  | A doubt's own (§3d), and null for what isn't one                       |
+| `translated_from`                                 | `uuid`, null  | The version of its original a translation's was made from (§3f)        |
 | `channel`                                         | `text`        | `web`, or `assistant` for a writing assistant's (ADR-0008); stamped    |
 | `created_by`, `created_at`                        | as everywhere | Stamped                                                                |
 
@@ -382,6 +386,35 @@ of a line some pages had by hand at their end.
   so, whatever the API does. Whoever has read what it did says it in the editor.
 - **It's under the title,** after the description, in words with an icon beside them: never by the icon or a colour
   alone. A page's drawing has it, so the staff app's preview does too (`packages/site-ui`, `Made.tsx`).
+
+## 3f. The languages
+
+The site is written in Spanish and translated to Catalan (one text for Valencian too), Galician and Basque
+(pauseai-es ADR-0005; PLAN R139). **A translation is an item of its own** that says which page or doubt it translates,
+one for each language: the editor, the versions, «Cambios», publishing and moving are the same for it. Articles, none of
+which is written now, have none.
+
+- **Each of its versions says which of its original's it was made from.** What isn't words is the original's, whatever is
+  sent: its cover, its theme, whether the description shows, and how it was written. How it was translated is its own,
+  and has to be said.
+- **It's behind** (`private.words_have_changed`) while the site shows its original in other words than those it was made
+  from: its title, description, text, or a doubt's own fields. A new cover, theme or label leaves none behind. It's
+  behind from the moment the Spanish is published, not while it's a draft.
+- **It starts as a copy of the Spanish,** to be written over, so its pictures, blocks and links stay where they are; what
+  is still word for word as in Spanish is listed under the text, and stops nothing, since a quote may stay as it is. Its
+  address comes from its title, under its section's own translation where there is one.
+- **Its editor has the Spanish beside it** instead of the preview, which is in «Vista previa»: as the site shows it or,
+  while it shows none, its draft. Above, what changed there since, and a tick for whoever translates to say that the
+  translation has it. Saving without it changes the words and leaves it behind.
+- **Páginas has a row for each page in Spanish,** with the languages it's in once there's any, what each needs (sin
+  publicar, con cambios sin publicar, por actualizar), and how many are behind. A page's own screen has them all in
+  «Idiomas», with where to start each. A translated doubt is in its doubt's row.
+- **Links stay with their Spanish address,** in the text and in what offers them: the site takes them to the translation
+  where there's one.
+- **The writing assistant** doesn't see the translations, nor writes any, until the translating with AI is built.
+
+**Not built yet:** the site shows no translation, whatever is published (step 3 of the ADR); then the short texts (the
+menu, the footer, the home page, the notices, the themes and the pictures' descriptions) and «Traducir con IA».
 
 ## 4. Writing: Markdown and named blocks
 

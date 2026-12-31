@@ -3,12 +3,14 @@
 import { NOT_SAID } from '@backoffice/domain/authorship';
 import { contentProblems, inSectionOrder, sectionOrderIn } from '@backoffice/domain/content';
 import { type DoubtPage, doubtProblems } from '@backoffice/domain/doubts';
+import { translationPath } from '@backoffice/domain/languages';
 import { contentNarrow, paper } from '@pauseai-es/site-ui/look';
 import { cx } from '@styled-system/css';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useDeferredValue, useMemo, useState } from 'react';
 
 import { describedBy } from '@/auth/client';
+import { fill } from '@/fill';
 import { FormError } from '@/ui/FormError';
 import * as ui from '@/ui/styles';
 import { useUnsaved } from '@/ui/use-unsaved';
@@ -19,7 +21,7 @@ import type { SiteAround } from './data';
 import type { NavigationText } from './navigation-text';
 import type { ContentKind, Revision } from './types';
 
-import { createContent, type RevisionFields, saveRevision } from './actions';
+import { createContent, createTranslation, type RevisionFields, saveRevision } from './actions';
 import { coverChange, madeChanges, type Written } from './compare';
 import { ComparedChanges } from './ComparedChanges';
 import { CoverField } from './CoverField';
@@ -44,6 +46,13 @@ import { SITE_PATH } from './path';
 import { SiteSize } from './SiteFrame';
 import * as styles from './styles';
 import { type ContentText, problemText } from './text';
+import { startOf, stillInSpanish, type Translation, wordChanges } from './translation';
+import {
+  OriginalChanges,
+  OriginalHead,
+  StillInSpanish,
+  TranslatedField,
+} from './TranslationFields';
 import { useLater } from './use-later';
 import { useSiteSize } from './use-site-size';
 import { useAgainst, useView, type View } from './use-view';
@@ -58,12 +67,16 @@ const doubtsRoot = (page: DoubtPage | undefined): string => (page ? `${page.path
  * description and body, or a doubt's own fields, with what the API would refuse listed as it's typed, and beside it the page as the site would show it. The
  * same page can be seen whole, within the site, and by what changes in it from another version, saved or not. Saving is a new
  * revision, which becomes the draft; publishing is separate (PublishButtons).
+ *
+ * A translation (ADR-0005 of the repository) has its original beside it instead, with what changed there since; its
+ * cover, its theme and how it was written are the original's.
  */
 export const ContentEditor = ({
   kind = 'page',
   item,
   doubtPageId,
   against = null,
+  translation = null,
   around,
   text,
   siteText,
@@ -75,6 +88,8 @@ export const ContentEditor = ({
   item: { id: string; path: string; draft: Revision } | null;
   /** What it's compared with; none for a new one. */
   against?: Against | null;
+  /** What it translates; none for what is in Spanish. */
+  translation?: Translation | null;
   around: SiteAround;
   text: ContentText;
   siteText: NavigationText;
@@ -84,17 +99,33 @@ export const ContentEditor = ({
   const isDoubt = kind === 'doubt';
   const { doubtPages } = around;
   const links = useLater(around.links);
+  const original = translation?.original;
+  const start = !item && translation ? startOf(translation) : null;
+  const draft = item?.draft ?? start?.draft;
   const [path, setPath] = useState(
     item?.path ??
+      start?.path ??
       (isDoubt ? doubtsRoot(doubtPages.find(({ id }) => id === doubtPageId) ?? doubtPages[0]) : ''),
   );
-  const [title, setTitle] = useState(item?.draft.title ?? '');
-  const [description, setDescription] = useState(item?.draft.description ?? '');
-  const [descriptionShown, setDescriptionShown] = useState(item?.draft.descriptionShown ?? true);
-  const [body, setBody] = useState(item?.draft.body ?? '');
-  const [cover, setCover] = useState(item?.draft.cover ?? null);
-  const [authorship, setAuthorship] = useState(item?.draft.authorship ?? NOT_SAID);
-  const [doubt, setDoubt] = useState(() => draftOf(item?.draft.doubt ?? null, doubtPages));
+  // A new translation's follows its title until someone writes another.
+  const [isPathWritten, setPathWritten] = useState(false);
+  const [title, setTitle] = useState(draft?.title ?? '');
+  const [description, setDescription] = useState(draft?.description ?? '');
+  const [descriptionShown, setDescriptionShown] = useState(draft?.descriptionShown ?? true);
+  const [body, setBody] = useState(draft?.body ?? '');
+  const [cover, setCover] = useState(draft?.cover ?? null);
+  const [authorship, setAuthorship] = useState(draft?.authorship ?? NOT_SAID);
+  /** A doubt's fields as saved, under the theme its original has where it's a translation. */
+  const doubtSaved = () =>
+    draftOf(
+      draft?.doubt
+        ? { ...draft.doubt, ...(original && { themeId: original.current.doubt?.themeId ?? null }) }
+        : null,
+      doubtPages,
+    );
+  const [doubt, setDoubt] = useState(doubtSaved);
+  /** Whether the translation says what the original says now; for whoever translates to say. */
+  const [isUpToDate, setUpToDate] = useState(false);
   // What stopped the last save, as it was then: the alert isn't rewritten (and re-announced) at every keystroke.
   const [stopped, setStopped] = useState<string>();
   const base = item ? `contenido-${item.id}` : 'contenido-nuevo';
@@ -127,15 +158,21 @@ export const ContentEditor = ({
       body !== item.draft.body ||
       coverChange(item.draft.cover, cover) !== undefined ||
       madeChanges(item.draft.authorship, authorship).length > 0 ||
-      (isDoubt && !isSameDoubt(doubt, draftOf(item.draft.doubt, doubtPages))));
+      isUpToDate ||
+      (isDoubt && !isSameDoubt(doubt, doubtSaved())));
 
   /** A new one's, which is unsaved from its first word. */
   const isBegun =
     item === null &&
-    (cover !== null ||
-      [title, description, body, doubt.claim, doubt.answer, doubt.sources, doubt.keywords].some(
-        (one) => one.trim() !== '',
-      ));
+    (start
+      ? title !== start.draft.title ||
+        body !== start.draft.body ||
+        optional(description) !== start.draft.description ||
+        (isDoubt && !isSameDoubt(doubt, doubtSaved()))
+      : cover !== null ||
+        [title, description, body, doubt.claim, doubt.answer, doubt.sources, doubt.keywords].some(
+          (one) => one.trim() !== '',
+        ));
   useUnsaved(isUnsaved || isBegun, words.leave);
 
   const changeBody = (next: string) => {
@@ -143,17 +180,41 @@ export const ContentEditor = ({
     setBody(next);
   };
 
+  const changeTitle = (next: string) => {
+    setTitle(next);
+    if (start && translation && !isPathWritten) {
+      setPath(translationPath(translation.language, translation.section, next));
+    }
+  };
+
+  const changePath = (next: string) => {
+    setPathWritten(true);
+    setPath(next);
+  };
+
   const changeDoubt = (next: DoubtDraft) => {
     setStopped(undefined);
     setDoubt(next);
     // A new one's address goes under the page its theme is of, unless it's written already.
     const page = themeIn(doubtPages, next.themeId)?.page;
-    if (!item && page && doubtPages.some((one) => path === doubtsRoot(one))) {
+    if (!item && !translation && page && doubtPages.some((one) => path === doubtsRoot(one))) {
       setPath(doubtsRoot(page));
     }
   };
 
   const address = path.trim();
+  // The site has the pages around a translation that its original has around it.
+  const place = original?.path ?? address;
+  const madeFrom = translation?.madeFrom ?? null;
+  const now = original?.current;
+  const originalChanges = useMemo(
+    () => (madeFrom && now ? wordChanges(madeFrom, now) : []),
+    [madeFrom, now],
+  );
+  const untranslated = useMemo(
+    () => (translation ? stillInSpanish(translation, written) : []),
+    [translation, written],
+  );
   const above = (one: string) => one.slice(0, one.lastIndexOf('/'));
   const shown = around.pages.filter((page) => page.kind === 'page' && page.published);
   const order = isDoubt ? undefined : sectionOrderIn(written.body);
@@ -182,8 +243,12 @@ export const ContentEditor = ({
       return isDoubt ? text.doubt.questionMissing : words.titleMissing;
     }
     const missing = isDoubt ? doubtMissing(doubt) : undefined;
-    if (missing) {
+    // A translation's theme is its original's, not for whoever translates it to put right.
+    if (missing && !(translation && missing === 'theme')) {
       return text.doubt.missing[missing];
+    }
+    if (translation && authorship.translated === null) {
+      return text.translation.madeMissing;
     }
     const wrong = [...(ofDoubt.answer ?? []), ...problems, ...(ofDoubt.sources ?? [])];
     return wrong.length === 0
@@ -213,13 +278,32 @@ export const ContentEditor = ({
       doubt: isDoubt ? doubtOf(doubt) : null,
     };
     if (item) {
-      await write.run(() => saveRevision(item.id, fields), { done: words.saved });
+      // With nothing new in Spanish, it's made from what is there now, whatever version it is.
+      const translatedFrom =
+        now && (isUpToDate || originalChanges.length === 0) ? { translatedFrom: now.id } : {};
+      const saved = await write.run(() => saveRevision(item.id, { ...fields, ...translatedFrom }), {
+        done: words.saved,
+      });
+      if (saved?.ok) {
+        setUpToDate(false);
+      }
       return;
     }
-    const answer = await write.run(() => createContent({ kind, path: address, ...fields }), {
-      done: isDoubt ? text.doubt.created : words.created,
-      refresh: false,
-    });
+    const answer = await write.run(
+      () =>
+        translation && now
+          ? createTranslation(translation.original.id, {
+              ...fields,
+              language: translation.language,
+              path: address,
+              translatedFrom: now.id,
+            })
+          : createContent({ kind, path: address, ...fields }),
+      {
+        done: translation ? text.translation.created : isDoubt ? text.doubt.created : words.created,
+        refresh: false,
+      },
+    );
     const id = answer?.ok ? answer.body.id : undefined;
     if (typeof id === 'string') {
       router.push(`/contenido/${encodeURIComponent(id)}`);
@@ -237,7 +321,9 @@ export const ContentEditor = ({
     <MarkdownField
       id={`${base}-texto`}
       label={isDoubt ? text.doubt.body : words.body}
-      hint={isDoubt ? text.doubt.bodyHint : words.bodyHint}
+      hint={
+        translation ? text.translation.bodyHint : isDoubt ? text.doubt.bodyHint : words.bodyHint
+      }
       value={body}
       onChange={changeBody}
       problems={problems}
@@ -274,7 +360,7 @@ export const ContentEditor = ({
       {view === 'previa' ? (
         <section aria-label={words.preview}>
           <PageOnSite
-            path={address}
+            path={place}
             page={written}
             around={around}
             narrow={narrow}
@@ -286,14 +372,24 @@ export const ContentEditor = ({
         <section aria-label={text.changes.label}>
           <ComparedChanges
             {...{ against, compared, around, narrow, text, siteText }}
-            path={address}
+            path={place}
             page={written}
             onNarrow={setNarrow}
           />
         </section>
       ) : (
         <>
-          <div className={isDoubt ? undefined : styles.head}>
+          {start ? <p className={ui.text}>{text.translation.start}</p> : null}
+          {originalChanges.length === 0 ? null : (
+            <OriginalChanges
+              id={base}
+              changes={originalChanges}
+              isUpToDate={isUpToDate}
+              onUpToDate={setUpToDate}
+              text={text}
+            />
+          )}
+          <div className={isDoubt && !translation ? undefined : styles.head}>
             <div className={styles.fields}>
               {item ? null : (
                 <div className={ui.field}>
@@ -305,7 +401,7 @@ export const ContentEditor = ({
                     name="path"
                     className={ui.input}
                     value={path}
-                    onChange={(event) => setPath(event.target.value)}
+                    onChange={(event) => changePath(event.target.value)}
                     required
                     maxLength={200}
                     autoCapitalize="none"
@@ -316,7 +412,11 @@ export const ContentEditor = ({
                     )}
                   />
                   <span id={`${base}-direccion-pista`} className={ui.hint}>
-                    {isDoubt ? text.doubt.pathHint : words.pathHint}
+                    {translation
+                      ? fill(text.translation.pathHint, { language: translation.language })
+                      : isDoubt
+                        ? text.doubt.pathHint
+                        : words.pathHint}
                   </span>
                 </div>
               )}
@@ -329,7 +429,7 @@ export const ContentEditor = ({
                   name="title"
                   className={ui.input}
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  onChange={(event) => changeTitle(event.target.value)}
                   required
                   maxLength={200}
                   aria-describedby={error ? errorId : undefined}
@@ -341,7 +441,7 @@ export const ContentEditor = ({
                   draft={doubt}
                   onChange={changeDoubt}
                   errorId={error ? errorId : undefined}
-                  pages={doubtPages}
+                  pages={translation ? null : doubtPages}
                   text={text}
                 />
               ) : (
@@ -361,25 +461,40 @@ export const ContentEditor = ({
                   <span id={`${base}-descripcion-pista`} className={ui.hint}>
                     {words.descriptionHint}
                   </span>
-                  <label className={ui.checkbox}>
-                    <input
-                      type="checkbox"
-                      checked={descriptionShown}
-                      onChange={(event) => setDescriptionShown(event.target.checked)}
-                    />
-                    {words.descriptionShown}
-                  </label>
+                  {translation ? null : (
+                    <label className={ui.checkbox}>
+                      <input
+                        type="checkbox"
+                        checked={descriptionShown}
+                        onChange={(event) => setDescriptionShown(event.target.checked)}
+                      />
+                      {words.descriptionShown}
+                    </label>
+                  )}
                 </div>
               )}
-              <MadeFields
-                id={`${base}-hecha`}
-                authorship={authorship}
-                onChange={setAuthorship}
-                isAssistants={item?.draft.byAssistant ?? false}
-                text={text.made}
-              />
+              {translation ? (
+                <TranslatedField
+                  id={`${base}-traducida`}
+                  translated={authorship.translated}
+                  onChange={(translated) => setAuthorship({ ...authorship, translated })}
+                  errorId={error ? errorId : undefined}
+                  isAssistants={item?.draft.byAssistant ?? false}
+                  text={text}
+                />
+              ) : (
+                <MadeFields
+                  id={`${base}-hecha`}
+                  authorship={authorship}
+                  onChange={setAuthorship}
+                  isAssistants={item?.draft.byAssistant ?? false}
+                  text={text.made}
+                />
+              )}
             </div>
-            {isDoubt ? null : (
+            {original ? (
+              <OriginalHead original={original.current} text={text} />
+            ) : isDoubt ? null : (
               <CoverField
                 id={`${base}-imagen`}
                 cover={cover}
@@ -409,13 +524,14 @@ export const ContentEditor = ({
               ) : (
                 bodyField
               )}
+              <StillInSpanish id={base} pieces={untranslated} text={text.translation} />
               {linkWarnings}
             </div>
             <section aria-labelledby={`${base}-vista-previa`} className={ui.field}>
               <h2 id={`${base}-vista-previa`} className={ui.label}>
-                {words.preview}
+                {original ? text.translation.inSpanish : words.preview}
               </h2>
-              {body.trim() === '' && (!isDoubt || doubt.answer.trim() === '') ? (
+              {!original && body.trim() === '' && (!isDoubt || doubt.answer.trim() === '') ? (
                 <p className={ui.hint}>{words.previewEmpty}</p>
               ) : (
                 <div
@@ -427,13 +543,13 @@ export const ContentEditor = ({
                 >
                   <div className={cx(contentNarrow, styles.besideRoom)}>
                     <PagePreview
-                      path={address}
-                      page={written}
+                      path={place}
+                      page={original?.current ?? written}
                       pages={around.pages}
                       doubts={around.doubts}
                       images={around.library.images}
                       narrow
-                      onBody={changeBody}
+                      onBody={original ? undefined : changeBody}
                       text={text.blocks}
                     />
                   </div>

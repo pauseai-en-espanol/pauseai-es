@@ -296,6 +296,11 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   again), with a limit of size and time, and with no cookie, credential or word of who asks. The network policy lets
   the API and that job out to the internet on 443, and keeps the job from the rest of the cluster but the database and
   the site. Pictures are drawn anew before they are kept.
+- **The translations** (M7, [content spec](../spec/content.md) §3f) are pages and doubts like the rest, under the same
+  policies: the app role may also insert their language, what they translate and the version they were made from, and
+  change none of the three. Two invokers it runs, `private.content_words(revision)` and
+  `private.words_have_changed(version)`, say whether one is behind, and reach nothing its policies don't. The site's
+  functions leave the translations out until it has pages for them.
 - **The site's links to other sites** (M7, [content spec](../spec/content.md) §4) are looked at each night by a job, to
   say which lead nowhere any more. Three `SECURITY DEFINER` functions for the app role outside any actor (they refuse
   any channel): `private.texts_with_links()`, what the site shows, which anyone reads there; `private.links_to_check(links)`,

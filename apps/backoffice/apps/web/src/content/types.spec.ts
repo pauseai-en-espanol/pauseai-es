@@ -1,7 +1,14 @@
 import { emptyHome } from '@backoffice/domain/home';
 import { describe, expect, it } from 'vitest';
 
-import { parseFeeds, parseHome, parseHomeRevision, parseRevision } from './types';
+import {
+  parseContentItem,
+  parseContentList,
+  parseFeeds,
+  parseHome,
+  parseHomeRevision,
+  parseRevision,
+} from './types';
 
 const saved = {
   savedAt: '2026-12-28T10:00:00Z',
@@ -57,6 +64,70 @@ describe('how a version was made', () => {
     expect(made({ written: 'nobody', translated: 'ai' })).toEqual({
       written: null,
       translated: 'ai',
+    });
+  });
+});
+
+describe('the languages', () => {
+  const summary = {
+    id: 'uno',
+    kind: 'page',
+    path: '/pausa',
+    title: 'La pausa',
+    savedAt: saved.savedAt,
+    savedBy: null,
+    published: true,
+    publishedIsDraft: true,
+    publishedAt: saved.savedAt,
+    publishAt: null,
+  };
+  const version = {
+    id: 'dos',
+    title: 'La pausa',
+    description: null,
+    body: 'Texto.',
+    happenedOn: null,
+    byline: null,
+    ...saved,
+  };
+  const item = {
+    id: 'uno',
+    kind: 'page',
+    path: '/ca/pausa',
+    createdAt: saved.savedAt,
+    publishedRevisionId: null,
+    publishedAt: null,
+    scheduledRevisionId: null,
+    publishAt: null,
+    draft: version,
+    revisions: [],
+  };
+
+  it('are what the API says, and Spanish alone from one before them', () => {
+    const translated = { language: 'ca', translationOf: 'otra', isBehind: true };
+    expect(parseContentList({ items: [{ ...summary, ...translated }] })).toMatchObject([
+      translated,
+    ]);
+    expect(parseContentList({ items: [summary] })).toMatchObject([
+      { language: 'es', translationOf: null, isBehind: false },
+    ]);
+    expect(parseContentItem(item)).toMatchObject({
+      language: 'es',
+      original: null,
+      translations: [],
+    });
+  });
+
+  it('are with the original’s two versions, a translation’s', () => {
+    const original = {
+      id: 'original',
+      path: '/pausa',
+      current: { ...version, id: 'nueva' },
+      madeFrom: { ...version, id: 'vieja' },
+    };
+    expect(parseContentItem({ ...item, language: 'ca', original })).toMatchObject({
+      language: 'ca',
+      original: { path: '/pausa', current: { id: 'nueva' }, madeFrom: { id: 'vieja' } },
     });
   });
 });

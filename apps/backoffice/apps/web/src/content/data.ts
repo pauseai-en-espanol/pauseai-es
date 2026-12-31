@@ -1,5 +1,6 @@
 import type { DoubtPage } from '@backoffice/domain/doubts';
 import type { SiteHome } from '@backoffice/domain/home';
+import type { TranslationLanguage } from '@backoffice/domain/languages';
 import type { LinkedSite } from '@backoffice/domain/links';
 
 import { EMPTY_NAVIGATION, type SiteNavigation } from '@backoffice/domain/navigation';
@@ -41,8 +42,34 @@ import {
 
 /** What the content's pages read (docs/spec/staff-api.md, M7), each checked before a page renders it. */
 
-/** Páginas y artículos: every one, the latest saved first. Asked for once, however many parts of a page need it. */
-export const getContentList = cache(() => readFromApi('/api/content', parseContentList));
+/** Every page, doubt and article, and their translations. Asked for once, however many parts of a page need it. */
+const getEverything = cache(() => readFromApi('/api/content', parseContentList));
+
+/** Those in Spanish, the latest saved first: what a link leads to, whatever they are translated to. */
+export const getContentList = async (): Promise<ContentSummary[] | Unavailable> => {
+  const all = await getEverything();
+  return isUnavailable(all) ? all : all.filter(({ translationOf }) => translationOf === null);
+};
+
+/** The translations of each page and doubt that has any, by what they translate. */
+export const getTranslations = async (): Promise<ReadonlyMap<string | null, ContentSummary[]>> => {
+  const all = await getEverything();
+  return Map.groupBy(
+    isUnavailable(all) ? [] : all.filter(({ translationOf }) => translationOf !== null),
+    ({ translationOf }) => translationOf,
+  );
+};
+
+/** The address of the translation, to a language, of the page that one at `path` hangs from; none where there's none. */
+export const getTranslatedSection = async (
+  path: string,
+  language: TranslationLanguage,
+): Promise<string | undefined> => {
+  const above = path.slice(0, path.lastIndexOf('/'));
+  const [pages, translations] = await Promise.all([getContentList(), getTranslations()]);
+  const section = isUnavailable(pages) ? undefined : pages.find((page) => page.path === above);
+  return section && translations.get(section.id)?.find((one) => one.language === language)?.path;
+};
 
 /** The doubts, each with its short answer, and the pages that show them with their themes. */
 export const getDoubts = () => readFromApi('/api/doubts', parseDoubts);

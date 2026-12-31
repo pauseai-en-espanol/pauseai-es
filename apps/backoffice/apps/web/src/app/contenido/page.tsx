@@ -1,16 +1,20 @@
 import type { Metadata } from 'next';
 
+import { isTranslationLanguage } from '@backoffice/domain/languages';
 import { getTranslator } from '@backoffice/i18n/messages';
 import Link from 'next/link';
+import { Fragment } from 'react';
 
 import type { ContentSummary } from '@/content/types';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentList, getGoneLinks } from '@/content/data';
+import { getContentList, getGoneLinks, getTranslations } from '@/content/data';
 import { ItemCells } from '@/content/ItemCells';
+import { LanguagesCell } from '@/content/Languages';
 import { pageTree } from '@/content/page-tree';
 import { canWriteContent } from '@/content/roles';
 import * as content from '@/content/styles';
+import { languageName } from '@/content/translation-text';
 import { isUnavailable } from '@/data';
 import { requireStaff } from '@/session';
 import { AppShell } from '@/shell/AppShell';
@@ -45,7 +49,11 @@ const ContentPage = async () => {
       </AppShell>
     );
   }
-  const [items, gone] = await Promise.all([getContentList(), getGoneLinks()]);
+  const [items, gone, translations] = await Promise.all([
+    getContentList(),
+    getGoneLinks(),
+    getTranslations(),
+  ]);
   if (isUnavailable(items)) {
     return (
       <AppShell me={me}>
@@ -55,6 +63,7 @@ const ContentPage = async () => {
   }
   const goneCount = isUnavailable(gone) ? 0 : gone.links.length;
   const pages = items.filter(({ doubtPageId }) => doubtPageId === null);
+  const behind = [...translations.values()].flat().filter(({ isBehind }) => isBehind);
   const doubts = Map.groupBy(items, ({ doubtPageId }) => doubtPageId);
   return (
     <AppShell me={me}>
@@ -73,6 +82,20 @@ const ContentPage = async () => {
             : t('content.goneLinks.count', { count: goneCount })}
         </Link>
       </p>
+      {behind.length === 0 ? null : (
+        <p className={styles.text}>
+          {t('content.languages.behindMany', { count: behind.length })}{' '}
+          {behind.map((one, index) => (
+            <Fragment key={one.id}>
+              {index === 0 ? null : ', '}
+              <Link href={`/contenido/${one.id}`} className={styles.link}>
+                {one.title}
+              </Link>
+              {isTranslationLanguage(one.language) ? ` (${languageName(t, one.language)})` : null}
+            </Fragment>
+          ))}
+        </p>
+      )}
       {pages.length === 0 ? (
         <p className={styles.text}>{t('content.empty')}</p>
       ) : (
@@ -85,6 +108,9 @@ const ContentPage = async () => {
                 <th scope="col">{t('content.made.label')}</th>
                 <th scope="col">{t('content.columns.state')}</th>
                 <th scope="col">{t('content.columns.saved')}</th>
+                {translations.size === 0 ? null : (
+                  <th scope="col">{t('content.languages.title')}</th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -107,6 +133,9 @@ const ContentPage = async () => {
                     <code>{item.path}</code>
                   </td>
                   <ItemCells item={item} />
+                  {translations.size === 0 ? null : (
+                    <LanguagesCell translations={translations.get(item.id)} />
+                  )}
                 </tr>
               ))}
             </tbody>

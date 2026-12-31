@@ -12,7 +12,7 @@ import { z } from 'zod';
 
 import type { Versions } from '../content/versions.js';
 
-import { listContent } from '../content/content.js';
+import { listOriginals } from '../content/content.js';
 import { home } from '../content/home.js';
 import { navigation } from '../content/surroundings.js';
 import { type Act, data, onTheSite, text, ToolRefusal } from './answers.js';
@@ -136,7 +136,7 @@ const register = <T extends object>(
     async () =>
       act(async (trx) => {
         const { draft, revisions } = await versions.list(trx);
-        const paths = new Map((await listContent(trx)).map((page) => [page.id, page.path]));
+        const paths = new Map((await listOriginals(trx)).map((page) => [page.id, page.path]));
         return text(
           data({
             draft_revision: draft?.id ?? null,
@@ -173,7 +173,7 @@ const register = <T extends object>(
               'your changes to it.',
           );
         }
-        const pages = await listContent(trx);
+        const pages = await listOriginals(trx);
         const ids = new Map(pages.map((page) => [page.path, page.id]));
         const known = new Set([...ids.values(), ...pagesIn(draft?.document)]);
         const lost = [...pagesIn(sent)].filter(

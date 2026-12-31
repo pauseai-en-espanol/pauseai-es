@@ -377,7 +377,9 @@ export interface AppContentItems {
   created_by: string | null;
   id: Generated<string>;
   kind: AppContentKind;
+  language: Generated<string>;
   path: string;
+  translation_of: string | null;
 }
 
 export interface AppContentPublications {
@@ -415,6 +417,7 @@ export interface AppContentRevisions {
   theme_id: string | null;
   title: string;
   translated_by: string | null;
+  translated_from: string | null;
   written_by: string | null;
 }
 

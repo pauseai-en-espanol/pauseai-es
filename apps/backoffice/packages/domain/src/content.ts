@@ -216,14 +216,16 @@ export const plainText = (body: string): string => {
 /** The address the site's own page gives its content, so no heading takes it. */
 const TAKEN = 'contenido';
 
-/** A heading's words as an address has them: `¿Qué es la IA?` is `que-es-la-ia`. */
-const anchorOf = (words: string): string =>
+/** Some words as an address has them: `¿Qué es la IA?` is `que-es-la-ia`. */
+export const inAddress = (words: string): string =>
   words
     .normalize('NFD')
     .replaceAll(/\p{M}+/gu, '')
     .toLowerCase()
     .replaceAll(/[^a-z\d]+/gu, '-')
-    .replaceAll(/^-|-$/gu, '') || 'apartado';
+    .replaceAll(/^-|-$/gu, '');
+
+const anchorOf = (words: string): string => inAddress(words) || 'apartado';
 
 /** A part of a page, from one of its headings: what `/pausa#resumen-de-los-riesgos` leads to. */
 export interface Section {

@@ -623,6 +623,231 @@ describe('the doubts (content spec §3d)', () => {
   });
 });
 
+describe('the translations (ADR-0005 of the repository)', () => {
+  interface Text {
+    id: string;
+    title: string;
+    body: string;
+    cover: unknown;
+    authorship: { written: string | null; translated: string | null };
+  }
+  interface Translated {
+    language: string;
+    original: {
+      id: string;
+      path: string;
+      published: boolean;
+      isBehind: boolean;
+      current: Text;
+      madeFrom: Text;
+    } | null;
+    translations: { id: string; language: string; title: string; isBehind: boolean }[];
+    draft: Text;
+    revisions: unknown[];
+  }
+  const make = async (url: string, input: Record<string, unknown>, by: Member = writer) => {
+    const answer = await by.who.send('POST', url, input);
+    expect(answer.statusCode, answer.body).toBe(201);
+    return answer.json<{ id: string; revisionId: string }>();
+  };
+  const MADE = { written: null, translated: 'people' };
+  const inCatalan = (overrides: Record<string, unknown> = {}) => ({
+    language: 'ca',
+    path: `/ca${freshPath()}`,
+    title: 'Pàgina de prova',
+    body: 'Text de prova.',
+    authorship: MADE,
+    ...overrides,
+  });
+  const publish = async (id: string, revisionId: string) => {
+    const answer = await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
+    expect(answer.statusCode, answer.body).toBe(204);
+  };
+  const read = async (id: string) =>
+    (await writer.who.send('GET', `/api/content/${id}`)).json<Translated>();
+  const listed = async (id: string) =>
+    (await writer.who.send('GET', '/api/content'))
+      .json<{
+        items: (Summary & { language: string; translationOf: string | null; isBehind: boolean })[];
+      }>()
+      .items.find((item) => item.id === id);
+
+  it('is a page of its own, that knows what it translates and from which version', async () => {
+    const original = await make(
+      '/api/content',
+      page({ authorship: { written: 'people', translated: null } }),
+    );
+    const { id, revisionId } = await make(`/api/content/${original.id}/translations`, {
+      ...inCatalan(),
+      translatedFrom: original.revisionId,
+    });
+    expect(await listed(id)).toMatchObject({
+      language: 'ca',
+      translationOf: original.id,
+      isBehind: false,
+      published: false,
+    });
+    expect(await listed(original.id)).toMatchObject({
+      language: 'es',
+      translationOf: null,
+      isBehind: false,
+    });
+
+    const catalan = await read(id);
+    expect(catalan).toMatchObject({
+      language: 'ca',
+      translations: [],
+      original: {
+        id: original.id,
+        // Nothing of it is on the site yet: its draft is what there is to translate.
+        published: false,
+        isBehind: false,
+        current: { id: original.revisionId, title: 'Página de prueba' },
+        madeFrom: { id: original.revisionId },
+      },
+      draft: {
+        id: revisionId,
+        title: 'Pàgina de prova',
+        authorship: { written: 'people', translated: 'people' },
+      },
+    });
+    expect(await read(original.id)).toMatchObject({
+      language: 'es',
+      original: null,
+      translations: [{ id, language: 'ca', title: 'Pàgina de prova', isBehind: false }],
+    });
+  });
+
+  it('is behind once its original is published in other words, until it’s saved as made from those', async () => {
+    const original = await make('/api/content', page());
+    await publish(original.id, original.revisionId);
+    const { id } = await make(`/api/content/${original.id}/translations`, {
+      ...inCatalan(),
+      translatedFrom: original.revisionId,
+    });
+    const next = await make(`/api/content/${original.id}/revisions`, {
+      title: 'Otra',
+      body: 'Otro texto.',
+    });
+    expect((await listed(id))?.isBehind).toBe(false);
+    await publish(original.id, next.revisionId);
+    expect((await listed(id))?.isBehind).toBe(true);
+    expect((await read(id)).original).toMatchObject({
+      published: true,
+      isBehind: true,
+      current: { id: next.revisionId, body: 'Otro texto.' },
+      madeFrom: { id: original.revisionId, body: 'Texto de prueba.' },
+    });
+    expect((await read(original.id)).translations).toMatchObject([{ id, isBehind: true }]);
+
+    // A word put right in Catalan catches up with nothing, unless it's said.
+    const words = { title: 'Una altra', body: 'Un altre text.' };
+    await make(`/api/content/${id}/revisions`, words);
+    expect((await listed(id))?.isBehind).toBe(true);
+    expect((await read(id)).draft.authorship).toEqual(MADE);
+    await make(`/api/content/${id}/revisions`, { ...words, translatedFrom: next.revisionId });
+    expect((await listed(id))?.isBehind).toBe(false);
+  });
+
+  it('is one for each language, at an address of its own, of what is in Spanish', async () => {
+    const original = await make('/api/content', page());
+    const article = await make('/api/content', page({ kind: 'article' }));
+    const add = async (of: string, overrides: Record<string, unknown> = {}) => {
+      const answer = await writer.who.send('POST', `/api/content/${of}/translations`, {
+        ...inCatalan(overrides),
+        translatedFrom: original.revisionId,
+        ...overrides,
+      });
+      return [answer.statusCode, answer.json<Record<string, unknown>>()] as const;
+    };
+    const [status, { id }] = await add(original.id);
+    expect(status).toBe(201);
+    expect(await add(original.id)).toEqual([409, { error: 'translated' }]);
+    const gl = { language: 'gl', path: `/gl${freshPath()}` };
+    expect(await add(original.id, { ...gl, path: freshPath() })).toEqual([
+      400,
+      { error: 'languagePath' },
+    ]);
+    expect(await add(original.id, { ...gl, language: 'en' })).toMatchObject([
+      400,
+      { field: 'language' },
+    ]);
+    expect(await add(String(id), gl)).toEqual([400, { error: 'invalid', field: 'id' }]);
+    expect(await add(article.id, gl)).toEqual([400, { error: 'invalid', field: 'id' }]);
+    expect(await add(original.id, { ...gl, translatedFrom: article.revisionId })).toEqual([
+      400,
+      { error: 'invalid', field: 'translatedFrom' },
+    ]);
+    expect(
+      await add(original.id, { ...gl, authorship: { written: null, translated: null } }),
+    ).toEqual([400, { error: 'invalid', field: 'authorship' }]);
+    expect(await add('0190f8c4-0000-7000-8000-00000000ffff', gl)).toEqual([
+      404,
+      { error: 'notFound' },
+    ]);
+
+    // Nor is what isn't one saved as if it were, or at one's address.
+    const wrong = await writer.who.send('POST', `/api/content/${original.id}/revisions`, {
+      title: 'Una',
+      body: 'Texto.',
+      translatedFrom: original.revisionId,
+    });
+    expect([wrong.statusCode, wrong.json()]).toEqual([
+      400,
+      { error: 'invalid', field: 'translatedFrom' },
+    ]);
+    const spanish = await writer.who.send(
+      'POST',
+      '/api/content',
+      page({ path: `/ca${freshPath()}` }),
+    );
+    expect([spanish.statusCode, spanish.json()]).toEqual([400, { error: 'languagePath' }]);
+    const moved = await publisher.who.send('POST', `/api/content/${String(id)}/move`, {
+      path: freshPath(),
+    });
+    expect([moved.statusCode, moved.json()]).toEqual([400, { error: 'languagePath' }]);
+  });
+
+  it('is for who writes the content alone', async () => {
+    const original = await make('/api/content', page());
+    const answer = await onboarder.who.send('POST', `/api/content/${original.id}/translations`, {
+      ...inCatalan(),
+      translatedFrom: original.revisionId,
+    });
+    expect(answer.statusCode).toBe(403);
+  });
+
+  it('of a doubt isn’t one more to explore, nor of a page that shows them one more that does', async () => {
+    const shows = await make('/api/content', page({ body: '::dudas' }));
+    const theme = (
+      await writer.who.send('POST', '/api/doubts/themes', {
+        pageId: shows.id,
+        name: 'Tema traducido',
+      })
+    ).json<{ id: string }>();
+    const doubt = await make(
+      '/api/content',
+      page({ kind: 'doubt', body: '', doubt: { themeId: theme.id, answer: 'Respuesta.' } }),
+    );
+    const inCatalanToo = await make(`/api/content/${shows.id}/translations`, {
+      ...inCatalan({ body: '::dudas' }),
+      translatedFrom: shows.revisionId,
+    });
+    const translated = await make(`/api/content/${doubt.id}/translations`, {
+      ...inCatalan({ body: '', doubt: { theme: 'Tema traducido', answer: 'Resposta.' } }),
+      translatedFrom: doubt.revisionId,
+    });
+    const { path } = (await writer.who.send('GET', `/api/content/${translated.id}`)).json<Item>();
+    const all = (await writer.who.send('GET', '/api/doubts')).json<{
+      doubts: { path: string }[];
+      pages: { id: string }[];
+    }>();
+    expect(all.doubts.map((one) => one.path)).not.toContain(path);
+    expect(all.pages.map((one) => one.id)).toContain(shows.id);
+    expect(all.pages.map((one) => one.id)).not.toContain(inCatalanToo.id);
+  });
+});
+
 describe('a description (content spec §3)', () => {
   it('is under the title unless its version says not, on the site too', async () => {
     const input = page({ description: 'De qué va.' });

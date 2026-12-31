@@ -1,13 +1,21 @@
 import type { Metadata } from 'next';
 
+import { isTranslationLanguage } from '@backoffice/domain/languages';
 import { getTranslator } from '@backoffice/i18n/messages';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ContentEditor } from '@/content/ContentEditor';
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getAgainst, getContentItem, getContentList, getSiteAround } from '@/content/data';
+import {
+  getAgainst,
+  getContentItem,
+  getContentList,
+  getSiteAround,
+  getTranslations,
+} from '@/content/data';
 import { themeIn } from '@/content/doubt-draft';
+import { Languages } from '@/content/Languages';
 import { MoveForm } from '@/content/MoveForm';
 import { navigationText } from '@/content/navigation-text';
 import { PageDoubts } from '@/content/PageDoubts';
@@ -15,6 +23,8 @@ import { PublishButtons } from '@/content/PublishButtons';
 import { canPublish, canWriteContent } from '@/content/roles';
 import * as content from '@/content/styles';
 import { contentText } from '@/content/text';
+import { wordChanges } from '@/content/translation';
+import { languageName } from '@/content/translation-text';
 import { isUnavailable } from '@/data';
 import { fill } from '@/fill';
 import { formatInstant } from '@/onboarding/format';
@@ -33,7 +43,8 @@ const raw = (key: Parameters<typeof t.raw>[0]) => String(t.raw(key));
 /**
  * A page (content spec, step C2) or a doubt (§3d): what the site shows of it and, for Publicación and admins, publishing
  * and withdrawing, and moving it to another address (C3c); the editor, whose save is a new revision; and every
- * revision, the latest first, each to read and, for Publicación and admins, to publish again.
+ * revision, the latest first, each to read and, for Publicación and admins, to publish again. One in Spanish has its
+ * languages; a translation, what it translates.
  */
 const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const me = await requireStaff();
@@ -56,10 +67,11 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
       </AppShell>
     );
   }
-  const [around, against, items] = await Promise.all([
+  const [around, against, items, translations] = await Promise.all([
     getSiteAround(),
     getAgainst(item, item.draft),
     getContentList(),
+    getTranslations(),
   ]);
   if (isUnavailable(items)) {
     return (
@@ -74,6 +86,19 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
   const text = contentText(t);
   const publisher = canPublish(me);
   const draftShown = item.publishedRevisionId === item.draft.id;
+  const { language, original } = item;
+  // What the site shows, when it isn't the draft: what publishing the draft would change.
+  const site =
+    item.publishedRevisionId === null || draftShown
+      ? undefined
+      : against.read[item.publishedRevisionId];
+  const upToDate = item.translations.filter(({ isBehind }) => !isBehind);
+  const leaves =
+    site && upToDate.length > 0 && wordChanges(site, item.draft).length > 0
+      ? upToDate.flatMap((one) =>
+          isTranslationLanguage(one.language) ? languageName(t, one.language) : [],
+        )
+      : [];
   const shownSince = item.publishedAt === null ? '' : formatInstant(item.publishedAt);
   const state =
     item.publishedRevisionId === null
@@ -85,7 +110,11 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
     <AppShell me={me}>
       <Announcer>
         <p>
-          {showing ? (
+          {original ? (
+            <Link href={`/contenido/${original.id}#idiomas`} className={styles.link}>
+              ← {original.current.title}
+            </Link>
+          ) : showing ? (
             <Link href={`/contenido/${showing.id}#dudas`} className={styles.link}>
               ← {showing.title}
             </Link>
@@ -97,6 +126,9 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
         </p>
         <h1 className={styles.h1}>{item.draft.title}</h1>
         <p className={styles.text}>
+          {isTranslationLanguage(language)
+            ? `${t('content.translation.of', { language: languageName(t, language) })} · `
+            : null}
           <code>{item.path}</code>
         </p>
 
@@ -112,6 +144,11 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
               </Link>
             </p>
           )}
+          {leaves.length === 0 ? null : (
+            <p className={styles.text}>
+              {t('content.languages.leavesBehind', { languages: leaves.join(', ') })}
+            </p>
+          )}
           {publisher ? (
             <PublishButtons
               id={item.id}
@@ -125,7 +162,18 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
           )}
         </section>
 
-        {shows ? <PageDoubts page={shows} items={items} canChange={publisher} /> : null}
+        {original || item.kind === 'article' ? null : (
+          <Languages id={item.id} translations={item.translations} />
+        )}
+
+        {shows ? (
+          <PageDoubts
+            page={shows}
+            items={items}
+            translations={translations}
+            canChange={publisher}
+          />
+        ) : null}
 
         <section aria-labelledby="editar">
           <h2 id="editar" className={styles.h2}>
@@ -135,6 +183,11 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
             kind={item.kind}
             item={{ id: item.id, path: item.path, draft: item.draft }}
             against={against}
+            translation={
+              original && isTranslationLanguage(language)
+                ? { language, original, madeFrom: original.madeFrom }
+                : null
+            }
             around={around}
             text={text}
             siteText={navigationText(t)}

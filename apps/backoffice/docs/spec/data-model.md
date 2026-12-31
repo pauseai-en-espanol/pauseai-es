@@ -91,7 +91,7 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 | `budget_lines`                | A year's budget: an income or expense account (a group or a leaf), its amount                             | Cuentas    |
 | `mailings`                    | Emails to members: subject, body, Reply-To (personal data), criteria, state, the press                    | Correos    |
 | `mailing_recipients`          | Who an email was meant for: person, identity (never the address), state, tries, token hash                | Correos    |
-| `content_items`               | A page, an article or a doubt of the site, at its address                                                 | Contenido  |
+| `content_items`               | A page, an article or a doubt of the site, or a translation of one, at its address                        | Contenido  |
 | `content_revisions`           | Every saved version: title, description, Markdown body, day, byline (personal data), a doubt's own fields | Contenido  |
 | `content_publications`        | What the site shows of an item and since when; what it will show and when                                 | Contenido  |
 | `doubt_themes`                | A theme of a page that shows doubts: its name and its place; removed, never deleted                       | Contenido  |
