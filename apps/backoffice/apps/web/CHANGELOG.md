@@ -1,5 +1,20 @@
 # @backoffice/web
 
+## 0.52.0
+
+### Minor Changes
+
+- dbc3e97: «Traducir con IA», in a page's or a doubt's translation and in the site's short texts: Claude fills what is to be
+  translated, or changes only what changed in Spanish, for a person to read, correct and save. Without the API's key
+  there is no button.
+
+### Patch Changes
+
+- Updated dependencies [dbc3e97]
+  - @backoffice/domain@0.26.0
+  - @backoffice/i18n@0.36.0
+  - @pauseai-es/site-ui@0.17.1
+
 ## 0.51.0
 
 ### Minor Changes

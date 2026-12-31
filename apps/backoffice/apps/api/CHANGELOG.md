@@ -1,5 +1,22 @@
 # @backoffice/api
 
+## 0.46.0
+
+### Minor Changes
+
+- dbc3e97: The writing assistant reads the site's pages, doubts and short texts beside their translations, and saves drafts of
+  them, marked as translated by AI. A person publishes them.
+- dbc3e97: «Traducir con IA», in a page's or a doubt's translation and in the site's short texts: Claude fills what is to be
+  translated, or changes only what changed in Spanish, for a person to read, correct and save. Without the API's key
+  there is no button.
+
+### Patch Changes
+
+- Updated dependencies [dbc3e97]
+  - @backoffice/domain@0.26.0
+  - @backoffice/i18n@0.36.0
+  - @backoffice/db@0.20.0
+
 ## 0.45.0
 
 ### Minor Changes

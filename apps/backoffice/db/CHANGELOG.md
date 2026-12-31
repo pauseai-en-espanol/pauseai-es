@@ -1,5 +1,12 @@
 # @backoffice/migrations
 
+## 0.35.0
+
+### Minor Changes
+
+- dbc3e97: The writing assistant reads the site's pages, doubts and short texts beside their translations, and saves drafts of
+  them, marked as translated by AI. A person publishes them.
+
 ## 0.34.0
 
 ### Minor Changes
