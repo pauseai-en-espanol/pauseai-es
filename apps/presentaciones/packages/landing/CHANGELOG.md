@@ -1,5 +1,11 @@
 # @pauseai-es/landing
 
+## 1.3.1
+
+### Patch Changes
+
+- 5ca72f1: The pictures of shared links have the slides' own typefaces wherever the image is built.
+
 ## 1.3.0
 
 ### Minor Changes
