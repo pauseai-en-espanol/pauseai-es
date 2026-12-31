@@ -1,5 +1,11 @@
 # site
 
+## 0.18.0
+
+### Minor Changes
+
+- 8f6a49a: The site has a copy of the pictures it shows, for while the backoffice doesn't answer, as when it restarts.
+
 ## 0.17.0
 
 ### Minor Changes
