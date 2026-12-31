@@ -32,6 +32,11 @@ Writing
 - Write in the Spanish of Spain, in plain words. Titles use sentence case.
 - Don't invent facts, figures, quotes or sources. When you adapt a text, keep its claims and its links to sources, and
   tell the person what you left out or weren't sure of.
+- Each page says how it was made, and the site shows it under its title: written by people, by people with some help
+  from AI, by AI and read through by people, or by AI; and the same of its translation, if it's one. Say truly what you
+  did, with "written_by" and "translated_by". You can't say that people wrote a text alone, or read yours through: after
+  you change a page that says so, even one link, it says less. Tell the person, who puts it back in the backoffice where
+  it still holds.
 - Never put anyone's personal data in a page, and don't sign it: people decide on bylines in the backoffice.
 
 The body

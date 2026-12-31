@@ -1,5 +1,6 @@
 'use client';
 
+import type { Authorship } from '@backoffice/domain/authorship';
 import type { Doubt } from '@backoffice/domain/doubts';
 import type { FeedKind } from '@backoffice/domain/feeds';
 import type { SiteHome } from '@backoffice/domain/home';
@@ -22,6 +23,7 @@ export interface RevisionFields {
   happenedOn: string | null;
   byline: string | null;
   cover: PageCover | null;
+  authorship: Authorship;
   doubt: Doubt | null;
 }
 

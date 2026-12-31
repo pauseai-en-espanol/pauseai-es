@@ -1245,6 +1245,15 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   backup cache"; content spec §3b). Every release of the backoffice left the site without photos until it was up again.
   It isn't a cache as such: the backoffice is still asked each time, so a photo taken down, which someone in it may have
   asked for, is gone at once, and its copy with it.
+- **R136. Each text says how it was made** (Dani, 2026-12-31: "tagging of the pages (100% human, ai generated, 100%
+  human+ai translations)", "tagging should apply to a translation"; content spec §3e). How it was written and how it was
+  translated are said apart, each version its own. Claude's: two more ways than Dani named, since most texts are one of
+  them, people's with some help and the AI's read through by people; the assistant can't say that people did something,
+  by a constraint, since the label is worth what it can't be wrong about; and what nobody has said isn't shown, rather
+  than guessed. The pages that had it by hand, those translated from PauseAI Global's, and the doubts say it from the
+  start, by a migration (`pages_say_how_they_were_made`) that leaves alone any page being changed; who wrote the doubts
+  is Dani's to confirm, and the legal pages say nothing yet. It says «humanos», as the line by hand did. It's the first
+  half of the site in Spain's other languages, whose translations need it.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

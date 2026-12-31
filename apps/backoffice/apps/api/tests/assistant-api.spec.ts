@@ -791,6 +791,78 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     await superuser.query('DELETE FROM app.content_images WHERE id = $1', [image]);
   });
 
+  it('say how a page was made, and never more than the assistant can say', async () => {
+    const path = freshPath();
+    const authorship = { written: 'people', translated: null };
+    const { id, revisionId } = await pageByHand(writer, path, { authorship });
+    const made = async () => {
+      const { written_by, translated_by } = JSON.parse(
+        (await call(client, 'read_page', { path })).parts[0] ?? '',
+      ) as { written_by: string | null; translated_by: string | null };
+      return [written_by, translated_by];
+    };
+    let base = revisionId;
+    const save = async (fields: object = {}) => {
+      const answer = await call(
+        client,
+        'save_draft',
+        draft(path, { base_revision: base, ...fields }),
+      );
+      expect(answer.refused, answer.text).toBe(false);
+      base = saved(answer.text).draft_revision;
+      return JSON.parse(answer.text) as object;
+    };
+    const byHand = async (said: object) => {
+      const next = await writer.who.send('POST', `/api/content/${id}/revisions`, {
+        title: 'T',
+        body: 'B',
+        authorship: said,
+      });
+      base = next.json<{ revisionId: string }>().revisionId;
+    };
+    expect(await made()).toEqual(['people', null]);
+    expect(await save()).toMatchObject({ written_by: 'people_with_ai', translated_by: null });
+    expect(await made()).toEqual(['people_with_ai', null]);
+    await save({ written_by: 'people' });
+    expect(await made()).toEqual(['people_with_ai', null]);
+    await byHand({ written: 'ai_reviewed', translated: null });
+    await save();
+    expect(await made()).toEqual(['ai', null]);
+    // A translation: people wrote the original, and whoever read this one through hasn't read what it says now.
+    await byHand({ written: 'people', translated: 'ai_reviewed' });
+    await save();
+    expect(await made()).toEqual(['people', 'ai']);
+    await save({ written_by: 'ai', translated_by: null });
+    expect(await made()).toEqual(['ai', null]);
+    // Nobody has said how the page was made, and it's not for the assistant to guess.
+    await byHand({ written: null, translated: null });
+    await save();
+    expect(await made()).toEqual([null, null]);
+  });
+
+  it('say a new page or doubt is the AI’s, unless told', async () => {
+    const shows = await pageWithThemes('Tema de prueba');
+    const made = async (tool: string, fields: Record<string, unknown>) =>
+      JSON.parse((await call(client, tool, fields)).text) as object;
+    expect(await made('save_draft', draft(freshPath()))).toMatchObject({
+      written_by: 'ai',
+      translated_by: null,
+    });
+    expect(
+      await made('save_draft', draft(freshPath(), { written_by: 'people', translated_by: 'ai' })),
+    ).toMatchObject({ written_by: 'people', translated_by: 'ai' });
+    expect(await made('save_doubt', doubtDraft(`${shows}${freshPath()}`))).toMatchObject({
+      written_by: 'ai',
+      translated_by: null,
+    });
+    expect(
+      await made(
+        'save_doubt',
+        doubtDraft(`${shows}${freshPath()}`, { written_by: 'people_with_ai' }),
+      ),
+    ).toMatchObject({ written_by: 'people_with_ai', translated_by: null });
+  });
+
   it('keep doubts and pages apart, and say what to fix in each of a doubt’s texts', async () => {
     const shows = await pageWithThemes('Tema de prueba');
     const [page, doubt] = [freshPath(), `${shows}${freshPath()}`];

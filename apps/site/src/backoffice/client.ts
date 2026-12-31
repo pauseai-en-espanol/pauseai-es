@@ -1,5 +1,6 @@
 import type { ShownDoubt } from '@backoffice/domain/doubts';
 
+import { NOT_SAID, TRANSLATED_BY, WRITTEN_BY } from '@backoffice/domain/authorship';
 import { FEED_KINDS, NEWS_ORDERS, type SiteFeed } from '@backoffice/domain/feeds';
 import { emptyHome, HOME_LOOKS, resolveHome, type ShownHomeBlock } from '@backoffice/domain/home';
 import { type SiteImage, widthsOf } from '@backoffice/domain/images';
@@ -72,6 +73,16 @@ const content = entry.extend({
   /** Whether it's under the title. A backoffice from before that was asked doesn't say it, while both are released. */
   descriptionShown: z.boolean().default(true),
   body: z.string(),
+  /**
+   * How it was made (content spec §3e). A backoffice from before that was asked doesn't say it; and one after this site,
+   * which may say it in a way there isn't yet, isn't a reason to be without the page.
+   */
+  authorship: z
+    .object({
+      written: z.enum(WRITTEN_BY).nullable().catch(null),
+      translated: z.enum(TRANSLATED_BY).nullable().catch(null),
+    })
+    .default(NOT_SAID),
   /** A doubt's own (content spec §3d). A backoffice from before them doesn't say it, while both are released. */
   doubt: z
     .object({ ...doubt, sources: z.string().nullable() })

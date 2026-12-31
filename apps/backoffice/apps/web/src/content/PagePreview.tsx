@@ -11,6 +11,7 @@ import { type BodyDraw, type BodyNode, SiteBody } from '@pauseai-es/site-ui/Body
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
 import { SiteDoubt } from '@pauseai-es/site-ui/Doubt';
 import { hasOpening } from '@pauseai-es/site-ui/layers';
+import { Made } from '@pauseai-es/site-ui/Made';
 import { SitePage } from '@pauseai-es/site-ui/Page';
 
 import { fill } from '@/fill';
@@ -98,6 +99,7 @@ export const PagePreview = ({
         }
       : {}),
   };
+  const made = page.authorship ? <Made authorship={page.authorship} words={text.made} /> : null;
   if (doubt) {
     const said = (claim: string | null | undefined) =>
       claim ? fill(text.doubts.said, { claim }) : '';
@@ -121,6 +123,7 @@ export const PagePreview = ({
             ? words(before && said(before.doubt?.claim), said(doubt.claim))
             : null
         }
+        made={made}
       >
         <SiteDoubt
           doubt={{
@@ -159,6 +162,7 @@ export const PagePreview = ({
           ? words(before && leadOf(before), leadOf(page))
           : null
       }
+      made={made}
       opening={
         hasOpening(body) ? (
           <SiteBody body={body} part="opening" level={LEVEL} narrow={narrow} draw={draw} />

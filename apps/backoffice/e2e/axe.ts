@@ -8,6 +8,21 @@ export const expectAccessible = async (page: Page) => {
   // fails, here or in axe.
   await page.waitForLoadState('networkidle');
   await expect(page).toHaveTitle(/\S/);
+  // What is still fading in has, for a moment, hardly any contrast: axe looks once it's there. Those that never end, or
+  // that follow the scroll, aren't waited for.
+  await page.evaluate(
+    `Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(
+          (one) =>
+            one.playState === 'running' &&
+            one.timeline === document.timeline &&
+            one.effect.getComputedTiming().endTime !== Infinity,
+        )
+        .map((one) => one.finished),
+    ).then(() => undefined)`,
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();

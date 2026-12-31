@@ -414,6 +414,8 @@ export interface AppContentRevisions {
   theme: string | null;
   theme_id: string | null;
   title: string;
+  translated_by: string | null;
+  written_by: string | null;
 }
 
 export interface AppCounterparties {

@@ -19,6 +19,7 @@ const DoubtTable = ({ doubts }: { doubts: readonly ContentSummary[] }) => (
       <thead>
         <tr>
           <th scope="col">{t('content.doubts.question')}</th>
+          <th scope="col">{t('content.made.label')}</th>
           <th scope="col">{t('content.columns.state')}</th>
           <th scope="col">{t('content.columns.saved')}</th>
         </tr>

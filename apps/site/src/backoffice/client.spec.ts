@@ -30,6 +30,7 @@ const PAGE = {
   title: '¿Por qué pausar la IA avanzada?',
   description: null,
   descriptionShown: true,
+  authorship: { written: 'people', translated: 'ai' },
   body: 'Texto.',
   happenedOn: null,
   byline: null,
@@ -118,7 +119,14 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   });
 
   it('reads a kind’s index and finds where an old address leads', async () => {
-    const { body: _, descriptionShown: ____, doubt: __, images: ___, ...entry } = PAGE;
+    const {
+      body: _,
+      descriptionShown: ____,
+      doubt: __,
+      images: ___,
+      authorship: _____,
+      ...entry
+    } = PAGE;
     vi.stubGlobal('fetch', answer(200, { items: [entry] }));
     expect(await publishedIndex('page')).toEqual([entry]);
     vi.stubGlobal('fetch', answer(200, { redirects: [{ from: '/antigua', to: '/pausa' }] }));
@@ -252,9 +260,29 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   });
 
   it('reads a page, and an empty list of doubts, from a backoffice of before them', async () => {
-    const { descriptionShown: _, doubt: __, images: ___, cover: ____, ...before } = PAGE;
+    const {
+      descriptionShown: _,
+      doubt: __,
+      images: ___,
+      cover: ____,
+      authorship,
+      ...before
+    } = PAGE;
     vi.stubGlobal('fetch', answer(200, before));
-    expect(await publishedContent('/pausa')).toEqual({ ...PAGE, cover: null, images: [] });
+    const notSaid = { written: null, translated: null };
+    expect(await publishedContent('/pausa')).toEqual({
+      ...PAGE,
+      cover: null,
+      images: [],
+      authorship: notSaid,
+    });
+    // One that says it in a way this site doesn't know: the page is shown, without that.
+    const later = { ...PAGE, authorship: { ...authorship, written: 'nobody' } };
+    vi.stubGlobal('fetch', answer(200, later));
+    expect((await publishedContent('/pausa'))?.authorship).toEqual({
+      ...authorship,
+      written: null,
+    });
     vi.stubGlobal('fetch', answer(404));
     expect(await publishedDoubts()).toEqual([]);
     // One that doesn't say whose they are yet: every page with the block has them all, as then.
@@ -285,7 +313,14 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       vi.fn(async (url: URL) => {
         const at = `${url.pathname}${url.search}`;
         asked.push(at);
-        const { body: _, descriptionShown: ____, doubt: __, images: ___, ...entry } = PAGE;
+        const {
+          body: _,
+          descriptionShown: ____,
+          doubt: __,
+          images: ___,
+          authorship: _____,
+          ...entry
+        } = PAGE;
         const said: Record<string, unknown> = {
           '/site/index?kind=page': { items: [entry] },
           '/site/index?kind=article': { items: [] },
@@ -333,7 +368,14 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     ) => {
       let notices = 0;
       return vi.fn(async (url: URL) => {
-        const { body: _, descriptionShown: ____, doubt: __, images: ___, ...entry } = PAGE;
+        const {
+          body: _,
+          descriptionShown: ____,
+          doubt: __,
+          images: ___,
+          authorship: _____,
+          ...entry
+        } = PAGE;
         const said: Record<string, unknown> = {
           '/site/index?kind=page': { items: [entry] },
           '/site/index?kind=article': { items: [] },

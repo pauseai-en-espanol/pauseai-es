@@ -1,7 +1,7 @@
 import { emptyHome } from '@backoffice/domain/home';
 import { describe, expect, it } from 'vitest';
 
-import { parseFeeds, parseHome, parseHomeRevision } from './types';
+import { parseFeeds, parseHome, parseHomeRevision, parseRevision } from './types';
 
 const saved = { savedAt: '2026-12-28T10:00:00Z', savedBy: 'Persona de ejemplo' };
 const draft = { id: 'uno', document: emptyHome('Portada de ejemplo'), ...saved };
@@ -25,6 +25,33 @@ describe('the home page’s answers', () => {
       parseHome({ draft: { ...draft, document: {} }, publishedAt: null, revisions: [] }),
     ).toBeUndefined();
     expect(parseHome({ draft, publishedAt: null, revisions: [{ id: 'uno' }] })).toBeUndefined();
+  });
+});
+
+describe('how a version was made', () => {
+  const version = {
+    id: 'uno',
+    title: 'La pausa',
+    description: null,
+    body: 'Texto.',
+    happenedOn: null,
+    byline: null,
+    byAssistant: false,
+    ...saved,
+  };
+  const made = (authorship?: unknown) => parseRevision({ ...version, authorship })?.authorship;
+
+  it('is what the API says, and not said by one from before it was asked', () => {
+    const said = { written: 'people_with_ai', translated: 'ai' };
+    expect(made(said)).toEqual(said);
+    expect(made()).toEqual({ written: null, translated: null });
+  });
+
+  it('is not said in a way this app doesn’t know, which is no reason to be without the page', () => {
+    expect(made({ written: 'nobody', translated: 'ai' })).toEqual({
+      written: null,
+      translated: 'ai',
+    });
   });
 });
 

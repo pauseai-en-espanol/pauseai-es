@@ -1,0 +1,226 @@
+[
+  {
+    "name": "a text is written in a way there isn't",
+    "file": "db/migrations/20261231120000_authorship.sql",
+    "old": " CHECK (written_by IN ('people', 'people_with_ai', 'ai_reviewed', 'ai'))",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a text is translated in a way there isn't",
+    "file": "db/migrations/20261231120000_authorship.sql",
+    "old": " CHECK (translated_by IN ('people', 'ai_reviewed', 'ai'))",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant says people wrote it",
+    "file": "db/migrations/20261231120000_authorship.sql",
+    "old": "THEN written_by IN ('people_with_ai', 'ai')",
+    "new": "THEN written_by IN ('people', 'people_with_ai', 'ai')",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant says people read through what it wrote",
+    "file": "db/migrations/20261231120000_authorship.sql",
+    "old": "THEN written_by IN ('people_with_ai', 'ai')",
+    "new": "THEN written_by <> 'people'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant says people translated it, or read its translation",
+    "file": "db/migrations/20261231120000_authorship.sql",
+    "old": "ELSE translated_by = 'ai' END",
+    "new": "ELSE true END",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the assistant can't translate what people wrote",
+    "file": "db/migrations/20261231120000_authorship.sql",
+    "old": "ELSE translated_by = 'ai' END",
+    "new": "ELSE translated_by = 'ai' AND written_by <> 'people' END",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "nobody can say people wrote a text",
+    "file": "db/migrations/20261231120000_authorship.sql",
+    "old": "WHEN channel IS DISTINCT FROM 'assistant' THEN true\n                ",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site isn't told how a text was written",
+    "file": "db/migrations/20261231120000_authorship.sql",
+    "old": "           r.written_by, r.translated_by",
+    "new": "           NULL::text, r.translated_by",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site isn't told how a text was translated",
+    "file": "db/migrations/20261231120000_authorship.sql",
+    "old": "           r.written_by, r.translated_by",
+    "new": "           r.written_by, NULL::text",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a version that doesn't say how it was made loses it",
+    "file": "apps/api/src/content/content.ts",
+    "old": "'cover_y', 'written_by', 'translated_by']",
+    "new": "'cover_y']",
+    "cmd": "pnpm test:db tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the list doesn't say how a page was made",
+    "file": "apps/api/src/content/content.ts",
+    "old": "${authorshipOf('r')} AS authorship",
+    "new": "'{}'::jsonb AS authorship",
+    "cmd": "pnpm test:db tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "half of how a text was made is enough",
+    "file": "apps/api/src/content/routes.ts",
+    "old": "required: ['written', 'translated']",
+    "new": "required: ['written']",
+    "cmd": "pnpm test:db tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant's page doesn't say it's the AI's",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "{ ...NOT_SAID, written: 'ai' }",
+    "new": "NOT_SAID",
+    "cmd": "pnpm test:db tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant can't say it helped",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "written: written ?? was.written",
+    "new": "written: was.written",
+    "cmd": "pnpm test:db tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant can't say its page is no translation",
+    "file": "apps/api/src/assistant/tools.ts",
+    "old": "translated: translated === undefined ? was.translated : translated",
+    "new": "translated: translated ?? was.translated",
+    "cmd": "pnpm test:db tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the assistant's change to what people wrote leaves it theirs alone",
+    "file": "packages/domain/src/authorship.ts",
+    "old": "  people: 'people_with_ai',\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/authorship.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the assistant's change to what people had read leaves it read",
+    "file": "packages/domain/src/authorship.ts",
+    "old": "  ai_reviewed: 'ai',\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/authorship.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "the assistant's translation is as read as the one before",
+    "file": "packages/domain/src/authorship.ts",
+    "old": "{ written, translated: 'ai' }",
+    "new": "{ written, translated }",
+    "cmd": "pnpm exec vitest run src/authorship.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a way of the API's this app doesn't know is taken",
+    "file": "apps/web/src/content/types.ts",
+    "old": "ways.find((way) => way === value) ?? null",
+    "new": "value as T",
+    "cmd": "pnpm exec vitest run src/content",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "what changes in how a text was made isn't listed",
+    "file": "apps/web/src/content/compare.ts",
+    "old": "    ...madeChanges(before.authorship, after.authorship),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "nobody is told of a change in how a text was made",
+    "file": "apps/web/src/content/marked.ts",
+    "old": "  madeChanges(before.authorship, after.authorship).length > 0 ||\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/content",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "the preview doesn't say how a page was made",
+    "file": "apps/web/src/content/PagePreview.tsx",
+    "old": "      made={made}\n      opening",
+    "new": "      opening",
+    "cmd": "pnpm exec vitest run src/content",
+    "cwd": "apps/web"
+  },
+  {
+    "name": "a line written by hand at a page's end leaves its rule alone",
+    "file": "db/migrations/20261231130000_pages_say_how_they_were_made.sql",
+    "old": "'(?:\\n+---)?\\n+' || by_hand",
+    "new": "'\\n+' || by_hand",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a line written by hand within a page stays",
+    "file": "db/migrations/20261231130000_pages_say_how_they_were_made.sql",
+    "old": "    page.body := regexp_replace(page.body, by_hand || '\\n+', '');\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page someone is changing gets the version before its own",
+    "file": "db/migrations/20261231130000_pages_say_how_they_were_made.sql",
+    "old": "ON latest.revision = p.published_revision_id",
+    "new": "ON p.published_revision_id IS NOT NULL",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page that says how it was made is told again",
+    "file": "db/migrations/20261231130000_pages_say_how_they_were_made.sql",
+    "old": "     WHERE num_nonnulls(latest.said_written, latest.said_translated) = 0\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site goes on showing what a page said before",
+    "file": "db/migrations/20261231130000_pages_say_how_they_were_made.sql",
+    "old": "    UPDATE app.content_publications SET published_revision_id = made WHERE item_id = page.item;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the doubts there were say nothing of it",
+    "file": "db/migrations/20261231130000_pages_say_how_they_were_made.sql",
+    "old": "             UNION ALL\n             SELECT path, 'people', NULL FROM app.content_items WHERE kind = 'doubt'\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/authorship.spec.ts",
+    "cwd": "packages/db"
+  }
+]

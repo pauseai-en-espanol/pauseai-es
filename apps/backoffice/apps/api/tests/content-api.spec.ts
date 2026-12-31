@@ -647,6 +647,52 @@ describe('a description (content spec §3)', () => {
   });
 });
 
+describe('how a text was made (content spec §3e)', () => {
+  it('is each version’s, kept where one doesn’t say it, and the site’s with what it shows', async () => {
+    const input = page();
+    const { id, revisionId: first } = (await writer.who.send('POST', '/api/content', input)).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    const draft = async () =>
+      (await writer.who.send('GET', `/api/content/${id}`)).json<{ draft: unknown }>().draft;
+    expect(await draft()).toMatchObject({ authorship: { written: null, translated: null } });
+    const said = { written: 'people', translated: 'ai_reviewed' };
+    const save = async (more: object) =>
+      writer.who.send('POST', `/api/content/${id}/revisions`, { title: 'T', body: 'B', ...more });
+    const { revisionId } = (await save({ authorship: said })).json<{ revisionId: string }>();
+    expect(await draft()).toMatchObject({ authorship: said });
+    // A staff app from before it was asked doesn't say it, while both are released.
+    await save({});
+    expect(await draft()).toMatchObject({ authorship: said });
+    const listed = (await writer.who.send('GET', '/api/content')).json<{
+      items: { id: string }[];
+    }>();
+    expect(listed.items.find((one) => one.id === id)).toMatchObject({ authorship: said });
+
+    const shown = async () =>
+      (await site(`/content?path=${encodeURIComponent(input.path)}`)).json<{
+        authorship: unknown;
+      }>().authorship;
+    await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
+    expect(await shown()).toEqual(said);
+    await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId: first });
+    expect(await shown()).toEqual({ written: null, translated: null });
+  });
+
+  it('is one of the ways there are, both of them said', async () => {
+    for (const authorship of [
+      { written: 'nobody', translated: null },
+      { written: null, translated: 'people_with_ai' },
+      { written: 'people' },
+      null,
+    ]) {
+      const refused = await writer.who.send('POST', '/api/content', page({ authorship }));
+      expect(refused.statusCode, JSON.stringify(authorship)).toBe(400);
+    }
+  });
+});
+
 describe('the links between pages (content spec §4)', () => {
   it('are each page’s, with its headings, as last saved and as the site shows them', async () => {
     const made = page({ title: 'Con apartados', body: '# Los riesgos\n\n[otra](/otra#parte)' });
@@ -1000,6 +1046,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
       byline: null,
       publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u),
       cover: null,
+      authorship: { written: null, translated: null },
       doubt: null,
       images: [],
     });

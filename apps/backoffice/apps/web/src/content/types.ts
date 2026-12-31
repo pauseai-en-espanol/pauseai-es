@@ -2,6 +2,12 @@ import type { Doubt, DoubtPage, DoubtTheme, ShownDoubt } from '@backoffice/domai
 import type { ImageCredit, PageCover, SiteImage } from '@backoffice/domain/images';
 import type { GoneLink, LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
 
+import {
+  type Authorship,
+  NOT_SAID,
+  TRANSLATED_BY,
+  WRITTEN_BY,
+} from '@backoffice/domain/authorship';
 import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
 import { homeProblems, type SiteHome } from '@backoffice/domain/home';
 import { navigationProblems, type SiteNavigation } from '@backoffice/domain/navigation';
@@ -24,6 +30,8 @@ export interface ContentSummary {
   title: string;
   description: string | null;
   cover: PageCover | null;
+  /** How its draft was made (content spec §3e). */
+  authorship: Authorship;
   /** A doubt's; null for what isn't one. */
   theme: string | null;
   /** The page that shows it, a doubt's; null for one no page does. */
@@ -47,6 +55,8 @@ export interface Revision {
   byline: string | null;
   /** The picture on the cards that lead to it, and when it's shared (content spec §3); null for none. */
   cover: PageCover | null;
+  /** How it was written and, where it's a translation, translated (content spec §3e). */
+  authorship: Authorship;
   /** A doubt's own fields (content spec §3d); null for what isn't one. */
   doubt: Doubt | null;
   savedAt: string;
@@ -102,6 +112,19 @@ const parseCover = (value: unknown): PageCover | null =>
     ? { id: value.id, x: value.x, y: value.y }
     : null;
 
+/** One of the ways there are; one this app doesn't know yet is as good as not said. */
+const oneOf = <T extends string>(ways: readonly T[], value: unknown): T | null =>
+  ways.find((way) => way === value) ?? null;
+
+/** The API says it since it was asked: while both are released, one before that may answer. */
+const parseAuthorship = (value: unknown): Authorship =>
+  isRecord(value)
+    ? {
+        written: oneOf(WRITTEN_BY, value.written),
+        translated: oneOf(TRANSLATED_BY, value.translated),
+      }
+    : NOT_SAID;
+
 const parseSummary = (value: unknown): ContentSummary | undefined =>
   isRecord(value) &&
   isString(value.id) &&
@@ -125,6 +148,7 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
         title: value.title,
         description: isString(value.description) ? value.description : null,
         cover: parseCover(value.cover),
+        authorship: parseAuthorship(value.authorship),
         theme: isString(value.theme) ? value.theme : null,
         doubtPageId: isString(value.doubtPageId) ? value.doubtPageId : null,
         savedAt: value.savedAt,
@@ -242,6 +266,7 @@ export const parseRevision = (value: unknown): Revision | undefined =>
         happenedOn: value.happenedOn,
         byline: value.byline,
         cover: parseCover(value.cover),
+        authorship: parseAuthorship(value.authorship),
         doubt: parseDoubtFields(value.doubt) ?? null,
         savedAt: value.savedAt,
         savedBy: value.savedBy,

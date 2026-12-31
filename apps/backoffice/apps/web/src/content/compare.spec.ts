@@ -1,3 +1,4 @@
+import type { Authorship } from '@backoffice/domain/authorship';
 import type { PageCover } from '@backoffice/domain/images';
 
 import { describe, expect, it } from 'vitest';
@@ -208,6 +209,24 @@ describe('whether a description is under the title', () => {
     expect(what(shown, kept)).toEqual([['descriptionShown', 'underTitleNo']]);
     expect(what(kept, shown)).toEqual([['descriptionShown', 'underTitleYes']]);
     expect(what(shown, { ...shown, descriptionShown: true })).toEqual([]);
+  });
+});
+
+describe('how a text was made', () => {
+  it('is a change for its writing and one for its translation, each with what it was and is', () => {
+    const by = (authorship: Authorship) => page('Uno.', { authorship });
+    const people = { written: 'people', translated: null } as const;
+    const made = (before: Written, after: Written) =>
+      contentChanges(before, after).map((change) => [change.what, change.made]);
+    expect(made(page('Uno.'), by({ written: null, translated: null }))).toEqual([]);
+    expect(made(by(people), by({ ...people }))).toEqual([]);
+    expect(made(page('Uno.'), by(people))).toEqual([
+      ['written', { before: null, after: 'people' }],
+    ]);
+    expect(made(by(people), by({ written: 'ai', translated: 'ai_reviewed' }))).toEqual([
+      ['written', { before: 'people', after: 'ai' }],
+      ['translated', { before: null, after: 'ai_reviewed' }],
+    ]);
   });
 });
 

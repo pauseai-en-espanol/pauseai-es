@@ -2610,6 +2610,27 @@
       "shared": "Al compartirla",
       "card": "En una tarjeta"
     },
+    "made": {
+      "label": "Cómo se ha hecho",
+      "notSaid": "Sin decir",
+      "hint": "La web lo dice bajo el título. Si no se dice, no muestra nada.",
+      "hintAssistant": "La última versión la guardó un asistente de IA, que no puede decir que la haya escrito o revisado una persona: si alguien lo ha hecho, ponlo aquí y guarda.",
+      "writtenLabel": "Cómo se ha escrito",
+      "translatedLabel": "Cómo se ha traducido",
+      "written": {
+        "none": "Sin decir cómo se ha escrito",
+        "people": "Escrito por humanos",
+        "people_with_ai": "Escrito por humanos con ayuda de IA",
+        "ai_reviewed": "Escrito con IA y revisado por humanos",
+        "ai": "Escrito con IA"
+      },
+      "translated": {
+        "none": "No es una traducción",
+        "people": "Traducido por humanos",
+        "ai_reviewed": "Traducido con IA y revisado por humanos",
+        "ai": "Traducido con IA"
+      }
+    },
     "changes": {
       "label": "Cambios",
       "see": "Ver los cambios",

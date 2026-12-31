@@ -76,6 +76,7 @@ and its old address then redirects to the new one, in the same transaction (`app
 | `byline`                                          | `text`, null  | Optional (C-Q2): a name, with the person's agreement; `personal data`  |
 | `description_shown`                               | `boolean`     | Whether the page has its description under its title too; it does      |
 | `cover_image`, `cover_x`, `cover_y`               | null          | Its cover, a picture of §3, and the point that stays in sight, 0–100   |
+| `written_by`, `translated_by`                     | `text`, null  | How it was made (§3e); null where nobody has said it                   |
 | `theme_id`                                        | `uuid`, null  | The theme a doubt is under (§3d)                                       |
 | `theme`, `claim`, `answer`, `sources`, `keywords` | `text`, null  | A doubt's own (§3d), and null for what isn't one                       |
 | `channel`                                         | `text`        | `web`, or `assistant` for a writing assistant's (ADR-0008); stamped    |
@@ -339,6 +340,38 @@ answer, to be looked through. It isn't a page with 24 headings: each doubt is sh
 - **The page of arguments (`/contraargumentos`) became `/dudas`** by a migration (`doubts_address`), its links and its old
   address with it.
 
+## 3e. How a text was made
+
+The site says of each page and doubt how it was written and, if it's a translation, how it was translated (Dani,
+2026-12-31: "tagging of the pages (100% human, ai generated, 100% human+ai translations)"; PLAN R136). It took the place
+of a line some pages had by hand at their end.
+
+| `written_by`     | What the site says                    | When                                                       |
+| ---------------- | ------------------------------------- | ---------------------------------------------------------- |
+| `people`         | Escrito por humanos                   | No AI wrote any of it                                      |
+| `people_with_ai` | Escrito por humanos con ayuda de IA   | People wrote it; an AI corrected, shortened or arranged it |
+| `ai_reviewed`    | Escrito con IA y revisado por humanos | An AI wrote it, and someone read it all and answers for it |
+| `ai`             | Escrito con IA                        | An AI wrote it, and nobody has read it all yet             |
+
+| `translated_by` | What the site says                      | When                                                               |
+| --------------- | --------------------------------------- | ------------------------------------------------------------------ |
+| `people`        | Traducido por humanos                   | With whatever dictionary or program, someone translated it         |
+| `ai_reviewed`   | Traducido con IA y revisado por humanos | An AI translated it, and someone compared it all with the original |
+| `ai`            | Traducido con IA                        | An AI translated it, and nobody has compared it yet                |
+
+- **They're two things,** since a text people wrote may be translated by an AI: "Escrito por humanos" and "Traducido
+  con IA". One that isn't a translation says the first alone.
+- **It's each version's,** so it changes with the text, and an earlier version shown again says what it said. A version
+  that says nothing of it keeps what the one before said.
+- **What nobody has said isn't shown.** Saying it isn't required to publish, and nothing guesses it: Páginas says which
+  pages lack it, "Sin decir".
+- **The writing assistant never says people did something** (ADR-0008): that they wrote a text alone, translated it or
+  read it through. A version of its, whatever it changed, takes "Escrito por humanos" to "con ayuda de IA", and
+  "revisado por humanos" away; in a translation, only what is said of the translation changes. A constraint keeps it
+  so, whatever the API does. Whoever has read what it did says it in the editor.
+- **It's under the title,** after the description, in words with an icon beside them: never by the icon or a colour
+  alone. A page's drawing has it, so the staff app's preview does too (`packages/site-ui`, `Made.tsx`).
+
 ## 4. Writing: Markdown and named blocks
 
 The body is Markdown (CommonMark and GFM tables), the format the current pages are in, plus a fixed set of named
@@ -418,9 +451,9 @@ reviewed as code.
 **The editor** (Páginas; PLAN R112) shows a page three ways, the one in sight in its address (`?vista=`), so a link can
 lead to it. Nothing written is lost between one and another.
 
-- **Escribir:** the fields, whether the description is under the title too (PLAN R118), the page's cover, seen as it will
-  be on a card and when it's shared (PLAN R130), and beside the text the page as the site shows it, as it's typed, with
-  the buttons that put a section's pages in order and those it doesn't show yet.
+- **Escribir:** the fields, whether the description is under the title too (PLAN R118), how the text was made (§3e), the
+  page's cover, seen as it will be on a card and when it's shared (PLAN R130), and beside the text the page as the site
+  shows it, as it's typed, with the buttons that put a section's pages in order and those it doesn't show yet.
 - **Vista previa:** the whole page within the site, its published menu and footer around it, on a computer's screen or a
   phone's. The site and the staff app draw it with the same code (`packages/site-ui`), so it can't look other than the
   site. Links to the site's own pages say where they lead and don't lead there; the join form is said in words, since
@@ -433,9 +466,10 @@ lead to it. Nothing written is lost between one and another.
   - **En la página:** in its place, over the page as it would be. A paragraph or block that comes or goes is beside a
     rule, with what happens to it said over it; where the words don't tell what changes (a link's address, a heading's
     level, a block's options), how it was is said too.
-  - **En una lista:** the title, the description, whether it's under the title, the cover, and each paragraph or block
-    that isn't the same, under its heading, as it's written. What the page doesn't show, its cover, a doubt's search
-    words or the same thing written another way, is only here, and the page says when there's some.
+  - **En una lista:** the title, the description, whether it's under the title, the cover, how the text was made, and
+    each paragraph or block that isn't the same, under its heading, as it's written. What the page doesn't mark, its
+    cover, how it was made, a doubt's search words or the same thing written another way, is only here, and the page says
+    when there's some.
 
 **The text's buttons** (PLAN R128) are over it, for whoever doesn't know how Markdown is written: bold, a link, a heading
 and one under it, a quote, a box, a video and a picture. Each does it to what is selected, or where the cursor is, and is

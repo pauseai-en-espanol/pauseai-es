@@ -109,6 +109,8 @@ describe('what the site reads of the doubts (content spec §6)', () => {
           claim: 'Es una duda.',
           answer: 'Respuesta de ejemplo.',
           sources: 'Fuente de ejemplo.',
+          written_by: null,
+          translated_by: null,
         },
       ]);
       expect((await client.query('SELECT * FROM private.published_doubts()')).rows).toEqual([

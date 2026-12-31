@@ -99,6 +99,7 @@ export const SitePage = ({
   title,
   lead,
   meta,
+  made,
   level = 1,
   narrow = false,
   wide = false,
@@ -112,6 +113,8 @@ export const SitePage = ({
   lead?: ReactNode;
   /** When something happened and who wrote it, an article's. */
   meta?: ReactNode;
+  /** How its text was made (Made.tsx). */
+  made?: ReactNode;
   level?: Level;
   /** With a phone's margins, whatever the window's width. */
   narrow?: boolean;
@@ -134,6 +137,7 @@ export const SitePage = ({
           </Heading>
           {lead ? <p className={styles.lead}>{lead}</p> : null}
           {meta ? <p className={styles.meta}>{meta}</p> : null}
+          {made}
         </header>
         {opening ? <div className={styles.opening}>{opening}</div> : null}
         <div className={isIndexed ? styles.beside : undefined}>

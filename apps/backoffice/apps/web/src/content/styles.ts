@@ -30,6 +30,13 @@ export const fields = css({
   maxWidth: '40rem',
 });
 
+/** How it was written and how it was translated, side by side where they fit. */
+export const made = css({
+  display: 'grid',
+  gap: '2',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(16rem, 100%), 1fr))',
+});
+
 /** The body as written: monospace, tall enough for a page, its lines kept. */
 export const bodyInput = css({
   fontFamily: 'mono',

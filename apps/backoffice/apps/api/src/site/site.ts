@@ -1,4 +1,5 @@
 import type { Database } from '@backoffice/db/client';
+import type { Authorship } from '@backoffice/domain/authorship';
 import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
 import type { SiteFeed } from '@backoffice/domain/feeds';
 import type { SiteKind } from '@backoffice/domain/site';
@@ -41,6 +42,8 @@ export interface PublishedContent {
   publishedAt: string;
   /** The picture on the cards that lead to it, and when it's shared; null for none. */
   cover: ShownCover | null;
+  /** How it was written and, where it's a translation, translated (content spec §3e). */
+  authorship: Authorship;
   /** A doubt's own (content spec §3d); its search words are the explorer's. Null for what isn't one. */
   doubt: Omit<Doubt, 'keywords' | 'themeId'> | null;
   /** The pictures its body has. */
@@ -48,7 +51,10 @@ export interface PublishedContent {
 }
 
 /** An entry of a kind's index: what the list, the sitemap and the feed need, without the body. */
-export type IndexEntry = Omit<PublishedContent, 'body' | 'descriptionShown' | 'doubt' | 'images'>;
+export type IndexEntry = Omit<
+  PublishedContent,
+  'authorship' | 'body' | 'descriptionShown' | 'doubt' | 'images'
+>;
 
 export interface Redirect {
   from: string;
@@ -90,6 +96,7 @@ export const publishedContent = async (
   >`
     SELECT c.kind, c.path, c.title, c.description, c.description_shown AS "descriptionShown", c.body, ${day('c.happened_on')} AS "happenedOn", c.byline,
            ${day('c.published_at')} AS "publishedAt", ${COVER},
+           jsonb_build_object('written', c.written_by, 'translated', c.translated_by) AS authorship,
            CASE WHEN c.theme IS NOT NULL
                 THEN jsonb_build_object('theme', c.theme, 'claim', c.claim, 'answer', c.answer, 'sources', c.sources)
            END AS doubt

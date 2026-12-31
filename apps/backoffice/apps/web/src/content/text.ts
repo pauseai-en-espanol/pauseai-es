@@ -14,6 +14,21 @@ import { linkTargetText } from './link-target-text';
  */
 export const contentText = (t: Translator) => {
   const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
+  const made = {
+    written: {
+      none: t('content.made.written.none'),
+      people: t('content.made.written.people'),
+      people_with_ai: t('content.made.written.people_with_ai'),
+      ai_reviewed: t('content.made.written.ai_reviewed'),
+      ai: t('content.made.written.ai'),
+    },
+    translated: {
+      none: t('content.made.translated.none'),
+      people: t('content.made.translated.people'),
+      ai_reviewed: t('content.made.translated.ai_reviewed'),
+      ai: t('content.made.translated.ai'),
+    },
+  };
   return {
     editor: {
       path: t('content.editor.path'),
@@ -46,6 +61,14 @@ export const contentText = (t: Translator) => {
       card: t('content.cover.card'),
       down: t('content.home.field.photoDown'),
       across: t('content.home.field.photoAcross'),
+    },
+    made: {
+      label: t('content.made.label'),
+      hint: t('content.made.hint'),
+      hintAssistant: t('content.made.hintAssistant'),
+      writtenLabel: t('content.made.writtenLabel'),
+      translatedLabel: t('content.made.translatedLabel'),
+      ...made,
     },
     format: {
       label: raw('content.format.label'),
@@ -134,6 +157,9 @@ export const contentText = (t: Translator) => {
       underTitleYes: t('content.changes.underTitleYes'),
       underTitleNo: t('content.changes.underTitleNo'),
       cover: t('content.cover.label'),
+      written: t('content.made.writtenLabel'),
+      translated: t('content.made.translatedLabel'),
+      made,
       coverNew: t('content.changes.coverNew'),
       coverGone: t('content.changes.coverGone'),
       coverOther: t('content.changes.coverOther'),
@@ -176,6 +202,7 @@ export const contentText = (t: Translator) => {
       imageHere: raw('content.problem.imageHere'),
     },
     blocks: {
+      made,
       index: t('content.blocks.index'),
       joinForm: t('content.blocks.joinForm'),
       video: t('content.blocks.video'),

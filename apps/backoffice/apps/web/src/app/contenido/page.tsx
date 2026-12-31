@@ -82,6 +82,7 @@ const ContentPage = async () => {
               <tr>
                 <th scope="col">{t('content.columns.title')}</th>
                 <th scope="col">{t('content.columns.path')}</th>
+                <th scope="col">{t('content.made.label')}</th>
                 <th scope="col">{t('content.columns.state')}</th>
                 <th scope="col">{t('content.columns.saved')}</th>
               </tr>

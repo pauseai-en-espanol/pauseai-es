@@ -3410,12 +3410,13 @@ ALTER FUNCTION private.private_rules() OWNER TO pauseai_backoffice_owner;
 -- Name: published_content(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, description_shown boolean, body text, happened_on date, byline text, published_at timestamp with time zone, theme text, claim text, answer text, sources text, cover_image uuid, cover_x smallint, cover_y smallint)
+CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, description_shown boolean, body text, happened_on date, byline text, published_at timestamp with time zone, theme text, claim text, answer text, sources text, cover_image uuid, cover_x smallint, cover_y smallint, written_by text, translated_by text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
     SELECT i.kind, i.path, r.title, r.description, r.description_shown, r.body, r.happened_on, r.byline, p.published_at,
-           coalesce(t.name, r.theme), r.claim, r.answer, r.sources, r.cover_image, r.cover_x, r.cover_y
+           coalesce(t.name, r.theme), r.claim, r.answer, r.sources, r.cover_image, r.cover_x, r.cover_y,
+           r.written_by, r.translated_by
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
@@ -5129,7 +5130,15 @@ CREATE TABLE app.content_revisions (
     cover_image uuid,
     cover_x smallint,
     cover_y smallint,
+    written_by text,
+    translated_by text,
     CONSTRAINT content_revisions_answer_check CHECK (((btrim(answer) <> ''::text) AND (length(answer) <= 3000))),
+    CONSTRAINT content_revisions_assistant_authorship CHECK (
+CASE
+    WHEN (channel IS DISTINCT FROM 'assistant'::text) THEN true
+    WHEN (translated_by IS NULL) THEN (written_by = ANY (ARRAY['people_with_ai'::text, 'ai'::text]))
+    ELSE (translated_by = 'ai'::text)
+END),
     CONSTRAINT content_revisions_body_check CHECK ((length(body) <= 200000)),
     CONSTRAINT content_revisions_byline_check CHECK (((btrim(byline) <> ''::text) AND (length(byline) <= 200))),
     CONSTRAINT content_revisions_channel_check CHECK ((channel = ANY (ARRAY['web'::text, 'assistant'::text]))),
@@ -5147,7 +5156,9 @@ END),
     CONSTRAINT content_revisions_sources_check CHECK (((btrim(sources) <> ''::text) AND (length(sources) <= 5000))),
     CONSTRAINT content_revisions_theme_check CHECK (((btrim(theme) = theme) AND (theme <> ''::text) AND (length(theme) <= 60))),
     CONSTRAINT content_revisions_theme_id_check CHECK (((theme_id IS NULL) OR (theme IS NOT NULL))),
-    CONSTRAINT content_revisions_title_check CHECK (((btrim(title) <> ''::text) AND (length(title) <= 200)))
+    CONSTRAINT content_revisions_title_check CHECK (((btrim(title) <> ''::text) AND (length(title) <= 200))),
+    CONSTRAINT content_revisions_translated_by_check CHECK ((translated_by = ANY (ARRAY['people'::text, 'ai_reviewed'::text, 'ai'::text]))),
+    CONSTRAINT content_revisions_written_by_check CHECK ((written_by = ANY (ARRAY['people'::text, 'people_with_ai'::text, 'ai_reviewed'::text, 'ai'::text])))
 );
 
 
@@ -13138,6 +13149,20 @@ GRANT INSERT(cover_x) ON TABLE app.content_revisions TO pauseai_backoffice_app;
 --
 
 GRANT INSERT(cover_y) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.written_by; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(written_by) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.translated_by; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(translated_by) ON TABLE app.content_revisions TO pauseai_backoffice_app;
 
 
 --

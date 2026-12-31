@@ -1,3 +1,4 @@
+import type { Authorship } from '@backoffice/domain/authorship';
 import type { PageCover } from '@backoffice/domain/images';
 
 import { getTranslator } from '@backoffice/i18n/messages';
@@ -68,6 +69,28 @@ describe('a page’s preview (content spec §4)', () => {
       expect(out).toContain('object-position:10% 90%');
     }
     expect(at({ images: [] })).not.toContain('<img');
+  });
+
+  it('says how it was made under its title, or nothing where nobody has said it', () => {
+    const page = { title: 'La pausa', description: 'De qué va.', body: 'Texto.' };
+    const at = (authorship?: Authorship) =>
+      preview('', { page: authorship ? { ...page, authorship } : page });
+    const labels = (html: string) =>
+      [
+        ...(html.match(/<header.*?<\/header>/su)?.[0] ?? '').matchAll(
+          /<li>.*?<\/svg>(.*?)<\/li>/gsu,
+        ),
+      ].map(([, label]) => label);
+    expect(labels(at())).toEqual([]);
+    expect(at({ written: null, translated: null })).toBe(at());
+    expect(labels(at({ written: 'people', translated: null }))).toEqual(['Escrito por humanos']);
+    expect(labels(at({ written: 'people', translated: 'ai' }))).toEqual([
+      'Escrito por humanos',
+      'Traducido con IA',
+    ]);
+    expect(labels(at({ written: null, translated: 'ai_reviewed' }))).toEqual([
+      'Traducido con IA y revisado por humanos',
+    ]);
   });
 
   it('has its section over the title, when the site shows it, and nothing otherwise', () => {
@@ -378,5 +401,23 @@ describe('the changes in words', () => {
       'Título de un apartado',
       'En «Riesgo»',
     ]);
+  });
+
+  it('says how the text was made before and how it is now, what wasn’t said too', () => {
+    const page = { title: 'A', description: null, body: 'Uno.' };
+    const out = (before: Authorship, after: Authorship) =>
+      renderToStaticMarkup(
+        createElement(Changes, {
+          changes: contentChanges({ ...page, authorship: before }, { ...page, authorship: after }),
+          text: text.changes,
+        }),
+      ).replaceAll(/<[^>]+>/gu, '|');
+    const people = { written: 'people', translated: null } as const;
+    const translated = out(people, { written: 'people', translated: 'ai' });
+    expect(translated).toMatch(/Cómo se ha traducido.*No es una traducción.*Traducido con IA/u);
+    expect(translated).not.toContain('Cómo se ha escrito');
+    expect(out({ written: null, translated: null }, people)).toMatch(
+      /Cómo se ha escrito.*Sin decir cómo se ha escrito.*Escrito por humanos/u,
+    );
   });
 });

@@ -1,4 +1,5 @@
 import type { DB } from '@backoffice/db/generated/db';
+import type { Authorship } from '@backoffice/domain/authorship';
 import type { Doubt } from '@backoffice/domain/doubts';
 import type { PageCover } from '@backoffice/domain/images';
 import type { GoneLink, Linked, LinkedSite } from '@backoffice/domain/links';
@@ -37,6 +38,12 @@ const coverOf = (version: string) =>
   sql.raw(`CASE WHEN ${version}.cover_image IS NOT NULL
                 THEN jsonb_build_object('id', ${version}.cover_image, 'x', ${version}.cover_x, 'y', ${version}.cover_y) END`);
 
+/** How a version was made, as `Authorship` has it. */
+const authorshipOf = (version: string) =>
+  sql.raw(
+    `jsonb_build_object('written', ${version}.written_by, 'translated', ${version}.translated_by)`,
+  );
+
 export interface RevisionInput {
   title: string;
   description: string | null;
@@ -47,13 +54,16 @@ export interface RevisionInput {
   byline: string | null;
   /** Null for none. */
   cover: PageCover | null;
+  /** How it was written and, where it's a translation, translated (content spec §3e). */
+  authorship: Authorship;
   /** A doubt's own fields (content spec §3d), and null for what isn't one. */
   doubt: Doubt | null;
 }
 
-/** One to save: where its cover isn't said, it keeps the one the version before has. */
-export type RevisionToSave = Omit<RevisionInput, 'cover'> & {
+/** One to save: where its cover or how it was made isn't said, it keeps what the version before has. */
+export type RevisionToSave = Omit<RevisionInput, 'authorship' | 'cover'> & {
   cover?: PageCover | null | undefined;
+  authorship?: Authorship | undefined;
 };
 
 export interface ContentSummary {
@@ -65,6 +75,7 @@ export interface ContentSummary {
   description: string | null;
   /** The draft's too. */
   cover: PageCover | null;
+  authorship: Authorship;
   /** A doubt's theme, by the name it has now, and the page that shows it; null for what isn't one. */
   theme: string | null;
   doubtPageId: string | null;
@@ -80,7 +91,8 @@ export interface ContentSummary {
 /** Every item, the latest saved first, with its draft's title and what the site shows of it. */
 export const listContent = async (trx: Transaction<DB>): Promise<ContentSummary[]> => {
   const { rows } = await sql<ContentSummary>`
-    SELECT i.id, i.kind, i.path, r.title, r.description, ${coverOf('r')} AS cover, coalesce(t.name, r.theme) AS theme, t.page_id AS "doubtPageId",
+    SELECT i.id, i.kind, i.path, r.title, r.description, ${coverOf('r')} AS cover, ${authorshipOf('r')} AS authorship,
+           coalesce(t.name, r.theme) AS theme, t.page_id AS "doubtPageId",
            ${instant('r.created_at')} AS "savedAt", s.display_name AS "savedBy",
            p.published_revision_id IS NOT NULL AS published,
            p.published_revision_id IS NOT DISTINCT FROM r.id AS "publishedIsDraft",
@@ -131,11 +143,11 @@ export interface ContentItem {
 }
 
 const REVISION_COLUMNS = sql`v.id, v.title, v.description, v.description_shown AS "descriptionShown", v.body, to_json(v.happened_on)#>>'{}' AS "happenedOn",
-  v.byline, ${coverOf('v')} AS cover,
+  v.byline, ${coverOf('v')} AS cover, ${authorshipOf('v')} AS authorship,
   CASE WHEN v.theme IS NOT NULL THEN jsonb_build_object('theme', coalesce(t.name, v.theme), 'themeId', v.theme_id, 'claim', v.claim,
                                                         'answer', v.answer, 'sources', v.sources, 'keywords', v.keywords)
   END AS doubt, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
-  v.channel = 'assistant' AS "byAssistant"`;
+  v.channel IS NOT DISTINCT FROM 'assistant' AS "byAssistant"`;
 
 /** An item with its draft and its revisions, or undefined when there's none (or the actor may not see it). */
 export const getContent = async (
@@ -156,7 +168,7 @@ export const getContent = async (
   }
   const { rows: revisions } = await sql<Omit<RevisionSummary, 'shown' | 'scheduled'>>`
     SELECT v.id, v.title, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
-           v.channel = 'assistant' AS "byAssistant"
+           v.channel IS NOT DISTINCT FROM 'assistant' AS "byAssistant"
       FROM app.content_revisions v
       LEFT JOIN app.staff s ON s.user_id = v.created_by
      WHERE v.item_id = ${id}
@@ -195,19 +207,19 @@ export const getRevision = async (
 const insertRevision = async (
   trx: Transaction<DB>,
   itemId: string,
-  { cover, ...input }: RevisionToSave,
+  { cover, authorship, ...input }: RevisionToSave,
 ): Promise<string> => {
   const kept =
-    cover === undefined
+    cover === undefined || authorship === undefined
       ? await trx
           .selectFrom('app.content_revisions')
-          .select(['cover_image', 'cover_x', 'cover_y'])
+          .select(['cover_image', 'cover_x', 'cover_y', 'written_by', 'translated_by'])
           .where('item_id', '=', itemId)
           .orderBy('created_at', 'desc')
           .orderBy('id', 'desc')
           .limit(1)
           .executeTakeFirst()
-      : { cover_image: cover?.id ?? null, cover_x: cover?.x ?? null, cover_y: cover?.y ?? null };
+      : undefined;
   const row = await trx
     .insertInto('app.content_revisions')
     .values({
@@ -219,6 +231,10 @@ const insertRevision = async (
       happened_on: input.happenedOn,
       byline: input.byline,
       ...kept,
+      ...(cover === undefined
+        ? {}
+        : { cover_image: cover?.id ?? null, cover_x: cover?.x ?? null, cover_y: cover?.y ?? null }),
+      ...(authorship && { written_by: authorship.written, translated_by: authorship.translated }),
       // The database gives it the name its theme has.
       theme_id: input.doubt?.themeId ?? null,
       theme: input.doubt?.themeId ? null : (input.doubt?.theme ?? null),

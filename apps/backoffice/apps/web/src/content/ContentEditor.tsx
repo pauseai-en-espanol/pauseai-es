@@ -1,5 +1,6 @@
 'use client';
 
+import { NOT_SAID } from '@backoffice/domain/authorship';
 import { contentProblems, inSectionOrder, sectionOrderIn } from '@backoffice/domain/content';
 import { type DoubtPage, doubtProblems } from '@backoffice/domain/doubts';
 import { contentNarrow, paper } from '@pauseai-es/site-ui/look';
@@ -19,7 +20,7 @@ import type { NavigationText } from './navigation-text';
 import type { ContentKind, Revision } from './types';
 
 import { createContent, type RevisionFields, saveRevision } from './actions';
-import { coverChange, type Written } from './compare';
+import { coverChange, madeChanges, type Written } from './compare';
 import { ComparedChanges } from './ComparedChanges';
 import { CoverField } from './CoverField';
 import {
@@ -33,6 +34,7 @@ import {
 import { DoubtHead, DoubtTexts } from './DoubtFields';
 import { linkPlaces } from './link-places';
 import { LinkWarnings } from './LinkWarnings';
+import { MadeFields } from './MadeFields';
 import { MarkdownField } from './MarkdownField';
 import * as navigation from './navigation-styles';
 import { PageOnSite } from './PageOnSite';
@@ -91,6 +93,7 @@ export const ContentEditor = ({
   const [descriptionShown, setDescriptionShown] = useState(item?.draft.descriptionShown ?? true);
   const [body, setBody] = useState(item?.draft.body ?? '');
   const [cover, setCover] = useState(item?.draft.cover ?? null);
+  const [authorship, setAuthorship] = useState(item?.draft.authorship ?? NOT_SAID);
   const [doubt, setDoubt] = useState(() => draftOf(item?.draft.doubt ?? null, doubtPages));
   // What stopped the last save, as it was then: the alert isn't rewritten (and re-announced) at every keystroke.
   const [stopped, setStopped] = useState<string>();
@@ -109,9 +112,10 @@ export const ContentEditor = ({
         descriptionShown,
         body,
         cover,
+        authorship,
         doubt: isDoubt ? doubtOf(doubt) : null,
       }),
-      [title, description, descriptionShown, body, cover, isDoubt, doubt],
+      [title, description, descriptionShown, body, cover, authorship, isDoubt, doubt],
     ),
   );
   const compared = useAgainst(against, written);
@@ -122,6 +126,7 @@ export const ContentEditor = ({
       descriptionShown !== item.draft.descriptionShown ||
       body !== item.draft.body ||
       coverChange(item.draft.cover, cover) !== undefined ||
+      madeChanges(item.draft.authorship, authorship).length > 0 ||
       (isDoubt && !isSameDoubt(doubt, draftOf(item.draft.doubt, doubtPages))));
 
   /** A new one's, which is unsaved from its first word. */
@@ -204,6 +209,7 @@ export const ContentEditor = ({
       happenedOn: item?.draft.happenedOn ?? null,
       byline: item?.draft.byline ?? null,
       cover,
+      authorship,
       doubt: isDoubt ? doubtOf(doubt) : null,
     };
     if (item) {
@@ -365,6 +371,13 @@ export const ContentEditor = ({
                   </label>
                 </div>
               )}
+              <MadeFields
+                id={`${base}-hecha`}
+                authorship={authorship}
+                onChange={setAuthorship}
+                isAssistants={item?.draft.byAssistant ?? false}
+                text={text.made}
+              />
             </div>
             {isDoubt ? null : (
               <CoverField

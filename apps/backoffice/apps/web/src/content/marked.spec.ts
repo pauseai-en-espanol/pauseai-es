@@ -173,6 +173,10 @@ describe('what the page doesn’t show', () => {
     expect(hasUnseenChanges(page, page)).toBe(false);
     expect(hasUnseenChanges(page, { ...page, body: 'Una palabra más.' })).toBe(false);
     expect(hasUnseenChanges(page, { ...page, body: 'Una __palabra__ más.' })).toBe(true);
+    // The page doesn't mark what changes in how it was made.
+    const authorship = { written: 'people', translated: null } as const;
+    expect(hasUnseenChanges(page, { ...page, authorship })).toBe(true);
+    expect(hasUnseenChanges({ ...page, authorship }, { ...page, authorship })).toBe(false);
     // The page doesn't show its own cover.
     expect(hasUnseenChanges(page, { ...page, cover: { id: 'a', x: 50, y: 50 } })).toBe(true);
     const asked = { ...page, doubt };

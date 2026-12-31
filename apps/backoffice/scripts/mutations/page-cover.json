@@ -82,8 +82,8 @@
   {
     "name": "a version that says nothing of its cover loses it",
     "file": "apps/api/src/content/content.ts",
-    "old": "cover === undefined\n      ?",
-    "new": "cover === undefined && itemId === ''\n      ?",
+    "old": "...(cover === undefined\n        ? {}",
+    "new": "...(cover === undefined && itemId === ''\n        ? {}",
     "cmd": "pnpm test:db tests/images-api.spec.ts",
     "cwd": "apps/api"
   },

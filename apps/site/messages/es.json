@@ -40,6 +40,19 @@
     "article": "Artículo",
     "index": "En esta página"
   },
+  "made": {
+    "written": {
+      "people": "Escrito por humanos",
+      "people_with_ai": "Escrito por humanos con ayuda de IA",
+      "ai_reviewed": "Escrito con IA y revisado por humanos",
+      "ai": "Escrito con IA"
+    },
+    "translated": {
+      "people": "Traducido por humanos",
+      "ai_reviewed": "Traducido con IA y revisado por humanos",
+      "ai": "Traducido con IA"
+    }
+  },
   "doubts": {
     "search": "Busca una duda",
     "random": "Una al azar",

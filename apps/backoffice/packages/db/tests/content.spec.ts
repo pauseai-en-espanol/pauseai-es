@@ -472,6 +472,8 @@ describe('what the site reads (content spec §6)', () => {
         'sources',
         'theme',
         'title',
+        'translated_by',
+        'written_by',
       ]);
       expect(await read('/articulos/articulo-de-ejemplo')).toEqual([]);
       expect(await read('/no-existe')).toEqual([]);

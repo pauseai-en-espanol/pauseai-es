@@ -1,7 +1,9 @@
+import type { Authorship, TranslatedBy, WrittenBy } from '@backoffice/domain/authorship';
 import type { Doubt } from '@backoffice/domain/doubts';
 import type { PageCover } from '@backoffice/domain/images';
 import type { BodyNode } from '@pauseai-es/site-ui/Body';
 
+import { NOT_SAID } from '@backoffice/domain/authorship';
 import { parseContent } from '@backoffice/domain/content';
 
 /**
@@ -17,6 +19,8 @@ export interface Change {
     | 'description'
     | 'descriptionShown'
     | 'cover'
+    | 'written'
+    | 'translated'
     | 'heading'
     | 'text'
     | Exclude<keyof Doubt, 'themeId'>;
@@ -25,6 +29,8 @@ export interface Change {
   parts: Part[];
   /** What happens to it, for what isn't words: it's said where it's listed (Changes.tsx). */
   said?: Said;
+  /** What it was and what it is, for how the text was made: each way has its words (Changes.tsx). */
+  made?: { before: TranslatedBy | WrittenBy | null; after: TranslatedBy | WrittenBy | null };
 }
 export interface Part {
   kind: 'same' | 'added' | 'removed';
@@ -36,6 +42,8 @@ export interface Written {
   /** Under its title, unless it says not. */
   descriptionShown?: boolean;
   cover?: PageCover | null;
+  /** How it was made; not said, unless it says it. */
+  authorship?: Authorship;
   body: string;
   /** A doubt's own fields (content spec §3d); none for what isn't one. */
   doubt?: Doubt | null;
@@ -404,6 +412,17 @@ export const coverChange = (before: PageCover | null, after: PageCover | null): 
         ? 'coverMoved'
         : undefined;
 
+/** What changes in how a text was made, if anything. */
+export const madeChanges = (
+  before: Authorship = NOT_SAID,
+  after: Authorship = NOT_SAID,
+): Change[] =>
+  (['written', 'translated'] as const).flatMap((what) =>
+    before[what] === after[what]
+      ? []
+      : [{ what, under: null, parts: [], made: { before: before[what], after: after[what] } }],
+  );
+
 /** Every change from one version to another, in the order of the page. */
 export const contentChanges = (before: Written, after: Written): Change[] => {
   const field = (what: Change['what'], old: string, now: string): Change[] =>
@@ -427,6 +446,7 @@ export const contentChanges = (before: Written, after: Written): Change[] => {
           : 'underTitleNo',
     ),
     ...inWords('cover', coverChange(before.cover ?? null, after.cover ?? null)),
+    ...madeChanges(before.authorship, after.authorship),
     ...ofDoubt('claim'),
     ...ofDoubt('theme'),
     ...ofDoubt('answer'),

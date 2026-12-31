@@ -3,6 +3,7 @@ import type { PageCover } from '@backoffice/domain/images';
 import type { FastifyInstance } from 'fastify';
 import type { Transaction } from 'kysely';
 
+import { type Authorship, TRANSLATED_BY, WRITTEN_BY } from '@backoffice/domain/authorship';
 import { contentProblems } from '@backoffice/domain/content';
 import { madridToday } from '@backoffice/domain/days';
 import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
@@ -91,6 +92,15 @@ const REVISION_PROPERTIES = {
     required: ['id', 'x', 'y'],
     additionalProperties: false,
   },
+  authorship: {
+    type: 'object',
+    properties: {
+      written: { type: ['string', 'null'], enum: [...WRITTEN_BY, null] },
+      translated: { type: ['string', 'null'], enum: [...TRANSLATED_BY, null] },
+    },
+    required: ['written', 'translated'],
+    additionalProperties: false,
+  },
   doubt: {
     type: ['object', 'null'],
     properties: {
@@ -118,6 +128,8 @@ interface RevisionBody {
   byline?: string | null;
   /** Left out, it's the one the version before has. */
   cover?: PageCover | null;
+  /** The same. */
+  authorship?: Authorship;
   doubt?: (Pick<Doubt, 'answer'> & Partial<Doubt>) | null;
 }
 
@@ -219,6 +231,7 @@ const revisionOf = (body: RevisionBody): RevisionToSave => {
     happenedOn,
     byline: optional(body.byline),
     cover: body.cover,
+    authorship: body.authorship,
     doubt: doubtOf(body.doubt),
   };
 };

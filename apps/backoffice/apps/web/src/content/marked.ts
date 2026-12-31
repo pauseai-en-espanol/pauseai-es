@@ -10,6 +10,7 @@ import {
   comparePhrases,
   coverChange,
   isSpace,
+  madeChanges,
   type Phrase,
   wordsOf,
   type Written,
@@ -313,11 +314,12 @@ export const markedBody = (before: string, after: string): Marked => {
 };
 
 /**
- * Whether something changes that the page doesn't show: its cover, what a doubt is found by, or words written another
+ * Whether something changes that the page doesn't mark: its cover, how it was made, what a doubt is found by, or words written another
  * way.
  */
 export const hasUnseenChanges = (before: Written, after: Written): boolean =>
   coverChange(before.cover ?? null, after.cover ?? null) !== undefined ||
+  madeChanges(before.authorship, after.authorship).length > 0 ||
   (before.doubt?.keywords ?? null) !== (after.doubt?.keywords ?? null) ||
   [
     [before.body, after.body],

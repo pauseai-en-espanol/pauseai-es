@@ -5,6 +5,13 @@ import type { Transaction } from 'kysely';
 
 import { withActor } from '@backoffice/db/actor';
 import { MAX_ADDRESS } from '@backoffice/domain/addresses';
+import {
+  type Authorship,
+  byAssistant,
+  NOT_SAID,
+  WRITTEN_BY,
+  type WrittenBy,
+} from '@backoffice/domain/authorship';
 import { type ContentProblem, contentProblems, sectionsOf } from '@backoffice/domain/content';
 import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
 import { creditFrom, MAX_IMAGE_ALT, MAX_IMAGE_CREDIT } from '@backoffice/domain/images';
@@ -193,6 +200,46 @@ const BASE = z
       'something new, at a path that has nothing.',
   );
 
+/** How the text was made, as save_draft and save_doubt take it (content spec §3e). */
+const MADE = {
+  written_by: z
+    .enum(WRITTEN_BY)
+    .optional()
+    .describe(
+      'How the text was written, which the site shows with it: "ai" for one you wrote; "people_with_ai" for one people ' +
+        'wrote that you corrected, shortened or put in order. Leave it out to keep what the page says, as far as you can ' +
+        'say it: that people wrote it alone ("people"), or read through what you wrote ("ai_reviewed"), only a person ' +
+        'says, in the backoffice. In a translation of yours it’s how the original was written, any of the four. A new ' +
+        'page that doesn’t say is "ai".',
+    ),
+  translated_by: z
+    .literal('ai')
+    .nullable()
+    .optional()
+    .describe(
+      '"ai" when the text is a translation you made, from any language; null when it isn’t a translation. Leave it out ' +
+        'to keep what the page says.',
+    ),
+};
+
+/** How what is saved after `before` was made: as told or as it was, and never more than the assistant may say. */
+const madeAfter = (
+  before: { authorship: Authorship } | undefined,
+  written: WrittenBy | undefined,
+  translated: 'ai' | null | undefined,
+): Authorship => {
+  const was = before?.authorship ?? { ...NOT_SAID, written: 'ai' };
+  return byAssistant({
+    written: written ?? was.written,
+    translated: translated === undefined ? was.translated : translated,
+  });
+};
+
+const madeTexts = ({ written, translated }: Authorship) => ({
+  written_by: written,
+  translated_by: translated,
+});
+
 export interface AssistantServerOptions {
   app: Database;
   actor: Actor;
@@ -264,12 +311,13 @@ export const createAssistantServer = ({
     base: string | null,
     write: (before: ContentItem['draft'] | undefined) => Promise<RevisionToSave> | RevisionToSave,
   ): Promise<CallToolResult> => {
-    const saved = async (id: string, revisionId: string) => {
+    const saved = async (id: string, revisionId: string, { authorship }: RevisionToSave) => {
       const links = await linksToCheck(trx, path);
       return text(
         data({
           saved: true,
           draft_revision: revisionId,
+          ...madeTexts(authorship ?? NOT_SAID),
           review_at: `${staffOrigin}/contenido/${id}`,
           ...(links.length === 0 ? {} : { links_to_check: links }),
         }),
@@ -282,8 +330,9 @@ export const createAssistantServer = ({
           `Nothing was saved: there is no ${kind} at ${path}. To add it, send base_revision as null.`,
         );
       }
-      const created = await createContent(trx, kind, path, await write(undefined));
-      return saved(created.id, created.revisionId);
+      const first = await write(undefined);
+      const created = await createContent(trx, kind, path, first);
+      return saved(created.id, created.revisionId, first);
     }
     if (page.kind !== kind) {
       throw new ToolRefusal(
@@ -305,11 +354,12 @@ export const createAssistantServer = ({
           'text so they save it in the backoffice.',
       );
     }
-    const revisionId = await saveRevision(trx, page.id, await write(page.draft));
+    const next = await write(page.draft);
+    const revisionId = await saveRevision(trx, page.id, next);
     if (revisionId === undefined) {
       throw new ToolRefusal(`Nothing was saved: there is no ${kind} at ${path}.`);
     }
-    return saved(page.id, revisionId);
+    return saved(page.id, revisionId, next);
   };
 
   server.registerTool(
@@ -425,8 +475,8 @@ export const createAssistantServer = ({
     'read_page',
     {
       description:
-        'Reads a page’s draft, which is its latest version: its title, description, cover and draft_revision, and then its ' +
-        'whole body in Markdown. Call it before you change a page, even one you have just saved: save_draft needs the ' +
+        'Reads a page’s draft, which is its latest version: its title, description, cover, how it was made and ' +
+        'draft_revision, and then its whole body in Markdown. Call it before you change a page, even one you have just saved: save_draft needs the ' +
         'draft_revision it returns, and replaces the whole body. "headings" has the address of each heading, to link to ' +
         'it from any page. A doubt’s body is its long answer, and may be empty; the ' +
         'rest of it is in "doubt", for save_doubt.',
@@ -458,6 +508,7 @@ export const createAssistantServer = ({
                   },
                 }
               : { doubt: doubtTexts(draft.doubt) }),
+            ...madeTexts(draft.authorship),
             draft_revision: draft.id,
             draft_saved_at: draft.savedAt,
             on_the_site: onTheSite(publishedRevisionId !== null, publishedRevisionId === draft.id),
@@ -523,11 +574,22 @@ export const createAssistantServer = ({
               'sides or its top and foot: best one twice as wide as it’s tall, or nearly, without words in it. Leave it ' +
               'out to keep the one it has; null for none.',
           ),
+        ...MADE,
         base_revision: BASE,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
-    async ({ path, title, description, description_shown, cover, body, base_revision: base }) =>
+    async ({
+      path,
+      title,
+      description,
+      description_shown,
+      cover,
+      body,
+      written_by,
+      translated_by,
+      base_revision: base,
+    }) =>
       act(async (trx) => {
         const problems = contentProblems(body);
         if (problems.length > 0) {
@@ -544,6 +606,7 @@ export const createAssistantServer = ({
           happenedOn: null,
           byline: null,
           cover: cover && { id: cover.image, x: cover.across, y: cover.down },
+          authorship: madeAfter(before, written_by, translated_by),
           doubt: null,
         }));
       }),
@@ -607,11 +670,12 @@ export const createAssistantServer = ({
           .describe(
             'Words people would look for it with that are nowhere else in it, with spaces between. Empty for none.',
           ),
+        ...MADE,
         base_revision: BASE,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
-    async ({ path, question, body, base_revision: base, ...fields }) =>
+    async ({ path, question, body, written_by, translated_by, base_revision: base, ...fields }) =>
       act(async (trx) => {
         const texts = {
           claim: given(fields.claim),
@@ -638,6 +702,7 @@ export const createAssistantServer = ({
           happenedOn: null,
           byline: null,
           cover: null,
+          authorship: madeAfter(before, written_by, translated_by),
           doubt: {
             ...(await themeFor(trx, path, before?.doubt?.themeId, fields.theme)),
             ...texts,

@@ -4,7 +4,7 @@
   the right way"), as one that reads the pages, saves drafts and never publishes. The details below are this record's.
   Amended 2026-12-28: it reads the doubts too, and saves drafts of them ([content](../spec/content.md) §3d); and it adds
   pictures to the library, for its drafts to have them (Dani: "quiero que pueda subir imágenes y que genere el borrador
-  con ellas")
+  con ellas"). Amended 2026-12-31: its drafts say an AI had a hand in them ([content](../spec/content.md) §3e)
 - **Date:** 2026-12-27
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) §4; [ADR-0002](0002-authorization-and-data-protection.md) (channels, RLS, public
@@ -65,7 +65,8 @@ build and run.
    assistant is closed to everything by default, as the bot is. Policies open to it, on purpose:
    - `content_items` and `content_revisions`: pages and doubts only, never articles, read and added to by `redaccion` or
      `publicacion`; a revision only without a byline. A page's cover is one more field of its draft, and a version that
-     says nothing of it keeps the one it had;
+     says nothing of it keeps the one it had. A revision never says that people wrote it alone, translated it or read it
+     through: a constraint of the table refuses it, whosever role it is (PLAN R136);
    - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken;
    - `doubt_themes`: read, to save a doubt under one that is there. It adds, renames and removes none: a person does;
    - `content_images`: read and added to, for a draft to have one. It learns what is seen in each, its size and whether

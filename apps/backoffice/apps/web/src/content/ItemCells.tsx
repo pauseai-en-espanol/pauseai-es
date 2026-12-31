@@ -20,9 +20,17 @@ const stateOf = (item: ContentSummary): string =>
         ? t('content.state.draftShown')
         : t('content.state.earlierShown');
 
-/** An item's last cells in a list: what the site shows of it, which leads to what would change, and its last version. */
+/** How its draft was made (content spec §3e). */
+const madeOf = ({ authorship: { written, translated } }: ContentSummary): string =>
+  [
+    written === null ? t('content.made.notSaid') : t(`content.made.written.${written}`),
+    ...(translated === null ? [] : [t(`content.made.translated.${translated}`)]),
+  ].join('. ');
+
+/** An item's last cells in a list: how it was made, what the site shows of it, which leads to what would change, and its last version. */
 export const ItemCells = ({ item }: { item: ContentSummary }) => (
   <>
+    <td>{madeOf(item)}</td>
     <td>
       {item.published && !item.publishedIsDraft ? (
         <Link href={`/contenido/${item.id}?vista=cambios#editar`} className={styles.link}>
