@@ -104,7 +104,6 @@ export const UI = {
     subtitle:
       'Charlas y conferencias de <strong>PauseAI en Español</strong> sobre riesgos de la IA avanzada, ética, política y movimiento por una pausa.',
     count: (n) => (n === 1 ? '1 presentación' : `${n} presentaciones`),
-    open: 'Abrir presentación →',
     onlySpanish: 'En castellano',
     footer:
       '<strong>PauseAI en Español.</strong> Pausemos la IA, sociedad civil por una pausa al desarrollo de IA avanzada.',
@@ -123,7 +122,6 @@ export const UI = {
     subtitle:
       'Talks and lectures by <strong>PauseAI en Español</strong> on the risks of advanced AI, ethics, policy and the movement for a pause.',
     count: (n) => (n === 1 ? '1 presentation' : `${n} presentations`),
-    open: 'Open presentation →',
     onlySpanish: 'In Spanish',
     footer:
       '<strong>PauseAI en Español.</strong> Let’s pause AI: civil society for a pause on the development of advanced AI.',
@@ -146,7 +144,6 @@ export const UI = {
     subtitle:
       'Xerrades i conferències de <strong>PauseAI en Español</strong> sobre els riscos de la IA avançada, l’ètica, la política i el moviment per una pausa.',
     count: (n) => (n === 1 ? '1 presentació' : `${n} presentacions`),
-    open: 'Obrir la presentació →',
     onlySpanish: 'En castellà',
     footer:
       '<strong>PauseAI en Español.</strong> Pausem la IA: societat civil per una pausa en el desenvolupament de la IA avançada.',
@@ -165,7 +162,6 @@ export const UI = {
     subtitle:
       'Charlas e conferencias de <strong>PauseAI en Español</strong> sobre os riscos da IA avanzada, a ética, a política e o movemento por unha pausa.',
     count: (n) => (n === 1 ? '1 presentación' : `${n} presentacións`),
-    open: 'Abrir a presentación →',
     onlySpanish: 'En castelán',
     footer:
       '<strong>PauseAI en Español.</strong> Pausemos a IA: sociedade civil por unha pausa no desenvolvemento da IA avanzada.',
@@ -188,7 +184,6 @@ export const UI = {
     subtitle:
       '<strong>PauseAI en Español</strong> elkartearen hitzaldiak eta konferentziak, adimen artifizial aurreratuaren arriskuez, etikaz, politikaz eta etenaldi baten aldeko mugimenduaz.',
     count: (n) => `${n} aurkezpen`,
-    open: 'Ireki aurkezpena →',
     onlySpanish: 'Gaztelaniaz',
     footer:
       '<strong>PauseAI en Español.</strong> Eten dezagun AA: gizarte zibila, adimen artifizial aurreratuaren garapenean etenaldi baten alde.',
@@ -265,3 +260,6 @@ export async function loadPresentations() {
 }
 
 export const pagePath = (lang) => (lang === CANONICAL ? '' : `${lang}/`);
+
+/** A talk's first slide, next to its page: its picture on the landing. */
+export const COVER = 'portada.jpg';

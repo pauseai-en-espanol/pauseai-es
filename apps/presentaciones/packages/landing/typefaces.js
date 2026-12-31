@@ -1,4 +1,5 @@
-// The typefaces of the pictures (share.js), from their packages: the build draws the same with internet and without.
+// The typefaces of the landing (build.js) and of the pictures (share.js), from their packages: the page asks nobody else
+// for them, and the build draws the same with internet and without.
 import { readFile } from 'node:fs/promises';
 
 /** The ones of the presentations (their `fonts:` and style.css) and of the site, each with where its package is. */
@@ -19,12 +20,15 @@ export const familiesAsked = (address) =>
     return { family, weights: [...new Set(weights)] };
   });
 
+/** Where a typeface is, in one weight. */
+export const typefaceFile = (family, weight) => {
+  const at = PACKAGES[family];
+  return new URL(`files/${at.split('/').at(-2)}-latin-${weight}-normal.woff2`, at);
+};
+
 /** A typeface in one weight, as CSS with its file inside. Nothing for a weight it doesn't have. */
 export const typeface = async (family, weight) => {
-  const at = PACKAGES[family];
-  const name = at.split('/').at(-2);
-  const file = new URL(`files/${name}-latin-${weight}-normal.woff2`, at);
-  const bytes = await readFile(file).catch((error) => {
+  const bytes = await readFile(typefaceFile(family, weight)).catch((error) => {
     if (error.code === 'ENOENT') return undefined;
     throw error;
   });

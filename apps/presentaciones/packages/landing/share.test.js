@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { latestTalks, withPicture } from './share.js';
+import { latestTalks, withCovers, withPicture } from './share.js';
 
 const talk = (slug, title, more = {}) => ({ slug, languages: { es: { title } }, ...more });
 
@@ -44,4 +44,25 @@ test('a page says which picture its link shows, once, and its description has no
   assert.equal(html.split('</head>').length, 2);
   assert.equal(html.match(/content="Una charla &amp; un debate\."/g)?.length, 2);
   assert.equal(withPicture(html, { ...picture, address: 'https://otro.ejemplo.test' }), html);
+});
+
+test('a cover’s address on the landing says which one it is, in every language', () => {
+  const versions = new Map([
+    ['charla/portada.jpg', 'aaaa1111'],
+    ['charla/ca/portada.jpg', 'bbbb2222'],
+  ]);
+  const landing = (root, path) =>
+    `<img src="${root}logo.svg" alt=""><img src="${root}${path}" alt="">`;
+  assert.equal(
+    withCovers(landing('./', 'charla/portada.jpg'), versions),
+    landing('./', 'charla/portada.jpg?v=aaaa1111'),
+  );
+  assert.equal(
+    withCovers(landing('../', 'charla/ca/portada.jpg'), versions),
+    landing('../', 'charla/ca/portada.jpg?v=bbbb2222'),
+  );
+  assert.equal(
+    withCovers(landing('./', 'otra/portada.jpg'), versions),
+    landing('./', 'otra/portada.jpg'),
+  );
 });

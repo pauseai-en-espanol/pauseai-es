@@ -1,0 +1,351 @@
+/* The landing's look: the website's (packages/site-ui: colors.ts, look.ts, Cards.tsx), so that going from one to the
+   other doesn't feel like leaving. Its typefaces are served with it (build.js), not by Google. */
+
+@font-face {
+  font-family: 'Saira Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/saira-condensed-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Roboto Slab';
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/roboto-slab-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Roboto Slab';
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/roboto-slab-latin-700-normal.woff2') format('woff2');
+}
+
+:root {
+  --brand: #ff9416;
+  --link: #985100;
+  --text: #221c16;
+  --muted: #594e42;
+  --background: #f8f2e7;
+  --surface: #fffdf8;
+  --border: #d8cab9;
+  --heading: 'Saira Condensed', Impact, sans-serif;
+  --label: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+/* The website's: every size here is of this one. */
+html {
+  font-size: 106.25%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  border-top: 8px solid var(--brand);
+  background: var(--background);
+  color: var(--text);
+  font:
+    400 1rem/1.58 'Roboto Slab',
+    serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.wide {
+  width: 100%;
+  max-width: 70rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.label {
+  font: 700 0.72rem/1.4 var(--label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* ---------- Header ---------- */
+.header {
+  border-bottom: 1px solid var(--border);
+}
+
+.header .wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.75rem;
+}
+
+.header img {
+  display: block;
+  width: 210px;
+  height: auto;
+}
+
+.langs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline: -0.65rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.langs a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.65rem;
+  border-radius: 0.5rem;
+}
+
+.langs a:hover {
+  background: var(--surface);
+}
+
+/* Said by its line too, not by its colour alone. */
+.langs [aria-current] {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+
+/* ---------- Title ---------- */
+.hero {
+  padding-block: 1.75rem 2rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--link);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.back:hover {
+  color: var(--text);
+}
+
+h1 {
+  margin-top: 0.25rem;
+  font: 700 2.9rem/1.04 var(--heading);
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 44rem;
+  margin-top: 0.9rem;
+  font-size: 1.15rem;
+}
+
+.count {
+  margin-top: 1rem;
+  color: var(--muted);
+}
+
+/* ---------- Talks ---------- */
+main {
+  flex: 1;
+  padding-bottom: 4rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1.25rem;
+  padding-left: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.card:hover {
+  border-color: var(--text);
+}
+
+/* The slides' own colour, while theirs comes. */
+.cover {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background: #0f172a;
+}
+
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cover img {
+    transition: scale 0.3s;
+  }
+
+  .card:hover .cover img {
+    scale: 1.03;
+  }
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.35rem 1.5rem 1.4rem;
+}
+
+.when {
+  color: var(--muted);
+}
+
+.only {
+  margin-left: 0.75rem;
+}
+
+h2 {
+  margin-top: 0.5rem;
+  font: 700 1.6rem/1.1 var(--heading);
+  text-wrap: balance;
+}
+
+/* The whole card is the link's, whose name stays the title. */
+h2 a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+h2 a:focus-visible {
+  outline: none;
+}
+
+.card:has(h2 a:focus-visible) {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.subtitle {
+  margin-top: 0.4rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.venue {
+  margin-top: 0.7rem;
+  color: var(--link);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.description {
+  margin-block: 0.7rem 1.1rem;
+  color: var(--muted);
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+/* Over the card's link. */
+.recording {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  color: var(--muted);
+}
+
+.recording a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  color: var(--text);
+}
+
+.recording a:hover {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+/* ---------- Footer ---------- */
+.footer {
+  padding-block: 2.5rem;
+  background: var(--text);
+  color: var(--surface);
+}
+
+.footer :focus-visible {
+  outline-color: var(--brand);
+}
+
+.footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-top: 0.75rem;
+  padding-left: 0;
+  list-style: none;
+}
+
+.footer a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.footer a:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+
+.updated {
+  margin-top: 0.75rem;
+  color: var(--border);
+}
+
+@media (min-width: 48rem) {
+  .wide {
+    padding-inline: 2.25rem;
+  }
+
+  .hero {
+    padding-block: 2rem 2.25rem;
+  }
+
+  h1 {
+    font-size: 4.2rem;
+  }
+}

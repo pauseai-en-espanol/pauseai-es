@@ -1,10 +1,11 @@
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { grabacionPara, PLATAFORMAS, svg } from '../slidev-addon-pauseai/grabacion.js';
 import {
   CANONICAL,
+  COVER,
   escapeHtml,
   formatDate,
   LANGS,
@@ -12,6 +13,7 @@ import {
   pagePath,
   UI,
 } from './talks.js';
+import { typefaceFile } from './typefaces.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, 'dist');
@@ -24,42 +26,36 @@ function renderGrabacion(languages, lang) {
   const links = PLATAFORMAS.filter((p) => elegida?.enlaces?.[p.clave])
     .map(
       (p) =>
-        `<a href="${escapeHtml(elegida.enlaces[p.clave])}" target="_blank" rel="noopener" title="${p.nombre}" aria-label="${p.nombre}">${svg(p, 16)}</a>`,
+        `<a href="${escapeHtml(elegida.enlaces[p.clave])}" target="_blank" rel="noopener" title="${p.nombre}" aria-label="${p.nombre}">${svg(p, 20)}</a>`,
     )
     .join('');
   if (!links) return '';
-  return `<p class="card-grabacion">
-    <span class="card-grabacion-label">${escapeHtml(elegida.etiqueta)}</span>${links}
-  </p>`;
+  return `<p class="recording"><span class="label">${escapeHtml(elegida.etiqueta)}</span>${links}</p>`;
 }
 
-// A talk's card on the page in `lang`: in that language when the talk has it, in Spanish otherwise, saying so.
+// A talk's card on the page in `lang`: in that language when the talk has it, in Spanish otherwise, saying so. Its
+// picture is the talk's first slide, which share.js draws once the talks are built.
 function renderCard(p, lang, root) {
   const langs = p.languages || {};
   const shown = langs[lang] ? lang : CANONICAL;
   const meta = langs[shown];
   if (!meta) return '';
   const ui = UI[lang];
-  const href = `${root}${p.slug}/${shown === CANONICAL ? '' : `${shown}/`}`;
+  const href = `${root}${p.slug}/${pagePath(shown)}`;
   const otherLanguage =
-    shown !== lang
-      ? `<span class="card-lang" lang="${shown}">${escapeHtml(ui.onlySpanish)}</span>`
-      : '';
+    shown !== lang ? `<span class="only" lang="${lang}">${escapeHtml(ui.onlySpanish)}</span>` : '';
 
-  return `<article class="card"${shown !== lang ? ` lang="${shown}"` : ''}>
-  <div class="card-meta">
-    <span class="card-date" lang="${lang}">${escapeHtml(formatDate(p.date, !!p.dateApprox, lang))}</span>
-    ${otherLanguage}
+  return `<li><article class="card"${shown !== lang ? ` lang="${shown}"` : ''}>
+  <div class="cover"><img src="${escapeHtml(`${href}${COVER}`)}" alt="" width="800" height="450" loading="lazy" onerror="this.remove()" /></div>
+  <div class="words">
+    <p class="label when"><span lang="${lang}">${escapeHtml(formatDate(p.date, !!p.dateApprox, lang))}</span>${otherLanguage}</p>
+    <h2><a href="${escapeHtml(href)}">${escapeHtml(meta.title || p.slug)}</a></h2>
+    ${meta.subtitle ? `<p class="subtitle">${escapeHtml(meta.subtitle)}</p>` : ''}
+    ${meta.venue ? `<p class="venue">${escapeHtml(meta.venue)}</p>` : ''}
+    ${meta.description ? `<p class="description">${escapeHtml(meta.description)}</p>` : ''}
+    ${renderGrabacion(langs, lang)}
   </div>
-  <h2 class="card-title">
-    <a class="card-title-link" href="${escapeHtml(href)}">${escapeHtml(meta.title || p.slug)}</a>
-  </h2>
-  ${meta.subtitle ? `<p class="card-subtitle">${escapeHtml(meta.subtitle)}</p>` : ''}
-  ${meta.venue ? `<p class="card-venue">${escapeHtml(meta.venue)}</p>` : ''}
-  ${meta.description ? `<p class="card-description">${escapeHtml(meta.description)}</p>` : ''}
-  ${renderGrabacion(langs, lang)}
-  <a class="card-cta" href="${escapeHtml(href)}" lang="${lang}">${escapeHtml(ui.open)}</a>
-</article>`;
+</article></li>`;
 }
 
 function renderHTML(presentations, todayIso, lang) {
@@ -74,10 +70,9 @@ function renderHTML(presentations, todayIso, lang) {
   const alternates = LANGS.map(
     (l) => `<link rel="alternate" hreflang="${l}" href="${root}${pagePath(l)}" />`,
   ).join('\n  ');
-  const switcher = LANGS.map((l) =>
-    l === lang
-      ? `<a class="lang-link is-active" href="${root}${pagePath(l)}" lang="${l}" aria-current="page">${UI[l].name}</a>`
-      : `<a class="lang-link" href="${root}${pagePath(l)}" lang="${l}" hreflang="${l}">${UI[l].name}</a>`,
+  const switcher = LANGS.map(
+    (l) =>
+      `<a href="${root}${pagePath(l)}" lang="${l}" ${l === lang ? 'aria-current="page"' : `hreflang="${l}"`}>${UI[l].name}</a>`,
   ).join('');
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -89,439 +84,64 @@ function renderHTML(presentations, todayIso, lang) {
   <meta property="og:title" content="${ui.title} · PauseAI en Español" />
   <meta property="og:description" content="${escapeHtml(ui.ogDescription)}" />
   <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#ff9416" />
   ${alternates}
   <link rel="icon" type="image/png" href="${root}logo.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Saira+Condensed:wght@500;700;900&family=Roboto+Slab:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="${root}style.css" />
 </head>
 <body>
-  <nav class="topbar">
-    <a class="brand" href="https://pauseai.es">
-      <img src="${root}logo.png" alt="PauseAI en Español" />
-      <span>pauseai.es</span>
-    </a>
-    <div class="topbar-end">
+  <header class="header">
+    <div class="wide">
+      <a href="https://pauseai.es"><img src="${root}logo.svg" alt="PauseAI en Español" width="210" height="58" /></a>
       <nav class="langs" aria-label="${ui.languages}">${switcher}</nav>
-      <a class="back" href="https://pauseai.es">${ui.back}</a>
     </div>
-  </nav>
-
-  <header class="hero">
-    <img src="${root}logo-completo.png" alt="PauseAI en Español" class="hero-logo" />
-    <h1>${ui.title}</h1>
-    <p class="hero-subtitle">${ui.subtitle}</p>
-    <p class="hero-count">${ui.count(count)}</p>
   </header>
 
-  <main class="container">
-    <section class="grid">
-      ${cards}
-    </section>
+  <main class="wide">
+    <div class="hero">
+      <a class="back" href="https://pauseai.es">${ui.back}</a>
+      <h1>${ui.title}</h1>
+      <p class="lead">${ui.subtitle}</p>
+      <p class="label count">${ui.count(count)}</p>
+    </div>
+    <ul class="grid">
+${cards}
+    </ul>
   </main>
 
   <footer class="footer">
-    <p>${ui.footer}</p>
-    <p class="small">
-      <a href="https://pauseai.es">pauseai.es</a>
-      <span class="divider">·</span>
-      <a href="https://pauseai.info">${ui.international}</a>
-      <span class="divider">·</span>
-      <a href="https://github.com/pauseai-en-espanol/pauseai-es/tree/main/apps/presentaciones">GitHub</a>
-    </p>
-    <p class="small muted">${ui.updated(formatDate(todayIso, false, lang))}</p>
+    <div class="wide">
+      <p>${ui.footer}</p>
+      <ul>
+        <li><a href="https://pauseai.es">pauseai.es</a></li>
+        <li><a href="https://pauseai.info">${ui.international}</a></li>
+        <li><a href="https://github.com/pauseai-en-espanol/pauseai-es/tree/main/apps/presentaciones">GitHub</a></li>
+      </ul>
+      <p class="label updated">${ui.updated(formatDate(todayIso, false, lang))}</p>
+    </div>
   </footer>
 </body>
 </html>
 `;
 }
 
-const STYLE_CSS = `:root {
-  --pauseai-navy: #0f172a;
-  --pauseai-navy-light: #1e293b;
-  --pauseai-navy-lighter: #273347;
-  --pauseai-orange: #ff9416;
-  --pauseai-orange-dim: rgba(255, 148, 22, 0.15);
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-hover: rgba(255, 148, 22, 0.4);
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html, body {
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  background: var(--pauseai-navy);
-  color: var(--text-primary);
-  font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
-  font-weight: 400;
-  line-height: 1.55;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* ---------- Topbar ---------- */
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 2rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  letter-spacing: 0.02em;
-  color: var(--text-secondary);
-  transition: color 0.15s;
-}
-
-.brand:hover {
-  color: var(--pauseai-orange);
-}
-
-.brand img {
-  height: 24px;
-  width: 24px;
-  border-radius: 50%;
-}
-
-.topbar-end {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.langs {
-  display: flex;
-  gap: 0.75rem;
-  font-size: 0.8rem;
-}
-
-.lang-link {
-  color: var(--text-secondary);
-  transition: color 0.15s;
-}
-
-.lang-link:hover {
-  color: var(--pauseai-orange);
-}
-
-.lang-link.is-active {
-  color: var(--pauseai-orange);
-  font-weight: 700;
-}
-
-.back {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  transition: color 0.15s;
-}
-
-.back:hover {
-  color: var(--pauseai-orange);
-}
-
-/* ---------- Hero ---------- */
-.hero {
-  text-align: center;
-  padding: 3.5rem 2rem 2.5rem;
-  max-width: 760px;
-  margin: 0 auto;
-}
-
-.hero-logo {
-  height: 110px;
-  max-width: min(520px, 90%);
-  width: auto;
-  margin-bottom: 1.75rem;
-  opacity: 0.95;
-}
-
-.hero h1 {
-  font-family: 'Saira Condensed', sans-serif;
-  font-weight: 900;
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--pauseai-orange);
-  margin: 0 0 0.5rem;
-  line-height: 1;
-}
-
-.hero-subtitle {
-  font-size: 1.05rem;
-  color: var(--text-secondary);
-  margin: 0.5rem auto 0;
-  max-width: 600px;
-}
-
-.hero-subtitle strong {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.hero-count {
-  margin-top: 1.25rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  letter-spacing: 0.03em;
-}
-
-/* ---------- Grid ---------- */
-.container {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 0 1.5rem 4rem;
-  flex: 1;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.25rem;
-}
-
-/* ---------- Card ---------- */
-.card {
-  display: flex;
-  flex-direction: column;
-  padding: 1.5rem;
-  background: var(--pauseai-navy-light);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  transition: transform 0.15s, border-color 0.15s, background 0.15s;
-  position: relative;
-  overflow: hidden;
-}
-
-.card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-hover);
-  background: var(--pauseai-navy-lighter);
-}
-
-.card-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  letter-spacing: 0.03em;
-  margin-bottom: 0.75rem;
-}
-
-.card-date {
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-
-.card-lang {
-  margin-left: auto;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  padding: 0.12rem 0.5rem;
-  border-radius: 999px;
-}
-
-.card-title {
-  font-family: 'Saira Condensed', sans-serif;
-  font-weight: 700;
-  font-size: 1.5rem;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
-  color: var(--pauseai-orange);
-  margin: 0 0 0.35rem;
-  line-height: 1.15;
-}
-
-.card-title-link {
-  color: inherit;
-  display: inline;
-}
-
-.card-title-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-
-.card-subtitle {
-  font-family: 'Roboto Slab', serif;
-  font-size: 0.95rem;
-  color: var(--text-primary);
-  margin: 0 0 0.85rem;
-  line-height: 1.4;
-}
-
-.card-venue {
-  font-size: 0.82rem;
-  color: var(--text-primary);
-  margin: 0 0 0.85rem;
-  padding: 0.35rem 0.6rem;
-  border-left: 2px solid var(--pauseai-orange);
-  background: var(--pauseai-orange-dim);
-  border-radius: 0 4px 4px 0;
-  line-height: 1.35;
-}
-
-.card-description {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  margin: 0 0 1rem;
-  line-height: 1.5;
-  flex: 1;
-}
-
-.card-grabacion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0 0 1rem;
-  font-size: 0.75rem;
-  position: relative;
-  z-index: 2;
-}
-.card-grabacion[hidden] {
-  display: none;
-}
-.card-grabacion-label {
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-right: 0.2rem;
-}
-.card-grabacion a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  text-decoration: none;
-}
-.card-grabacion a:hover {
-  border-color: var(--border-hover);
-  color: var(--pauseai-orange);
-}
-.card-cta {
-  font-size: 0.8rem;
-  color: var(--pauseai-orange);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  margin-top: auto;
-  position: relative;
-  z-index: 2;
-}
-
-/* ---------- Footer ---------- */
-.footer {
-  text-align: center;
-  padding: 2.5rem 1.5rem 3rem;
-  border-top: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.footer p {
-  margin: 0.35rem 0;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-}
-
-.footer .small {
-  font-size: 0.78rem;
-}
-
-.footer .muted {
-  color: var(--text-muted);
-  margin-top: 0.85rem;
-}
-
-.footer a {
-  color: var(--text-primary);
-  border-bottom: 1px solid transparent;
-  transition: color 0.15s, border-color 0.15s;
-}
-
-.footer a:hover {
-  color: var(--pauseai-orange);
-  border-bottom-color: var(--pauseai-orange);
-}
-
-.footer .divider {
-  margin: 0 0.5rem;
-  color: var(--text-muted);
-}
-
-/* ---------- Responsive ---------- */
-@media (max-width: 640px) {
-  .topbar {
-    padding: 0.75rem 1rem;
-  }
-
-  .hero {
-    padding: 2.5rem 1rem 1.5rem;
-  }
-
-  .hero-logo {
-    height: 80px;
-  }
-
-  .container {
-    padding: 0 1rem 3rem;
-  }
-
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .card {
-    padding: 1.25rem;
-  }
-}
-`;
-
+// Beside the page: its look, the logo, the browser tab's icon and the typefaces.
 async function copyAssets() {
-  const ASSETS = join(__dirname, 'assets');
-  for (const name of ['logo.png', 'logo-completo.png']) {
-    const src = join(ASSETS, name);
-    const dest = join(DIST, name);
-    try {
-      await copyFile(src, dest);
-    } catch (err) {
-      console.warn(`[landing] Could not copy ${src}: ${err.message}`);
-    }
-  }
+  const FONTS = join(DIST, 'fonts');
+  await mkdir(FONTS, { recursive: true });
+  await Promise.all([
+    copyFile(join(__dirname, 'assets', 'style.css'), join(DIST, 'style.css')),
+    copyFile(join(__dirname, 'assets', 'logo.png'), join(DIST, 'logo.png')),
+    copyFile(join(__dirname, 'assets', 'pauseai-es-on-light.svg'), join(DIST, 'logo.svg')),
+    ...[
+      ['Saira Condensed', 700],
+      ['Roboto Slab', 400],
+      ['Roboto Slab', 700],
+    ].map(([family, weight]) => {
+      const from = typefaceFile(family, weight);
+      return copyFile(from, join(FONTS, basename(fileURLToPath(from))));
+    }),
+  ]);
 }
 
 async function main() {
@@ -536,7 +156,6 @@ async function main() {
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, 'index.html'), renderHTML(presentations, todayIso, lang), 'utf-8');
   }
-  await writeFile(join(DIST, 'style.css'), STYLE_CSS, 'utf-8');
   await copyAssets();
   console.log(
     `[landing] Generated ${presentations.length} card${presentations.length === 1 ? '' : 's'} in ${LANGS.length} languages at ${DIST}`,

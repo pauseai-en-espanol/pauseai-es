@@ -97,6 +97,13 @@ one:
   Never push images by hand.
 - Helm templates are `.yaml` (Helm 4's lint rejects `.gotmpl`); Prettier skips them via `.prettierignore`.
 
+## The landing
+
+`packages/landing` (`build.js`, `assets/style.css`) has the website's look (`packages/site-ui`: its colours, type, cards
+and footer), written again in plain CSS since the page is static: a change of the site's look is made here too. It asks
+nobody else for anything, its typefaces included, which a test says. Each card has its talk's first slide,
+`portada.jpg`, drawn as the pictures below are; run on its own, without the talks built, it shows a plain panel instead.
+
 ## Shared links
 
 What WhatsApp and the networks show for a link (`packages/landing/share.js`) is drawn while the image is built, from

@@ -1,12 +1,12 @@
-// What a link to the presentations shows when it's shared (WhatsApp, social networks): a picture for the landing, with
-// the first slides of the latest talks, and one for each talk, with its title, in every language. Drawn from what the
-// image serves, once all of it is built (the Dockerfile), so a new talk gets its own, and its place on the landing's,
-// without anyone doing anything:
+// The pictures drawn from the presentations: each talk's first slide, for its card on the landing, and what a link to
+// them shows when it's shared (WhatsApp, social networks), the landing's with the first slides of the latest talks and
+// each talk's with its title, in every language. Drawn from what the image serves, once all of it is built (the
+// Dockerfile), so a new talk gets its own, and its place on the landing's, without anyone doing anything:
 //
 //   node share.js <folder served> [--prefix /presentaciones/]
 //
-// Next to each index.html goes its compartir.jpg, and in the page's head, its address. It uses the Chrome installed, or
-// the one CHROME names.
+// Next to each index.html goes its compartir.jpg, and in the page's head, its address; next to a talk's, its
+// portada.jpg too. It uses the Chrome installed, or the one CHROME names.
 
 import { createHash } from 'node:crypto';
 import { access, readFile, writeFile } from 'node:fs/promises';
@@ -18,6 +18,7 @@ import { chromium } from 'playwright-core';
 
 import {
   CANONICAL,
+  COVER,
   escapeHtml,
   formatDate,
   LANGS,
@@ -33,6 +34,8 @@ const ORIGIN = process.env.ORIGIN ?? 'https://pauseai.es';
 const SIZE = { width: 1200, height: 630 };
 const SLIDE = { width: 1280, height: 720 };
 const FILE = 'compartir.jpg';
+/** A talk's first slide on the landing: twice as big as its card shows it. */
+const CARD = { width: 800, height: 450 };
 const LOCALES = { es: 'es_ES', en: 'en_GB', ca: 'ca_ES', gl: 'gl_ES', eu: 'eu_ES' };
 const AT_ONCE = 4;
 
@@ -71,6 +74,18 @@ export const withPicture = (html, { address, alt, lang }) => {
   ].map(([kind, name, content]) => `<meta ${kind}="${name}" content="${escapeHtml(content)}">`);
   return clean.replace('</head>', () => `${tags.join('\n')}\n</head>`);
 };
+
+/**
+ * The landing with each cover's address saying which one it is, by `versions`, from what follows the landing's root:
+ * browsers keep a picture by its address, and a talk's first slide may change.
+ */
+export const withCovers = (html, versions) =>
+  html.replace(/(<img src="(?:\.{1,2}\/)+)([^"?]+)"/g, (whole, before, path) =>
+    versions.has(path) ? `${before}${path}?v=${versions.get(path)}"` : whole,
+  );
+
+/** What a picture's address ends with: another one when it changes. */
+const versionOf = (picture) => createHash('sha256').update(picture).digest('hex').slice(0, 8);
 
 const file = (path) => readFile(new URL(path, import.meta.url));
 const dataUri = async (path, type) =>
@@ -180,6 +195,17 @@ const exists = (path) =>
     () => false,
   );
 
+/** Whether the first slide is all there: its words, or the picture it's made of. */
+const slideIsThere = () => {
+  const slide = document.querySelector('.slidev-page-1');
+  if (!slide || slide.textContent.includes('Loading slide')) return false;
+  const pictures = [...slide.querySelectorAll('img')];
+  return (
+    pictures.every(({ complete }) => complete) &&
+    (slide.textContent.trim() !== '' || pictures.some(({ naturalWidth }) => naturalWidth > 0))
+  );
+};
+
 /**
  * The first slide, once it has what it shows. Visitors get its typefaces from Google; here they come from the packages,
  * and without one there's no picture: another in its place would go unnoticed.
@@ -202,12 +228,28 @@ const firstSlide = async (browser, address) => {
     await page.goto(address, { waitUntil: 'load', timeout: 60_000 });
     await page.locator('.slidev-page-1').first().waitFor({ timeout: 60_000 });
     await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+    // Slidev says «Loading slide» until it has it: better no picture at all than one of that.
+    await page.waitForFunction(slideIsThere, undefined, { timeout: 60_000 });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     // What comes in with an animation has come.
     await page.waitForTimeout(1_000);
     if (failed.length > 0) throw new AggregateError(failed, `${address}: no typefaces`);
     const slide = await page.screenshot({ type: 'png' });
     return `data:image/png;base64,${slide.toString('base64')}`;
+  } finally {
+    await page.close();
+  }
+};
+
+/** A slide as the landing's card has it. */
+const drawCover = async (browser, slide) => {
+  const page = await browser.newPage({ viewport: CARD });
+  try {
+    await page.setContent(
+      `<body style="margin:0"><img src="${slide}" style="display:block;width:100%">`,
+    );
+    await page.evaluate(() => document.querySelector('img').decode());
+    return await page.screenshot({ type: 'jpeg', quality: 84 });
   } finally {
     await page.close();
   }
@@ -259,11 +301,19 @@ const main = async () => {
     const placeOf = ({ slug, languages }, lang) =>
       `${prefix}${slug}/${pagePath(languages[lang] ? lang : CANONICAL)}`;
 
+    const listed = talks.filter(({ unlisted, languages }) => !unlisted && languages?.[CANONICAL]);
     const shown = latestTalks(talks);
     const slides = new Map();
+    const covers = new Map();
     await severalAtOnce(
-      [...new Set(LANGS.flatMap((lang) => shown.map((talk) => placeOf(talk, lang))))],
-      async (place) => slides.set(place, await firstSlide(browser, `${at}${place}`)),
+      [...new Set(LANGS.flatMap((lang) => listed.map((talk) => placeOf(talk, lang))))],
+      async (place) => {
+        const slide = await firstSlide(browser, `${at}${place}`);
+        const cover = await drawCover(browser, slide);
+        await writeFile(join(root, place, COVER), cover);
+        slides.set(place, slide);
+        covers.set(`${place.slice(prefix.length)}${COVER}`, versionOf(cover));
+      },
     );
 
     const pages = [
@@ -297,19 +347,18 @@ const main = async () => {
       const folder = join(root, place);
       const picture = await draw(browser, css, body);
       await writeFile(join(folder, FILE), picture);
-      // Networks remember a picture by its address: another one when it changes.
-      const version = createHash('sha256').update(picture).digest('hex').slice(0, 8);
-      const address = `${ORIGIN}${place}${FILE}?v=${version}`;
+      const address = `${ORIGIN}${place}${FILE}?v=${versionOf(picture)}`;
       // Slidev's 404.html is the presentation too, for an address it doesn't know.
       for (const name of ['index.html', '404.html']) {
         const path = join(folder, name);
         if (name === 'index.html' || (await exists(path))) {
-          await writeFile(path, withPicture(await readFile(path, 'utf8'), { address, alt, lang }));
+          const html = withPicture(await readFile(path, 'utf8'), { address, alt, lang });
+          await writeFile(path, withCovers(html, covers));
         }
       }
     });
     console.log(
-      `[share] ${pages.length} pictures, with the slides of ${shown.map(({ slug }) => slug).join(', ')}`,
+      `[share] ${pages.length} pictures, with the slides of ${shown.map(({ slug }) => slug).join(', ')}, and ${covers.size} covers`,
     );
   } finally {
     await browser.close();
