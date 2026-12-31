@@ -17,6 +17,7 @@ import { censusRoutes } from '../census/routes.js';
 import { doubtRoutes } from '../content/doubt-routes.js';
 import { homeRoutes } from '../content/home-routes.js';
 import { imageRoutes } from '../content/image-routes.js';
+import { languageRoutes } from '../content/language-routes.js';
 import { contentRoutes } from '../content/routes.js';
 import { publicFetcher } from '../feeds/fetch.js';
 import { mailingsRoutes, type MailingsRoutesOptions } from '../mailings/routes.js';
@@ -505,6 +506,16 @@ export const staffApiRoutes =
     // The doubts and their pages' themes (content/doubt-routes.ts): the same people.
     await scope.register(
       doubtRoutes({
+        app,
+        staffOrigin,
+        actorFor: async (request) => actorOf(await findSession(request)),
+        refreshSite,
+      }),
+    );
+
+    // The languages the site is offered in (content/language-routes.ts): the same people.
+    await scope.register(
+      languageRoutes({
         app,
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),

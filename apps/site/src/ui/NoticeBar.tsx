@@ -7,6 +7,8 @@ import { useState, useSyncExternalStore } from 'react';
 
 import type { SiteNotice } from '@/backoffice/client';
 
+import { addressOf } from '@/languages';
+
 /** Where the browser remembers which notice was closed: its id, and nothing about who closed it. */
 const CLOSED = 'aviso-cerrado';
 
@@ -48,7 +50,7 @@ export const NoticeBar = ({
   const [closed, setClosed] = useState(false);
   // On the server, nobody has closed it; in the browser, what it remembers.
   const before = useSyncExternalStore(never, remembered, () => null) === notice.id;
-  const path = usePathname();
+  const path = addressOf(usePathname());
   if (closed || before || notice.href === path) {
     return null;
   }

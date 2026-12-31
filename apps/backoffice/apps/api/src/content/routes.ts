@@ -71,6 +71,7 @@ const shownBy = (item: SiteItem): string[] => [
   siteTags.index(item.kind),
   // What the site says of a page's doubts is where they are, while it shows it.
   ...(item.kind === 'page' ? [siteTags.index('doubt')] : []),
+  siteTags.translations,
   siteTags.navigation,
   siteTags.home,
   siteTags.notice,
@@ -476,6 +477,7 @@ export const contentRoutes =
               siteTags.content(moved.to),
               siteTags.index(moved.kind),
               ...(moved.kind === 'page' ? [siteTags.index('doubt')] : []),
+              siteTags.translations,
               siteTags.redirects,
               siteTags.navigation,
               siteTags.home,

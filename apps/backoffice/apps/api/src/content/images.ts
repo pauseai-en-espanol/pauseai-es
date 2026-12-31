@@ -126,7 +126,12 @@ export const shownWith = async (trx: Transaction<DB>, id: string): Promise<strin
   return [
     ...pages.map(({ path }) => siteTags.content(path)),
     // The cards that lead to a page have its cover, which the index says.
-    ...new Set(pages.flatMap(({ kind, covered }) => (covered ? [siteTags.index(kind)] : []))),
+    ...new Set(
+      // A translation's cover is its original's.
+      pages.flatMap(({ kind, covered }) =>
+        covered ? [siteTags.index(kind), siteTags.translations] : [],
+      ),
+    ),
     ...(home[0]?.shown === true ? [siteTags.home] : []),
   ];
 };

@@ -1,0 +1,91 @@
+{
+  "site": {
+    "name": "PauseAI España",
+    "description": "Gizateria desagertzeko arriskuan jartzen ari gara. AAren garapena eten behar dugu, oraintxe bertan."
+  },
+  "header": {
+    "home": "PauseAI en Español, hasiera",
+    "logo": "PauseAI en Español-en logotipoa",
+    "menu": "Menu nagusia",
+    "open": "Menua",
+    "skip": "Joan edukira",
+    "outside": "beste webgune batean"
+  },
+  "footer": {
+    "social": "Sare sozialak"
+  },
+  "home": {
+    "previous": "Ikusi aurrekoak",
+    "next": "Ikusi hurrengoak",
+    "moreOn": "Ikusi gehiago: {name}",
+    "noPlace": "Lekua zehazteke",
+    "quotes": "Aipuak",
+    "news": "Berriak",
+    "events": "Ekitaldiak",
+    "photos": {
+      "previous": "Aurreko argazkia",
+      "next": "Hurrengo argazkia",
+      "stop": "Gelditu argazkiak",
+      "play": "Pasatu argazkiak"
+    }
+  },
+  "content": {
+    "byline": "Egilea: {byline}",
+    "joinTitle": "Batu PauseAIra",
+    "joinFallback": "Ez da formularioa kargatzen?",
+    "joinFallbackLink": "Ireki pauseai.info webgunean",
+    "video": "Ikusi bideoa YouTuben",
+    "quoteSource": "— {source}",
+    "page": "PauseAI en Español",
+    "article": "Artikulua",
+    "index": "Orri honetan",
+    "behind": "Gaztelaniazko testua aldatu egin da itzuli zenetik.",
+    "behindLink": "Irakurri gaztelaniazko bertsioa"
+  },
+  "made": {
+    "written": {
+      "people": "Gizakiek idatzia",
+      "people_with_ai": "Gizakiek idatzia, AAren laguntzaz",
+      "ai_reviewed": "AArekin idatzia eta gizakiek berrikusia",
+      "ai": "AArekin idatzia"
+    },
+    "translated": {
+      "people": "Gizakiek itzulia",
+      "ai_reviewed": "AArekin itzulia eta gizakiek berrikusia",
+      "ai": "AArekin itzulia"
+    }
+  },
+  "doubts": {
+    "search": "Bilatu zalantza bat",
+    "random": "Bat ausaz",
+    "themes": "Gaiak",
+    "all": "Guztiak",
+    "one": "Zalantza 1",
+    "many": "{count} zalantza",
+    "none": "Ez dago hitz horiek dituen zalantzarik. Saiatu beste batzuekin, edo begiratu gaika.",
+    "claim": "«{claim}»",
+    "page": "Ikusi iturriak",
+    "more": "Irakurri erantzun osoa eta iturriak",
+    "said": "Honela esan ohi da: «{claim}»",
+    "sources": "Iturriak",
+    "others": "{theme}: beste zalantza batzuk",
+    "back": "Zalantza guztiak"
+  },
+  "notFound": {
+    "title": "Orri hau ez da existitzen",
+    "text": "Baliteke helbidea gaizki idatzita egotea, edo orria jada ez egotea.",
+    "home": "Joan hasierara"
+  },
+  "social": {
+    "home": "PauseAI en Español"
+  },
+  "notice": {
+    "label": "Oharra",
+    "close": "Itxi oharra"
+  },
+  "languages": {
+    "label": "Hizkuntza: {name}",
+    "inSpanish": "gaztelaniaz",
+    "toHome": "Orri hau ez dago oraindik: azalera darama"
+  }
+}

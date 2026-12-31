@@ -1,0 +1,91 @@
+{
+  "site": {
+    "name": "PauseAI España",
+    "description": "Ens arrisquem a l’extinció de la humanitat. Hem de pausar el desenvolupament de la IA, ara mateix."
+  },
+  "header": {
+    "home": "PauseAI en Español, inici",
+    "logo": "Logotip de PauseAI en Español",
+    "menu": "Menú principal",
+    "open": "Menú",
+    "skip": "Ves al contingut",
+    "outside": "en un altre web"
+  },
+  "footer": {
+    "social": "Xarxes socials"
+  },
+  "home": {
+    "previous": "Mostra els anteriors",
+    "next": "Mostra els següents",
+    "moreOn": "Mostra’n més a {name}",
+    "noPlace": "Lloc per decidir",
+    "quotes": "Cites",
+    "news": "Novetats",
+    "events": "Esdeveniments",
+    "photos": {
+      "previous": "Foto anterior",
+      "next": "Foto següent",
+      "stop": "Atura les fotos",
+      "play": "Passa les fotos"
+    }
+  },
+  "content": {
+    "byline": "Per {byline}",
+    "joinTitle": "Uneix-te a PauseAI",
+    "joinFallback": "No es carrega el formulari?",
+    "joinFallbackLink": "Obre’l a pauseai.info",
+    "video": "Mira el vídeo a YouTube",
+    "quoteSource": "— {source}",
+    "page": "PauseAI en Español",
+    "article": "Article",
+    "index": "En aquesta pàgina",
+    "behind": "El text en castellà ha canviat des que es va traduir.",
+    "behindLink": "Llegeix la versió en castellà"
+  },
+  "made": {
+    "written": {
+      "people": "Escrit per humans",
+      "people_with_ai": "Escrit per humans amb ajuda d’IA",
+      "ai_reviewed": "Escrit amb IA i revisat per humans",
+      "ai": "Escrit amb IA"
+    },
+    "translated": {
+      "people": "Traduït per humans",
+      "ai_reviewed": "Traduït amb IA i revisat per humans",
+      "ai": "Traduït amb IA"
+    }
+  },
+  "doubts": {
+    "search": "Cerca un dubte",
+    "random": "Un a l’atzar",
+    "themes": "Temes",
+    "all": "Tots",
+    "one": "1 dubte",
+    "many": "{count} dubtes",
+    "none": "Cap dubte no té aquestes paraules. Prova’n unes altres, o mira’ls per temes.",
+    "claim": "«{claim}»",
+    "page": "Mostra’n les fonts",
+    "more": "Llegeix la resposta completa i les fonts",
+    "said": "Se sol dir: «{claim}»",
+    "sources": "Fonts",
+    "others": "Altres dubtes sobre {theme}",
+    "back": "Tots els dubtes"
+  },
+  "notFound": {
+    "title": "Aquesta pàgina no existeix",
+    "text": "Potser l’adreça està mal escrita, o la pàgina ja no hi és.",
+    "home": "Ves a l’inici"
+  },
+  "social": {
+    "home": "PauseAI en Español"
+  },
+  "notice": {
+    "label": "Avís",
+    "close": "Tanca l’avís"
+  },
+  "languages": {
+    "label": "Idioma: {name}",
+    "inSpanish": "en castellà",
+    "toHome": "Aquesta pàgina encara no hi és: porta a la portada"
+  }
+}

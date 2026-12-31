@@ -9,7 +9,7 @@
  */
 export type SiteKind = 'page' | 'article' | 'doubt';
 
-/** The site's cached reads, by name: one per address, one per kind's index, and the redirects. */
+/** The site's cached reads, by name: one per address, one per kind's index, and those there is one of. */
 export const siteTags = {
   /** The page or article at an address, or that there is none. */
   content: (path: string): string => `content:${path}`,
@@ -23,6 +23,13 @@ export const siteTags = {
   home: 'home',
   /** The notice over the header. */
   notice: 'notice',
+  /** The languages the site is offered in besides Spanish (ADR-0005 of the repository). */
+  languages: 'languages',
+  /**
+   * Every page and doubt in another language: what of one isn't words is its original's, which also says whether it's
+   * behind, so a change in any original refreshes them all.
+   */
+  translations: 'translations',
 } as const;
 
 /**

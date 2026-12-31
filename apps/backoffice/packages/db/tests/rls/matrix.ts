@@ -1389,6 +1389,32 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       },
     ],
   },
+  'app.site_languages': {
+    rows: [
+      {
+        // The site is in it at once.
+        id: 'offering the site in Catalan',
+        where: "language = 'ca'",
+        select: CONTENT_STAFF,
+        update: { set: 'shown = true', rule: PUBLISHERS },
+        delete: NOBODY,
+      },
+      {
+        // The three there are: another one needs the site's own words in it (no grant).
+        id: 'a language made another',
+        where: "language = 'gl'",
+        select: CONTENT_STAFF,
+        update: { set: "language = 'fr'", rule: NOBODY },
+      },
+    ],
+    inserts: [
+      {
+        id: 'another language',
+        sql: `INSERT INTO app.site_languages (language) VALUES ('fr')`,
+        rule: NOBODY,
+      },
+    ],
+  },
   'app.site_home_revisions': {
     rows: [
       {

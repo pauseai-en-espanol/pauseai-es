@@ -238,7 +238,12 @@ export const notice = css({
   maxWidth: '65ch',
 });
 
-export const tableWrap = css({ overflowX: 'auto', marginBlockEnd: '6' });
+export const tableWrap = css({
+  // What a header says to a screen reader alone is placed from here, or a wide table's would widen the page.
+  position: 'relative',
+  overflowX: 'auto',
+  marginBlockEnd: '6',
+});
 
 export const table = css({
   width: '100%',

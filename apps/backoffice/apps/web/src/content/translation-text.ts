@@ -3,6 +3,8 @@ import type { Translator } from '@backoffice/i18n/messages';
 
 import { TRANSLATION_LANGUAGES } from '@backoffice/domain/languages';
 
+import { onboardingErrors } from '@/onboarding/text';
+
 /** The languages' names, in Spanish as the rest of the backoffice. */
 export const languageName = (t: Translator, language: TranslationLanguage): string =>
   t(`content.languages.names.${language}`);
@@ -34,3 +36,17 @@ export const languageNames = (t: Translator): Record<TranslationLanguage, string
   Object.fromEntries(
     TRANSLATION_LANGUAGES.map((language) => [language, languageName(t, language)]),
   ) as Record<TranslationLanguage, string>;
+
+/** The words of the switch of a language of the site. */
+export const siteLanguageText = (t: Translator) => {
+  const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
+  return {
+    show: t('content.languages.site.show'),
+    showLabel: raw('content.languages.site.showLabel'),
+    hide: t('content.languages.site.hide'),
+    hideLabel: raw('content.languages.site.hideLabel'),
+    nowShown: raw('content.languages.site.nowShown'),
+    nowHidden: raw('content.languages.site.nowHidden'),
+    errors: onboardingErrors(t),
+  };
+};

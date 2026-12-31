@@ -166,3 +166,30 @@ test('a doubt is translated with its own fields, and stays under its theme', asy
   ).toContainText('sin publicar');
   await expect(themes.getByRole('rowheader')).toHaveCount(1);
 });
+
+test('the site is offered in a language once Publicación says so, which Redacción only reads', async ({
+  page,
+  browser,
+}) => {
+  await signedInStaff(page, ['redaccion', 'publicacion']);
+  await page.goto('/contenido');
+  await page.getByRole('link', { name: 'Idiomas de la web' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Idiomas de la web' })).toBeVisible();
+  const basque = page.getByRole('row', { name: /^euskera/iu });
+  await expect(basque).toContainText('No se ofrece');
+  await expect(basque).toContainText(/\d+ de \d+/u);
+  await expectAccessible(page);
+  await basque.getByRole('button', { name: 'Ofrecer la web en euskera' }).click();
+  await expect(basque).toContainText('Se ofrece');
+  await expect(page.getByText('La web ya se ofrece en euskera.')).toBeVisible();
+
+  const reader = await (await browser.newContext()).newPage();
+  await signedInStaff(reader, ['redaccion']);
+  await reader.goto('/contenido/idiomas');
+  await expect(reader.getByRole('row', { name: /^euskera/iu })).toContainText('Se ofrece');
+  await expect(reader.getByRole('button', { name: /Ofrecer|Quitar/u })).toHaveCount(0);
+  await expect(reader.getByText('Solo Publicación decide')).toBeVisible();
+
+  await basque.getByRole('button', { name: 'Quitar de la web el euskera' }).click();
+  await expect(basque).toContainText('No se ofrece');
+});

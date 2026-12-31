@@ -1,10 +1,11 @@
 import type { ShownCover } from '@backoffice/domain/images';
+import type { SiteLanguage } from '@backoffice/domain/languages';
 import type { Metadata } from 'next';
 
 import { SOCIAL_CARD } from '@pauseai-es/site-ui/social';
 import { createHash } from 'node:crypto';
 
-import { t } from '@/i18n';
+import { wordsIn } from '@/i18n';
 
 /** The live site's address, for canonical links: a preview's pages name the live ones. */
 export const LIVE = 'https://pauseai.es';
@@ -24,9 +25,21 @@ const DESIGN = 2;
 export const cardType = (covers: readonly unknown[]): 'image/jpeg' | 'image/png' =>
   covers.length === 0 ? 'image/png' : 'image/jpeg';
 
+/** Each language as the networks name it. */
+const LOCALES: Record<SiteLanguage, string> = {
+  es: 'es_ES',
+  ca: 'ca_ES',
+  gl: 'gl_ES',
+  eu: 'eu_ES',
+};
+
 interface Shared {
   /** The page's address, `/` for the home page. */
   path: string;
+  /** The one it's in: Spanish if nothing is said. */
+  language?: SiteLanguage;
+  /** Where it is in each language it's in, for search engines to offer each person theirs. */
+  versions?: Partial<Record<SiteLanguage, string>>;
   title: string;
   description?: string | null;
   /** When what the page shows was published. */
@@ -53,7 +66,9 @@ const edition = ({ title, version, covers = [] }: Shared): string =>
 
 /** What a page tells the networks and messaging apps its link is shared on. */
 export const shared = (page: Shared): Metadata => {
-  const { path, title, description, version, article, covers = [] } = page;
+  const { path, title, description, version, article, covers = [], language = 'es' } = page;
+  const { versions = {} } = page;
+  const t = wordsIn(language);
   const about = description ?? t('site.description');
   const image = {
     url: `${origin()}/api/social${path === '/' ? '' : path}?v=${DESIGN}-${edition(page)}`,
@@ -63,11 +78,17 @@ export const shared = (page: Shared): Metadata => {
   };
   return {
     description: about,
-    alternates: { canonical: path },
+    alternates: {
+      canonical: path,
+      // Whoever reads none of them is offered the Spanish one.
+      ...(Object.keys(versions).length > 1 && {
+        languages: { ...versions, 'x-default': versions.es },
+      }),
+    },
     openGraph: {
       type: article ? 'article' : 'website',
       siteName: t('site.name'),
-      locale: 'es_ES',
+      locale: LOCALES[language],
       url: `${origin()}${path}`,
       title,
       description: about,

@@ -1270,8 +1270,12 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   the proposal; pauseai-es ADR-0005; content spec §3f). Each is an item of its own that knows the version it was made
   from, so what changed in Spanish since can be shown, and only words count. Claude's: it starts as a copy of the
   Spanish, since an empty page loses its pictures, boxes and links; being up to date is said by whoever translates and
-  never taken for granted from a save; and Páginas keeps one row for a page, whatever it's translated to. The site
-  shows none yet.
+  never taken for granted from a save; and Páginas keeps one row for a page, whatever it's translated to.
+- **R140. The site in its languages** (pauseai-es ADR-0005, step 3; content spec §3f): Publicación turns each on in
+  «Idiomas de la web». Claude's: a language is a switch of its own and not «as soon as something is translated», so that
+  a first page doesn't put a button in the header by itself; what isn't translated is shown in Spanish and marked, never
+  hidden; and a link to a part of a page finds the same part of its translation by its place, since headings, and so
+  their addresses, are translated too.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

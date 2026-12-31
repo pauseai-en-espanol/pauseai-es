@@ -1,6 +1,6 @@
 import type { Doubt, DoubtPage, DoubtTheme, ShownDoubt } from '@backoffice/domain/doubts';
 import type { ImageCredit, PageCover, SiteImage } from '@backoffice/domain/images';
-import type { SiteLanguage } from '@backoffice/domain/languages';
+import type { SiteLanguage, TranslationLanguage } from '@backoffice/domain/languages';
 import type { GoneLink, LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
 
 import {
@@ -388,6 +388,21 @@ const parseRedirect = (value: unknown): RedirectEntry | undefined =>
 /** `GET /api/redirects`'s body: every redirect, by the address it starts from. */
 export const parseRedirects = (body: unknown): RedirectEntry[] | undefined =>
   isRecord(body) ? every(body.redirects, parseRedirect) : undefined;
+
+/** One the site is, or isn't, offered in besides Spanish. */
+export interface OfferedLanguage {
+  language: TranslationLanguage;
+  shown: boolean;
+}
+
+const parseOffered = (value: unknown): OfferedLanguage | undefined =>
+  isRecord(value) && isTranslationLanguage(value.language) && isBoolean(value.shown)
+    ? { language: value.language, shown: value.shown }
+    : undefined;
+
+/** `GET /api/languages`'s body: every language there can be translations to. */
+export const parseOfferedLanguages = (body: unknown): OfferedLanguage[] | undefined =>
+  isRecord(body) ? every(body.languages, parseOffered) : undefined;
 
 const parseLink = (value: unknown): SiteLink | undefined =>
   isRecord(value) && isString(value.path) && isNullableString(value.anchor)

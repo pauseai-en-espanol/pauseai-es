@@ -7,8 +7,10 @@ import { describe, expect, it, vi } from 'vitest';
 const usePathname = vi.hoisted(() => vi.fn(() => '/'));
 vi.mock('next/navigation', () => ({ usePathname }));
 
+const { IN_SPANISH } = await import('@/content/reading');
 const { Footer } = await import('./Footer');
 const { Header } = await import('./Header');
+const { LanguageMenu } = await import('./LanguageMenu');
 const { Notice } = await import('./Notice');
 
 const entries = (count: number): ShownLink[] =>
@@ -17,7 +19,9 @@ const entries = (count: number): ShownLink[] =>
     href: `/seccion-${index}`,
     highlighted: false,
   }));
-const header = (menu: ShownEntry[]) => renderToStaticMarkup(createElement(Header, { menu }));
+const reading = IN_SPANISH;
+const header = (menu: ShownEntry[]) =>
+  renderToStaticMarkup(createElement(Header, { menu, reading }));
 
 describe('the menu and the footer, as the backoffice has them', () => {
   it('draws links and groups, on a computer and on a phone', () => {
@@ -79,6 +83,7 @@ describe('the menu and the footer, as the backoffice has them', () => {
         createElement(Footer, {
           footer: { columns: [{ label: 'Actúa', links: [link('Dona', one)] }] },
           icons: [],
+          reading,
         }),
       );
     expect(buttons(footer(true)) - buttons(footer(false))).toBe(1);
@@ -87,6 +92,7 @@ describe('the menu and the footer, as the backoffice has them', () => {
   it('draws each icon with its name, any number of times, and leaves out one the catalogue doesn’t have', () => {
     const html = renderToStaticMarkup(
       createElement(Footer, {
+        reading,
         footer: {
           columns: [
             {
@@ -119,7 +125,7 @@ describe('the notice over the header', () => {
     href: '/protesta',
   };
   const drawn = (shown: typeof notice | undefined) =>
-    renderToStaticMarkup(createElement(Notice, { notice: shown }));
+    renderToStaticMarkup(createElement(Notice, { notice: shown, reading }));
 
   it('is drawn with the page, its link and a button that closes it', () => {
     const html = drawn(notice);
@@ -131,13 +137,48 @@ describe('the notice over the header', () => {
   });
 
   it('isn’t drawn on the page it leads to, nor when there’s none', () => {
-    usePathname.mockReturnValueOnce('/protesta');
-    expect(drawn(notice)).toBe('');
+    // As a browser gives it, and as the server does, where its route is (proxy.ts).
+    for (const path of ['/protesta', '/es/protesta']) {
+      usePathname.mockReturnValueOnce(path);
+      expect(drawn(notice), path).toBe('');
+    }
     expect(drawn(undefined)).toBe('');
   });
 
   it('never puts the notice’s words in the script', () => {
     const [, script] = drawn({ ...notice, text: '</script><b>x' }).split('<script>');
     expect(script).not.toContain('<b>');
+  });
+});
+
+describe('the button of the site’s languages (ADR-0005)', () => {
+  const button = (props: Parameters<typeof LanguageMenu>[0]) =>
+    renderToStaticMarkup(createElement(LanguageMenu, props));
+
+  it('is only there once the site is offered in more than one', () => {
+    expect(button({ language: 'es', offered: [], versions: { es: '/pausa' } })).toBe('');
+  });
+
+  it('leads to the page in each, or to the home page of one it isn’t in yet, and says so in it', () => {
+    const html = button({
+      language: 'ca',
+      offered: ['ca', 'gl'],
+      versions: { es: '/pausa', ca: '/ca/pausa' },
+    });
+    const items = [...html.matchAll(/<li lang="(\w+)">(.*?)<\/li>/gu)].map(
+      ([, language, item = '']) => [
+        language,
+        /href="([^"]+)"/u.exec(item)?.[1],
+        item.includes('aria-current="true"'),
+        item.includes('Esta páxina aínda non está'),
+      ],
+    );
+    expect(items).toEqual([
+      ['es', '/pausa', false, false],
+      ['ca', '/ca/pausa', true, false],
+      ['gl', '/gl', false, true],
+    ]);
+    expect(html).toContain('Idioma: Català / Valencià');
+    expect(html).not.toContain('Euskara');
   });
 });

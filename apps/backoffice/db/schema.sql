@@ -1551,7 +1551,11 @@ CREATE FUNCTION private.content_redirects() RETURNS TABLE(from_path text, to_pat
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-    SELECT r.from_path, r.to_path FROM app.redirects r ORDER BY r.from_path
+    SELECT r.from_path, r.to_path
+      FROM app.redirects r
+      JOIN app.content_items i ON i.path = r.to_path
+     WHERE private.may_be_shown(i)
+     ORDER BY r.from_path
   $$;
 
 
@@ -3156,6 +3160,48 @@ CREATE FUNCTION private.mailing_rules() RETURNS trigger
 ALTER FUNCTION private.mailing_rules() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: content_items; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.content_items (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    kind app.content_kind NOT NULL,
+    path text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    language text DEFAULT 'es'::text NOT NULL,
+    translation_of uuid,
+    CONSTRAINT content_items_language_check CHECK ((language = ANY (ARRAY['es'::text, 'ca'::text, 'gl'::text, 'eu'::text]))),
+    CONSTRAINT content_items_language_path CHECK (
+CASE language
+    WHEN 'es'::text THEN (path !~ '^/(ca|gl|eu)(/|$)'::text)
+    ELSE starts_with(path, (('/'::text || language) || '/'::text))
+END),
+    CONSTRAINT content_items_path_check CHECK (((path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$'::text) AND (length(path) <= 200))),
+    CONSTRAINT content_items_translation CHECK (((language = 'es'::text) = (translation_of IS NULL)))
+);
+
+
+ALTER TABLE app.content_items OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: may_be_shown(app.content_items); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.may_be_shown(item app.content_items) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+    SELECT item.translation_of IS NULL
+        OR (EXISTS (SELECT 1 FROM app.site_languages l WHERE l.language = item.language AND l.shown)
+            AND EXISTS (SELECT 1 FROM app.content_publications p
+                         WHERE p.item_id = item.translation_of AND p.published_revision_id IS NOT NULL))
+  $$;
+
+
+ALTER FUNCTION private.may_be_shown(item app.content_items) OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: may_intake(boolean); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -3543,18 +3589,23 @@ ALTER FUNCTION private.private_rules() OWNER TO pauseai_backoffice_owner;
 -- Name: published_content(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, description_shown boolean, body text, happened_on date, byline text, published_at timestamp with time zone, theme text, claim text, answer text, sources text, cover_image uuid, cover_x smallint, cover_y smallint, written_by text, translated_by text)
+CREATE FUNCTION private.published_content(content_path text) RETURNS TABLE(kind app.content_kind, path text, title text, description text, description_shown boolean, body text, happened_on date, byline text, published_at timestamp with time zone, theme text, claim text, answer text, sources text, cover_image uuid, cover_x smallint, cover_y smallint, written_by text, translated_by text, language text, original_path text, is_behind boolean)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-    SELECT i.kind, i.path, r.title, r.description, r.description_shown, r.body, r.happened_on, r.byline, p.published_at,
-           coalesce(t.name, r.theme), r.claim, r.answer, r.sources, r.cover_image, r.cover_x, r.cover_y,
-           r.written_by, r.translated_by
+    SELECT i.kind, i.path, r.title, r.description, o.description_shown, r.body, r.happened_on, r.byline, p.published_at,
+           coalesce(t.name, o.theme), r.claim, r.answer, r.sources, o.cover_image, o.cover_x, o.cover_y,
+           r.written_by, r.translated_by, i.language,
+           CASE WHEN i.translation_of IS NOT NULL THEN original.path END,
+           i.translation_of IS NOT NULL AND private.words_have_changed(r.translated_from)
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
-      LEFT JOIN app.doubt_themes t ON t.id = r.theme_id
-     WHERE i.path = published_content.content_path AND i.translation_of IS NULL
+      JOIN app.content_items original ON original.id = coalesce(i.translation_of, i.id)
+      JOIN app.content_publications op ON op.item_id = original.id
+      JOIN app.content_revisions o ON o.id = op.published_revision_id
+      LEFT JOIN app.doubt_themes t ON t.id = o.theme_id
+     WHERE i.path = published_content.content_path AND private.may_be_shown(i)
   $$;
 
 
@@ -3564,19 +3615,23 @@ ALTER FUNCTION private.published_content(content_path text) OWNER TO pauseai_bac
 -- Name: published_doubts(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_doubts() RETURNS TABLE(path text, title text, theme text, claim text, answer text, keywords text, has_more boolean, page text, "position" integer)
+CREATE FUNCTION private.published_doubts() RETURNS TABLE(path text, title text, theme text, claim text, answer text, keywords text, has_more boolean, page text, "position" integer, language text, original_path text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-    SELECT i.path, r.title, coalesce(t.name, r.theme), r.claim, r.answer, r.keywords, btrim(r.body) <> '',
-           CASE WHEN shown.published_revision_id IS NOT NULL THEN page.path END, coalesce(t.position, 0)
+    SELECT i.path, r.title, coalesce(t.name, o.theme), r.claim, r.answer, r.keywords, btrim(r.body) <> '',
+           CASE WHEN shown.published_revision_id IS NOT NULL THEN page.path END, coalesce(t.position, 0),
+           i.language, CASE WHEN i.translation_of IS NOT NULL THEN original.path END
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
-      LEFT JOIN app.doubt_themes t ON t.id = r.theme_id
+      JOIN app.content_items original ON original.id = coalesce(i.translation_of, i.id)
+      JOIN app.content_publications op ON op.item_id = original.id
+      JOIN app.content_revisions o ON o.id = op.published_revision_id
+      LEFT JOIN app.doubt_themes t ON t.id = o.theme_id
       LEFT JOIN app.content_items page ON page.id = t.page_id
       LEFT JOIN app.content_publications shown ON shown.item_id = page.id
-     WHERE i.kind = 'doubt' AND i.translation_of IS NULL
+     WHERE i.kind = 'doubt' AND private.may_be_shown(i)
      ORDER BY i.path
   $$;
 
@@ -3635,8 +3690,8 @@ CREATE FUNCTION private.published_images(images uuid[]) RETURNS TABLE(id uuid, a
        AND (EXISTS (SELECT 1 FROM app.content_items c
                       JOIN app.content_publications p ON p.item_id = c.id
                       JOIN app.content_revisions r ON r.id = p.published_revision_id
-                     WHERE c.translation_of IS NULL
-                       AND (strpos(r.body, 'imagen:' || i.id) > 0 OR r.cover_image = i.id))
+                     WHERE (strpos(r.body, 'imagen:' || i.id) > 0 OR r.cover_image = i.id)
+                       AND private.may_be_shown(c))
             OR EXISTS (SELECT 1 FROM app.site_home_publication p
                          JOIN app.site_home_revisions r ON r.id = p.revision_id
                         WHERE strpos(r.document::text, 'imagen:' || i.id) > 0))
@@ -3649,16 +3704,19 @@ ALTER FUNCTION private.published_images(images uuid[]) OWNER TO pauseai_backoffi
 -- Name: published_index(app.content_kind); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_index(content_kind app.content_kind) RETURNS TABLE(kind app.content_kind, path text, title text, description text, happened_on date, byline text, published_at timestamp with time zone, cover_image uuid, cover_x smallint, cover_y smallint)
+CREATE FUNCTION private.published_index(content_kind app.content_kind) RETURNS TABLE(kind app.content_kind, path text, title text, description text, happened_on date, byline text, published_at timestamp with time zone, cover_image uuid, cover_x smallint, cover_y smallint, language text, original_path text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
     SELECT i.kind, i.path, r.title, r.description, r.happened_on, r.byline, p.published_at,
-           r.cover_image, r.cover_x, r.cover_y
+           o.cover_image, o.cover_x, o.cover_y, i.language, CASE WHEN i.translation_of IS NOT NULL THEN original.path END
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
-     WHERE i.kind = published_index.content_kind AND i.translation_of IS NULL
+      JOIN app.content_items original ON original.id = coalesce(i.translation_of, i.id)
+      JOIN app.content_publications op ON op.item_id = original.id
+      JOIN app.content_revisions o ON o.id = op.published_revision_id
+     WHERE i.kind = published_index.content_kind AND private.may_be_shown(i)
      ORDER BY coalesce(r.happened_on, (p.published_at AT TIME ZONE 'Europe/Madrid')::date) DESC, i.path
   $$;
 
@@ -4165,6 +4223,20 @@ CREATE FUNCTION private.similar_people(name text, province text) RETURNS TABLE(p
 
 
 ALTER FUNCTION private.similar_people(name text, province text) OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: site_languages(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.site_languages() RETURNS TABLE(language text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT l.language FROM app.site_languages l WHERE l.shown ORDER BY l.language
+  $$;
+
+
+ALTER FUNCTION private.site_languages() OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: staff_activation(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
@@ -5226,31 +5298,6 @@ COMMENT ON COLUMN app.content_images.credit_url IS 'personal data';
 
 
 --
--- Name: content_items; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
---
-
-CREATE TABLE app.content_items (
-    id uuid DEFAULT uuidv7() NOT NULL,
-    kind app.content_kind NOT NULL,
-    path text NOT NULL,
-    created_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    language text DEFAULT 'es'::text NOT NULL,
-    translation_of uuid,
-    CONSTRAINT content_items_language_check CHECK ((language = ANY (ARRAY['es'::text, 'ca'::text, 'gl'::text, 'eu'::text]))),
-    CONSTRAINT content_items_language_path CHECK (
-CASE language
-    WHEN 'es'::text THEN (path !~ '^/(ca|gl|eu)(/|$)'::text)
-    ELSE starts_with(path, (('/'::text || language) || '/'::text))
-END),
-    CONSTRAINT content_items_path_check CHECK (((path ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)+$'::text) AND (length(path) <= 200))),
-    CONSTRAINT content_items_translation CHECK (((language = 'es'::text) = (translation_of IS NULL)))
-);
-
-
-ALTER TABLE app.content_items OWNER TO pauseai_backoffice_owner;
-
---
 -- Name: content_publications; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -6267,6 +6314,23 @@ CREATE TABLE app.site_home_revisions (
 
 
 ALTER TABLE app.site_home_revisions OWNER TO pauseai_backoffice_owner;
+
+--
+-- Name: site_languages; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_languages (
+    language text NOT NULL,
+    shown boolean DEFAULT false NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT site_languages_language_check CHECK ((language = ANY (ARRAY['ca'::text, 'gl'::text, 'eu'::text])))
+);
+
+
+ALTER TABLE app.site_languages OWNER TO pauseai_backoffice_owner;
 
 --
 -- Name: site_navigation_publication; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
@@ -7313,6 +7377,14 @@ ALTER TABLE ONLY app.site_home_revisions
 
 
 --
+-- Name: site_languages site_languages_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_languages
+    ADD CONSTRAINT site_languages_pkey PRIMARY KEY (language);
+
+
+--
 -- Name: site_navigation_publication site_navigation_publication_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -8214,6 +8286,13 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_home_revisions
 
 
 --
+-- Name: site_languages audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_languages FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
 -- Name: site_navigation_publication audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9016,6 +9095,13 @@ CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.site_home_publication FOR EA
 --
 
 CREATE TRIGGER stamp BEFORE INSERT ON app.site_home_revisions FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at');
+
+
+--
+-- Name: site_languages stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.site_languages FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
 
 
 --
@@ -11138,6 +11224,26 @@ ALTER TABLE app.site_home_publication ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.site_home_revisions ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: site_languages; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_languages ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_languages site_languages_select; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY site_languages_select ON app.site_languages FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_languages site_languages_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY site_languages_update ON app.site_languages FOR UPDATE TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can)) WITH CHECK (( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can));
+
+
+--
 -- Name: site_navigation_publication; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -12134,6 +12240,48 @@ REVOKE ALL ON FUNCTION private.mailing_rules() FROM PUBLIC;
 
 
 --
+-- Name: TABLE content_items; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_items.kind; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(kind) ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_items.path; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(path),UPDATE(path) ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_items.language; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(language) ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_items.translation_of; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(translation_of) ON TABLE app.content_items TO pauseai_backoffice_app;
+
+
+--
+-- Name: FUNCTION may_be_shown(item app.content_items); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.may_be_shown(item app.content_items) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION may_intake(bot boolean); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -12386,6 +12534,14 @@ REVOKE ALL ON FUNCTION private.share_history() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION private.similar_people(name text, province text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION site_languages(); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.site_languages() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.site_languages() TO pauseai_backoffice_public;
 
 
 --
@@ -13326,41 +13482,6 @@ GRANT INSERT(credit),UPDATE(credit) ON TABLE app.content_images TO pauseai_backo
 --
 
 GRANT INSERT(credit_url),UPDATE(credit_url) ON TABLE app.content_images TO pauseai_backoffice_app;
-
-
---
--- Name: TABLE content_items; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT SELECT ON TABLE app.content_items TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_items.kind; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(kind) ON TABLE app.content_items TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_items.path; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(path),UPDATE(path) ON TABLE app.content_items TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_items.language; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(language) ON TABLE app.content_items TO pauseai_backoffice_app;
-
-
---
--- Name: COLUMN content_items.translation_of; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
---
-
-GRANT INSERT(translation_of) ON TABLE app.content_items TO pauseai_backoffice_app;
 
 
 --
@@ -14467,6 +14588,20 @@ GRANT SELECT ON TABLE app.site_home_revisions TO pauseai_backoffice_app;
 --
 
 GRANT INSERT(document) ON TABLE app.site_home_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_languages; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT ON TABLE app.site_languages TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_languages.shown; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT UPDATE(shown) ON TABLE app.site_languages TO pauseai_backoffice_app;
 
 
 --

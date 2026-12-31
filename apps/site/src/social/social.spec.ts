@@ -65,6 +65,20 @@ describe('what a shared link says', () => {
     expect(typeOf([cover])).toMatchObject([{ type: 'image/jpeg' }]);
   });
 
+  it('says its language and where it is in the others, the Spanish one for whoever reads none', () => {
+    const versions = { es: '/pausa', ca: '/ca/pausa' };
+    const page = { path: '/ca/pausa', title: 'La pausa', language: 'ca', versions } as const;
+    expect(shared(page).alternates).toEqual({
+      canonical: '/ca/pausa',
+      languages: { ...versions, 'x-default': '/pausa' },
+    });
+    expect(shared(page).openGraph).toMatchObject({ locale: 'ca_ES' });
+    expect(shared(page).description).toMatch(/^Ens arrisquem/u);
+    expect(shared({ ...page, versions: { es: '/pausa' } }).alternates).toEqual({
+      canonical: '/ca/pausa',
+    });
+  });
+
   it('always has a description: the site’s when the page has none', () => {
     expect(
       shared({ path: '/', title: 'Inicio', description: null }).openGraph?.description,

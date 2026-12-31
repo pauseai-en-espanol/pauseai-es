@@ -543,7 +543,7 @@ describe('a page’s cover (content spec §3)', () => {
     expect((await site(`/content?path=${path}`)).json()).toMatchObject({ images: [] });
     refreshed.length = 0;
     await writer.who.send('PATCH', `/api/images/${id}`, { alt: 'Otra' });
-    expect(refreshed).toEqual([[`content:${path}`, 'index:page']]);
+    expect(refreshed).toEqual([[`content:${path}`, 'index:page', 'translations']]);
   });
 });
 

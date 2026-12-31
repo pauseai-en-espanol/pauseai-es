@@ -42,6 +42,7 @@ const SECTIONS = [
       '/contenido/menu',
       '/contenido/avisos',
       '/contenido/redirecciones',
+      '/contenido/idiomas',
     ],
   },
 ] as const;

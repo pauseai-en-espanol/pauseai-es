@@ -69,6 +69,8 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_public private.published_images(images uuid[])',
   'pauseai_backoffice_public private.published_index(content_kind app.content_kind)',
   'pauseai_backoffice_public private.published_navigation()',
+  // The languages it's offered in (ADR-0005 of the repository).
+  'pauseai_backoffice_public private.site_languages()',
   // The link at the end of an email to members (ADR-0007): its token says no to email, nothing else.
   'pauseai_backoffice_public private.unsubscribe(token_hash text)',
 ];
@@ -137,6 +139,8 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   // Sharing one's private contact or organisation with its history (PLAN R52): a trigger, as it's shared and only
   // when its person ticks it, makes its private timeline the team's; the timelines are append-only.
   'private.share_history',
+  // Which languages the site is offered in (ADR-0005 of the repository), for the site: their codes alone.
+  'private.site_languages',
   'private.staff_can',
   // A team account's person, suggested by a shared email (PLAN M5): admins only, ids only, reaching `auth`.
   'private.staff_person_suggestions',

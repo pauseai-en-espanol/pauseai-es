@@ -1,9 +1,13 @@
-import type { ShownDoubt } from '@backoffice/domain/doubts';
-
 import { NOT_SAID, TRANSLATED_BY, WRITTEN_BY } from '@backoffice/domain/authorship';
 import { FEED_KINDS, NEWS_ORDERS, type SiteFeed } from '@backoffice/domain/feeds';
 import { emptyHome, HOME_LOOKS, resolveHome, type ShownHomeBlock } from '@backoffice/domain/home';
 import { type SiteImage, widthsOf } from '@backoffice/domain/images';
+import {
+  languageOf,
+  ORIGINAL_LANGUAGE,
+  TRANSLATION_LANGUAGES,
+  type TranslationLanguage,
+} from '@backoffice/domain/languages';
 import {
   EMPTY_NAVIGATION,
   resolveNavigation,
@@ -14,7 +18,7 @@ import { unstable_cache } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 
-import { t } from '@/i18n';
+import { wordsIn } from '@/i18n';
 
 import { forgetPicture, forgetPicturesBut, keepPicture, keptPicture } from './kept-pictures';
 
@@ -54,8 +58,14 @@ const picture = z.object({
   // A backoffice from before that was said doesn't say whose it is.
   credit: z.object({ text: z.string(), url: https.nullable() }).nullable().default(null),
 });
+/** Which language it's in and what it translates. A backoffice from before them doesn't say it, while both are released. */
+const inLanguage = {
+  language: z.enum([ORIGINAL_LANGUAGE, ...TRANSLATION_LANGUAGES]).default(ORIGINAL_LANGUAGE),
+  originalPath: z.string().regex(SITE_PATH).nullable().default(null),
+};
 const entry = z.object({
   kind,
+  ...inLanguage,
   path: z.string().regex(SITE_PATH),
   title: z.string(),
   description: z.string().nullable(),
@@ -89,10 +99,13 @@ const content = entry.extend({
     .nullable()
     .default(null),
   images,
+  /** Whether what it was translated from says something else now. */
+  isBehind: z.boolean().default(false),
 });
 const doubts = z.object({
   doubts: z.array(
     z.object({
+      ...inLanguage,
       path: z.string().regex(SITE_PATH),
       title: z.string(),
       ...doubt,
@@ -105,6 +118,7 @@ const doubts = z.object({
   ),
 });
 const index = z.object({ items: z.array(entry) });
+const languages = z.object({ languages: z.array(z.enum(TRANSLATION_LANGUAGES)) });
 const redirects = z.object({
   redirects: z.array(
     z.object({ from: z.string().regex(SITE_PATH), to: z.string().regex(SITE_PATH) }),
@@ -379,21 +393,33 @@ const read = async <T>(
 
 /** The page or article published at `path`, or undefined when none is. */
 export const publishedContent = (path: string): Promise<PublishedContent | undefined> =>
-  read(`/site/content?path=${encodeURIComponent(path)}`, [siteTags.content(path)], content);
+  read(
+    `/site/content?path=${encodeURIComponent(path)}`,
+    [
+      siteTags.content(path),
+      ...(languageOf(path) === ORIGINAL_LANGUAGE ? [] : [siteTags.translations]),
+    ],
+    content,
+  );
 
-/** Everything published of a kind, the latest first, without bodies. */
+/** Everything published of a kind, in each of its languages, the latest first, without bodies. */
 export const publishedIndex = async (of: SiteKind): Promise<IndexEntry[]> =>
   (await read(`/site/index?kind=${of}`, [siteTags.index(of)], index))?.items ?? [];
 
-type PublishedDoubt = Omit<ShownDoubt, 'page'> & Partial<Pick<ShownDoubt, 'page'>>;
+/** The languages the site is offered in besides Spanish; none from a backoffice of before them. */
+export const siteLanguages = async (): Promise<readonly TranslationLanguage[]> => {
+  try {
+    return (await read('/site/languages', [siteTags.languages], languages))?.languages ?? [];
+  } catch (error) {
+    return orWithout(error, []);
+  }
+};
 
-/** Every published doubt with its short answer (content spec §3d). */
+export type PublishedDoubt = z.infer<typeof doubts>['doubts'][number];
+
+/** Every published doubt with its short answer, in each of its languages (content spec §3d). */
 export const publishedDoubts = async (): Promise<PublishedDoubt[]> =>
   (await read('/site/doubts', [siteTags.index('doubt')], doubts))?.doubts ?? [];
-
-/** Those a page shows; all of them while the backoffice doesn't say whose they are. */
-export const publishedDoubtsOf = async (path: string): Promise<PublishedDoubt[]> =>
-  (await publishedDoubts()).filter(({ page }) => page === undefined || page === path);
 
 /** Where an address the site had leads now, or undefined. */
 export const redirectFrom = async (path: string): Promise<string | undefined> =>
@@ -424,10 +450,10 @@ export interface SiteHomePage {
 export const siteHome = async (): Promise<SiteHomePage> => {
   const opened = (shown: Pick<SiteHomePage, 'blocks' | 'feeds' | 'images'>): SiteHomePage => {
     const hero = shown.blocks.find((one) => one.type === 'hero');
-    return { ...shown, title: hero?.title ?? t('site.name'), lead: hero?.lead ?? '' };
+    return { ...shown, title: hero?.title ?? wordsIn('es')('site.name'), lead: hero?.lead ?? '' };
   };
   const fallback = opened({
-    ...resolveHome(emptyHome(t('site.name')), {}),
+    ...resolveHome(emptyHome(wordsIn('es')('site.name')), {}),
     feeds: [],
     images: [],
   });
@@ -540,6 +566,8 @@ export const readEverything = async (): Promise<void> => {
     read('/site/navigation', [siteTags.navigation], navigation),
     read('/site/notice', [siteTags.notice], notice, NOTICE_SECONDS),
     redirectFrom('/'),
+    read('/site/languages', [siteTags.languages], languages),
+    publishedIndex('doubt'),
   ]);
   if (shown === undefined) {
     // Even with none published it says so: this one is from before the home page was the backoffice's.

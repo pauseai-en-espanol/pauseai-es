@@ -73,6 +73,9 @@ const ContentPage = async () => {
         <Link href="/contenido/nuevo" className={styles.button}>
           {t('content.new')}
         </Link>
+        <Link href="/contenido/idiomas" className={styles.link}>
+          {t('content.languages.site.title')}
+        </Link>
         <Link href="/contenido/redirecciones" className={styles.link}>
           {t('content.redirects.title')}
         </Link>

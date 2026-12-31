@@ -111,6 +111,9 @@ describe('what the site reads of the doubts (content spec §6)', () => {
           sources: 'Fuente de ejemplo.',
           written_by: null,
           translated_by: null,
+          language: 'es',
+          original_path: null,
+          is_behind: false,
         },
       ]);
       expect((await client.query('SELECT * FROM private.published_doubts()')).rows).toEqual([
@@ -124,6 +127,8 @@ describe('what the site reads of the doubts (content spec §6)', () => {
           has_more: false,
           page: '/pagina-de-ejemplo',
           position: 0,
+          language: 'es',
+          original_path: null,
         },
       ]);
       expect(await errorCode(client, 'SELECT theme FROM app.content_revisions')).toBe(FORBIDDEN);

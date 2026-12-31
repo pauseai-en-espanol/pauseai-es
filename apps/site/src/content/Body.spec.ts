@@ -11,6 +11,9 @@ const html = (body: string): string => renderToStaticMarkup(createElement(Body, 
 describe('the doubts in a page (content spec §3d)', () => {
   const doubt = (path: string, title: string, theme: string) => ({
     path,
+    original: path,
+    language: 'es' as const,
+    originalPath: null,
     title,
     theme,
     position: theme === 'Reglas' ? 0 : 1,
@@ -265,6 +268,9 @@ describe('a page’s body (content spec §4)', () => {
       {
         kind: 'page' as const,
         path: '/riesgos/empleo',
+        original: '/riesgos/empleo',
+        language: 'es' as const,
+        originalPath: null,
         title: 'Empleo',
         description: 'Qué cambia.',
         happenedOn: null,
@@ -284,6 +290,9 @@ describe('a page’s body (content spec §4)', () => {
     const page = (name: string, title: string) => ({
       kind: 'page' as const,
       path: `/riesgos/${name}`,
+      original: `/riesgos/${name}`,
+      language: 'es' as const,
+      originalPath: null,
       title,
       description: null,
       happenedOn: null,
@@ -314,6 +323,9 @@ describe('a page’s body (content spec §4)', () => {
     const page = (name: string, cover: ShownCover | null) => ({
       kind: 'page' as const,
       path: `/riesgos/${name}`,
+      original: `/riesgos/${name}`,
+      language: 'es' as const,
+      originalPath: null,
       title: name,
       description: null,
       happenedOn: null,

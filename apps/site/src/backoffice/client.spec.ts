@@ -12,12 +12,12 @@ const {
   feedPicture,
   publishedContent,
   publishedDoubts,
-  publishedDoubtsOf,
   publishedIndex,
   readEverything,
   redirectFrom,
   siteHome,
   siteImage,
+  siteLanguages,
   siteNavigation,
   siteNotice,
 } = await import('./client');
@@ -45,6 +45,9 @@ const PAGE = {
     y: 27,
   },
   doubt: null,
+  language: 'es',
+  originalPath: null,
+  isBehind: false,
   images: [
     {
       id: '0193b3c2-0000-7000-8000-000000000009',
@@ -56,6 +59,8 @@ const PAGE = {
   ],
 };
 const DOUBT = {
+  language: 'es',
+  originalPath: null,
   path: '/dudas/apagarla',
   title: '¿Bastaría con apagarla?',
   page: '/dudas',
@@ -102,6 +107,30 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     expect(init.next).toEqual({ tags: ['content:/pausa'], revalidate: 3600 });
   });
 
+  it('reads one in another language, dropped too when any original changes, and which languages there are', async () => {
+    const catalan = {
+      ...PAGE,
+      path: '/ca/pausa',
+      language: 'ca',
+      originalPath: '/pausa',
+      isBehind: true,
+    };
+    const fetch = answer(200, catalan);
+    vi.stubGlobal('fetch', fetch);
+    expect(await publishedContent('/ca/pausa')).toEqual(catalan);
+    const [, init] = fetch.mock.calls[0] as unknown as [URL, { next: unknown }];
+    expect(init.next).toEqual({ tags: ['content:/ca/pausa', 'translations'], revalidate: 3600 });
+
+    const languages = answer(200, { languages: ['ca', 'eu'] });
+    vi.stubGlobal('fetch', languages);
+    expect(await siteLanguages()).toEqual(['ca', 'eu']);
+    const [, asked] = languages.mock.calls[0] as unknown as [URL, { next: unknown }];
+    expect(asked.next).toEqual({ tags: ['languages'], revalidate: 3600 });
+    // From a backoffice of before them.
+    vi.stubGlobal('fetch', answer(404));
+    expect(await siteLanguages()).toEqual([]);
+  });
+
   it('takes a 404 as nothing published, and refuses an answer that isn’t what the site reads', async () => {
     vi.stubGlobal('fetch', answer(404, { error: 'notFound' }));
     expect(await publishedContent('/no-existe')).toBeUndefined();
@@ -125,6 +154,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       doubt: __,
       images: ___,
       authorship: _____,
+      isBehind: ______,
       ...entry
     } = PAGE;
     vi.stubGlobal('fetch', answer(200, { items: [entry] }));
@@ -285,17 +315,6 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     });
     vi.stubGlobal('fetch', answer(404));
     expect(await publishedDoubts()).toEqual([]);
-    // One that doesn't say whose they are yet: every page with the block has them all, as then.
-    const { page: _page, position: _position, ...old } = DOUBT;
-    vi.stubGlobal('fetch', answer(200, { doubts: [old] }));
-    expect(await publishedDoubtsOf('/preguntas')).toEqual([{ ...old, position: 0 }]);
-  });
-
-  it('gives a page its own doubts alone', async () => {
-    const lost = { ...DOUBT, path: '/dudas/otra', page: null };
-    vi.stubGlobal('fetch', answer(200, { doubts: [DOUBT, lost] }));
-    expect(await publishedDoubtsOf('/dudas')).toEqual([DOUBT]);
-    expect(await publishedDoubtsOf('/preguntas')).toEqual([]);
   });
 
   it('reads the doubts, dropped when one is published or withdrawn', async () => {
@@ -329,6 +348,8 @@ describe('the backoffice’s site routes (content spec §6)', () => {
           '/site/navigation': { navigation: null },
           '/site/notice': { notice: null },
           '/site/redirects': { redirects: [] },
+          '/site/languages': { languages: ['ca'] },
+          '/site/index?kind=doubt': { items: [] },
           '/site/content?path=%2Fpausa': PAGE,
           '/site/content?path=%2Fdudas%2Fapagarla': {
             ...PAGE,
@@ -350,6 +371,8 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         '/site/navigation',
         '/site/notice',
         '/site/redirects',
+        '/site/languages',
+        '/site/index?kind=doubt',
         '/site/content?path=%2Fpausa',
         '/site/content?path=%2Fdudas%2Fapagarla',
         // The picture in the page and its cover, in each width.
@@ -383,6 +406,8 @@ describe('the backoffice’s site routes (content spec §6)', () => {
           '/site/home': { home: null },
           '/site/navigation': { navigation: null },
           '/site/redirects': { redirects: [] },
+          '/site/languages': { languages: ['ca'] },
+          '/site/index?kind=doubt': { items: [] },
           '/site/content?path=%2Fpausa': page,
         };
         const at = `${url.pathname}${url.search}`;
@@ -479,7 +504,14 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       vi.fn(async ({ pathname }: URL) =>
         pathname === '/site/home'
           ? new Response(null, { status: 404 })
-          : Response.json({ items: [], doubts: [], navigation: null, notice: null, redirects: [] }),
+          : Response.json({
+              items: [],
+              doubts: [],
+              navigation: null,
+              notice: null,
+              redirects: [],
+              languages: [],
+            }),
       ),
     );
     await expect(readEverything()).rejects.toThrow('doesn’t have the home page yet');
@@ -590,6 +622,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
                 navigation: null,
                 notice: null,
                 redirects: [],
+                languages: [],
               }),
         ),
       );

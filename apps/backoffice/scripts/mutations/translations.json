@@ -222,37 +222,5 @@
     "new": "\n                 NULL]",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
     "cwd": "packages/db"
-  },
-  {
-    "name": "the site is given a translation's page",
-    "file": "db/migrations/20261231150000_translations.sql",
-    "old": "WHERE i.path = published_content.content_path AND i.translation_of IS NULL",
-    "new": "WHERE i.path = published_content.content_path",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
-    "cwd": "packages/db"
-  },
-  {
-    "name": "the site lists a translation",
-    "file": "db/migrations/20261231150000_translations.sql",
-    "old": "WHERE i.kind = published_index.content_kind AND i.translation_of IS NULL",
-    "new": "WHERE i.kind = published_index.content_kind",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
-    "cwd": "packages/db"
-  },
-  {
-    "name": "the site lists a translated doubt",
-    "file": "db/migrations/20261231150000_translations.sql",
-    "old": "WHERE i.kind = 'doubt' AND i.translation_of IS NULL",
-    "new": "WHERE i.kind = 'doubt'",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
-    "cwd": "packages/db"
-  },
-  {
-    "name": "the site is given a translation's pictures",
-    "file": "db/migrations/20261231150000_translations.sql",
-    "old": "WHERE c.translation_of IS NULL\n                       AND (",
-    "new": "WHERE true\n                       AND (",
-    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/translations.spec.ts",
-    "cwd": "packages/db"
   }
 ]

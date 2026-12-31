@@ -15,8 +15,8 @@ It runs next to the current site, on a preview, until the switch; the current si
   the privacy page to say so first.
 - **What a visitor reads or presses is the backoffice's** (its content spec, §3b), and the code keeps the design and
   the kinds of block: the pages, the menu, the footer, its icons and the notice over the header. Never write an
-  address of a page of the site in the code. The home page is blocks too (`src/app/page.tsx`, its spec's §3c), and what
-  they show of the newsletter, the videos and the events comes from the backoffice, its pictures included
+  address of a page of the site in the code. The home page is blocks too (`src/app/[lang]/page.tsx`, its spec's §3c),
+  and what they show of the newsletter, the videos and the events comes from the backoffice, its pictures included
   (`src/app/api/feed-image`): a visitor's browser asks nothing of where they are published.
 - **Every answer from the backoffice is checked** with Zod (`src/backoffice/client.ts`) and cached under its tag names
   (`@backoffice/domain/site`); its refresh call (`src/app/api/refresh`) expires them. While the backoffice doesn't
@@ -25,7 +25,13 @@ It runs next to the current site, on a preview, until the switch; the current si
 - **A picture is asked for each time,** so that one taken down is gone at once, and copied in memory
   (`src/backoffice/kept-pictures.ts`), up to 64 MB, for while the backoffice doesn't answer. `/readyz` makes the copies
   and each refresh call makes them those of what is shown then.
-- **Spanish only:** every word in `messages/es.json`.
+- **Its languages** ([ADR-0005](../../docs/adr/0005-languages-of-the-site.md)): Spanish and, once the backoffice says so,
+  Catalan, Galician and Basque. Every word of the site's own is in `messages/<language>.json`, all four with the same keys
+  (`src/i18n.spec.ts`), taken with `wordsIn(language)`. Each language is a root of its own (`src/app/[lang]`), so its
+  pages say which they are in; the Spanish ones, whose addresses don't start with theirs, are taken to it by
+  `src/proxy.ts`. A component gets a `reading` (`src/content/reading.ts`): the language it's being read in, its words, and
+  where a link leads. Link with `SiteLink`, never with `Link`, so that it finds the translation or says it's in Spanish;
+  and mark with `lang` whatever isn't in the page's language, as the menu, the footer and the home page are meanwhile.
 - **The look** (Dani, 2026-12-27, from the "Explorar las dudas" prototype): ink on warm paper, white sheets with a thin
   rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. What
   pages share is in `src/ui/styles.ts`.

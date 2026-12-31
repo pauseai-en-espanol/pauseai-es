@@ -913,6 +913,15 @@ export interface AppSiteHomeRevisions {
   id: Generated<string>;
 }
 
+export interface AppSiteLanguages {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  language: string;
+  shown: Generated<boolean>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface AppSiteNavigationPublication {
   revision_id: string;
   singleton: Generated<boolean>;
@@ -1016,6 +1025,7 @@ export interface DB {
   'app.site_feeds': AppSiteFeeds;
   'app.site_home_publication': AppSiteHomePublication;
   'app.site_home_revisions': AppSiteHomeRevisions;
+  'app.site_languages': AppSiteLanguages;
   'app.site_navigation_publication': AppSiteNavigationPublication;
   'app.site_navigation_revisions': AppSiteNavigationRevisions;
   'app.site_notices': AppSiteNotices;

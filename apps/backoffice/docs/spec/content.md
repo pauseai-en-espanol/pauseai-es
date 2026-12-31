@@ -413,8 +413,23 @@ which is written now, have none.
   where there's one.
 - **The writing assistant** doesn't see the translations, nor writes any, until the translating with AI is built.
 
-**Not built yet:** the site shows no translation, whatever is published (step 3 of the ADR); then the short texts (the
-menu, the footer, the home page, the notices, the themes and the pictures' descriptions) and «Traducir con IA».
+**The site is offered in a language once Publicación says so,** in «Idiomas de la web» (`site_languages`), which says how
+much of the site is in each and how much is behind. Until then no visitor finds its translations, though they are
+published: neither they, nor their place in a list, nor their pictures, nor the addresses they had. From then on:
+
+- **A page is in its languages, each at its own address,** and says which it's in and, to search engines, where the
+  others are. The button in the header leads to the page in each language, or to that language's home page where it
+  isn't in it yet, which it says.
+- **What isn't translated is still there,** in Spanish: a link to it says so («ES», in words for a screen reader), and so
+  do its card in its section and its place among the doubts.
+- **A link leads to the translation** where there is one, and to the same part of it: `/propuesta#como-se-vigila` is the
+  heading in the same place, if the two have as many; the start of the page if they don't.
+- **A translation that is behind says so** under how it was made, and leads to the Spanish one. It's shown all the same.
+- **One whose original isn't on the site isn't either,** whatever its own publication says.
+- The site's own words (its buttons, its search, what a page's label says) are in each language, in its code.
+
+**Not built yet:** the short texts (the menu, the footer, the home page, the notices, the themes and the pictures'
+descriptions), which are in Spanish meanwhile, marked as such for screen readers; and «Traducir con IA».
 
 ## 4. Writing: Markdown and named blocks
 
@@ -597,22 +612,23 @@ census form has its own:
   stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)` (without bodies, the latest
   first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
   `private.published_navigation()` and `private.current_notice()` (§3b); `private.published_home()` and
-  `private.feed_image(item, version)` (§3c); `private.published_doubts()` (§3d); `private.published_images(ids)`, from
-  C4, how wide each is, what is seen in it and whose it is, of those that something published has; and
-  `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role): ADR-0002 and the
-  catalog test's allowlists are updated with it.
+  `private.feed_image(item, version)` (§3c); `private.published_doubts()` (§3d); `private.site_languages()` (§3f);
+  `private.published_images(ids)`, from C4, how wide each is, what is seen in it and whose it is, of those that something
+  published has; and `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role):
+  ADR-0002 and the catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article` and `GET /site/redirects` (C3b, [staff
   API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/home` and
-  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/doubts` (§3d); `GET /site/images/<id>/<width>` (C4) and
-  `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The site serves the images under its own
-  address, so its pages load nothing from another (C-Q5).
+  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/doubts` (§3d); `GET /site/languages` (§3f);
+  `GET /site/images/<id>/<width>` (C4) and `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The
+  site serves the images under its own address, so its pages load nothing from another (C-Q5).
 - **A shared link's card** is drawn by the site for each page, from its title and its section's name, and its cover: over
   the title or beside it, where more of the picture is seen. A page that shows those under it (`subpaginas`) and has no
   cover of its own has theirs, side by side, four at most, in their order; and one with neither, the brand's mark. The
   drawing is the one the editor shows (`packages/site-ui`). One with a picture is a JPEG, so that a photo weighs little
   enough for WhatsApp; and its address changes with whatever it shows, since networks remember a card by its address.
 - **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache tags
-  to drop (`content:<path>`, `index:<kind>`, `redirects`, `navigation`, `notice`, `home`: `@backoffice/domain/site`),
+  to drop (`content:<path>`, `index:<kind>`, `redirects`, `navigation`, `notice`, `home`, `languages`, and
+  `translations`, every page that isn't in Spanish, since one is behind when another changes: `@backoffice/domain/site`),
   once the change is committed and without waiting for it; the site drops them from its cache (Next.js's cache tags)
   and serves the new pages on the next request. It drops them once more three seconds later: Next.js dates an answer
   when it's kept, so a visit being served at that moment would leave the old one as new. Its cache also runs out on

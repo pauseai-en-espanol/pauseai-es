@@ -97,6 +97,7 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 | `doubt_themes`                | A theme of a page that shows doubts: its name and its place; removed, never deleted                       | Contenido  |
 | `content_images`              | The site's pictures: what is seen in each, whose it is (personal data), its size; files on a volume       | Contenido  |
 | `redirects`                   | An address the site had, sent on to where its page is now (moving a page writes it)                       | Contenido  |
+| `site_languages`              | The languages the site can be in besides Spanish, and whether it's offered in each                        | Contenido  |
 | `site_navigation_revisions`   | Every saved version of the site's menu, footer and icons, as one document                                 | Contenido  |
 | `site_navigation_publication` | Which of them the site shows: one row                                                                     | Contenido  |
 | `site_home_revisions`         | Every saved version of the site's home page, as one document of blocks                                    | Contenido  |

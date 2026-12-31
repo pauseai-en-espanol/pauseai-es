@@ -19,10 +19,11 @@ import {
   publishedImages,
   publishedIndex,
   publishedNavigation,
+  siteLanguages,
 } from './site.js';
 
 export interface SiteRoutesOptions {
-  /** As pauseai_backoffice_public, which may run, of the content's, the site's nine functions alone. */
+  /** As pauseai_backoffice_public, which may run, of the content's, the site's ten functions alone. */
   db: Database;
   /** The secret the site sends with every read. */
   token: string;
@@ -101,6 +102,8 @@ export const siteRoutes =
     );
 
     scope.get('/doubts', async () => ({ doubts: await publishedDoubts(db) }));
+
+    scope.get('/languages', async () => ({ languages: await siteLanguages(db) }));
 
     scope.get('/redirects', async () => ({ redirects: await contentRedirects(db) }));
 

@@ -1,8 +1,10 @@
+import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { proxy } from './proxy';
 
-const policy = () => proxy().headers.get('content-security-policy')?.split('; ') ?? [];
+const ask = (path = '/') => proxy(new NextRequest(`https://example.org${path}`));
+const policy = () => ask().headers.get('content-security-policy')?.split('; ') ?? [];
 
 describe('what every answer carries', () => {
   beforeEach(() => {
@@ -36,8 +38,44 @@ describe('what every answer carries', () => {
   });
 
   it('keeps search engines out of a preview', () => {
-    expect(proxy().headers.get('x-robots-tag')).toBeNull();
+    expect(ask().headers.get('x-robots-tag')).toBeNull();
     vi.stubEnv('SITE_NOINDEX', 'true');
-    expect(proxy().headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(ask().headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  });
+});
+
+describe('the languages of the site, each a root of its own', () => {
+  const route = (path: string) => {
+    const to = ask(path).headers.get('x-middleware-rewrite');
+    return to === null ? undefined : to.replace('https://example.org', '');
+  };
+
+  it('has the Spanish pages in theirs, at the addresses they have', () => {
+    expect(route('/')).toBe('/es');
+    expect(route('/riesgos/empleo?de=correo')).toBe('/es/riesgos/empleo?de=correo');
+    // Their own route isn’t an address, nor is what isn’t one of a page.
+    expect(route('/es/pausa')).toBe('/es/es/pausa');
+    expect(route('/es')).toBe('/es/es');
+    expect(route('/caos')).toBe('/es/caos');
+    expect(route('/apicultura')).toBe('/es/apicultura');
+    expect(route('/wp-login.php')).toBe('/es/wp-login.php');
+  });
+
+  it('leaves the others, and what isn’t a page, where they are', () => {
+    for (const path of [
+      '/ca',
+      '/ca/pausa',
+      '/gl/riscos/emprego',
+      '/eu',
+      '/api/social/pausa',
+      '/_next/image',
+      '/readyz',
+      '/healthz',
+      '/robots.txt',
+      '/icon.svg',
+      '/apple-icon.png',
+    ]) {
+      expect(route(path), path).toBeUndefined();
+    }
   });
 });

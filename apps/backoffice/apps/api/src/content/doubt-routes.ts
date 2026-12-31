@@ -115,7 +115,11 @@ export const doubtRoutes =
           if (!shown) {
             throw new Refusal(404, 'notFound');
           }
-          refreshSite?.([siteTags.index('doubt'), ...shown.map((path) => siteTags.content(path))]);
+          refreshSite?.([
+            siteTags.index('doubt'),
+            siteTags.translations,
+            ...shown.map((path) => siteTags.content(path)),
+          ]);
           return reply.code(204).send();
         }),
     );

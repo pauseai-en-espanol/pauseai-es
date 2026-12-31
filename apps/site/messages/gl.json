@@ -1,0 +1,91 @@
+{
+  "site": {
+    "name": "PauseAI España",
+    "description": "Arriscámonos á extinción da humanidade. Temos que pausar o desenvolvemento da IA, agora mesmo."
+  },
+  "header": {
+    "home": "PauseAI en Español, inicio",
+    "logo": "Logotipo de PauseAI en Español",
+    "menu": "Menú principal",
+    "open": "Menú",
+    "skip": "Ir ao contido",
+    "outside": "noutra web"
+  },
+  "footer": {
+    "social": "Redes sociais"
+  },
+  "home": {
+    "previous": "Ver os anteriores",
+    "next": "Ver os seguintes",
+    "moreOn": "Ver máis en {name}",
+    "noPlace": "Lugar por decidir",
+    "quotes": "Citas",
+    "news": "Novidades",
+    "events": "Eventos",
+    "photos": {
+      "previous": "Foto anterior",
+      "next": "Foto seguinte",
+      "stop": "Parar as fotos",
+      "play": "Pasar as fotos"
+    }
+  },
+  "content": {
+    "byline": "Por {byline}",
+    "joinTitle": "Únete a PauseAI",
+    "joinFallback": "Non se carga o formulario?",
+    "joinFallbackLink": "Ábreo en pauseai.info",
+    "video": "Ver o vídeo en YouTube",
+    "quoteSource": "— {source}",
+    "page": "PauseAI en Español",
+    "article": "Artigo",
+    "index": "Nesta páxina",
+    "behind": "O texto en castelán cambiou desde que se traduciu.",
+    "behindLink": "Le a versión en castelán"
+  },
+  "made": {
+    "written": {
+      "people": "Escrito por humanos",
+      "people_with_ai": "Escrito por humanos con axuda de IA",
+      "ai_reviewed": "Escrito con IA e revisado por humanos",
+      "ai": "Escrito con IA"
+    },
+    "translated": {
+      "people": "Traducido por humanos",
+      "ai_reviewed": "Traducido con IA e revisado por humanos",
+      "ai": "Traducido con IA"
+    }
+  },
+  "doubts": {
+    "search": "Busca unha dúbida",
+    "random": "Unha ao chou",
+    "themes": "Temas",
+    "all": "Todas",
+    "one": "1 dúbida",
+    "many": "{count} dúbidas",
+    "none": "Ningunha dúbida ten esas palabras. Proba con outras, ou míraas por temas.",
+    "claim": "«{claim}»",
+    "page": "Ver as súas fontes",
+    "more": "Ler a resposta completa e as súas fontes",
+    "said": "Adóitase dicir: «{claim}»",
+    "sources": "Fontes",
+    "others": "Outras dúbidas sobre {theme}",
+    "back": "Todas as dúbidas"
+  },
+  "notFound": {
+    "title": "Esta páxina non existe",
+    "text": "Pode que o enderezo estea mal escrito, ou que a páxina xa non estea.",
+    "home": "Ir ao inicio"
+  },
+  "social": {
+    "home": "PauseAI en Español"
+  },
+  "notice": {
+    "label": "Aviso",
+    "close": "Pechar o aviso"
+  },
+  "languages": {
+    "label": "Idioma: {name}",
+    "inSpanish": "en castelán",
+    "toHome": "Esta páxina aínda non está: leva á portada"
+  }
+}

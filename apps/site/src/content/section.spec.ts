@@ -2,13 +2,14 @@ import type { ShownCover } from '@backoffice/domain/images';
 
 import { describe, expect, it } from 'vitest';
 
-import type { IndexEntry } from '@/backoffice/client';
+import { coversOf, inOrder, pagesUnder, type ReadPage, sectionOf } from './section';
 
-import { coversOf, pagesUnder, sectionOf } from './section';
-
-const page = (path: string, title: string): IndexEntry => ({
+const page = (path: string, title: string): ReadPage => ({
   kind: 'page',
   path,
+  original: path,
+  language: 'es',
+  originalPath: null,
   title,
   description: null,
   happenedOn: null,
@@ -40,6 +41,20 @@ describe('a section, a page with others under its address (content spec §3b)', 
   });
 });
 
+describe('a section in another language (ADR-0005)', () => {
+  it('has the pages of the Spanish one, in its order, whatever their addresses are', () => {
+    const pages = PAGES.map((one) =>
+      one.path === '/riesgos/empleo'
+        ? { ...one, path: '/ca/feina', originalPath: one.path, language: 'ca' as const }
+        : one,
+    );
+    expect(sectionOf('/riesgos/empleo', pages)?.title).toBe('Riesgos');
+    expect(
+      inOrder(pagesUnder('/riesgos', pages), 'empleo, la-carrera').map(({ path }) => path),
+    ).toEqual(['/ca/feina', '/riesgos/la-carrera']);
+  });
+});
+
 describe('what a page is shared with (content spec §6)', () => {
   const cover = (id: string): ShownCover => ({
     id,
@@ -55,7 +70,7 @@ describe('what a page is shared with (content spec §6)', () => {
     cover: name === 'b' ? null : cover(name),
   }));
   const ids = (body: string, own: ShownCover | null = null) =>
-    coversOf({ path: '/riesgos', body, cover: own }, pages).map(({ id }) => id);
+    coversOf({ original: '/riesgos', body, cover: own }, pages).map(({ id }) => id);
 
   it('is its own cover, or those of the pages it shows, in their order and four at most', () => {
     expect(ids('::subpaginas{orden="d, b, a"}', cover('suya'))).toEqual(['suya']);

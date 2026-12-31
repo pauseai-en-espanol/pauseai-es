@@ -35,6 +35,7 @@ import {
   parseNavigation,
   parseNavigationRevision,
   parseNotices,
+  parseOfferedLanguages,
   parseRedirects,
   parseRevision,
   type Revision,
@@ -82,6 +83,9 @@ export const getGoneLinks = () => readFromApi('/api/content/gone-links', parseGo
 
 /** Redirecciones: every one, by the address it starts from. */
 export const getRedirects = () => readFromApi('/api/redirects', parseRedirects);
+
+/** Idiomas de la web: which it's offered in, of those there can be translations to. */
+export const getOfferedLanguages = () => readFromApi('/api/languages', parseOfferedLanguages);
 
 /** One read of an item's: 404 (or an id that isn't one, 400) is the not-found page, a lost session sign-in again. */
 const readOne = async <T>(

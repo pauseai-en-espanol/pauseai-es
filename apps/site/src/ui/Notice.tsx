@@ -2,11 +2,10 @@ import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { css } from '@styled-system/css';
 
 import type { SiteNotice } from '@/backoffice/client';
+import type { Reading } from '@/content/reading';
 
-import { t } from '@/i18n';
-
-import { NavLink } from './NavLink';
 import { NoticeBar } from './NoticeBar';
+import { SiteLink } from './SiteLink';
 
 const styles = {
   bar: css({
@@ -39,20 +38,28 @@ const styles = {
 const [width, height, , , cross] = faXmark.icon;
 
 /** The notice of the moment over the header, if there's one. */
-export const Notice = ({ notice }: { notice: SiteNotice | undefined }) =>
+export const Notice = ({
+  notice,
+  reading,
+}: {
+  notice: SiteNotice | undefined;
+  reading: Reading;
+}) =>
   notice ? (
     <NoticeBar
       key={notice.id}
-      notice={notice}
-      label={t('notice.label')}
+      notice={{ ...notice, href: notice.href === null ? null : reading.lead(notice.href).href }}
+      label={reading.t('notice.label')}
       className={styles.bar}
       buttonClassName={styles.close}
       link={
-        <p className={styles.line}>
+        <p className={styles.line} lang="es">
           {notice.href === null ? (
             notice.text
           ) : (
-            <NavLink link={{ label: notice.text, href: notice.href }} className={styles.link} />
+            <SiteLink href={notice.href} className={styles.link} reading={reading}>
+              {notice.text}
+            </SiteLink>
           )}
         </p>
       }
@@ -62,7 +69,7 @@ export const Notice = ({ notice }: { notice: SiteNotice | undefined }) =>
           height="18"
           fill="currentColor"
           role="img"
-          aria-label={t('notice.close')}
+          aria-label={reading.t('notice.close')}
         >
           <path d={String(cross)} />
         </svg>

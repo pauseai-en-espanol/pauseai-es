@@ -17,3 +17,6 @@ export const primaryButton = css({
   textDecoration: 'none',
   _hover: { color: 'text', borderColor: 'text' },
 });
+
+/** For whoever listens alone. */
+export const hidden = css({ srOnly: true });

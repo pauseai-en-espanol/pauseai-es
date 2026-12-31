@@ -101,8 +101,10 @@ export interface ListedDoubt extends Omit<ShownDoubt, 'hasMore' | 'page'> {
   drawn: ReactNode;
   /** The link to its page, with its sources and the rest of its answer. */
   link: ReactNode;
-  /** What its question ends with. Nothing on the site. */
+  /** What its question ends with: on the site, that it's in Spanish where the page isn't. */
   mark?: ReactNode;
+  /** The language it's in, where it isn't the page's. */
+  language?: string;
 }
 
 export interface DoubtsWords {
@@ -180,18 +182,18 @@ export const SiteDoubts = ({
   };
 
   const row = (doubt: ListedDoubt) => (
-    <li key={doubt.path} className={styles.row}>
+    <li key={doubt.path} className={styles.row} lang={doubt.language}>
       <details data-path={doubt.path}>
         <summary className={styles.summary}>
           <span>
             {groups.length < 2 ? null : <span className={look.cardLabel}>{doubt.theme}</span>}
             <Heading level={level} below={1} className={cx(look.title, styles.question)}>
               {doubt.title}
+              {doubt.mark}
             </Heading>
             {doubt.claim === null ? null : (
               <span className={styles.claim}>{words.claim.replace('{claim}', doubt.claim)}</span>
             )}
-            {doubt.mark}
           </span>
           <span className={styles.mark} data-mark aria-hidden>
             <svg viewBox="0 0 16 16" width="16" height="16">

@@ -361,39 +361,3 @@ describe('a translation is behind', () => {
     });
   });
 });
-
-describe('the site, which doesn’t know of languages yet', () => {
-  it('is given nothing of a translation, published or not', async () => {
-    await inRolledBackTransaction(async (client) => {
-      await as(client, USERS.publisher);
-      const page = await inCatalan(client);
-      await publish(
-        client,
-        page,
-        await save(client, page, { body: `![Una foto](imagen:${CONTENT.image})` }),
-      );
-      const doubt = await add(client, 'doubt', '/ca/dubtes/un', 'ca', CONTENT.doubt);
-      await publish(
-        client,
-        doubt,
-        await save(client, doubt, { answer: 'Resposta.' }, CONTENT.doubtRevision),
-      );
-
-      await actAs(client, 'pauseai_backoffice_public');
-      const paths = async (sql: string, values: unknown[] = []) =>
-        (await client.query<{ path: string }>(sql, values)).rows.map(({ path }) => path);
-      expect(await paths("SELECT path FROM private.published_index('page')")).toEqual([
-        '/pagina-de-ejemplo',
-      ]);
-      expect(await paths('SELECT path FROM private.published_doubts()')).toEqual([
-        '/dudas/duda-de-ejemplo',
-      ]);
-      for (const path of ['/ca/pagina', '/ca/dubtes/un']) {
-        expect(await paths('SELECT path FROM private.published_content($1)', [path])).toEqual([]);
-      }
-      expect(
-        await paths('SELECT id AS path FROM private.published_images($1)', [[CONTENT.image]]),
-      ).toEqual([]);
-    });
-  });
-});

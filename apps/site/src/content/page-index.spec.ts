@@ -6,13 +6,14 @@ import { describe, expect, it } from 'vitest';
 
 import { Body } from './Body';
 import { contentLink } from './draw';
+import { IN_SPANISH } from './reading';
 
 /** A page as the site draws it. */
 const page = (body: string): string =>
   renderToStaticMarkup(
     SitePage({
       title: 'Título',
-      index: { title: 'En esta página', sections: indexOf(body), link: contentLink },
+      index: { title: 'En esta página', sections: indexOf(body), link: contentLink(IN_SPANISH) },
       children: createElement(Body, { body }),
     }),
   );

@@ -470,7 +470,7 @@ describe('the doubts (content spec §3d)', () => {
     refreshed.length = 0;
     await publish(id, revisionId);
     expect(refreshed).toEqual([
-      [`content:${input.path}`, 'index:doubt', 'navigation', 'home', 'notice'],
+      [`content:${input.path}`, 'index:doubt', 'translations', 'navigation', 'home', 'notice'],
     ]);
     const { keywords, ...own } = kept;
     expect((await site(`/content?path=${encodeURIComponent(input.path)}`)).json()).toMatchObject({
@@ -488,6 +488,8 @@ describe('the doubts (content spec §3d)', () => {
       answer: own.answer,
       keywords,
       hasMore: false,
+      language: 'es',
+      originalPath: null,
     });
     expect((await site('/index?kind=doubt')).json<{ items: unknown[] }>().items).toContainEqual(
       expect.objectContaining({ path: input.path, title: input.title }),
@@ -574,7 +576,7 @@ describe('the doubts (content spec §3d)', () => {
     expect((await publisher.who.send('PATCH', url, { name: 'Con comas, y todo' })).statusCode).toBe(
       204,
     );
-    expect(refreshed).toEqual([['index:doubt', `content:${input.path}`]]);
+    expect(refreshed).toEqual([['index:doubt', 'translations', `content:${input.path}`]]);
     expect(await inSite(input.path)).toMatchObject({ theme: 'Con comas, y todo' });
     expect(await listed(input.path)).toMatchObject({ theme: 'Con comas, y todo' });
 
@@ -808,6 +810,60 @@ describe('the translations (ADR-0005 of the repository)', () => {
     expect([moved.statusCode, moved.json()]).toEqual([400, { error: 'languagePath' }]);
   });
 
+  it('reaches the site once Publicación turns its language on, while its original is there', async () => {
+    const languages = async () => (await site('/languages')).json<{ languages: string[] }>();
+    const inIndex = async (path: string) =>
+      (await site('/index?kind=page'))
+        .json<{ items: { path: string }[] }>()
+        .items.find((item) => item.path === path);
+    const shown = (path: string) => site(`/content?path=${encodeURIComponent(path)}`);
+    const turn = (by: Member, isOn: boolean, language = 'ca') =>
+      by.who.send('PUT', `/api/languages/${language}`, { shown: isOn });
+
+    const input = page();
+    const original = await make('/api/content', input);
+    await publish(original.id, original.revisionId);
+    const text = inCatalan({ translatedFrom: original.revisionId });
+    const translation = await make(`/api/content/${original.id}/translations`, text);
+    await publish(translation.id, translation.revisionId);
+    expect((await shown(text.path)).statusCode).toBe(404);
+    expect(await inIndex(text.path)).toBeUndefined();
+    expect(await languages()).toEqual({ languages: [] });
+
+    expect((await turn(writer, true)).statusCode).toBe(403);
+    expect((await turn(publisher, true, 'fr')).statusCode).toBe(400);
+    refreshed.length = 0;
+    expect((await turn(publisher, true)).statusCode).toBe(204);
+    try {
+      expect(refreshed).toEqual([
+        ['languages', 'translations', 'index:page', 'index:doubt', 'redirects'],
+      ]);
+      expect(await languages()).toEqual({ languages: ['ca'] });
+      expect((await writer.who.send('GET', '/api/languages')).json()).toEqual({
+        languages: [
+          { language: 'ca', shown: true },
+          { language: 'gl', shown: false },
+          { language: 'eu', shown: false },
+        ],
+      });
+      const said = { language: 'ca', originalPath: input.path };
+      expect((await shown(text.path)).json()).toMatchObject({ ...said, isBehind: false });
+      expect(await inIndex(text.path)).toMatchObject(said);
+
+      const { revisionId } = await make(`/api/content/${original.id}/revisions`, {
+        title: 'Otra cosa',
+        body: 'Otro texto.',
+      });
+      await publish(original.id, revisionId);
+      expect((await shown(text.path)).json()).toMatchObject({ isBehind: true });
+      await publisher.who.send('POST', `/api/content/${original.id}/withdraw`);
+      expect((await shown(text.path)).statusCode).toBe(404);
+    } finally {
+      await turn(publisher, false);
+    }
+    expect(await languages()).toEqual({ languages: [] });
+  });
+
   it('is for who writes the content alone', async () => {
     const original = await make('/api/content', page());
     const answer = await onboarder.who.send('POST', `/api/content/${original.id}/translations`, {
@@ -845,6 +901,15 @@ describe('the translations (ADR-0005 of the repository)', () => {
     expect(all.doubts.map((one) => one.path)).not.toContain(path);
     expect(all.pages.map((one) => one.id)).toContain(shows.id);
     expect(all.pages.map((one) => one.id)).not.toContain(inCatalanToo.id);
+  });
+});
+
+describe('the languages of the site', () => {
+  it('are for who writes the content alone', async () => {
+    expect((await onboarder.who.send('GET', '/api/languages')).statusCode).toBe(403);
+    expect((await onboarder.who.send('PUT', '/api/languages/ca', { shown: true })).statusCode).toBe(
+      403,
+    );
   });
 });
 
@@ -1274,9 +1339,20 @@ describe('what the site reads (content spec §6, step C3b)', () => {
       authorship: { written: null, translated: null },
       doubt: null,
       images: [],
+      language: 'es',
+      originalPath: null,
+      isBehind: false,
     });
     expect(refreshed).toEqual([
-      [`content:${path}`, 'index:page', 'index:doubt', 'navigation', 'home', 'notice'],
+      [
+        `content:${path}`,
+        'index:page',
+        'index:doubt',
+        'translations',
+        'navigation',
+        'home',
+        'notice',
+      ],
     ]);
 
     expect((await publish(id, first)).statusCode).toBe(204);
@@ -1289,6 +1365,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
       `content:${path}`,
       'index:page',
       'index:doubt',
+      'translations',
       'navigation',
       'home',
       'notice',
@@ -1385,6 +1462,7 @@ describe('moving a page and the redirects (content spec §3, step C3c)', () => {
         `content:${to}`,
         'index:page',
         'index:doubt',
+        'translations',
         'redirects',
         'navigation',
         'home',

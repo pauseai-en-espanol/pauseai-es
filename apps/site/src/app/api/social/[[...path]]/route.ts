@@ -5,8 +5,10 @@ import {
   siteHome,
   siteImage,
 } from '@/backoffice/client';
+import { asReadIn } from '@/content/in-language';
 import { coversOf, sectionOf } from '@/content/section';
-import { t } from '@/i18n';
+import { wordsIn } from '@/i18n';
+import { homeLanguage } from '@/languages';
 import { renderCard } from '@/social/render';
 
 /**
@@ -20,10 +22,11 @@ export const GET = async (
   { params }: { params: Promise<{ path?: string[] }> },
 ): Promise<Response> => {
   const path = `/${((await params).path ?? []).join('/')}`;
-  if (path === '/') {
+  const home = homeLanguage(path);
+  if (home) {
     return renderCard({
       isHome: true,
-      kicker: t('social.home'),
+      kicker: wordsIn(home)('social.home'),
       title: (await siteHome()).title,
       read: siteImage,
     });
@@ -32,12 +35,15 @@ export const GET = async (
   if (!content) {
     return new Response(null, { status: 404 });
   }
-  const pages = await publishedIndex('page');
-  const section = sectionOf(path, pages);
+  const { language, originalPath } = content;
+  const original = originalPath ?? path;
+  const pages = asReadIn(await publishedIndex('page'), language);
+  const section = sectionOf(original, pages);
+  const t = wordsIn(language);
   return renderCard({
     kicker: section?.title ?? t(content.kind === 'article' ? 'content.article' : 'content.page'),
     title: content.title,
-    covers: coversOf(content, pages),
+    covers: coversOf({ ...content, original }, pages),
     read: siteImage,
   });
 };

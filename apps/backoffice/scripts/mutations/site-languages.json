@@ -1,0 +1,138 @@
+[
+  {
+    "name": "Redacción turns a language on",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "ON app.site_languages FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('publicacion')))\n  WITH CHECK ((SELECT private.staff_can('publicacion')))",
+    "new": "ON app.site_languages FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('redaccion', 'publicacion')))\n  WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a language is on from the start",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "shown       boolean NOT NULL DEFAULT false",
+    "new": "shown       boolean NOT NULL DEFAULT true",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site is told of a language that is off",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "FROM app.site_languages l WHERE l.shown ORDER BY",
+    "new": "FROM app.site_languages l ORDER BY",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation is shown while its language is off",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "WHERE l.language = item.language AND l.shown)",
+    "new": "WHERE l.language = item.language)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a language that is on brings the others",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "WHERE l.language = item.language AND l.shown)",
+    "new": "WHERE l.shown)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation outlives its original",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "WHERE p.item_id = item.translation_of AND p.published_revision_id IS NOT NULL))",
+    "new": "WHERE p.item_id = item.translation_of))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page is given whatever its language",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "WHERE i.path = published_content.content_path AND private.may_be_shown(i)",
+    "new": "WHERE i.path = published_content.content_path",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a list has every language",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "WHERE i.kind = published_index.content_kind AND private.may_be_shown(i)",
+    "new": "WHERE i.kind = published_index.content_kind",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a doubt is listed whatever its language",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "WHERE i.kind = 'doubt' AND private.may_be_shown(i)",
+    "new": "WHERE i.kind = 'doubt'",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a picture of a translation that is off is given",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "\n                       AND private.may_be_shown(c))",
+    "new": ")",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an address of a translation that is off leads to it",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "\n     WHERE private.may_be_shown(i)\n     ORDER BY r.from_path",
+    "new": "\n     ORDER BY r.from_path",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation keeps its own cover",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "SELECT i.kind, i.path, r.title, r.description, o.description_shown, r.body, r.happened_on, r.byline, p.published_at,\n           coalesce(t.name, o.theme), r.claim, r.answer, r.sources, o.cover_image, o.cover_x, o.cover_y",
+    "new": "SELECT i.kind, i.path, r.title, r.description, o.description_shown, r.body, r.happened_on, r.byline, p.published_at,\n           coalesce(t.name, o.theme), r.claim, r.answer, r.sources, r.cover_image, r.cover_x, r.cover_y",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation says by itself whether its description is shown",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "r.description, o.description_shown, r.body",
+    "new": "r.description, r.description_shown, r.body",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a list's translation keeps its own cover",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "r.byline, p.published_at,\n           o.cover_image, o.cover_x, o.cover_y, i.language",
+    "new": "r.byline, p.published_at,\n           r.cover_image, r.cover_x, r.cover_y, i.language",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translated doubt keeps its theme's old name",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "LEFT JOIN app.doubt_themes t ON t.id = o.theme_id\n      LEFT JOIN app.content_items page",
+    "new": "LEFT JOIN app.doubt_themes t ON false\n      LEFT JOIN app.content_items page",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "nothing says a translation is behind",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "i.translation_of IS NOT NULL AND private.words_have_changed(r.translated_from)",
+    "new": "false",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a page doesn't say what it translates",
+    "file": "db/migrations/20261231160000_site_languages.sql",
+    "old": "CASE WHEN i.translation_of IS NOT NULL THEN original.path END,\n           i.translation_of",
+    "new": "NULL::text,\n           i.translation_of",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  }
+]

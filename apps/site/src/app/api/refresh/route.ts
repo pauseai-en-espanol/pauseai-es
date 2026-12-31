@@ -7,9 +7,9 @@ import { readEverything } from '@/backoffice/client';
 import { sameSecret } from '@/secret';
 
 /** The backoffice's tag names (@backoffice/domain/site): a page's address, a kind's index, the redirects, the menu, the home
- * page, the notice. */
+ * page, the notice, the languages and what is in them. */
 const TAG =
-  /^(?:content:(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+|index:(?:page|article|doubt)|redirects|navigation|home|notice)$/u;
+  /^(?:content:(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+|index:(?:page|article|doubt)|redirects|navigation|home|notice|languages|translations)$/u;
 /** Longer than a page takes to be drawn. */
 const AGAIN_MS = 3_000;
 const REFRESH = z.object({ tags: z.array(z.string().regex(TAG)).min(1).max(100) }).strict();

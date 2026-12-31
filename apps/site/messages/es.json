@@ -38,7 +38,9 @@
     "quoteSource": "— {source}",
     "page": "PauseAI en Español",
     "article": "Artículo",
-    "index": "En esta página"
+    "index": "En esta página",
+    "behind": "El original ha cambiado desde que se tradujo.",
+    "behindLink": "Lee la versión en español"
   },
   "made": {
     "written": {
@@ -80,5 +82,10 @@
   "notice": {
     "label": "Aviso",
     "close": "Cerrar el aviso"
+  },
+  "languages": {
+    "label": "Idioma: {name}",
+    "inSpanish": "en español",
+    "toHome": "Esta página no está: lleva a la portada"
   }
 }

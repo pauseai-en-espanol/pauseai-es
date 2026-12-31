@@ -2646,7 +2646,28 @@
       "earlierShown": "con cambios sin publicar",
       "behind": "por actualizar",
       "behindMany": "Traducciones por actualizar ({count}):",
-      "leavesBehind": "El texto en español ha cambiado: al publicarla habrá que actualizar su traducción al {languages}."
+      "leavesBehind": "El texto en español ha cambiado: al publicarla habrá que actualizar su traducción al {languages}.",
+      "site": {
+        "title": "Idiomas de la web",
+        "intro": "La web está en español. Aquí se decide en qué otros idiomas se ofrece. Hasta entonces, nadie de fuera ve sus traducciones, aunque estén publicadas.",
+        "partly": "No hace falta tenerlo todo traducido: lo que falte sale en español, y la web lo dice. El menú, el pie, la portada y los avisos salen por ahora en español en todos.",
+        "back": "← Páginas",
+        "language": "Idioma",
+        "state": "En la web",
+        "shown": "Se ofrece",
+        "notShown": "No se ofrece",
+        "published": "Traducciones publicadas",
+        "publishedOf": "{count} de {total}",
+        "behind": "Por actualizar",
+        "change": "Ofrecer o quitar",
+        "show": "Ofrecer",
+        "showLabel": "Ofrecer la web en {language}",
+        "hide": "Quitar",
+        "hideLabel": "Quitar de la web el {language}",
+        "nowShown": "La web ya se ofrece en {language}.",
+        "nowHidden": "La web ya no se ofrece en {language}. Sus traducciones siguen aquí.",
+        "onlyPublishers": "Solo Publicación decide en qué idiomas se ofrece."
+      }
     },
     "translation": {
       "newTitle": "Traducir al {language}",

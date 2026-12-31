@@ -94,6 +94,10 @@ export const addRedirect = (from: string, to: string) =>
 export const removeRedirect = (id: string) =>
   send('DELETE', `/api/redirects/${encodeURIComponent(id)}`);
 
+/** The site is offered in a language besides Spanish, or isn't any more: Publicación. */
+export const showLanguage = (language: TranslationLanguage, shown: boolean) =>
+  send('PUT', `/api/languages/${language}`, { shown });
+
 /** A version of the menu, the footer and the channels, which becomes the draft (content spec §3b). */
 export const saveNavigation = (document: SiteNavigation) =>
   send('POST', '/api/navigation/revisions', { document });

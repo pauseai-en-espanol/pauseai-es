@@ -86,6 +86,8 @@ export interface CardPage {
   path: string;
   title: string;
   description: string | null;
+  /** The language it's in, where it isn't the one it's shown among. */
+  language?: string;
   /** Its picture, and the point of it that stays in sight. */
   cover?: (ImageSource & Pick<PageCover, 'x' | 'y'>) | null;
 }
@@ -144,7 +146,7 @@ export const SiteCards = <T extends CardPage>({
       data-block
     >
       {pages.map((page, index) => (
-        <li key={page.path} className={styles.card}>
+        <li key={page.path} className={styles.card} lang={page.language}>
           {hasCovers ? <Cover cover={page.cover} sizes={sizes} /> : null}
           <div className={styles.words}>
             <p className={look.cardLabel} aria-hidden>
