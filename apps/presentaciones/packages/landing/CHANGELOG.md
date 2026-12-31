@@ -1,5 +1,12 @@
 # @pauseai-es/landing
 
+## 1.3.0
+
+### Minor Changes
+
+- 918d83a: A link to the presentations, or to one of them, shows a picture when it's shared: the latest talks' first slides, or the
+  talk's title and date, drawn anew in each release.
+
 ## 1.2.3
 
 ### Patch Changes
