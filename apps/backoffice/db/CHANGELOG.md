@@ -1,5 +1,12 @@
 # @backoffice/migrations
 
+## 0.30.1
+
+### Patch Changes
+
+- 866b8df: An article dated today is saved, and a year is closed with today's assembly, also in the first hours of the day: both
+  took UTC's date instead of Spain's.
+
 ## 0.30.0
 
 ### Minor Changes
