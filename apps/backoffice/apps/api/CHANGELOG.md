@@ -1,5 +1,22 @@
 # @backoffice/api
 
+## 0.44.0
+
+### Minor Changes
+
+- c35ce77: A page or a doubt can be translated to Catalan, Galician or Basque, beside its text in Spanish, and is said to be behind
+  when that changes
+- 24d99c0: The site can be read in Catalan, Galician and Basque, each once it's turned on in the backoffice: what is translated at
+  its own address, and what isn't in Spanish, saying so
+
+### Patch Changes
+
+- Updated dependencies [c35ce77]
+- Updated dependencies [24d99c0]
+  - @backoffice/domain@0.24.0
+  - @backoffice/i18n@0.34.0
+  - @backoffice/db@0.19.0
+
 ## 0.43.0
 
 ### Minor Changes

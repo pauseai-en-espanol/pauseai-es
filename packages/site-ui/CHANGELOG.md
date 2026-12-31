@@ -1,5 +1,18 @@
 # @pauseai-es/site-ui
 
+## 0.16.0
+
+### Minor Changes
+
+- 24d99c0: The site can be read in Catalan, Galician and Basque, each once it's turned on in the backoffice: what is translated at
+  its own address, and what isn't in Spanish, saying so
+
+### Patch Changes
+
+- Updated dependencies [c35ce77]
+- Updated dependencies [24d99c0]
+  - @backoffice/domain@0.24.0
+
 ## 0.15.0
 
 ### Minor Changes
