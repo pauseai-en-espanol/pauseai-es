@@ -1,5 +1,11 @@
 # @backoffice/i18n
 
+## 0.32.0
+
+### Minor Changes
+
+- b30d175: The home page draws its percentages as people, of ten, and shows faces bigger and logos all as big as each other
+
 ## 0.31.0
 
 ### Minor Changes

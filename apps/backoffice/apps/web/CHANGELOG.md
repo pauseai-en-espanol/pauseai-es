@@ -1,5 +1,18 @@
 # @backoffice/web
 
+## 0.48.0
+
+### Minor Changes
+
+- b30d175: The home page draws its percentages as people, of ten, and shows faces bigger and logos all as big as each other
+
+### Patch Changes
+
+- Updated dependencies [b30d175]
+  - @backoffice/domain@0.23.0
+  - @backoffice/i18n@0.32.0
+  - @pauseai-es/site-ui@0.15.0
+
 ## 0.47.0
 
 ### Minor Changes
