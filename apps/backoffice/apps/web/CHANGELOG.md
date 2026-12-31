@@ -1,5 +1,21 @@
 # @backoffice/web
 
+## 0.51.0
+
+### Minor Changes
+
+- e6d4915: The menu, the footer, the home page, the notices, the themes and what is seen in the pictures can be translated too, each
+  language in a screen of its own, and the site says them in it
+
+### Patch Changes
+
+- 6e09931: A page just saved is published as it was saved: «Publicar la última versión» waits for the new version, instead of
+  publishing the one before
+- Updated dependencies [e6d4915]
+  - @pauseai-es/site-ui@0.17.0
+  - @backoffice/domain@0.25.0
+  - @backoffice/i18n@0.35.0
+
 ## 0.50.0
 
 ### Minor Changes

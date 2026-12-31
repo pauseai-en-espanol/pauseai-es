@@ -1,5 +1,12 @@
 # @backoffice/domain
 
+## 0.25.0
+
+### Minor Changes
+
+- e6d4915: The menu, the footer, the home page, the notices, the themes and what is seen in the pictures can be translated too, each
+  language in a screen of its own, and the site says them in it
+
 ## 0.24.0
 
 ### Minor Changes
