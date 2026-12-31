@@ -466,3 +466,47 @@ test('Publicación creates a notice, changes it and ends it; Redacción only rea
   await expect(now).toContainText('Terminado');
   await expect(now.getByRole('button')).toHaveCount(0);
 });
+
+/**
+ * Between saving a version and its screen having it, «Publicar la última versión» is still the one before's: it waits,
+ * so nobody publishes the old text thinking it's the new one.
+ */
+test('a page just saved is published as it was saved, never as it was before', async ({ page }) => {
+  await signedInStaff(page, ['redaccion', 'publicacion']);
+  await page.goto('/contenido/nuevo');
+  await page.getByLabel('Dirección en la web').fill(`/prueba-${tag()}`);
+  await page.getByLabel('Título', { exact: true }).fill(`Página ${tag()}`);
+  const body = page.getByLabel('Texto', { exact: true });
+  await body.fill('Lo de antes.');
+  await page.getByRole('button', { name: 'Crear' }).click();
+  const button = page.getByRole('button', { name: 'Publicar la última versión' });
+  await expect(button).toBeVisible();
+
+  const published: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/publish')) {
+      published.push(request.url());
+    }
+  });
+  // The screen, slow to be read again.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) => url.searchParams.has('_rsc'),
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+  );
+  await body.fill('Lo de ahora.');
+  await page.getByRole('button', { name: 'Guardar versión' }).click();
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await button.dispatchEvent('click');
+  release();
+  await expect(button).toHaveAttribute('aria-disabled', 'false');
+  expect(published).toEqual([]);
+  await button.click();
+  await expect(page.getByText(/^La web muestra la última versión, desde el /u)).toBeVisible();
+});

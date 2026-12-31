@@ -7,6 +7,7 @@ import { useWrite } from '@/ui/useWrite';
 import type { ContentText } from './text';
 
 import { publishRevision, withdrawContent } from './actions';
+import { useIsReplaced } from './use-to-publish';
 
 /**
  * What Publicación and admins do with an item (content spec §5, step C2): show a revision on the site (the draft, or
@@ -17,6 +18,7 @@ export const PublishButtons = ({
   id,
   revisionId,
   label,
+  isLatest = false,
   canWithdraw,
   text,
 }: {
@@ -24,11 +26,14 @@ export const PublishButtons = ({
   /** The revision to publish; none when it's what the site shows already. */
   revisionId: string | null;
   label: string;
+  /** Whether it's the latest: once another is saved, nothing is published until this page has read it. */
+  isLatest?: boolean;
   /** Whether the site shows the item now. */
   canWithdraw: boolean;
   text: ContentText;
 }) => {
   const write = useWrite(text.errors);
+  const isReplaced = useIsReplaced(revisionId) && isLatest;
   const errorId = `publicar-${id}-error`;
   return (
     <div>
@@ -37,13 +42,15 @@ export const PublishButtons = ({
           <button
             type="button"
             className={ui.button}
-            aria-disabled={write.pending}
+            aria-disabled={write.pending || isReplaced}
             aria-describedby={write.error ? errorId : undefined}
-            onClick={() =>
-              void write.run(() => publishRevision(id, revisionId), {
-                done: text.publish.published,
-              })
-            }
+            onClick={() => {
+              if (!isReplaced) {
+                void write.run(() => publishRevision(id, revisionId), {
+                  done: text.publish.published,
+                });
+              }
+            }}
           >
             {label}
           </button>

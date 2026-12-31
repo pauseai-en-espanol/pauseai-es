@@ -154,6 +154,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
               id={item.id}
               revisionId={draftShown ? null : item.draft.id}
               label={text.publish.publishDraft}
+              isLatest
               canWithdraw={item.publishedRevisionId !== null}
               text={text}
             />

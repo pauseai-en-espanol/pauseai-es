@@ -55,6 +55,7 @@ import {
 } from './TranslationFields';
 import { useLater } from './use-later';
 import { useSiteSize } from './use-site-size';
+import { sayReplaced } from './use-to-publish';
 import { useAgainst, useView, type View } from './use-view';
 
 const optional = (value: string): string | null => (value.trim() === '' ? null : value.trim());
@@ -285,6 +286,7 @@ export const ContentEditor = ({
         done: words.saved,
       });
       if (saved?.ok) {
+        sayReplaced(item.draft.id);
         setUpToDate(false);
       }
       return;

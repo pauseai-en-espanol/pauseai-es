@@ -14,6 +14,9 @@ const drawn = async (file: Buffer): Promise<DrawnImage> => {
   return image;
 };
 
+/** What drawing the biggest pictures may take where many other things run at once, as the checks do. */
+const BIG = { timeout: 30_000 };
+
 describe('drawImage (content spec §3)', () => {
   it('draws a picture in every width under its own and its own, as WebP, with nothing else the file carried', async () => {
     const file = await blank(1200, 600)
@@ -40,7 +43,7 @@ describe('drawImage (content spec §3)', () => {
     }
   });
 
-  it('turns a photo as it was taken, and makes a big one as big as is shown', async () => {
+  it('turns a photo as it was taken, and makes a big one as big as is shown', BIG, async () => {
     const lying = await blank(3000, 2000).jpeg().withMetadata({ orientation: 6 }).toBuffer();
     expect(await drawn(lying)).toMatchObject({ width: 2000, height: 3000 });
     const { width, height, files } = await drawn(await blank(4000, 1000).png().toBuffer());
@@ -78,7 +81,7 @@ describe('drawImage (content spec §3)', () => {
     expect(await drawImage(cut.subarray(0, 300))).toBe('fileType');
   });
 
-  it('takes none with more pixels than it has memory for, whatever its bytes', async () => {
+  it('takes none with more pixels than it has memory for, whatever its bytes', BIG, async () => {
     const big = (width: number, height: number) => blank(width, height);
     expect(await drawImage(await big(5000, 5000).png().toBuffer())).toBe('tooLarge');
     expect(await drawImage(await big(5000, 5000).jpeg({ progressive: true }).toBuffer())).toBe(
