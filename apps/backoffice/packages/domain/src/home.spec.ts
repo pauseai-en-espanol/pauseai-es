@@ -90,6 +90,7 @@ const home: SiteHome = {
     {
       type: 'stats',
       title: '',
+      people: true,
       columns: 2,
       stats: [
         { figure: '50 %', text: 'de algo', source: { label: 'Encuesta, 2026', page: PAUSE } },
@@ -169,6 +170,19 @@ describe('homeProblems', () => {
       '.stats.0.source.target: target',
     ]);
     expect(source({ label: '' })).toEqual(['.stats.0.source.label: required']);
+  });
+
+  it('draws the people of a percentage or not, and nothing in between', () => {
+    const people = (value: unknown) =>
+      kindsOf({
+        type: 'stats',
+        title: '',
+        columns: 1,
+        people: value,
+        stats: [{ figure: '86 %', text: 'x', source: null }],
+      });
+    expect([true, false].flatMap(people)).toEqual([]);
+    expect(people('10')).toEqual(['.people: shape']);
   });
 
   it('says where each problem is, down to the field', () => {

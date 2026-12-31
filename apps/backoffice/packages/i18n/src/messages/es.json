@@ -3070,6 +3070,8 @@
         "of": "De qué",
         "source": "De dónde sale",
         "sourceHint": "Quién la midió y en qué año.",
+        "people": "Dibujar los porcentajes",
+        "peopleHint": "Diez personas, coloreadas según la cifra. Solo en las que sean un porcentaje.",
         "outlet": "Nombre",
         "article": "Dirección del artículo",
         "letterHint": "Lleva a la web del boletín, que es quien apunta el correo: así esta no recoge ningún dato.",

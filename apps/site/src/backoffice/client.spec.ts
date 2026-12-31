@@ -512,6 +512,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         },
         {
           type: 'stats',
+          people: true,
           title: '',
           columns: 2,
           stats: [{ figure: '1 %', text: 'de prueba', source: { label: 'Prueba', href: null } }],

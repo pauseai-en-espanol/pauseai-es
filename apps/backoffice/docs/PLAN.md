@@ -1254,6 +1254,11 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   start, by a migration (`pages_say_how_they_were_made`) that leaves alone any page being changed; who wrote the doubts
   is Dani's to confirm, and the legal pages say nothing yet. It says «humanos», as the line by hand did. It's the first
   half of the site in Spain's other languages, whose translations need it.
+- **R137. Faces, people and logos on the home page** (Dani, 2026-12-31: "could we add their faces there?", "could we
+  add some image there", "images would be more important there"; content spec §3c). Whoever is quoted already could have
+  their face and an outlet its logo: the faces are bigger, and the logos all look as big. A figure had nothing: its
+  percentage is now drawn as people of ten, from the number itself, rather than a picture somebody would have to
+  change with it. It's a tick in the block; new blocks have it, and the one there was asks for it.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

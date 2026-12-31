@@ -143,6 +143,8 @@ export const homeText = (t: Translator) => {
       of: t(n('field.of')),
       source: t(n('field.source')),
       sourceHint: t(n('field.sourceHint')),
+      people: t(n('field.people')),
+      peopleHint: t(n('field.peopleHint')),
       outlet: t(n('field.outlet')),
       article: t(n('field.article')),
       letterHint: t(n('field.letterHint')),

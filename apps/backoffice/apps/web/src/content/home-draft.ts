@@ -482,6 +482,7 @@ export const newBlock = (
         key,
         type,
         title: '',
+        people: true,
         columns: 2,
         stats: [{ figure: '', text: '', source: NO_LINK }],
       };

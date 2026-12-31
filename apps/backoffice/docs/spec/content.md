@@ -240,7 +240,7 @@ first version is a migration's (`home_first_version`), so none of its words is i
 | `news`, Novedades        | The latest of the feeds it names, newsletter, videos or any other                                |
 | `events`, Eventos        | The next ones of the calendars it names                                                          |
 | `quotes`, Citas          | What others said, with who and what they are, and their picture or none                          |
-| `stats`, Cifras          | A big figure, what it's of, and who measured it                                                  |
+| `stats`, Cifras          | A big figure, what it's of, who measured it and, for a percentage, that many people drawn of ten |
 | `press`, Prensa          | Outlets that wrote about it, each a link to its article, by its name or its logo                 |
 | `letter`, Boletín        | An invitation to the newsletter: a link to its own site, which takes the address                 |
 | `text`, Texto            | A title and Markdown, as a page's body (§4)                                                      |
@@ -252,6 +252,10 @@ first version is a migration's (`home_first_version`), so none of its words is i
   say **which come first**: one of each feed in turns, so one that publishes a lot doesn't cover the rest, or by date
   alone. A block may end with a link to each of its feeds' own page, and with another. With nothing to show it isn't
   on the page; an events block may say so instead.
+- **Figures** may have their percentages drawn, `people`: ten people under each, as many in colour as it says and the
+  next one by its share, made from the figure itself so they can't disagree (PLAN R137). Any other figure, "3 de 4",
+  goes without. **Logos** are all given the same room, whatever their shape, so a long name isn't bigger than a short
+  one (`packages/site-ui/src/sizes.ts`).
 - **Photos** are behind the blocks that follow them with `onPhotos`, however many, the first of the page included, and
   are as tall as those need; with none, they are photos alone. Each is a picture of the library's, which says whose it
   is (§3), with the part of it that is always in sight, since the screen crops it. They pass by themselves, every 4 to

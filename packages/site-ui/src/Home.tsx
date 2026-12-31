@@ -45,6 +45,7 @@ import { Heading, type Level } from './Heading.js';
 import { Icon } from './Icon.js';
 import * as look from './look.js';
 import { Picture as SitePicture } from './Picture.js';
+import { filledUpTo, outletLogo, PEOPLE, percentageIn } from './sizes.js';
 import { Slides, type SlidesWords } from './Slides.js';
 
 /**
@@ -347,8 +348,9 @@ const styles = {
     '& small': { display: 'block', color: 'muted', fontSize: '0.75rem' },
     '& img': {
       flexShrink: '0',
-      w: '3.5rem',
-      h: '3.5rem',
+      w: '4.5rem',
+      h: '4.5rem',
+      [TABLET]: { w: '5.5rem', h: '5.5rem' },
       borderRadius: 'full',
       objectFit: 'cover',
     },
@@ -363,6 +365,17 @@ const styles = {
     lineHeight: '1',
     [TABLET]: { fontSize: '5.6rem' },
   }),
+  /** The people of a percentage: those it counts, over all of them. */
+  people: css({
+    display: 'block',
+    w: 'full',
+    maxW: '19rem',
+    h: 'auto',
+    mt: '3',
+    mb: '2',
+    fill: 'border',
+  }),
+  peopleCounted: css({ fill: 'brand' }),
   statText: css({ mt: '1', maxW: '28rem', fontSize: '1.1rem' }),
   statSource: css({ mt: '2', fontSize: '0.95rem', color: 'muted' }),
 
@@ -387,13 +400,8 @@ const styles = {
     _hover: { color: 'text', textDecoration: 'underline', textDecorationColor: 'brandEdge' },
   }),
 
-  outletLogo: css({
-    display: 'block',
-    w: 'auto',
-    h: '2.75rem',
-    maxW: '12rem',
-    objectFit: 'contain',
-  }),
+  /** How big is each one's own (sizes.ts). */
+  outletLogo: css({ display: 'block', maxW: 'full', objectFit: 'contain' }),
 
   letter: css({
     display: 'flex',
@@ -747,7 +755,7 @@ const Quotes = ({ block, level, words, draw }: Props<QuotesBlock>) => {
           </p>
           <footer className={styles.quoteWho}>
             {/* Whose face it is, is beside it. */}
-            {portrait ? <SitePicture image={portrait} alt="" sizes="3.5rem" /> : null}
+            {portrait ? <SitePicture image={portrait} alt="" sizes="5.5rem" /> : null}
             <div>
               <b>{written(draw, who, `quotes.${index}.who`)}</b>
               {role === '' ? null : <span>{written(draw, role, `quotes.${index}.role`)}</span>}
@@ -779,26 +787,66 @@ const Quotes = ({ block, level, words, draw }: Props<QuotesBlock>) => {
   );
 };
 
+/** One person, slim enough for ten to go in a row and still be tall. */
+const PERSON = {
+  width: 16,
+  height: 34,
+  path: 'M12 2.2a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Zm-3 10.3a4.6 4.6 0 0 0-4.6 4.6v6.4c0 .8.6 1.4 1.4 1.4h1.4v8.6c0 1 .8 1.8 1.8 1.8h6c1 0 1.8-.8 1.8-1.8v-8.6h1.4c.8 0 1.4-.6 1.4-1.4v-6.4a4.6 4.6 0 0 0-4.6-4.6Z',
+};
+/** Between one person and the next. */
+const APART = 3;
+const everyone = Array.from({ length: PEOPLE }, (_, place) => (
+  <path
+    key={place}
+    transform={`translate(${place * (PERSON.width + APART) - 4} -1.5)`}
+    d={PERSON.path}
+  />
+));
+
+/** A percentage as people, of ten. It says what the figure over it does, so it's only to be seen. */
+const People = ({ percentage }: { percentage: number }) => (
+  <svg
+    viewBox={`0 0 ${PEOPLE * (PERSON.width + APART) - APART} ${PERSON.height}`}
+    className={styles.people}
+    data-people={percentage}
+    aria-hidden
+  >
+    {everyone}
+    {/* One within another shows nothing past its edge. */}
+    <svg
+      width={filledUpTo(percentage, PERSON.width, APART)}
+      height={PERSON.height}
+      className={styles.peopleCounted}
+    >
+      {everyone}
+    </svg>
+  </svg>
+);
+
 const Stats = ({ block, level, draw }: Props<StatsBlock<ShownHomeLink>>) => (
   <>
     <BlockTitle block={block} level={level} draw={draw} />
     <ul className={cx(styles.columns[inColumns(block.columns)], styles.filled)}>
-      {block.stats.map(({ figure, text, source }, index) => (
-        <li key={index} className={styles.stat}>
-          <b className={styles.figure}>{written(draw, figure, `stats.${index}.figure`)}</b>
-          <p className={styles.statText}>{written(draw, text, `stats.${index}.text`)}</p>
-          {source === null ? null : (
-            <p className={styles.statSource}>
-              {draw.link(
-                source.href,
-                look.textLink,
-                written(draw, source.label, `stats.${index}.source.label`),
-                `stats.${index}.source`,
-              )}
-            </p>
-          )}
-        </li>
-      ))}
+      {block.stats.map(({ figure, text, source }, index) => {
+        const percentage = block.people === true ? percentageIn(figure) : undefined;
+        return (
+          <li key={index} className={styles.stat}>
+            <b className={styles.figure}>{written(draw, figure, `stats.${index}.figure`)}</b>
+            {percentage === undefined ? null : <People percentage={percentage} />}
+            <p className={styles.statText}>{written(draw, text, `stats.${index}.text`)}</p>
+            {source === null ? null : (
+              <p className={styles.statSource}>
+                {draw.link(
+                  source.href,
+                  look.textLink,
+                  written(draw, source.label, `stats.${index}.source.label`),
+                  `stats.${index}.source`,
+                )}
+              </p>
+            )}
+          </li>
+        );
+      })}
     </ul>
   </>
 );
@@ -819,7 +867,13 @@ const Press = ({ block, level, draw }: Props<PressBlock>) => (
               url,
               styles.outlet,
               logo ? (
-                <SitePicture image={logo} alt={name} sizes="12rem" className={styles.outletLogo} />
+                <SitePicture
+                  image={logo}
+                  alt={name}
+                  sizes="12rem"
+                  className={styles.outletLogo}
+                  style={outletLogo(logo)}
+                />
               ) : (
                 written(draw, name, `outlets.${index}.name`)
               ),

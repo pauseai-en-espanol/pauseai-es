@@ -374,6 +374,31 @@ test('a «+» of the page opens what to add beside it, wherever on the page it i
   await expect.poll(() => listed(page)).toEqual(before);
 });
 
+test('a percentage is drawn as people, of ten, unless it’s asked not to be or it’s another figure', async ({
+  page,
+}) => {
+  await signedInStaff(page, ['redaccion']);
+  await open(page);
+  await add(page, 'Cifras');
+  const panel = panelOf(page);
+  const people = site(page).locator('[data-block]').last().locator('[data-people]');
+  await expect(people).toHaveCount(0);
+
+  await panel.locator('[data-item="stats.0"]').click();
+  const figure = panel.getByLabel('La cifra');
+  await figure.fill('86 %');
+  await expect(people).toHaveAttribute('data-people', '86');
+  await panel.getByLabel('De qué').fill('de ejemplo');
+  await expectAccessible(page);
+
+  await panel.getByLabel('Dibujar los porcentajes').uncheck();
+  await expect(people).toHaveCount(0);
+  await panel.getByLabel('Dibujar los porcentajes').check();
+  await expect(people).toHaveCount(1);
+  await figure.fill('3 de 4');
+  await expect(people).toHaveCount(0);
+});
+
 test('at the page’s foot, what is pressed opens in sight, the panel whole', async ({ page }) => {
   await signedInStaff(page, ['redaccion']);
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -201,6 +201,7 @@ const block: z.ZodType<ShownHomeBlock> = z.discriminatedUnion('type', [
     type: z.literal('stats'),
     ...onPhotos,
     title: z.string(),
+    people: z.boolean().optional(),
     columns,
     stats: z.array(z.object({ figure: z.string(), text: z.string(), source: homeLink.nullable() })),
   }),

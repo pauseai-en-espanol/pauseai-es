@@ -689,6 +689,7 @@ const fieldsOf = (
               </>
             )}
           </Items>
+          <Tick form={form} at="people" label={field.people} hint={field.peopleHint} />
           <Stepper
             form={form}
             at="columns"

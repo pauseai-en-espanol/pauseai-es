@@ -96,6 +96,8 @@ export interface QuotesBlock extends Hideable, InColumns {
 export interface StatsBlock<L = HomeLink> extends Hideable, InColumns {
   type: 'stats';
   title: string;
+  /** Whether each percentage is drawn too, as that many people of ten. */
+  people?: boolean;
   /** `source`, who measured it and when: with where to read it, or only its words. */
   stats: { figure: string; text: string; source: L | null }[];
 }
@@ -417,7 +419,7 @@ const BLOCKS: Readonly<Record<HomeBlockType, Rule>> = {
         }),
       ),
     },
-    hideable,
+    { people: that(isBoolean), ...hideable },
   ),
   press: record(
     {
