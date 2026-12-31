@@ -1,3 +1,4 @@
+import { sayEntry } from '@backoffice/domain/short-texts';
 import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { css } from '@styled-system/css';
 
@@ -44,21 +45,29 @@ export const Notice = ({
 }: {
   notice: SiteNotice | undefined;
   reading: Reading;
-}) =>
-  notice ? (
+}) => {
+  if (!notice) {
+    return null;
+  }
+  const { label: text, language } = reading.say({ label: notice.text }, sayEntry);
+  return (
     <NoticeBar
       key={notice.id}
-      notice={{ ...notice, href: notice.href === null ? null : reading.lead(notice.href).href }}
+      notice={{
+        ...notice,
+        text,
+        href: notice.href === null ? null : reading.lead(notice.href).href,
+      }}
       label={reading.t('notice.label')}
       className={styles.bar}
       buttonClassName={styles.close}
       link={
-        <p className={styles.line} lang="es">
+        <p className={styles.line} lang={language}>
           {notice.href === null ? (
-            notice.text
+            text
           ) : (
             <SiteLink href={notice.href} className={styles.link} reading={reading}>
-              {notice.text}
+              {text}
             </SiteLink>
           )}
         </p>
@@ -75,4 +84,5 @@ export const Notice = ({
         </svg>
       }
     />
-  ) : null;
+  );
+};

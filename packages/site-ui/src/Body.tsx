@@ -205,7 +205,7 @@ export const SiteBody = ({
     return source ? (
       <Picture
         image={source}
-        alt={alt}
+        {...(node.alt && { alt })}
         sizes={narrow ? IMAGE_SIZES_NARROW : IMAGE_SIZES}
         mostRem={IMAGE_MOST}
         className={className}

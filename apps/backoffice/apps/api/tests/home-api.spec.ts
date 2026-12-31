@@ -474,6 +474,38 @@ describe('the feeds through the staff app (content spec §3c)', () => {
   });
 });
 
+describe('the home page’s texts in another language (ADR-0005 of the repository)', () => {
+  it('are asked for by block, but for a hidden one’s; a text’s, as Markdown as good as the original', async () => {
+    const one = blog();
+    one.write('Primera');
+    const id = await added(one);
+    const body = `Un **texto** de ${randomBytes(4).toString('hex')}.`;
+    await shown(
+      news(id),
+      { type: 'text', title: '', body },
+      { type: 'text', title: 'Bloque oculto', body: 'Oculto.', hidden: true },
+    );
+    const { units } = (await writer.who.send('GET', '/api/languages/ca/texts')).json<{
+      units: { place: string; block: string | null; texts: string[] }[];
+    }>();
+    const home = units.filter(({ place }) => place === 'home');
+    expect(home).toContainEqual(
+      expect.objectContaining({ block: 'news', texts: ['Noticias de prueba', 'Blog de ejemplo'] }),
+    );
+    expect(home).toContainEqual(expect.objectContaining({ block: 'text', texts: [body] }));
+    expect(home.flatMap(({ texts }) => texts)).not.toContain('Bloque oculto');
+
+    const refused = await writer.who.send('PUT', '/api/languages/ca/texts', {
+      texts: [{ spanish: body, text: 'Un <b>text</b>.', was: '' }],
+      published: false,
+    });
+    expect([refused.statusCode, refused.json()]).toEqual([
+      400,
+      { error: 'markdown', spanish: body },
+    ]);
+  });
+});
+
 describe('the home page as the site reads it (content spec §3c, §6)', () => {
   it('answers the site alone', async () => {
     const picture = `/pictures/${NOBODY}/${'0'.repeat(16)}`;

@@ -14,6 +14,7 @@ import { LanguagesCell } from '@/content/Languages';
 import { pageTree } from '@/content/page-tree';
 import { canWriteContent } from '@/content/roles';
 import * as content from '@/content/styles';
+import { TextsLeft } from '@/content/TextsLeft';
 import { languageName } from '@/content/translation-text';
 import { isUnavailable } from '@/data';
 import { requireStaff } from '@/session';
@@ -99,6 +100,7 @@ const ContentPage = async () => {
           ))}
         </p>
       )}
+      <TextsLeft />
       {pages.length === 0 ? (
         <p className={styles.text}>{t('content.empty')}</p>
       ) : (

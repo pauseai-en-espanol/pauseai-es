@@ -1,4 +1,5 @@
 import type { ImageCredit } from '@backoffice/domain/images';
+import type { SiteLanguage } from '@backoffice/domain/languages';
 
 import type { BodyNode } from './Body.js';
 
@@ -6,6 +7,8 @@ import type { BodyNode } from './Body.js';
 export interface ImageSource {
   /** What is seen in it; empty for one that only decorates. */
   alt: string;
+  /** The language that is said in, where the page is in another. */
+  language?: SiteLanguage;
   /** Of the widest there is. */
   width: number;
   height: number;

@@ -1,12 +1,19 @@
 import type { Metadata } from 'next';
 
+import { TRANSLATION_LANGUAGES } from '@backoffice/domain/languages';
 import { getTranslator } from '@backoffice/i18n/messages';
 import Link from 'next/link';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentList, getOfferedLanguages, getTranslations } from '@/content/data';
+import {
+  getContentList,
+  getOfferedLanguages,
+  getShortTexts,
+  getTranslations,
+} from '@/content/data';
 import { LanguageSwitch } from '@/content/LanguageSwitch';
 import { canPublish, canWriteContent } from '@/content/roles';
+import { textsDone } from '@/content/short-texts';
 import * as content from '@/content/styles';
 import { languageName, siteLanguageText } from '@/content/translation-text';
 import { isUnavailable } from '@/data';
@@ -32,10 +39,11 @@ const LanguagesPage = async () => {
       </AppShell>
     );
   }
-  const [offered, originals, translations] = await Promise.all([
+  const [offered, originals, translations, ...shortTexts] = await Promise.all([
     getOfferedLanguages(),
     getContentList(),
     getTranslations(),
+    ...TRANSLATION_LANGUAGES.map(getShortTexts),
   ]);
   if (isUnavailable(offered) || isUnavailable(originals)) {
     return (
@@ -66,8 +74,15 @@ const LanguagesPage = async () => {
               <tr>
                 <th scope="col">{t('content.languages.site.language')}</th>
                 <th scope="col">{t('content.languages.site.state')}</th>
-                <th scope="col">{t('content.languages.site.published')}</th>
-                <th scope="col">{t('content.languages.site.behind')}</th>
+                <th scope="col" className={styles.wideColumn}>
+                  {t('content.languages.site.published')}
+                </th>
+                <th scope="col" className={styles.wideColumn}>
+                  {t('content.languages.site.behind')}
+                </th>
+                <th scope="col" className={styles.wideColumn}>
+                  {t('content.languages.site.texts')}
+                </th>
                 {publisher ? (
                   <th scope="col">
                     <span className={styles.srOnly}>{t('content.languages.site.change')}</span>
@@ -78,26 +93,57 @@ const LanguagesPage = async () => {
             <tbody>
               {offered.map(({ language, shown }) => {
                 const name = languageName(t, language);
+                const texts = shortTexts[TRANSLATION_LANGUAGES.indexOf(language)];
+                const said = texts && !isUnavailable(texts) ? textsDone(texts) : undefined;
+                const count = said && { count: said.done, total: said.total };
                 const published = theirs.filter(
                   (one) => one.language === language && one.published,
                 );
+                const pages = {
+                  published: t('content.languages.site.publishedOf', {
+                    count: published.length,
+                    total: total.length,
+                  }),
+                  behind: published.filter(({ isBehind }) => isBehind).length,
+                };
+                const toTexts = count ? (
+                  <Link
+                    href={`/contenido/idiomas/${language}`}
+                    className={styles.link}
+                    aria-label={t('content.languages.site.textsLabel', {
+                      language: name,
+                      ...count,
+                    })}
+                  >
+                    {t('content.languages.site.textsLink', count)}
+                  </Link>
+                ) : null;
                 return (
                   <tr key={language}>
                     <th scope="row">
                       <span className={content.languageName}>{name}</span>
+                      <span className={styles.narrowOnly}>
+                        {t('content.languages.site.published')}: {pages.published}
+                      </span>
+                      {pages.behind === 0 ? null : (
+                        <span className={styles.narrowOnly}>
+                          {t('content.languages.site.behind')}: {pages.behind}
+                        </span>
+                      )}
+                      {toTexts ? (
+                        <span className={styles.narrowOnly}>
+                          {t('content.languages.site.texts')}: {toTexts}
+                        </span>
+                      ) : null}
                     </th>
                     <td>
                       {t(
                         shown ? 'content.languages.site.shown' : 'content.languages.site.notShown',
                       )}
                     </td>
-                    <td>
-                      {t('content.languages.site.publishedOf', {
-                        count: published.length,
-                        total: total.length,
-                      })}
-                    </td>
-                    <td>{published.filter(({ isBehind }) => isBehind).length}</td>
+                    <td className={styles.wideColumn}>{pages.published}</td>
+                    <td className={styles.wideColumn}>{pages.behind}</td>
+                    <td className={styles.wideColumn}>{toTexts}</td>
                     {publisher ? (
                       <td>
                         <LanguageSwitch language={language} name={name} shown={shown} text={text} />

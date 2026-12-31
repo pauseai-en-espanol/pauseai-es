@@ -1,4 +1,4 @@
-import type { NavigationIcon, ShownColumn, ShownLink } from '@backoffice/domain/navigation';
+import type { ShownColumn, ShownIcon, ShownLink } from '@backoffice/domain/navigation';
 import type { ReactNode } from 'react';
 
 import type { IconDrawing } from './icons.js';
@@ -59,7 +59,7 @@ const styles = {
 export interface FooterDraw {
   link: (link: ShownLink, className: string, at: string) => ReactNode;
   /** An icon, its drawing in `picture`. */
-  icon: (icon: NavigationIcon, className: string, picture: ReactNode, at: string) => ReactNode;
+  icon: (icon: ShownIcon, className: string, picture: ReactNode, at: string) => ReactNode;
   /** A column's name; `id` is what the column is named by. */
   title: (column: ShownColumn, className: string, id: string, at: string) => ReactNode;
   /** What follows `icons`, `footer.columns` or a column's links, by its place. Nothing on the site. */
@@ -76,7 +76,7 @@ export const SiteFooter = ({
   draw,
 }: {
   columns: readonly ShownColumn[];
-  icons: readonly NavigationIcon[];
+  icons: readonly ShownIcon[];
   /** Each icon's drawing, by its name (icons.ts). */
   drawings: Readonly<Record<string, IconDrawing | undefined>>;
   /** What the icons are, for a screen reader. */
@@ -95,7 +95,7 @@ export const SiteFooter = ({
               {icons.map((one, index) => {
                 const drawing = drawings[one.icon];
                 return (
-                  <li key={index}>
+                  <li key={index} lang={one.language}>
                     {draw.icon(
                       one,
                       styles.icon,
@@ -114,7 +114,7 @@ export const SiteFooter = ({
             const at = `footer.columns.${index}`;
             const after = draw.after?.(at);
             return (
-              <section key={index} aria-labelledby={`pie-${index}`}>
+              <section key={index} aria-labelledby={`pie-${index}`} lang={column.language}>
                 {draw.title(column, look.columnTitle, `pie-${index}`, at)}
                 <ul className={styles.list}>
                   {column.links.map((one, place) => (

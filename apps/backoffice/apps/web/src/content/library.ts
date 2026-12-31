@@ -17,7 +17,7 @@ export const imageUrl = (id: string, width: number): string =>
   `/api/images/${encodeURIComponent(id)}/${width}`;
 
 /** The smallest there is of it: enough for a list. */
-export const thumbnailUrl = ({ id, width }: SiteImage): string =>
+export const thumbnailUrl = ({ id, width }: Pick<SiteImage, 'id' | 'width'>): string =>
   imageUrl(id, widthsOf(width)[0] ?? width);
 
 /** A picture as the site's own drawing takes it, by its id; none for one that isn't there. */

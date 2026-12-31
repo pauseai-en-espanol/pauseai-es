@@ -15,6 +15,7 @@ import { navigationText } from '@/content/navigation-text';
 import { NavigationEditor } from '@/content/NavigationEditor';
 import { canPublish, canWriteContent } from '@/content/roles';
 import * as content from '@/content/styles';
+import { TextsLeft } from '@/content/TextsLeft';
 import { isUnavailable } from '@/data';
 import { fill } from '@/fill';
 import { formatInstant } from '@/onboarding/format';
@@ -67,6 +68,7 @@ const NavigationPage = async () => {
       <Announcer>
         <h1 className={styles.h1}>{t('content.navigation.title')}</h1>
         <p className={styles.text}>{t('content.navigation.intro')}</p>
+        <TextsLeft />
         {draft && shown ? <SeeChanges draft={draft} text={changesText} /> : null}
         <NavigationEditor
           start={start}

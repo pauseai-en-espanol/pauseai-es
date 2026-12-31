@@ -2650,7 +2650,7 @@
       "site": {
         "title": "Idiomas de la web",
         "intro": "La web está en español. Aquí se decide en qué otros idiomas se ofrece. Hasta entonces, nadie de fuera ve sus traducciones, aunque estén publicadas.",
-        "partly": "No hace falta tenerlo todo traducido: lo que falte sale en español, y la web lo dice. El menú, el pie, la portada y los avisos salen por ahora en español en todos.",
+        "partly": "No hace falta tenerlo todo traducido: lo que falte sale en español, y la web lo dice.",
         "back": "← Páginas",
         "language": "Idioma",
         "state": "En la web",
@@ -2659,6 +2659,9 @@
         "published": "Traducciones publicadas",
         "publishedOf": "{count} de {total}",
         "behind": "Por actualizar",
+        "texts": "Menú, portada y avisos",
+        "textsLink": "{count} de {total} textos",
+        "textsLabel": "Menú, portada y avisos en {language}: {count} de {total} textos",
         "change": "Ofrecer o quitar",
         "show": "Ofrecer",
         "showLabel": "Ofrecer la web en {language}",
@@ -2667,6 +2670,44 @@
         "nowShown": "La web ya se ofrece en {language}.",
         "nowHidden": "La web ya no se ofrece en {language}. Sus traducciones siguen aquí.",
         "onlyPublishers": "Solo Publicación decide en qué idiomas se ofrece."
+      },
+      "texts": {
+        "title": "Menú, portada y avisos en {language}",
+        "back": "← Idiomas de la web",
+        "left": "Textos del menú, la portada o los avisos por traducir:",
+        "intro": "Todo lo que dice la web fuera de sus páginas. Cada texto se traduce una vez, salga donde salga. Si cambia en español, vuelve aquí como texto que falta.",
+        "whole": "Cada grupo del menú y cada bloque de la portada cambian de idioma cuando tienen todos sus textos publicados. Hasta entonces salen enteros en español.",
+        "notShown": "La web no se ofrece todavía en {language}: nadie de fuera verá esto hasta que se ofrezca.",
+        "places": {
+          "menu": "Menú",
+          "footer": "Pie de página",
+          "home": "Portada",
+          "notices": "Avisos",
+          "themes": "Temas de las dudas",
+          "images": "Qué se ve en las imágenes"
+        },
+        "missing": "Falta",
+        "unpublished": "Sin publicar",
+        "published": "Publicado",
+        "notOnSite": "La web aún no lo dice en español.",
+        "same": "Se dice igual",
+        "sameLabel": "Se dice igual que en español: {text}",
+        "earlier": "Antes decía «{spanish}», y se tradujo «{text}».",
+        "useEarlier": "Partir de esa traducción",
+        "none": "No falta ninguno.",
+        "one": "Falta 1 de {total}.",
+        "many": "Faltan {count} de {total}.",
+        "onlyMissing": "Ver solo los que faltan",
+        "save": "Guardar borrador",
+        "saved": "Borrador guardado.",
+        "publish": "Publicar",
+        "publishedNow": "Publicado: la web ya lo dice así.",
+        "nothing": "No hay nada nuevo.",
+        "onlyPublishers": "Publicarlo es de Publicación.",
+        "errors": {
+          "changed": "Alguien ha cambiado uno de estos textos desde que abriste la página. No se ha guardado nada: copia lo que hayas escrito y recarga para ver lo suyo.",
+          "markdown": "Un texto de la portada no está bien escrito como Markdown: revisa sus enlaces y que no lleve HTML."
+        }
       }
     },
     "translation": {

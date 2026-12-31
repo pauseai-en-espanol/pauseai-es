@@ -26,8 +26,8 @@ export const siteTags = {
   /** The languages the site is offered in besides Spanish (ADR-0005 of the repository). */
   languages: 'languages',
   /**
-   * Every page and doubt in another language: what of one isn't words is its original's, which also says whether it's
-   * behind, so a change in any original refreshes them all.
+   * Every page and doubt in another language, and the site's short texts in it: what of one isn't words is its
+   * original's, which also says whether it's behind, so a change in any original refreshes them all.
    */
   translations: 'translations',
 } as const;

@@ -2,8 +2,8 @@ import { createAuthPool } from '@backoffice/db/auth-pool';
 import { createDatabase } from '@backoffice/db/client';
 import { madridToday } from '@backoffice/domain/days';
 import { SITE_TOKEN_HEADER } from '@backoffice/domain/site';
-import { randomBytes } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildApp, buildSiteApp } from '../src/app.js';
 import { createAuth } from '../src/auth/auth.js';
@@ -910,6 +910,194 @@ describe('the languages of the site', () => {
     expect((await onboarder.who.send('PUT', '/api/languages/ca', { shown: true })).statusCode).toBe(
       403,
     );
+    expect((await onboarder.who.send('GET', '/api/languages/ca/texts')).statusCode).toBe(403);
+    expect((await admin.who.send('GET', '/api/languages/ca/texts')).statusCode).toBe(403);
+    expect((await writer.who.send('GET', '/api/languages/fr/texts')).statusCode).toBe(400);
+  });
+});
+
+describe('the site’s short texts in another language (ADR-0005 of the repository)', () => {
+  interface Listed {
+    units: { place: string; onSite: boolean; image: { id: string } | null; texts: string[] }[];
+    translations: { spanish: string; draft: string | null; shown: string | null }[];
+  }
+  const texts = async (language = 'ca') =>
+    (await writer.who.send('GET', `/api/languages/${language}/texts`)).json<Listed>();
+  const translationOf = async (spanish: string, language?: string) =>
+    (await texts(language)).translations.find((one) => one.spanish === spanish);
+  const save = (
+    by: Member,
+    given: { spanish: string; text: string; was?: string }[],
+    published = false,
+  ) =>
+    by.who.send('PUT', '/api/languages/ca/texts', {
+      texts: given.map((one) => ({ was: '', ...one })),
+      published,
+    });
+  const unique = (name: string) => `${name} ${randomBytes(4).toString('hex')}`;
+  afterEach(async () => {
+    await superuser.query('DELETE FROM app.site_texts WHERE created_by = ANY($1::uuid[])', [
+      accounts,
+    ]);
+  });
+
+  it('are what the site says besides its pages, and what a draft would, each once', async () => {
+    const [group, dona, correo, next, theme] = ['Grupo', 'Dona', 'Correo', 'Luego', 'Tema'].map(
+      unique,
+    );
+    const url = 'https://ejemplo.test/uno';
+    const link = { label: dona, url };
+    const menu = (label: string | undefined) => ({
+      menu: [{ label, links: [{ ...link, text: 'Lo que hay' }] }, link],
+      footer: { columns: [{ label: 'Pie de ejemplo', links: [link] }] },
+      icons: [
+        { icon: 'solid/envelope', label: correo, url },
+        { icon: 'brands/tiktok', label: 'TikTok', url },
+      ],
+    });
+    const saveMenu = async (label: string | undefined) =>
+      (
+        await publisher.who.send('POST', '/api/navigation/revisions', { document: menu(label) })
+      ).json<{ revisionId: string }>().revisionId;
+    await publisher.who.send('POST', '/api/navigation/publish', {
+      revisionId: await saveMenu(group),
+    });
+    await saveMenu(next);
+    const [toCome, ended] = ['Aviso por venir', 'Aviso acabado'].map(unique);
+    const startsAt = new Date(Date.now() + 86_400_000).toISOString();
+    for (const text of [toCome, ended]) {
+      const { id } = (await publisher.who.send('POST', '/api/notices', { text, startsAt })).json<{
+        id: string;
+      }>();
+      if (text === ended) {
+        await publisher.who.send('POST', `/api/notices/${id}/end`);
+      }
+    }
+    const { id: pageId } = (
+      await writer.who.send('POST', '/api/content', page({ body: '::dudas' }))
+    ).json<{ id: string }>();
+    await writer.who.send('POST', '/api/doubts/themes', { pageId, name: theme });
+
+    const { units } = await texts();
+    const saying = (text: string | undefined) =>
+      units.filter((unit) => unit.texts.includes(text ?? ''));
+    expect(saying(group)).toEqual([
+      expect.objectContaining({ place: 'menu', onSite: true, texts: [group, dona, 'Lo que hay'] }),
+    ]);
+    // Said already: only what is new is asked for.
+    expect(saying(next)).toEqual([
+      expect.objectContaining({ place: 'menu', onSite: false, texts: [next] }),
+    ]);
+    expect(saying(dona)).toHaveLength(1);
+    expect(saying('Pie de ejemplo')).toMatchObject([
+      { place: 'footer', texts: ['Pie de ejemplo'] },
+    ]);
+    expect(saying(correo)).toMatchObject([{ place: 'footer', texts: [correo] }]);
+    expect(saying('TikTok')).toEqual([]);
+    expect(saying(toCome)).toMatchObject([{ place: 'notices', onSite: false }]);
+    expect(saying(ended)).toEqual([]);
+    expect(saying(theme)).toMatchObject([{ place: 'themes', onSite: true }]);
+  });
+
+  it('ask for what is seen in a picture where the page in that language doesn’t say it', async () => {
+    const id = randomUUID();
+    const alt = unique('Una pancarta');
+    await superuser.query(
+      'INSERT INTO app.content_images (id, alt, width, height) VALUES ($1, $2, 800, 600)',
+      [id, alt],
+    );
+    const original = (
+      await writer.who.send('POST', '/api/content', page({ body: `![](imagen:${id})` }))
+    ).json<{ id: string; revisionId: string }>();
+    const translation = (
+      await writer.who.send('POST', `/api/content/${original.id}/translations`, {
+        language: 'ca',
+        path: `/ca${freshPath()}`,
+        title: 'Pàgina de prova',
+        body: `![](imagen:${id})`,
+        authorship: { written: 'people', translated: 'people' },
+        translatedFrom: original.revisionId,
+      })
+    ).json<{ id: string; revisionId: string }>();
+    const asked = async (language: string) =>
+      (await texts(language)).units.filter((unit) => unit.image?.id === id);
+    expect(await asked('ca')).toEqual([
+      { place: 'images', block: null, image: { id, width: 800 }, onSite: true, texts: [alt] },
+    ]);
+    expect(await asked('gl')).toEqual([]);
+    await writer.who.send('POST', `/api/content/${translation.id}/revisions`, {
+      title: 'Pàgina de prova',
+      body: `![Una pancarta](imagen:${id})`,
+      translatedFrom: original.revisionId,
+    });
+    expect(await asked('ca')).toEqual([]);
+  });
+
+  it('are the site’s once Publicación publishes them, while their language is on', async () => {
+    const spanish = unique('Riesgos');
+    const onSite = async () =>
+      (await site('/texts?language=ca'))
+        .json<{ texts: { spanish: string; text: string }[] }>()
+        .texts.find((one) => one.spanish === spanish)?.text;
+    refreshed.length = 0;
+    expect((await save(writer, [{ spanish, text: 'Riscs' }])).statusCode).toBe(204);
+    expect(await translationOf(spanish)).toEqual({ spanish, draft: 'Riscs', shown: null });
+    expect(await translationOf(spanish, 'gl')).toBeUndefined();
+    expect((await save(writer, [{ spanish, text: 'Riscs', was: 'Riscs' }], true)).statusCode).toBe(
+      403,
+    );
+    expect(refreshed).toEqual([]);
+    expect(
+      (await save(publisher, [{ spanish, text: 'Els riscs', was: 'Riscs' }], true)).statusCode,
+    ).toBe(204);
+    expect(refreshed).toEqual([['translations']]);
+    expect(await translationOf(spanish)).toEqual({
+      spanish,
+      draft: 'Els riscs',
+      shown: 'Els riscs',
+    });
+    expect(await onSite()).toBeUndefined();
+    await publisher.who.send('PUT', '/api/languages/ca', { shown: true });
+    try {
+      expect(await onSite()).toBe('Els riscs');
+      // Someone goes on working: the site says what was published until it is again.
+      await save(writer, [{ spanish, text: '', was: 'Els riscs' }]);
+      expect(await translationOf(spanish)).toEqual({ spanish, draft: null, shown: 'Els riscs' });
+      expect(await onSite()).toBe('Els riscs');
+      await save(publisher, [{ spanish, text: '' }], true);
+      expect(await translationOf(spanish)).toBeUndefined();
+      expect(await onSite()).toBeUndefined();
+    } finally {
+      await publisher.who.send('PUT', '/api/languages/ca', { shown: false });
+    }
+    expect((await site('/texts?language=fr')).statusCode).toBe(400);
+  });
+
+  it('are refused whole when someone changed one since it was read', async () => {
+    const [one, other] = ['Uno', 'Otro'].map(unique) as [string, string];
+    await save(writer, [{ spanish: one, text: 'Un' }]);
+    const late = await save(publisher, [
+      { spanish: other, text: 'Un altre' },
+      { spanish: one, text: 'U' },
+    ]);
+    expect([late.statusCode, late.json()]).toEqual([409, { error: 'changed' }]);
+    expect(await translationOf(one)).toMatchObject({ draft: 'Un' });
+    expect(await translationOf(other)).toBeUndefined();
+    // The same words from both aren't a clash.
+    expect((await save(publisher, [{ spanish: one, text: 'Un' }])).statusCode).toBe(204);
+  });
+
+  it('are refused with space around them, or to nothing', async () => {
+    for (const given of [
+      { spanish: 'Dona', text: ' Fes una donació' },
+      { spanish: '', text: 'Res' },
+    ]) {
+      expect((await save(writer, [given])).statusCode).toBe(400);
+    }
+    // Lines are a text's own.
+    expect(
+      (await save(writer, [{ spanish: unique('Dos'), text: 'Una.\n\nDues.' }])).statusCode,
+    ).toBe(204);
   });
 });
 

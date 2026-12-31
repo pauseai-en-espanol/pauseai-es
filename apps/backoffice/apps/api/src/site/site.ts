@@ -24,7 +24,7 @@ import { sql } from 'kysely';
 import { channelName } from '../content/channel-names.js';
 
 /**
- * The site's reads (content spec §6), as pauseai_backoffice_public through the ten functions made for them: only what
+ * The site's reads (content spec §6), as pauseai_backoffice_public through the eleven functions made for them: only what
  * is published, never a draft, a schedule or who wrote or published what. Days and instants as the API gives them
  * everywhere: `2026-12-08` and ISO 8601.
  */
@@ -157,6 +157,16 @@ export const siteLanguages = async (db: Database): Promise<TranslationLanguage[]
     SELECT l.language FROM private.site_languages() AS l`.execute(db);
   return rows.map(({ language }) => language);
 };
+
+/** What the site says in a language it's offered in besides its pages, by its words in Spanish (short-texts.ts). */
+export const siteTexts = async (
+  db: Database,
+  language: TranslationLanguage,
+): Promise<{ spanish: string; text: string }[]> =>
+  (
+    await sql<{ spanish: string; text: string }>`
+      SELECT t.spanish, t.text FROM private.site_texts(${language}) AS t`.execute(db)
+  ).rows;
 
 /** Every redirect, by the address it starts from. */
 export const contentRedirects = async (db: Database): Promise<Redirect[]> => {

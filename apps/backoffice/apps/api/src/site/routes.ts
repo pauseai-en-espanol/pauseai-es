@@ -2,6 +2,7 @@ import type { Database } from '@backoffice/db/client';
 import type { FastifyInstance } from 'fastify';
 
 import { MAX_IMAGE_WIDTH } from '@backoffice/domain/images';
+import { TRANSLATION_LANGUAGES, type TranslationLanguage } from '@backoffice/domain/languages';
 import { SITE_TOKEN_HEADER } from '@backoffice/domain/site';
 import { captureException } from '@sentry/node';
 
@@ -20,10 +21,11 @@ import {
   publishedIndex,
   publishedNavigation,
   siteLanguages,
+  siteTexts,
 } from './site.js';
 
 export interface SiteRoutesOptions {
-  /** As pauseai_backoffice_public, which may run, of the content's, the site's ten functions alone. */
+  /** As pauseai_backoffice_public, which may run, of the content's, the site's eleven functions alone. */
   db: Database;
   /** The secret the site sends with every read. */
   token: string;
@@ -104,6 +106,21 @@ export const siteRoutes =
     scope.get('/doubts', async () => ({ doubts: await publishedDoubts(db) }));
 
     scope.get('/languages', async () => ({ languages: await siteLanguages(db) }));
+
+    scope.get<{ Querystring: { language: TranslationLanguage } }>(
+      '/texts',
+      {
+        schema: {
+          querystring: {
+            type: 'object',
+            properties: { language: { type: 'string', enum: TRANSLATION_LANGUAGES } },
+            required: ['language'],
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request) => ({ texts: await siteTexts(db, request.query.language) }),
+    );
 
     scope.get('/redirects', async () => ({ redirects: await contentRedirects(db) }));
 

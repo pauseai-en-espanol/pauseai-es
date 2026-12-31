@@ -1,0 +1,170 @@
+[
+  {
+    "name": "the site is given what isn't published",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "AND t.published AND l.shown",
+    "new": "AND l.shown",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-texts.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site is given a language that is off",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "AND t.published AND l.shown",
+    "new": "AND t.published",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-texts.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "the site is given every language's",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "WHERE t.language = site_texts.in_language AND",
+    "new": "WHERE",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-texts.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "two translations of one text",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "CREATE UNIQUE INDEX site_texts_one",
+    "new": "CREATE INDEX site_texts_one",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-texts.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a long text doesn't fit in the index",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "published, md5(spanish)",
+    "new": "published, spanish",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-texts.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a text with an empty translation",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "CHECK (btrim(text) <> '' AND length(text) <= 10000)",
+    "new": "CHECK (length(text) <= 10000)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-texts.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation of nothing",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "CHECK (btrim(spanish) <> '' AND length(spanish) <= 10000)",
+    "new": "CHECK (length(spanish) <= 10000)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/site-texts.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "Redacción adds what the site says",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "WITH CHECK ((SELECT private.staff_can('publicacion'))\n              OR (NOT published AND (SELECT private.staff_can('redaccion'))))",
+    "new": "WITH CHECK ((SELECT private.staff_can('redaccion', 'publicacion')))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls -t site_texts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "Redacción changes what the site says",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('publicacion'))\n         OR (NOT published AND (SELECT private.staff_can('redaccion'))))",
+    "new": "FOR UPDATE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('redaccion', 'publicacion')))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls -t site_texts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "Redacción takes away what the site says",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "FOR DELETE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('publicacion'))\n         OR (NOT published AND (SELECT private.staff_can('redaccion'))))",
+    "new": "FOR DELETE TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('redaccion', 'publicacion')))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls -t site_texts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "Redacción can't translate",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "WITH CHECK ((SELECT private.staff_can('publicacion'))\n              OR (NOT published AND (SELECT private.staff_can('redaccion'))))",
+    "new": "WITH CHECK ((SELECT private.staff_can('publicacion')))",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls -t site_texts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a draft is made the site's",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "UPDATE (text), DELETE",
+    "new": "UPDATE (text, published), DELETE",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls -t site_texts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "anyone on the team sees them",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "FOR SELECT TO pauseai_backoffice_app\n  USING ((SELECT private.staff_can('redaccion', 'publicacion')))",
+    "new": "FOR SELECT TO pauseai_backoffice_app\n  USING (true)",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls -t site_texts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "what is changed isn't in the audit log",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "CREATE TRIGGER audit AFTER INSERT OR UPDATE OR DELETE ON app.site_texts\n  FOR EACH ROW EXECUTE FUNCTION private.audit();\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "anyone may ask for what the site says",
+    "file": "db/migrations/20261231170000_site_texts.sql",
+    "old": "REVOKE ALL ON FUNCTION private.site_texts(text) FROM PUBLIC;\n",
+    "new": "GRANT EXECUTE ON FUNCTION private.site_texts(text) TO PUBLIC;\n",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/catalog.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "somebody else's words are lost",
+    "file": "apps/api/src/content/short-texts.ts",
+    "old": "  if (changed.length > 0) {",
+    "new": "  if (changed.length > 99) {",
+    "cmd": "pnpm test:db tests/content-api.spec.ts -t \"short texts in another language\"",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a picture that says it itself is asked for",
+    "file": "apps/api/src/content/short-texts.ts",
+    "old": "strpos(r.body, '![](imagen:' || i.id)",
+    "new": "strpos(r.body, '](imagen:' || i.id)",
+    "cmd": "pnpm test:db tests/content-api.spec.ts -t \"short texts in another language\"",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a notice that is over is asked for",
+    "file": "apps/api/src/content/short-texts.ts",
+    "old": "    if (state !== 'ended') {",
+    "new": "    if (state !== 'shown') {",
+    "cmd": "pnpm test:db tests/content-api.spec.ts -t \"short texts in another language\"",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a text is asked for twice",
+    "file": "apps/api/src/content/short-texts.ts",
+    "old": "texts.filter((text) => !asked.has(text))",
+    "new": "[...texts]",
+    "cmd": "pnpm test:db tests/content-api.spec.ts -t \"short texts in another language\"",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told",
+    "file": "apps/api/src/content/language-routes.ts",
+    "old": "          if (published) {\n            refreshSite?.([siteTags.translations]);",
+    "new": "          if (!published) {\n            refreshSite?.([siteTags.translations]);",
+    "cmd": "pnpm test:db tests/content-api.spec.ts -t \"short texts in another language\"",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a piece is half in each language",
+    "file": "packages/domain/src/short-texts.ts",
+    "old": "textsOf(thing, sayer).every((words) => translations.has(words))",
+    "new": "textsOf(thing, sayer).some((words) => translations.has(words))",
+    "cmd": "pnpm exec vitest --run src/short-texts.spec.ts",
+    "cwd": "packages/domain"
+  }
+]

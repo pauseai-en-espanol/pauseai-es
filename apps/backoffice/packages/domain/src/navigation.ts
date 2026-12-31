@@ -1,3 +1,5 @@
+import type { SiteLanguage } from './languages.js';
+
 /**
  * What surrounds the site's pages (content spec §3b): the menu, the footer and its icons, one document written in the
  * backoffice, saved in versions and published. It names the site's pages by id; what the site gets has their addresses
@@ -276,9 +278,12 @@ export const channelsOf = (icons: readonly NavigationIcon[]): EarlierNavigation[
 export interface ShownColumn {
   label: string;
   links: ShownLink[];
+  /** The language its words are in, where the page is in another (short-texts.ts). */
+  language?: SiteLanguage;
 }
 export type ShownEntry = ShownLink | ShownGroup;
 export type ShownGroup = ShownColumn & { highlighted: boolean };
+export type ShownIcon = NavigationIcon & { language?: SiteLanguage };
 /** A link as the site shows it: an address of its own (`/pausa`) or another site's. */
 export interface ShownLink {
   label: string;
@@ -286,6 +291,8 @@ export interface ShownLink {
   highlighted: boolean;
   /** What is there, in a few words: a menu's group's links may say it. */
   text?: string | undefined;
+  /** As a group's. */
+  language?: SiteLanguage;
 }
 /** Whether a link leaves the site, which it says beside its name. */
 export const isOutside = ({ href }: Pick<ShownLink, 'href'>): boolean =>
@@ -293,7 +300,7 @@ export const isOutside = ({ href }: Pick<ShownLink, 'href'>): boolean =>
 export interface ShownNavigation {
   menu: ShownEntry[];
   footer: { columns: ShownColumn[] };
-  icons: NavigationIcon[];
+  icons: ShownIcon[];
 }
 
 /**

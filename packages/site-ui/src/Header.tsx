@@ -1,3 +1,4 @@
+import type { SiteLanguage } from '@backoffice/domain/languages';
 import type { ShownEntry, ShownGroup, ShownLink } from '@backoffice/domain/navigation';
 import type { ReactNode } from 'react';
 
@@ -155,7 +156,7 @@ export interface MenuDraw {
   /** What follows a list's last thing: `menu`, or the group's place. Nothing on the site. */
   after?: (at: string) => ReactNode;
   /** What is said of a link to another site to whoever can't see its arrow. Unsaid where the link isn't one. */
-  outside?: string;
+  outside?: { words: string; language: SiteLanguage };
 }
 interface MenuProps {
   menu: readonly ShownEntry[];
@@ -188,11 +189,11 @@ export const SiteHeader = ({
 );
 
 /** Beside the name of a link that leaves the site. */
-const Outside = ({ link, said }: { link: ShownLink; said: string | undefined }) =>
+const Outside = ({ link, said }: { link: ShownLink; said: MenuDraw['outside'] }) =>
   isOutside(link) ? (
     <span
       className={cx(styles.outside, !link.highlighted && styles.outsideInLink)}
-      {...(said === undefined ? {} : { role: 'img', 'aria-label': said })}
+      {...(said && { role: 'img', 'aria-label': said.words, lang: said.language })}
     >
       <Icon drawing={ARROW} height={11} />
     </span>
@@ -260,7 +261,7 @@ export const MenuLine = ({ menu, draw }: MenuProps) => {
         const at = `menu.${index}`;
         const className = entry.highlighted ? styles.action : styles.link;
         return (
-          <li key={index} className={styles.entry}>
+          <li key={index} className={styles.entry} lang={entry.language}>
             {'links' in entry
               ? draw.group(
                   entry,
@@ -306,7 +307,7 @@ export const MenuSheet = ({ menu, draw, over = false }: MenuProps & { over?: boo
     <ul className={cx(styles.sheet, over && styles.sheetOver)}>
       {placed.map(({ entry, at }) =>
         'links' in entry ? null : (
-          <li key={at}>
+          <li key={at} lang={entry.language}>
             {draw.link(
               entry,
               entry.highlighted ? styles.action : styles.linkInSheet,
@@ -318,7 +319,7 @@ export const MenuSheet = ({ menu, draw, over = false }: MenuProps & { over?: boo
       )}
       {placed.map(({ entry, at }) =>
         'links' in entry ? (
-          <li key={at} className={styles.sheetGroup}>
+          <li key={at} className={styles.sheetGroup} lang={entry.language}>
             {draw.title(entry, entry.highlighted ? look.groupTitleAction : look.groupTitle, at)}
             <Links links={entry.links} at={at} className={styles.sheetList} draw={draw} isSheet />
           </li>

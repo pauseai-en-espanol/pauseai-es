@@ -11,6 +11,7 @@ import { noticeText } from '@/content/notice-text';
 import { NoticeActions, NoticeForm } from '@/content/NoticeForm';
 import { canPublish, canWriteContent } from '@/content/roles';
 import * as content from '@/content/styles';
+import { TextsLeft } from '@/content/TextsLeft';
 import { isUnavailable } from '@/data';
 import { fill } from '@/fill';
 import { formatInstant } from '@/onboarding/format';
@@ -77,6 +78,7 @@ const NoticesPage = async () => {
       <Announcer>
         <h1 className={styles.h1}>{t('content.notices.title')}</h1>
         <p className={styles.text}>{t('content.notices.intro')}</p>
+        <TextsLeft />
 
         <section aria-labelledby="nuevo-aviso">
           <h2 id="nuevo-aviso" className={styles.h2}>

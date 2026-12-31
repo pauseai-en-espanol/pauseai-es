@@ -4239,6 +4239,24 @@ CREATE FUNCTION private.site_languages() RETURNS TABLE(language text)
 ALTER FUNCTION private.site_languages() OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: site_texts(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+CREATE FUNCTION private.site_texts(in_language text) RETURNS TABLE(spanish text, text text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+    SELECT t.spanish, t.text
+      FROM app.site_texts t
+      JOIN app.site_languages l ON l.language = t.language
+     WHERE t.language = site_texts.in_language AND t.published AND l.shown
+     ORDER BY t.id
+  $$;
+
+
+ALTER FUNCTION private.site_texts(in_language text) OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: staff_activation(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
@@ -6389,6 +6407,27 @@ CREATE TABLE app.site_notices (
 ALTER TABLE app.site_notices OWNER TO pauseai_backoffice_owner;
 
 --
+-- Name: site_texts; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TABLE app.site_texts (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    language text NOT NULL,
+    published boolean DEFAULT false NOT NULL,
+    spanish text NOT NULL,
+    text text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT site_texts_spanish_check CHECK (((btrim(spanish) <> ''::text) AND (length(spanish) <= 10000))),
+    CONSTRAINT site_texts_text_check CHECK (((btrim(text) <> ''::text) AND (length(text) <= 10000)))
+);
+
+
+ALTER TABLE app.site_texts OWNER TO pauseai_backoffice_owner;
+
+--
 -- Name: staff; Type: TABLE; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7409,6 +7448,14 @@ ALTER TABLE ONLY app.site_notices
 
 
 --
+-- Name: site_texts site_texts_pkey; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_texts
+    ADD CONSTRAINT site_texts_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: staff staff_person_id_key; Type: CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -7880,6 +7927,13 @@ CREATE INDEX site_notices_page_idx ON app.site_notices USING btree (page_id);
 
 
 --
+-- Name: site_texts_one; Type: INDEX; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE UNIQUE INDEX site_texts_one ON app.site_texts USING btree (language, published, md5(spanish));
+
+
+--
 -- Name: accounts_user_id_idx; Type: INDEX; Schema: auth; Owner: pauseai_backoffice_owner
 --
 
@@ -8311,6 +8365,13 @@ CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_navigation_rev
 --
 
 CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_notices FOR EACH ROW EXECUTE FUNCTION private.audit();
+
+
+--
+-- Name: site_texts audit; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER audit AFTER INSERT OR DELETE OR UPDATE ON app.site_texts FOR EACH ROW EXECUTE FUNCTION private.audit();
 
 
 --
@@ -9126,6 +9187,13 @@ CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.site_notices FOR EACH ROW EX
 
 
 --
+-- Name: site_texts stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE TRIGGER stamp BEFORE INSERT OR UPDATE ON app.site_texts FOR EACH ROW EXECUTE FUNCTION private.stamp('created_by', 'created_at', 'updated_by', 'updated_at');
+
+
+--
 -- Name: staff stamp; Type: TRIGGER; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -9891,6 +9959,14 @@ ALTER TABLE ONLY app.site_navigation_publication
 
 ALTER TABLE ONLY app.site_notices
     ADD CONSTRAINT site_notices_page_id_fkey FOREIGN KEY (page_id) REFERENCES app.content_items(id);
+
+
+--
+-- Name: site_texts site_texts_language_fkey; Type: FK CONSTRAINT; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE ONLY app.site_texts
+    ADD CONSTRAINT site_texts_language_fkey FOREIGN KEY (language) REFERENCES app.site_languages(language);
 
 
 --
@@ -11262,6 +11338,40 @@ ALTER TABLE app.site_navigation_revisions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.site_notices ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: site_texts; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+ALTER TABLE app.site_texts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_texts site_texts_delete; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY site_texts_delete ON app.site_texts FOR DELETE TO pauseai_backoffice_app USING ((( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can) OR ((NOT published) AND ( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role]) AS staff_can))));
+
+
+--
+-- Name: site_texts site_texts_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY site_texts_insert ON app.site_texts FOR INSERT TO pauseai_backoffice_app WITH CHECK ((( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can) OR ((NOT published) AND ( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role]) AS staff_can))));
+
+
+--
+-- Name: site_texts site_texts_select; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY site_texts_select ON app.site_texts FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS staff_can));
+
+
+--
+-- Name: site_texts site_texts_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY site_texts_update ON app.site_texts FOR UPDATE TO pauseai_backoffice_app USING ((( SELECT private.staff_can(VARIADIC ARRAY['publicacion'::app.staff_role]) AS staff_can) OR ((NOT published) AND ( SELECT private.staff_can(VARIADIC ARRAY['redaccion'::app.staff_role]) AS staff_can))));
+
+
+--
 -- Name: staff; Type: ROW SECURITY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -12542,6 +12652,14 @@ REVOKE ALL ON FUNCTION private.similar_people(name text, province text) FROM PUB
 
 REVOKE ALL ON FUNCTION private.site_languages() FROM PUBLIC;
 GRANT ALL ON FUNCTION private.site_languages() TO pauseai_backoffice_public;
+
+
+--
+-- Name: FUNCTION site_texts(in_language text); Type: ACL; Schema: private; Owner: pauseai_backoffice_owner
+--
+
+REVOKE ALL ON FUNCTION private.site_texts(in_language text) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.site_texts(in_language text) TO pauseai_backoffice_public;
 
 
 --
@@ -14672,6 +14790,41 @@ GRANT INSERT(starts_at),UPDATE(starts_at) ON TABLE app.site_notices TO pauseai_b
 --
 
 GRANT INSERT(ends_at),UPDATE(ends_at) ON TABLE app.site_notices TO pauseai_backoffice_app;
+
+
+--
+-- Name: TABLE site_texts; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT SELECT,DELETE ON TABLE app.site_texts TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_texts.language; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(language) ON TABLE app.site_texts TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_texts.published; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(published) ON TABLE app.site_texts TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_texts.spanish; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(spanish) ON TABLE app.site_texts TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN site_texts.text; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(text),UPDATE(text) ON TABLE app.site_texts TO pauseai_backoffice_app;
 
 
 --

@@ -98,6 +98,16 @@ export const removeRedirect = (id: string) =>
 export const showLanguage = (language: TranslationLanguage, shown: boolean) =>
   send('PUT', `/api/languages/${language}`, { shown });
 
+/**
+ * What the site says besides its pages, in a language: `was`, each text's translation as it was read, so nobody else's
+ * is lost. `published`, the site says so at once: Publicación.
+ */
+export const saveShortTexts = (
+  language: TranslationLanguage,
+  texts: readonly { spanish: string; text: string; was: string }[],
+  published: boolean,
+) => send('PUT', `/api/languages/${language}/texts`, { texts, published });
+
 /** A version of the menu, the footer and the channels, which becomes the draft (content spec §3b). */
 export const saveNavigation = (document: SiteNavigation) =>
   send('POST', '/api/navigation/revisions', { document });

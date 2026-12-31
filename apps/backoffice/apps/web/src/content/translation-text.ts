@@ -1,7 +1,9 @@
 import type { TranslationLanguage } from '@backoffice/domain/languages';
 import type { Translator } from '@backoffice/i18n/messages';
 
+import { HOME_BLOCK_TYPES, type HomeBlockType } from '@backoffice/domain/home';
 import { TRANSLATION_LANGUAGES } from '@backoffice/domain/languages';
+import { TEXT_PLACES, type TextPlace } from '@backoffice/domain/short-texts';
 
 import { onboardingErrors } from '@/onboarding/text';
 
@@ -48,5 +50,43 @@ export const siteLanguageText = (t: Translator) => {
     nowShown: raw('content.languages.site.nowShown'),
     nowHidden: raw('content.languages.site.nowHidden'),
     errors: onboardingErrors(t),
+  };
+};
+
+/** The words of the editor of what the site says besides its pages, in another language. */
+export const shortTextsText = (t: Translator) => {
+  const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
+  const w = 'content.languages.texts' as const;
+  return {
+    places: Object.fromEntries(
+      TEXT_PLACES.map((place) => [place, t(`${w}.places.${place}`)]),
+    ) as Record<TextPlace, string>,
+    blocks: Object.fromEntries(
+      HOME_BLOCK_TYPES.map((type) => [type, t(`content.home.type.${type}`)]),
+    ) as Record<HomeBlockType, string>,
+    missing: t(`${w}.missing`),
+    unpublished: t(`${w}.unpublished`),
+    published: t(`${w}.published`),
+    notOnSite: t(`${w}.notOnSite`),
+    same: t(`${w}.same`),
+    sameLabel: raw(`${w}.sameLabel`),
+    earlier: raw(`${w}.earlier`),
+    useEarlier: t(`${w}.useEarlier`),
+    none: t(`${w}.none`),
+    one: raw(`${w}.one`),
+    many: raw(`${w}.many`),
+    onlyMissing: t(`${w}.onlyMissing`),
+    save: t(`${w}.save`),
+    saved: t(`${w}.saved`),
+    publish: t(`${w}.publish`),
+    publishedNow: t(`${w}.publishedNow`),
+    nothing: t(`${w}.nothing`),
+    onlyPublishers: t(`${w}.onlyPublishers`),
+    leave: t('content.editor.leave'),
+    errors: {
+      ...onboardingErrors(t),
+      changed: t(`${w}.errors.changed`),
+      markdown: t(`${w}.errors.markdown`),
+    },
   };
 };

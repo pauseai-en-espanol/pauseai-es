@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 
-import { HomeBlocks } from '@pauseai-es/site-ui/Home';
+import { HomeBlocks, type HomeWords } from '@pauseai-es/site-ui/Home';
 import { notFound } from 'next/navigation';
 
 import { siteHome, siteLanguages } from '@/backoffice/client';
 import { bodyDraw, contentLink } from '@/content/draw';
 import { fromAnyPhoto } from '@/content/first-photo';
-import { readingIn } from '@/content/reading';
+import { homeReadIn } from '@/content/home';
+import { IN_SPANISH, readingIn } from '@/content/reading';
 import { shownLanguage } from '@/content/shown-language';
+import { type Words } from '@/i18n';
 import { homeIn } from '@/languages';
 import { shared } from '@/social/metadata';
 
@@ -24,7 +26,7 @@ interface Props {
 
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => {
   const language = await shownLanguage((await params).lang);
-  const [{ title, lead }, offered] = await Promise.all([siteHome(), siteLanguages()]);
+  const [{ title, lead }, offered] = await Promise.all([homeReadIn(language), siteLanguages()]);
   return shared({
     path: homeIn(language),
     title,
@@ -34,6 +36,22 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
   });
 };
 
+const homeWords = (t: Words): HomeWords => ({
+  previous: t('home.previous'),
+  next: t('home.next'),
+  moreOn: (name) => t('home.moreOn', { name }),
+  noPlace: t('home.noPlace'),
+  quotes: t('home.quotes'),
+  news: t('home.news'),
+  events: t('home.events'),
+  photos: {
+    previous: t('home.photos.previous'),
+    next: t('home.photos.next'),
+    stop: t('home.photos.stop'),
+    play: t('home.photos.play'),
+  },
+});
+
 const HomePage = async ({ params }: Props) => {
   const { lang } = await params;
   const language = await shownLanguage(lang);
@@ -41,34 +59,24 @@ const HomePage = async ({ params }: Props) => {
   if (language !== lang) {
     notFound();
   }
-  const { blocks, feeds, images } = await siteHome();
+  const [{ blocks, feeds, images }, inSpanish] = await Promise.all([
+    homeReadIn(language),
+    siteHome(),
+  ]);
   const reading = await readingIn(
     language,
     blocks.flatMap((block) => (block.type === 'text' ? [block.body] : [])),
   );
-  const { t } = reading;
   const link = contentLink(reading);
-  const home = (
+  return (
     <HomeBlocks
       blocks={fromAnyPhoto(blocks)}
       level={1}
+      language={language}
       feeds={feeds}
       now={new Date()}
-      words={{
-        previous: t('home.previous'),
-        next: t('home.next'),
-        moreOn: (name) => t('home.moreOn', { name }),
-        noPlace: t('home.noPlace'),
-        quotes: t('home.quotes'),
-        news: t('home.news'),
-        events: t('home.events'),
-        photos: {
-          previous: t('home.photos.previous'),
-          next: t('home.photos.next'),
-          stop: t('home.photos.stop'),
-          play: t('home.photos.play'),
-        },
-      }}
+      words={homeWords(reading.t)}
+      inSpanish={{ language: 'es', feeds: inSpanish.feeds, words: homeWords(IN_SPANISH.t) }}
       draw={{
         link: (href, className, children) =>
           href === null ? children : link(href, className, children),
@@ -78,8 +86,6 @@ const HomePage = async ({ params }: Props) => {
       }}
     />
   );
-  // What it says is in Spanish, whatever the page's language (ADR-0005).
-  return language === 'es' ? home : <div lang="es">{home}</div>;
 };
 
 export default HomePage;

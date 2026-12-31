@@ -12,6 +12,7 @@ import type {
   StatsBlock,
   TextBlock,
 } from '@backoffice/domain/home';
+import type { SiteLanguage } from '@backoffice/domain/languages';
 import type { ComponentProps, ReactNode } from 'react';
 
 import {
@@ -86,15 +87,20 @@ export interface HomeWords {
   /** The buttons of the photos behind others. */
   photos: SlidesWords;
 }
+/** What of a block isn't written in it, in the language it's in. */
+export interface InOneLanguage {
+  /** Spanish, if nothing is said: the days are written in it. */
+  language?: SiteLanguage;
+  feeds: readonly SiteFeed[];
+  words: HomeWords;
+}
 /** A block that isn't photos. */
 export type PlainBlock = Exclude<ShownHomeBlock, PhotosBlock>;
 type Props<B> = Shared & { block: B };
-interface Shared {
+interface Shared extends InOneLanguage {
   /** The page's title's level: the blocks' are one below. */
   level: Level;
-  feeds: readonly SiteFeed[];
   now: Date;
-  words: HomeWords;
   draw: HomeDraw;
 }
 
@@ -440,8 +446,14 @@ export const FeedIcon = ({ kind, height }: { kind: FeedKind; height?: number }) 
 );
 
 const inMadrid = (options: Intl.DateTimeFormatOptions) => {
-  const format = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', ...options });
-  return (at: string) => format.format(new Date(at));
+  const formats = new Map<SiteLanguage, Intl.DateTimeFormat>();
+  return (at: string, language: SiteLanguage = 'es') => {
+    const format =
+      formats.get(language) ??
+      new Intl.DateTimeFormat(`${language}-ES`, { timeZone: 'Europe/Madrid', ...options });
+    formats.set(language, format);
+    return format.format(new Date(at));
+  };
 };
 const fullDay = inMadrid({ day: 'numeric', month: 'long', year: 'numeric' });
 const weekday = inMadrid({ weekday: 'long', day: 'numeric', month: 'long' });
@@ -562,13 +574,25 @@ const Picture = ({
   </div>
 );
 
-const Day = ({ at, isOver = false }: { at: string; isOver?: boolean }) => (
+const Day = ({
+  at,
+  language,
+  isOver = false,
+}: {
+  at: string;
+  language: SiteLanguage | undefined;
+  isOver?: boolean;
+}) => (
   // What the line beside it says in full.
   <div className={cx(look.ROOT, styles.day, isOver && styles.dayOver)} aria-hidden>
-    <span className={styles.month}>{month(at)}</span>
-    <span className={styles.dayNumber}>{dayNumber(at)}</span>
+    <span className={styles.month}>{month(at, language)}</span>
+    <span className={styles.dayNumber}>{dayNumber(at, language)}</span>
   </div>
 );
+
+/** What a feed brought, in the language it was published in: Spanish, whatever the page's (ADR-0005). */
+const asPublished = (words: string, language: SiteLanguage | undefined): ReactNode =>
+  language === undefined || language === 'es' ? words : <span lang="es">{words}</span>;
 
 /** What a block of feeds has in common, news or events: how its things are laid out, and what follows them. */
 const FromFeeds = ({
@@ -648,7 +672,7 @@ const More = ({
 };
 
 const News = (props: Props<NewsBlock<ShownHomeLink>>) => {
-  const { block, level, feeds, words, draw } = props;
+  const { block, level, feeds, words, draw, language } = props;
   const items = chooseNews(block, feeds);
   const isRow = block.look === 'list';
   return (
@@ -675,17 +699,17 @@ const News = (props: Props<NewsBlock<ShownHomeLink>>) => {
           <div className={isRow ? styles.itemTextRow : styles.itemText}>
             <p className={look.cardLabel}>
               {item.feed.name}
-              {block.date ? ` · ${fullDay(item.at)}` : ''}
+              {block.date ? ` · ${fullDay(item.at, language)}` : ''}
             </p>
             <Heading
               level={level}
               below={block.title === '' ? 1 : 2}
               className={cx(look.title, styles.itemTitle)}
             >
-              {draw.item(item, styles.itemLink, item.title)}
+              {draw.item(item, styles.itemLink, asPublished(item.title, language))}
             </Heading>
             {block.summary && item.summary ? (
-              <p className={styles.itemMore}>{item.summary}</p>
+              <p className={styles.itemMore}>{asPublished(item.summary, language)}</p>
             ) : null}
           </div>
         </article>
@@ -695,7 +719,7 @@ const News = (props: Props<NewsBlock<ShownHomeLink>>) => {
 };
 
 const Events = (props: Props<EventsBlock<ShownHomeLink>>) => {
-  const { block, level, feeds, now, words, draw } = props;
+  const { block, level, feeds, now, words, draw, language } = props;
   const items = chooseEvents(block, feeds, now);
   const isRow = block.look === 'list';
   if (items.length === 0) {
@@ -717,25 +741,27 @@ const Events = (props: Props<EventsBlock<ShownHomeLink>>) => {
         <article className={isRow ? styles.itemRow : cx(onSheet, styles.item)}>
           {isRow || !block.photo ? null : (
             <Picture item={item} draw={draw} className={styles.pictureSquare}>
-              <Day at={item.at} isOver />
+              <Day at={item.at} language={language} isOver />
             </Picture>
           )}
-          {isRow ? <Day at={item.at} /> : null}
+          {isRow ? <Day at={item.at} language={language} /> : null}
           {isRow && block.photo ? (
             <Picture item={item} draw={draw} className={styles.pictureRowSquare} />
           ) : null}
           <div className={isRow ? styles.itemTextRow : styles.itemText}>
             <p className={look.cardLabel}>
-              {weekday(item.at)} · {hour(item.at)}
+              {weekday(item.at, language)} · {hour(item.at, language)}
             </p>
             <Heading
               level={level}
               below={block.title === '' ? 1 : 2}
               className={cx(look.title, styles.itemTitle)}
             >
-              {draw.item(item, styles.itemLink, item.title)}
+              {draw.item(item, styles.itemLink, asPublished(item.title, language))}
             </Heading>
-            <p className={styles.itemMore}>{item.place ?? words.noPlace}</p>
+            <p className={styles.itemMore}>
+              {item.place === null ? words.noPlace : asPublished(item.place, language)}
+            </p>
           </div>
         </article>
       )}
@@ -969,6 +995,7 @@ export const HomeBlockView = (props: Props<PlainBlock>) => {
         block.type === 'hero' ? styles.hero : styles.block,
         isOnPhotos && styles.onPhotos,
       )}
+      lang={block.language}
     >
       {/* Long texts and logos are read on a sheet, whatever is behind. */}
       {isOnPhotos && (block.type === 'text' || block.type === 'press') ? (
@@ -1067,10 +1094,23 @@ export const HomePhotos = ({
 };
 
 /** The whole home page: its blocks one under another, those over photos on them. */
-export const HomeBlocks = ({ blocks, ...shared }: Shared & { blocks: readonly ShownHomeBlock[] }) =>
+export const HomeBlocks = ({
+  blocks,
+  inSpanish,
+  ...shared
+}: Shared & {
+  blocks: readonly ShownHomeBlock[];
+  /** The same of a block that is in Spanish still, where the page is in another language. */
+  inSpanish?: InOneLanguage;
+}) =>
   homeBands(blocks).map(({ photos, blocks: over }) => {
     const views = over.map(({ block, index }) => (
-      <HomeBlockView key={index} {...shared} block={block} />
+      <HomeBlockView
+        key={index}
+        {...shared}
+        {...(block.language === 'es' && inSpanish)}
+        block={block}
+      />
     ));
     return photos === undefined ? (
       views

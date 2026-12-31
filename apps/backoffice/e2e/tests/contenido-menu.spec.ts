@@ -270,7 +270,8 @@ test('a link is dragged within a group, to another, out to the menu and into the
 }) => {
   test.setTimeout(60_000);
   await signedInStaff(page, ['redaccion']);
-  await page.setViewportSize({ width: 1280, height: 1000 });
+  // Tall enough for the footer to be clear of the foot, where the page goes along with what is dragged.
+  await page.setViewportSize({ width: 1280, height: 1200 });
   await page.goto('/contenido/menu');
   const mine = tag();
   const [one, two, loose] = [`Uno ${mine}`, `Dos ${mine}`, `Suelto ${mine}`];

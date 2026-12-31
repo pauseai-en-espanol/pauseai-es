@@ -1,3 +1,5 @@
+import type { SiteLanguage } from './languages.js';
+
 import { isAddress, MAX_ADDRESS } from './addresses.js';
 import { contentProblems, usesBlock } from './content.js';
 import { NEWS_ORDERS, type NewsOrder } from './feeds.js';
@@ -150,7 +152,8 @@ export type HomeBlock<L = HomeLink> =
   | LetterBlock<L>
   | TextBlock;
 export type HomeBlockType = HomeBlock['type'];
-export type ShownHomeBlock = HomeBlock<ShownHomeLink>;
+/** `language`, that its words are in, where the page is in another (short-texts.ts). */
+export type ShownHomeBlock = HomeBlock<ShownHomeLink> & { language?: SiteLanguage };
 
 export interface ShownHome {
   blocks: ShownHomeBlock[];

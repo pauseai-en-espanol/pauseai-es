@@ -428,8 +428,26 @@ published: neither they, nor their place in a list, nor their pictures, nor the 
 - **One whose original isn't on the site isn't either,** whatever its own publication says.
 - The site's own words (its buttons, its search, what a page's label says) are in each language, in its code.
 
-**Not built yet:** the short texts (the menu, the footer, the home page, the notices, the themes and the pictures'
-descriptions), which are in Spanish meanwhile, marked as such for screen readers; and «Traducir con IA».
+**What the site says besides its pages** (the menu, the footer, the home page, the notices, the themes and what is seen
+in the pictures) isn't copied for each language: a translation is kept by its words in Spanish (`site_texts`; PLAN R141),
+and put in their place wherever they are.
+
+- **One screen for each language,** from «Idiomas de la web»: every text the site has, or a draft would give it, beside
+  its translation, in the site's order; what is missing first said and then listed alone, if wanted. A text is asked for
+  once, however many places have it. Not asked for: a network's name, a newspaper's, a figure.
+- **It's saved as a draft,** for whoever goes on, and is the site's when Publicación publishes it, all of it at once.
+  Saving is refused, whole, when somebody changed one of them since it was read, so nobody's words are lost.
+- **A text that changes in Spanish has no translation** until somebody gives it one: it's in the list again, with what it
+  said before and how that was translated, to start from. The old translation is kept, and is back if the text is.
+- **What is left is said where the Spanish is changed** (Páginas, Portada, Menú y pie and Avisos): how many texts of each
+  language the site is offered in, with the way to them.
+- **A piece changes language once all its words have:** an entry of the menu with its list, a column of the footer, a
+  block of the home page. Until then it's whole in Spanish, and says so to a screen reader; half in each would be worse.
+- **What is seen in a picture** is asked for where a page in that language has the picture and doesn't say it, and for the
+  home page's photos.
+- **News, videos and events** stay in the language they were published in, marked as Spanish.
+
+**Not built yet:** «Traducir con IA».
 
 ## 4. Writing: Markdown and named blocks
 
@@ -612,13 +630,15 @@ census form has its own:
   stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)` (without bodies, the latest
   first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
   `private.published_navigation()` and `private.current_notice()` (§3b); `private.published_home()` and
-  `private.feed_image(item, version)` (§3c); `private.published_doubts()` (§3d); `private.site_languages()` (§3f);
+  `private.feed_image(item, version)` (§3c); `private.published_doubts()` (§3d); `private.site_languages()` and
+  `private.site_texts(language)` (§3f);
   `private.published_images(ids)`, from C4, how wide each is, what is seen in it and whose it is, of those that something
   published has; and `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role):
   ADR-0002 and the catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article` and `GET /site/redirects` (C3b, [staff
   API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/home` and
-  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/doubts` (§3d); `GET /site/languages` (§3f);
+  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/doubts` (§3d); `GET /site/languages` and
+  `GET /site/texts?language=…` (§3f);
   `GET /site/images/<id>/<width>` (C4) and `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The
   site serves the images under its own address, so its pages load nothing from another (C-Q5).
 - **A shared link's card** is drawn by the site for each page, from its title and its section's name, and its cover: over
@@ -628,7 +648,8 @@ census form has its own:
   enough for WhatsApp; and its address changes with whatever it shows, since networks remember a card by its address.
 - **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache tags
   to drop (`content:<path>`, `index:<kind>`, `redirects`, `navigation`, `notice`, `home`, `languages`, and
-  `translations`, every page that isn't in Spanish, since one is behind when another changes: `@backoffice/domain/site`),
+  `translations`, every page that isn't in Spanish, since one is behind when another changes, and the short texts:
+  `@backoffice/domain/site`),
   once the change is committed and without waiting for it; the site drops them from its cache (Next.js's cache tags)
   and serves the new pages on the next request. It drops them once more three seconds later: Next.js dates an answer
   when it's kept, so a visit being served at that moment would leave the old one as new. Its cache also runs out on

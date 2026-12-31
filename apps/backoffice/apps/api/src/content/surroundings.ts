@@ -58,8 +58,9 @@ export const listNotices = async (trx: Transaction<DB>): Promise<Notice[]> => {
   const { rows } = await sql<Notice>`
     SELECT n.id, n.text, n.page_id AS "pageId", n.url, ${instant('n.starts_at')} AS "startsAt",
            ${instant('n.ends_at')} AS "endsAt",
-           CASE WHEN n.starts_at > now() THEN 'toCome'
-                WHEN n.ends_at <= now() THEN 'ended'
+           -- One ended before its time never comes.
+           CASE WHEN n.ends_at <= greatest(now(), n.starts_at) THEN 'ended'
+                WHEN n.starts_at > now() THEN 'toCome'
                 WHEN n.id = (SELECT m.id FROM app.site_notices m
                               WHERE m.starts_at <= now() AND (m.ends_at IS NULL OR m.ends_at > now())
                               ORDER BY m.starts_at DESC, m.id DESC LIMIT 1) THEN 'shown'

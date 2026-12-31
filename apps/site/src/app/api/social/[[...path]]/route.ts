@@ -1,10 +1,5 @@
-import {
-  publishedContent,
-  publishedIndex,
-  SITE_PATH,
-  siteHome,
-  siteImage,
-} from '@/backoffice/client';
+import { publishedContent, publishedIndex, SITE_PATH, siteImage } from '@/backoffice/client';
+import { homeReadIn } from '@/content/home';
 import { asReadIn } from '@/content/in-language';
 import { coversOf, sectionOf } from '@/content/section';
 import { wordsIn } from '@/i18n';
@@ -27,7 +22,7 @@ export const GET = async (
     return renderCard({
       isHome: true,
       kicker: wordsIn(home)('social.home'),
-      title: (await siteHome()).title,
+      title: (await homeReadIn(home)).title,
       read: siteImage,
     });
   }

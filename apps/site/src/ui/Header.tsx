@@ -2,6 +2,7 @@ import type { ShownEntry, ShownNavigation } from '@backoffice/domain/navigation'
 import type { ReactNode } from 'react';
 
 import { MENU_ROOM, menuWidth } from '@backoffice/domain/navigation';
+import { sayEntry } from '@backoffice/domain/short-texts';
 import {
   MenuBars,
   type MenuDraw,
@@ -14,7 +15,8 @@ import { menuButton } from '@pauseai-es/site-ui/look';
 import { css } from '@styled-system/css';
 import Link from 'next/link';
 
-import { IN_SPANISH, type Reading } from '@/content/reading';
+import type { Reading } from '@/content/reading';
+
 import { homeIn } from '@/languages';
 
 import { MenuGroup } from './MenuGroup';
@@ -57,19 +59,17 @@ const drawIn = (reading: Reading): MenuDraw => ({
     </MenuGroup>
   ),
   title: ({ label }, className) => <p className={className}>{label}</p>,
-  outside: IN_SPANISH.t('header.outside'),
+  outside: { words: reading.t('header.outside'), language: reading.language },
 });
 
 const beside = css({ display: 'flex', alignItems: 'center', gap: '2', flexShrink: '0' });
-/** The menu's own words are in Spanish, whatever the page's language (ADR-0005). */
-const contents = css({ display: 'contents' });
 
 /**
  * The logo, home, and the menu the backoffice has (content spec §3b), as the backoffice's editor shows it too
  * (@pauseai-es/site-ui). On a narrow screen, or when it is too long for a line, the whole menu is under one button.
  */
 export const Header = ({
-  menu,
+  menu: inSpanish,
   reading,
   languages = null,
 }: Pick<ShownNavigation, 'menu'> & {
@@ -79,6 +79,7 @@ export const Header = ({
 }) => {
   const { t } = reading;
   const draw = drawIn(reading);
+  const menu = inSpanish.map((entry) => reading.say(entry, sayEntry));
   const { wide, narrow } = lineOf(menu, languages !== null);
   return (
     <SiteHeader
@@ -101,15 +102,11 @@ export const Header = ({
                   </summary>
                 }
               >
-                <div lang="es" className={contents}>
-                  <MenuSheet over menu={menu} draw={draw} />
-                </div>
+                <MenuSheet over menu={menu} draw={draw} />
               </MenuGroup>
             </nav>
             <nav aria-label={t('header.menu')} className={wide}>
-              <div lang="es" className={contents}>
-                <MenuLine menu={menu} draw={draw} />
-              </div>
+              <MenuLine menu={menu} draw={draw} />
             </nav>
           </>
         )}

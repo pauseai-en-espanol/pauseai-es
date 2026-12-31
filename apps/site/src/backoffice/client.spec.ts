@@ -18,6 +18,7 @@ const {
   siteHome,
   siteImage,
   siteLanguages,
+  siteTexts,
   siteNavigation,
   siteNotice,
 } = await import('./client');
@@ -129,6 +130,21 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     // From a backoffice of before them.
     vi.stubGlobal('fetch', answer(404));
     expect(await siteLanguages()).toEqual([]);
+  });
+
+  it('reads what it says besides its pages in another language, dropped with the translations', async () => {
+    const fetch = answer(200, { texts: [{ spanish: 'Dona', text: 'Fes una donació' }] });
+    vi.stubGlobal('fetch', fetch);
+    expect([...(await siteTexts('ca'))]).toEqual([['Dona', 'Fes una donació']]);
+    const [url, init] = fetch.mock.calls[0] as unknown as [URL, { next: unknown }];
+    expect(`${url.pathname}${url.search}`).toBe('/site/texts?language=ca');
+    expect(init.next).toEqual({ tags: ['translations'], revalidate: 3600 });
+    // Said in Spanish while the backoffice is one of before them, or doesn't answer.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    for (const status of [404, 503]) {
+      vi.stubGlobal('fetch', answer(status));
+      expect((await siteTexts('ca')).size, String(status)).toBe(0);
+    }
   });
 
   it('takes a 404 as nothing published, and refuses an answer that isn’t what the site reads', async () => {
@@ -349,6 +365,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
           '/site/notice': { notice: null },
           '/site/redirects': { redirects: [] },
           '/site/languages': { languages: ['ca'] },
+          '/site/texts?language=ca': { texts: [] },
           '/site/index?kind=doubt': { items: [] },
           '/site/content?path=%2Fpausa': PAGE,
           '/site/content?path=%2Fdudas%2Fapagarla': {
@@ -372,6 +389,8 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         '/site/notice',
         '/site/redirects',
         '/site/languages',
+        // In each language it's offered in, and no other.
+        '/site/texts?language=ca',
         '/site/index?kind=doubt',
         '/site/content?path=%2Fpausa',
         '/site/content?path=%2Fdudas%2Fapagarla',
@@ -407,6 +426,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
           '/site/navigation': { navigation: null },
           '/site/redirects': { redirects: [] },
           '/site/languages': { languages: ['ca'] },
+          '/site/texts?language=ca': { texts: [] },
           '/site/index?kind=doubt': { items: [] },
           '/site/content?path=%2Fpausa': page,
         };

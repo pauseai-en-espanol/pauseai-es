@@ -1,13 +1,17 @@
 import type { ShownEntry, ShownLink } from '@backoffice/domain/navigation';
 
+import { inWords } from '@backoffice/domain/short-texts';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+
+import type { Reading } from '@/content/reading';
 
 const usePathname = vi.hoisted(() => vi.fn(() => '/'));
 vi.mock('next/navigation', () => ({ usePathname }));
 
 const { IN_SPANISH } = await import('@/content/reading');
+const { wordsIn } = await import('@/i18n');
 const { Footer } = await import('./Footer');
 const { Header } = await import('./Header');
 const { LanguageMenu } = await import('./LanguageMenu');
@@ -180,5 +184,49 @@ describe('the button of the site’s languages (ADR-0005)', () => {
     ]);
     expect(html).toContain('Idioma: Català / Valencià');
     expect(html).not.toContain('Euskara');
+  });
+});
+
+describe('the menu, the footer and the notice in another language (ADR-0005)', () => {
+  const TEXTS: Record<string, string> = {
+    Dona: 'Fes una donació',
+    Protesta: 'Protesta',
+    Tienda: 'Botiga',
+  };
+  const catalan: Reading = {
+    language: 'ca',
+    t: wordsIn('ca'),
+    lead: (href) => ({ href }),
+    texts: new Map(Object.entries(TEXTS)),
+    say: (thing, sayer) => inWords(thing, sayer, new Map(Object.entries(TEXTS))),
+  };
+  const link = (label: string) => ({ label, href: '/x', highlighted: false });
+
+  it('say in Spanish, and to who reads it aloud, only what isn’t translated', () => {
+    const menu = renderToStaticMarkup(
+      createElement(Header, { menu: [link('Dona'), link('Contacto')], reading: catalan }),
+    );
+    expect(menu.match(/Fes una donació/gu)).toHaveLength(2);
+    expect(menu).not.toMatch(/lang="es"[^>]*>(?:<[^>]*>)*Fes una donació/u);
+    expect(menu.match(/<li[^>]*lang="es"[^>]*>(?:<[^>]*>)*Contacto/gu)).toHaveLength(2);
+
+    const footer = renderToStaticMarkup(
+      createElement(Footer, {
+        reading: catalan,
+        footer: { columns: [{ label: 'Legal', links: [link('Dona')] }] },
+        icons: [{ icon: 'solid/shirt', label: 'Tienda', url: 'https://example.org/tienda' }],
+      }),
+    );
+    expect(footer).toContain('aria-label="Botiga"');
+    // A column is in one language: whole in Spanish until its name is translated too.
+    expect(footer).toMatch(/<section[^>]*lang="es"[^>]*>.*Legal.*Dona/u);
+
+    const id = '0190f8c4-0000-7000-8000-000000000001';
+    const notice = (text: string) =>
+      renderToStaticMarkup(
+        createElement(Notice, { notice: { id, text, href: null }, reading: catalan }),
+      );
+    expect(notice('Protesta')).not.toContain('lang="es"');
+    expect(notice('Otra cosa')).toMatch(/lang="es"[^>]*>(?:<[^>]*>)*Otra cosa/u);
   });
 });

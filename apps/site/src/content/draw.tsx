@@ -3,6 +3,7 @@ import type { BodyDraw } from '@pauseai-es/site-ui/Body';
 import type { ImageSource } from '@pauseai-es/site-ui/images';
 import type { ReactNode } from 'react';
 
+import { sayImage, sayTheme } from '@backoffice/domain/short-texts';
 import { SiteBody } from '@pauseai-es/site-ui/Body';
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
 import { SiteDoubts } from '@pauseai-es/site-ui/Doubts';
@@ -33,6 +34,14 @@ const sourceOf = <T extends SiteImage>(image: T): T & ImageSource => ({
   src: (width) => `/api/image/${image.id}/${width}`,
 });
 
+/** A theme's name as it's read, and which language that is in: a doubt's own may be another. */
+const themeIn = (reading: Reading, inSpanish: string) => {
+  const { theme, language } = reading.say({ theme: inSpanish }, sayTheme);
+  return reading.language === 'es'
+    ? { theme }
+    : { theme, themeLanguage: language ?? reading.language };
+};
+
 /** What a text needs of the site: its links, its pictures, its form, its section's pages and the doubts. */
 export const bodyDraw = ({
   reading = IN_SPANISH,
@@ -48,7 +57,7 @@ export const bodyDraw = ({
   link: contentLink(reading),
   image: (id) => {
     const image = images.find((one) => one.id === id);
-    return image && sourceOf(image);
+    return image && sourceOf(reading.say(image, sayImage));
   },
   joinForm: () => (
     <JoinForm
@@ -69,6 +78,7 @@ export const bodyDraw = ({
       <SiteDoubts
         doubts={doubts.map(({ hasMore, language, original, ...doubt }) => ({
           ...doubt,
+          ...themeIn(reading, doubt.theme),
           ...(language !== reading.language && {
             language,
             mark: <InSpanish reading={reading} />,

@@ -13,7 +13,7 @@ const USUAL = 960;
  */
 export const Picture = ({
   image,
-  alt = image.alt,
+  alt,
   sizes,
   mostRem,
   isFirst = false,
@@ -41,7 +41,9 @@ export const Picture = ({
       sizes={sizes}
       width={image.width}
       height={image.height}
-      alt={alt}
+      alt={alt ?? image.alt}
+      // What the library says of it may be in another language than the page.
+      {...(alt === undefined && image.language && { lang: image.language })}
       {...(isFirst ? { fetchPriority: 'high' } : { loading: 'lazy' })}
       decoding="async"
       className={className}

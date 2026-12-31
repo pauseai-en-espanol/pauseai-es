@@ -10,9 +10,15 @@ import {
   WRITTEN_BY,
 } from '@backoffice/domain/authorship';
 import { FEED_KINDS, type FeedItem, type FeedKind, type SiteFeed } from '@backoffice/domain/feeds';
-import { homeProblems, type SiteHome } from '@backoffice/domain/home';
+import {
+  HOME_BLOCK_TYPES,
+  type HomeBlockType,
+  homeProblems,
+  type SiteHome,
+} from '@backoffice/domain/home';
 import { isTranslationLanguage, ORIGINAL_LANGUAGE } from '@backoffice/domain/languages';
 import { navigationProblems, type SiteNavigation } from '@backoffice/domain/navigation';
+import { TEXT_PLACES, type TextPlace } from '@backoffice/domain/short-texts';
 
 import { isNullableString, isRecord, isString } from '@/shape';
 
@@ -395,6 +401,28 @@ export interface OfferedLanguage {
   shown: boolean;
 }
 
+export interface ShortTexts {
+  units: TextUnit[];
+  translations: TextTranslation[];
+}
+/** A text's translation, as it was last saved and as the site says it. */
+export interface TextTranslation {
+  spanish: string;
+  draft: string | null;
+  shown: string | null;
+}
+/** Something the site says besides its pages: an entry of the menu, a block of the home page, a picture. */
+export interface TextUnit {
+  place: TextPlace;
+  /** Which block of the home page; null for the rest. */
+  block: HomeBlockType | null;
+  /** The picture its text says what is seen in. */
+  image: { id: string; width: number } | null;
+  /** Whether the site has it now, or only a draft does. */
+  onSite: boolean;
+  texts: string[];
+}
+
 const parseOffered = (value: unknown): OfferedLanguage | undefined =>
   isRecord(value) && isTranslationLanguage(value.language) && isBoolean(value.shown)
     ? { language: value.language, shown: value.shown }
@@ -403,6 +431,35 @@ const parseOffered = (value: unknown): OfferedLanguage | undefined =>
 /** `GET /api/languages`'s body: every language there can be translations to. */
 export const parseOfferedLanguages = (body: unknown): OfferedLanguage[] | undefined =>
   isRecord(body) ? every(body.languages, parseOffered) : undefined;
+
+const parseUnit = (value: unknown): TextUnit | undefined => {
+  if (!isRecord(value) || !isBoolean(value.onSite) || !Array.isArray(value.texts)) {
+    return undefined;
+  }
+  const { image, block, onSite } = value;
+  const place = TEXT_PLACES.find((one) => one === value.place);
+  const texts = every(value.texts, parseWord);
+  const isBlock = block === null || HOME_BLOCK_TYPES.some((one) => one === block);
+  const isImage =
+    image === null || (isRecord(image) && isString(image.id) && typeof image.width === 'number');
+  return place && texts && isBlock && isImage
+    ? { place, onSite, texts, block: block as TextUnit['block'], image: image as TextUnit['image'] }
+    : undefined;
+};
+const parseTranslation = (value: unknown): TextTranslation | undefined =>
+  isRecord(value) &&
+  isString(value.spanish) &&
+  isNullableString(value.draft) &&
+  isNullableString(value.shown)
+    ? { spanish: value.spanish, draft: value.draft, shown: value.shown }
+    : undefined;
+
+/** `GET /api/languages/:language/texts`'s body: what the site says besides its pages, and its translations. */
+export const parseShortTexts = (body: unknown): ShortTexts | undefined => {
+  const units = isRecord(body) ? every(body.units, parseUnit) : undefined;
+  const translations = isRecord(body) ? every(body.translations, parseTranslation) : undefined;
+  return units && translations && { units, translations };
+};
 
 const parseLink = (value: unknown): SiteLink | undefined =>
   isRecord(value) && isString(value.path) && isNullableString(value.anchor)

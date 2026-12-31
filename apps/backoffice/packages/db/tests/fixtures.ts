@@ -192,6 +192,9 @@ export const CONTENT = {
   feedItemHidden: '0190f8c4-0000-7000-8000-000000000812',
   /** A picture nothing has. */
   image: '0190f8c4-0000-7000-8000-000000000821',
+  /** The menu's «Menú» in Catalan, as someone is changing it and as the site says it. */
+  text: '0190f8c4-0000-7000-8000-000000000841',
+  textShown: '0190f8c4-0000-7000-8000-000000000842',
 } as const;
 
 /**
@@ -637,6 +640,11 @@ const loadContent = async (client: pg.Client): Promise<void> => {
     [C.image],
   );
   await client.query(
+    `INSERT INTO app.site_texts (id, language, published, spanish, text)
+     VALUES ($1, 'ca', false, 'Menú', 'El menú'), ($2, 'ca', true, 'Menú', 'Menú')`,
+    [C.text, C.textShown],
+  );
+  await client.query(
     `INSERT INTO app.site_feeds (id, kind, name, url, source_url)
      VALUES ($1, 'rss', 'Fuente de ejemplo', 'https://blog.ejemplo.test', 'https://blog.ejemplo.test/feed')`,
     [C.feed],
@@ -667,9 +675,10 @@ const loadContent = async (client: pg.Client): Promise<void> => {
   await client.query(
     `INSERT INTO app.site_home_revisions (id, document)
      VALUES ($1, jsonb_build_object('blocks', jsonb_build_array(
-                   jsonb_build_object('type', 'hero', 'title', 'Portada de ejemplo'),
-                   jsonb_build_object('type', 'news', 'feeds', jsonb_build_array($3::text))))),
-            ($2, '{"blocks": [{"type": "hero", "title": "Portada de ejemplo, corregida"}]}')`,
+                   '{"type": "hero", "kicker": "", "title": "Portada de ejemplo", "lead": "", "buttons": []}'::jsonb,
+                   jsonb_build_object('type', 'news', 'title', 'Novedades', 'link', NULL,
+                                      'feeds', jsonb_build_array($3::text))))),
+            ($2, '{"blocks": [{"type": "hero", "kicker": "", "title": "Portada corregida", "lead": "", "buttons": []}]}')`,
     [C.home, C.homeDraft, C.feed],
   );
   // In the place of the first version, as the menu's (home_first_version).

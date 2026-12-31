@@ -950,6 +950,18 @@ export interface AppSiteNotices {
   url: string | null;
 }
 
+export interface AppSiteTexts {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  language: string;
+  published: Generated<boolean>;
+  spanish: string;
+  text: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface AppStaff {
   active: Generated<boolean>;
   created_at: Generated<Timestamp>;
@@ -1029,6 +1041,7 @@ export interface DB {
   'app.site_navigation_publication': AppSiteNavigationPublication;
   'app.site_navigation_revisions': AppSiteNavigationRevisions;
   'app.site_notices': AppSiteNotices;
+  'app.site_texts': AppSiteTexts;
   'app.staff': AppStaff;
   'app.staff_roles': AppStaffRoles;
 }

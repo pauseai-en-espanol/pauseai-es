@@ -31,7 +31,9 @@ It runs next to the current site, on a preview, until the switch; the current si
   pages say which they are in; the Spanish ones, whose addresses don't start with theirs, are taken to it by
   `src/proxy.ts`. A component gets a `reading` (`src/content/reading.ts`): the language it's being read in, its words, and
   where a link leads. Link with `SiteLink`, never with `Link`, so that it finds the translation or says it's in Spanish;
-  and mark with `lang` whatever isn't in the page's language, as the menu, the footer and the home page are meanwhile.
+  and mark with `lang` whatever isn't in the page's language. What comes from the backoffice besides a page (an entry of
+  the menu, a block of the home page, a theme) is said with `reading.say(thing, sayer)`, whose sayers are in
+  `@backoffice/domain/short-texts`: in the language once all its words are, and until then in Spanish with its `language`.
 - **The look** (Dani, 2026-12-27, from the "Explorar las dudas" prototype): ink on warm paper, white sheets with a thin
   rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. What
   pages share is in `src/ui/styles.ts`.

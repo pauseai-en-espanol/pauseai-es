@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { indexOf, isToLookThrough, plainText, usesBlock } from '@backoffice/domain/content';
 import { byTheme } from '@backoffice/domain/doubts';
+import { sayTheme } from '@backoffice/domain/short-texts';
 import { SiteDoubt } from '@pauseai-es/site-ui/Doubt';
 import { hasOpening } from '@pauseai-es/site-ui/layers';
 import { textLink } from '@pauseai-es/site-ui/look';
@@ -151,6 +152,8 @@ const ContentPage = async ({ params }: Props) => {
         (one) => one.page === page && one.theme === doubt.theme && one.original !== original,
       ),
     ).flatMap((group) => group.doubts);
+    const { theme, language: themeLanguage } = reading.say({ theme: doubt.theme }, sayTheme);
+    const themeName = <span lang={themeLanguage}>{theme}</span>;
     return (
       <SitePage
         label={
@@ -158,10 +161,10 @@ const ContentPage = async ({ params }: Props) => {
             <>
               {link(section, section.title)}
               {' · '}
-              {doubt.theme}
+              {themeName}
             </>
           ) : (
-            doubt.theme
+            themeName
           )
         }
         title={content.title}
@@ -180,7 +183,7 @@ const ContentPage = async ({ params }: Props) => {
           all={section ? link(section, t('doubts.back')) : null}
           words={{
             sources: t('doubts.sources'),
-            others: t('doubts.others', { theme: doubt.theme }),
+            others: t('doubts.others', { theme }),
           }}
         />
       </SitePage>

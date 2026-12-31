@@ -105,6 +105,8 @@ export interface ListedDoubt extends Omit<ShownDoubt, 'hasMore' | 'page'> {
   mark?: ReactNode;
   /** The language it's in, where it isn't the page's. */
   language?: string;
+  /** And its theme's, which may be another, where the site isn't being read in Spanish. */
+  themeLanguage?: string;
 }
 
 export interface DoubtsWords {
@@ -186,7 +188,11 @@ export const SiteDoubts = ({
       <details data-path={doubt.path}>
         <summary className={styles.summary}>
           <span>
-            {groups.length < 2 ? null : <span className={look.cardLabel}>{doubt.theme}</span>}
+            {groups.length < 2 ? null : (
+              <span className={look.cardLabel} lang={doubt.themeLanguage}>
+                {doubt.theme}
+              </span>
+            )}
             <Heading level={level} below={1} className={cx(look.title, styles.question)}>
               {doubt.title}
               {doubt.mark}
@@ -240,18 +246,19 @@ export const SiteDoubts = ({
         </div>
         {groups.length < 2 ? null : (
           <div className={styles.themes} role="group" aria-label={words.themes}>
-            {[undefined, ...groups.map((group) => group.theme)].map((one) => (
+            {[undefined, ...groups].map((group) => (
               <button
-                key={one ?? ''}
+                key={group?.theme ?? ''}
                 type="button"
                 className={styles.theme}
-                aria-pressed={found === undefined && theme === one}
+                lang={group?.doubts[0]?.themeLanguage}
+                aria-pressed={found === undefined && theme === group?.theme}
                 onClick={() => {
-                  setTheme(one);
+                  setTheme(group?.theme);
                   setQuery('');
                 }}
               >
-                {one ?? words.all}
+                {group?.theme ?? words.all}
               </button>
             ))}
           </div>

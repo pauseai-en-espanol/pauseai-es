@@ -1,5 +1,7 @@
 import { visit } from 'unist-util-visit';
 
+import type { SiteLanguage } from './languages.js';
+
 import { isAddress } from './addresses.js';
 import { IMAGE_URL, parseContent } from './content.js';
 
@@ -23,6 +25,8 @@ export interface SiteImage {
   height: number;
   /** Shown wherever the picture is; null where it isn't said. */
   credit: ImageCredit | null;
+  /** The language of what is seen in it, where the page is in another (short-texts.ts). */
+  language?: SiteLanguage;
 }
 
 /**

@@ -1,10 +1,12 @@
 import type { SiteLanguage } from '@backoffice/domain/languages';
+import type { InItsLanguage, Sayer } from '@backoffice/domain/short-texts';
 
 import { sectionsOf } from '@backoffice/domain/content';
 import { languageOf, ORIGINAL_LANGUAGE } from '@backoffice/domain/languages';
 import { siteLinks } from '@backoffice/domain/links';
+import { inWords } from '@backoffice/domain/short-texts';
 
-import { publishedContent, publishedIndex } from '@/backoffice/client';
+import { publishedContent, publishedIndex, siteTexts } from '@/backoffice/client';
 import { type Words, wordsIn } from '@/i18n';
 import { homeIn } from '@/languages';
 
@@ -18,6 +20,10 @@ export interface Reading {
   language: SiteLanguage;
   t: Words;
   lead: Lead;
+  /** What the backoffice's short texts are in it, by their words in Spanish; none in Spanish. */
+  texts: ReadonlyMap<string, string>;
+  /** Something the site shows, in the language, or in Spanish and saying so until all its words are translated. */
+  say: <T extends object>(thing: T, sayer: Sayer<T>) => InItsLanguage<T>;
 }
 
 /** In Spanish every link leads where it says. */
@@ -25,6 +31,8 @@ export const IN_SPANISH: Reading = {
   language: ORIGINAL_LANGUAGE,
   t: wordsIn(ORIGINAL_LANGUAGE),
   lead: (href) => (href.startsWith('/') ? { href, language: languageOf(href) } : { href }),
+  texts: new Map(),
+  say: (thing) => thing,
 };
 
 /** An address on the site, and what follows it. */
@@ -57,7 +65,11 @@ export const readingIn = async (
   if (language === ORIGINAL_LANGUAGE) {
     return IN_SPANISH;
   }
-  const [pages, doubts] = await Promise.all([publishedIndex('page'), publishedIndex('doubt')]);
+  const [pages, doubts, translations] = await Promise.all([
+    publishedIndex('page'),
+    publishedIndex('doubt'),
+    siteTexts(language),
+  ]);
   const read = new Map(
     asReadIn([...pages, ...doubts], language).map((one) => [one.original, one] as const),
   );
@@ -73,6 +85,8 @@ export const readingIn = async (
   return {
     language,
     t: wordsIn(language),
+    texts: translations,
+    say: (thing, sayer) => inWords(thing, sayer, translations),
     lead: (href) => {
       if (!href.startsWith('/')) {
         return { href };

@@ -119,6 +119,7 @@ const doubts = z.object({
 });
 const index = z.object({ items: z.array(entry) });
 const languages = z.object({ languages: z.array(z.enum(TRANSLATION_LANGUAGES)) });
+const texts = z.object({ texts: z.array(z.object({ spanish: z.string(), text: z.string() })) });
 const redirects = z.object({
   redirects: z.array(
     z.object({ from: z.string().regex(SITE_PATH), to: z.string().regex(SITE_PATH) }),
@@ -415,6 +416,23 @@ export const siteLanguages = async (): Promise<readonly TranslationLanguage[]> =
   }
 };
 
+const textsPath = (language: TranslationLanguage): string => `/site/texts?language=${language}`;
+
+/**
+ * What the site says in a language besides its pages, by its words in Spanish (ADR-0005); nothing from a backoffice of
+ * before it was asked, and then it's said in Spanish.
+ */
+export const siteTexts = async (
+  language: TranslationLanguage,
+): Promise<ReadonlyMap<string, string>> => {
+  try {
+    const said = await read(textsPath(language), [siteTags.translations], texts);
+    return new Map(said?.texts.map(({ spanish, text }) => [spanish, text]));
+  } catch (error) {
+    return orWithout(error, new Map());
+  }
+};
+
 export type PublishedDoubt = z.infer<typeof doubts>['doubts'][number];
 
 /** Every published doubt with its short answer, in each of its languages (content spec §3d). */
@@ -561,18 +579,21 @@ export const readEverything = async (): Promise<void> => {
   const entries = (
     await Promise.all([publishedIndex('page'), publishedIndex('article'), publishedDoubts()])
   ).flat();
-  const [shown] = await Promise.all([
+  const [shown, offered] = await Promise.all([
     read('/site/home', [siteTags.home], home),
+    read('/site/languages', [siteTags.languages], languages),
     read('/site/navigation', [siteTags.navigation], navigation),
     read('/site/notice', [siteTags.notice], notice, NOTICE_SECONDS),
     redirectFrom('/'),
-    read('/site/languages', [siteTags.languages], languages),
     publishedIndex('doubt'),
   ]);
   if (shown === undefined) {
     // Even with none published it says so: this one is from before the home page was the backoffice's.
     throw new BackofficeError('The backoffice doesn’t have the home page yet');
   }
+  await fewAtATime(offered?.languages ?? [], (language) =>
+    read(textsPath(language), [siteTags.translations], texts),
+  );
   const contents = await fewAtATime(entries, ({ path }) => publishedContent(path));
   // The home page's last: they are the last to go, should they ever weigh too much.
   const pictures = [

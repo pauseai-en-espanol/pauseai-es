@@ -1276,6 +1276,11 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   a first page doesn't put a button in the header by itself; what isn't translated is shown in Spanish and marked, never
   hidden; and a link to a part of a page finds the same part of its translation by its place, since headings, and so
   their addresses, are translated too.
+- **R141. The menu, the home page and the rest in each language** (Dani, 2026-12-31: "you are considering the menus,
+  right_"; pauseai-es ADR-0005, point 6 and step 4; content spec §3f). A translation is kept by its words in Spanish, not
+  by where they are, so moving an entry or reusing a sentence asks for nothing. Claude's: a piece changes language whole
+  or not at all; a text that changes offers what it was translated as; and a notice ended before its time is said to have
+  ended, and not to come.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

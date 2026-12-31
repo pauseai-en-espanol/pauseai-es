@@ -14,6 +14,7 @@ import { HomeEditor } from '@/content/HomeEditor';
 import { navigationText } from '@/content/navigation-text';
 import { canPublish, canWriteContent } from '@/content/roles';
 import * as content from '@/content/styles';
+import { TextsLeft } from '@/content/TextsLeft';
 import { isUnavailable } from '@/data';
 import { fill } from '@/fill';
 import { formatInstant } from '@/onboarding/format';
@@ -64,6 +65,7 @@ const HomePage = async () => {
       <Announcer>
         <h1 className={styles.h1}>{t('content.home.title')}</h1>
         <p className={styles.text}>{t('content.home.intro')}</p>
+        <TextsLeft />
         {draft && shown ? <SeeChanges draft={draft} text={changesText} /> : null}
         <HomeEditor
           start={draft?.document ?? emptyHome(t('content.home.name'))}
