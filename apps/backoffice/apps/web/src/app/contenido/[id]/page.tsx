@@ -8,6 +8,7 @@ import { notFound } from 'next/navigation';
 import { ContentEditor } from '@/content/ContentEditor';
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
 import {
+  canTranslate,
   getAgainst,
   getContentItem,
   getContentList,
@@ -67,11 +68,13 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
       </AppShell>
     );
   }
-  const [around, against, items, translations] = await Promise.all([
+  const [around, against, items, translations, translates] = await Promise.all([
     getSiteAround(),
     getAgainst(item, item.draft),
     getContentList(),
     getTranslations(),
+    // Only a translation has anything to ask it for.
+    item.original !== null && canTranslate(),
   ]);
   if (isUnavailable(items)) {
     return (
@@ -186,7 +189,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
             against={against}
             translation={
               original && isTranslationLanguage(language)
-                ? { language, original, madeFrom: original.madeFrom }
+                ? { language, original, madeFrom: original.madeFrom, translates }
                 : null
             }
             around={around}

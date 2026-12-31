@@ -170,8 +170,8 @@ export const BOT_POLICIES: readonly string[] = [];
 
 /**
  * Policies that admit the writing assistant (ADR-0008), as "<table> <policy>": each one names private.assistant_can on
- * purpose. The pages alone: it reads them, adds one, saves versions and adds pictures; it writes no publication or
- * redirect.
+ * purpose. The site's pages, home page, menu and short texts alone: it reads them, adds one, saves drafts and adds
+ * pictures; it writes no publication, redirect or text that visitors see.
  */
 export const ASSISTANT_POLICIES: readonly string[] = [
   'content_images assistant_insert',
@@ -189,4 +189,7 @@ export const ASSISTANT_POLICIES: readonly string[] = [
   'site_navigation_publication assistant_read',
   'site_navigation_revisions assistant_insert',
   'site_navigation_revisions assistant_read',
+  'site_texts assistant_insert',
+  'site_texts assistant_read',
+  'site_texts assistant_update',
 ];

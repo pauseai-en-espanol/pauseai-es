@@ -24,6 +24,7 @@ import { registerCommands } from './telegram/commands.js';
 import { botFailure } from './telegram/failure.js';
 import { unlinked } from './telegram/replies.js';
 import { createBot, webhookUrl } from './telegram/setup.js';
+import { askClaude } from './translating/ask.js';
 
 const config = loadConfig(process.env);
 initErrorTracking(config.sentryDsn);
@@ -193,6 +194,8 @@ const server = buildApp({
     assistantKeys: authPool,
     receipts,
     images,
+    // «Traducir con IA» (ADR-0009), with the key's own limit on what it spends.
+    ask: config.translating && askClaude(config.translating),
     // What the site shows changed: the site drops those pages from its cache (content spec §6).
     refreshSite: config.site?.refreshUrl
       ? siteRefresher({

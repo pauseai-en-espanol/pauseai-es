@@ -32,6 +32,7 @@ const translation = (current: Revision, section?: string): Translation => ({
   language: 'ca',
   original: { id: 'original', path: '/riesgos/propuesta', current },
   madeFrom: null,
+  translates: false,
   section,
 });
 

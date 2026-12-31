@@ -58,3 +58,16 @@ export const bar = css({
 });
 export const actions = css({ display: 'flex', flexWrap: 'wrap', gap: '2', alignItems: 'center' });
 export const count = css({ marginInlineEnd: '2' });
+
+/** «Traducir con IA lo que falta», before the texts. */
+export const translating = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '2',
+  alignItems: 'flex-start',
+  maxWidth: '65ch',
+  marginBlockEnd: '4',
+  '& > p': { margin: '0' },
+});
+/** How it's going, or what came of it. */
+export const translatingSaid = css({ fontWeight: 'semibold', _empty: { display: 'none' } });

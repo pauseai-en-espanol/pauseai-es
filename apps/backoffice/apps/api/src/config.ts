@@ -1,5 +1,7 @@
 import { type Dsn, readDsn } from '@backoffice/observability/dsn';
 
+import type { ClaudeConfig } from './translating/ask.js';
+
 import { readReceiptsKey } from './accounting/receipt-store.js';
 import { readTelegram, type TelegramConfig } from './telegram/config.js';
 
@@ -44,6 +46,8 @@ export interface ApiConfig {
   receipts: ReceiptsConfig | undefined;
   /** The site's pictures' files on the API's volume (content spec §3). Undefined: none can be added or read (503). */
   images: ImagesConfig | undefined;
+  /** «Traducir con IA» (ADR-0009). Undefined: it isn't offered. */
+  translating: ClaudeConfig | undefined;
 }
 
 export interface SiteConfig {
@@ -388,6 +392,23 @@ export const readImages = (env: NodeJS.ProcessEnv): ImagesConfig | undefined => 
   return root === undefined ? undefined : { root };
 };
 
+/** Anthropic's key, for «Traducir con IA» (ADR-0009). Never echoed. */
+export const readTranslating = (env: NodeJS.ProcessEnv): ClaudeConfig | undefined => {
+  const key = env.ANTHROPIC_API_KEY || undefined;
+  const baseUrl = env.ANTHROPIC_BASE_URL || undefined;
+  if (key === undefined) {
+    return undefined;
+  }
+  if (/\s/u.test(key)) {
+    throw new Error('ANTHROPIC_API_KEY has a space or a line break in it');
+  }
+  const url = baseUrl === undefined ? undefined : URL.parse(baseUrl);
+  if (url === null || (url && !['http:', 'https:'].includes(url.protocol))) {
+    throw new Error('ANTHROPIC_BASE_URL must be an http or https URL');
+  }
+  return { key, baseUrl };
+};
+
 /** Reads the API configuration from the environment, failing fast on invalid values. */
 export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
   const port = Number(env.PORT ?? 3001);
@@ -433,5 +454,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
     site: readSite(env),
     receipts: readReceipts(env),
     images: readImages(env),
+    translating: readTranslating(env),
   };
 };

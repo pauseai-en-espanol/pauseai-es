@@ -12,7 +12,7 @@ import {
   WRITTEN_BY,
   type WrittenBy,
 } from '@backoffice/domain/authorship';
-import { type ContentProblem, contentProblems, sectionsOf } from '@backoffice/domain/content';
+import { contentProblems, sectionsOf } from '@backoffice/domain/content';
 import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
 import { creditFrom, MAX_IMAGE_ALT, MAX_IMAGE_CREDIT } from '@backoffice/domain/images';
 import { languageOf, ORIGINAL_LANGUAGE } from '@backoffice/domain/languages';
@@ -28,8 +28,8 @@ import {
   type ContentItem,
   createContent,
   getContent,
+  listContent,
   listLinks,
-  listOriginals,
   type RevisionToSave,
   saveRevision,
 } from '../content/content.js';
@@ -41,10 +41,13 @@ import { type Act, data, onTheSite, text, ToolRefusal } from './answers.js';
 import { registerDocumentTools } from './document-tools.js';
 import { WRITING_GUIDE } from './guide.js';
 import { UPLOAD_MINUTES } from './image-uploads.js';
+import { describeProblems } from './problems.js';
+import { registerTranslationTools } from './translation-tools.js';
 
 /**
  * The writing assistant's tools (ADR-0008): the site's pages and doubts listed, one read, and a draft of either saved;
- * and the pictures there are, to put in one, and another added; and, in document-tools.ts, the home page and the menu.
+ * and the pictures there are, to put in one, and another added; in document-tools.ts, the home page and the menu; and, in
+ * translation-tools.ts, all of it in the site's other languages.
  * Each runs in its person's transaction through the `assistant` channel, so what they may do is the database's
  * policies': nothing here publishes, moves or withdraws, and nothing here says who anyone is.
  */
@@ -55,36 +58,6 @@ export const MAY_WRITE = sql<{
 
 const NOT_ALLOWED =
   "This key's owner no longer writes the site's pages. They need the Redacción or Publicación role in the backoffice.";
-
-const describeProblem = (problem: ContentProblem): string => {
-  switch (problem.kind) {
-    case 'html':
-      return 'HTML is not allowed: write it in Markdown, or leave it out';
-    case 'image':
-      return 'an image is one of list_images, written ![what is seen in it](imagen:<id>)';
-    case 'imageHere':
-      return "there are no images here: one goes in a page's body, or in a doubt's long answer";
-    case 'unknownBlock':
-      return `there is no block called "${problem.name}": use only the ones in this server's instructions`;
-    case 'blockForm':
-      return (
-        `the block "${problem.name}" is written the wrong way: "recuadro", "cita" and "escena" open with ::: and ` +
-        'close with :::, and the others are a single line that starts with ::'
-      );
-    case 'blockHere':
-      return `there are no blocks here: "${problem.name}" goes in a page's body, or in a doubt's long answer`;
-    case 'blockWithin':
-      return `"${problem.name}" goes only within "${problem.other}"`;
-    case 'blockHolds':
-      return `"${problem.name}" has from 1 to ${problem.most} lines of "${problem.other}" in it, and nothing else`;
-    case 'blockAttribute':
-      return `the block "${problem.name}" has a wrong or missing "${problem.attribute}"`;
-  }
-};
-
-/** A body's problems, a line each, for the assistant to put right. */
-export const describeProblems = (problems: readonly ContentProblem[]): string =>
-  problems.map((problem) => `- Line ${problem.line}: ${describeProblem(problem)}.`).join('\n');
 
 const describeLink = ({ kind, path, anchor }: LinkProblem): string => {
   const link = anchor === null ? path : `${path}#${anchor}`;
@@ -309,8 +282,8 @@ export const createAssistantServer = ({
     };
     if (languageOf(path) !== ORIGINAL_LANGUAGE) {
       throw new ToolRefusal(
-        `Nothing was saved: ${path} is an address for a translation, which people write in the backoffice, beside the ` +
-          'page in Spanish.',
+        `Nothing was saved: ${path} is an address for a translation. Save it with save_translation, by the address of ` +
+          'the page in Spanish.',
       );
     }
     const page = await pageAt(trx, path);
@@ -359,12 +332,23 @@ export const createAssistantServer = ({
         'Lists every page of the site, drafts included: its path, its draft’s title, when that was saved, and what ' +
         'visitors see of it ("not shown", "shows the draft" or "shows an earlier version"). Call it first, to see what ' +
         'exists before you write, link to or change a page. A doubt has its theme too, and is saved with save_doubt; ' +
-        'a page that shows doubts has the themes there are, in "doubt_themes".',
+        'a page that shows doubts has the themes there are, in "doubt_themes". "translations" has what a page is ' +
+        'translated to, each at its own address, and whether it says what the Spanish says now; read_translation reads it.',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () =>
       act(async (trx) => {
-        const pages = await listOriginals(trx);
+        const every = await listContent(trx);
+        const pages = every.filter((one) => one.translationOf === null);
+        const translationsOf = (id: string) =>
+          every
+            .filter((one) => one.translationOf === id)
+            .map(({ language, path, published, publishedIsDraft, isBehind }) => ({
+              language,
+              address: path,
+              on_the_site: onTheSite(published, publishedIsDraft),
+              up_to_date: !isBehind,
+            }));
         const themes = new Map(
           (await listDoubtPages(trx)).map((page) => [page.id, page.themes.map(({ name }) => name)]),
         );
@@ -378,6 +362,7 @@ export const createAssistantServer = ({
                 ...(themes.has(page.id) ? { doubt_themes: themes.get(page.id) } : {}),
                 draft_saved_at: page.savedAt,
                 on_the_site: onTheSite(page.published, page.publishedIsDraft),
+                translations: translationsOf(page.id),
               }))
               .sort((a, b) => a.path.localeCompare(b.path)),
           ),
@@ -702,5 +687,6 @@ export const createAssistantServer = ({
   );
 
   registerDocumentTools(server, act, staffOrigin);
+  registerTranslationTools(server, act, staffOrigin);
   return server;
 };

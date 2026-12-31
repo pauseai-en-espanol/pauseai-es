@@ -15,6 +15,8 @@ export interface Translation {
   madeFrom: Revision | null;
   /** The address of its section's own translation, which a new one's starts with. */
   section?: string | undefined;
+  /** Whether «Traducir con IA» is there to be used (ADR-0009). */
+  translates: boolean;
 }
 
 /** What isn't words: a translation has the original's, so nothing is left to translate when it changes. */

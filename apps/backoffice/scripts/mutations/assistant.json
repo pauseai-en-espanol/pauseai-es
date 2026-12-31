@@ -526,5 +526,61 @@
     "new": "compareWords(before, after)",
     "cmd": "pnpm exec vitest run src/content/document-changes.spec.ts",
     "cwd": "apps/web"
+  },
+  {
+    "name": "an assistant makes the site say a short text",
+    "file": "db/migrations/20261231180000_assistant_translates.sql",
+    "old": "WITH CHECK (NOT published AND (SELECT",
+    "new": "WITH CHECK ((SELECT",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an assistant changes a short text visitors see",
+    "file": "db/migrations/20261231180000_assistant_translates.sql",
+    "old": "USING (NOT published AND (SELECT",
+    "new": "USING ((SELECT",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/rls",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "an assistant translates what isn’t the Spanish any more",
+    "file": "apps/api/src/assistant/translation-tools.ts",
+    "old": "if (current.id !== made) {",
+    "new": "if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an assistant’s translation goes over a later one",
+    "file": "apps/api/src/assistant/translation-tools.ts",
+    "old": "if ((translation?.draft.id ?? null) !== base) {",
+    "new": "if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an assistant’s translation doesn’t say the AI made it",
+    "file": "apps/api/src/assistant/translation-tools.ts",
+    "old": "translated: 'ai' }",
+    "new": "translated: null }",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an assistant isn’t told of a link it lost",
+    "file": "apps/api/src/assistant/translation-tools.ts",
+    "old": "...(differs.length === 0 ? {} : { differs })",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an assistant saves texts the site doesn’t say",
+    "file": "apps/api/src/assistant/translation-tools.ts",
+    "old": "if (lost) {",
+    "new": "if (false) {",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
+    "cwd": "apps/api"
   }
 ]

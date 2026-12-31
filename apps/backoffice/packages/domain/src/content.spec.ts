@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { contentProblems, inSectionOrder, MAX_LAYERS, sectionBlock } from './content.js';
+import {
+  contentProblems,
+  inSectionOrder,
+  MAX_LAYERS,
+  partsChanged,
+  sectionBlock,
+} from './content.js';
 
 const IMAGE = 'imagen:0193b3c2-0000-7000-8000-000000000001';
 
@@ -255,5 +261,70 @@ describe('a section’s pages (content spec §3b)', () => {
     const block = sectionBlock([race, news, work]);
     expect(block).toBe('::subpaginas{orden="la-carrera, noticias-falsas, empleo"}');
     expect(contentProblems(block)).toEqual([]);
+  });
+});
+
+describe('partsChanged (content spec §3f)', () => {
+  const ORIGINAL = [
+    '# La propuesta',
+    '',
+    'Pedimos [una pausa](/pausa), como dice [el informe](https://ejemplo.test/informe).',
+    '',
+    `![Una pancarta](${IMAGE} "En [la plaza](https://ejemplo.test/plaza)")`,
+    '',
+    ':::recuadro{titulo="Qué es"}',
+    'Un tratado.',
+    ':::',
+    '',
+    '::subpaginas{orden="empleo, carrera"}',
+  ].join('\n');
+
+  it('takes a translation with everything of its original’s, said in another order', () => {
+    const translation = [
+      '# La proposta',
+      '',
+      'Com diu [l’informe](https://ejemplo.test/informe), demanem [una pausa](/pausa).',
+      '',
+      `![Una pancarta que ho demana](${IMAGE} "A [la plaça](https://ejemplo.test/plaza)")`,
+      '',
+      ':::recuadro{titulo="Què és"}',
+      'Un tractat.',
+      ':::',
+      '',
+      '::subpaginas{orden="empleo, carrera"}',
+    ].join('\n');
+    expect(partsChanged(ORIGINAL, translation)).toEqual({ missing: [], added: [] });
+  });
+
+  it('says what a translation lost, changed or made up', () => {
+    const translation = [
+      '## La proposta',
+      '',
+      'Demanem [una pausa](/ca/pausa), com diu [l’informe](https://ejemplo.test/informe).',
+      'I [una altra vegada](https://ejemplo.test/informe).',
+      '',
+      ':::recuadro',
+      'Un tractat.',
+      ':::',
+      '',
+      '::subpaginas{orden="feina, cursa"}',
+    ].join('\n');
+    expect(partsChanged(ORIGINAL, translation)).toEqual({
+      missing: [
+        '#',
+        '/pausa',
+        IMAGE,
+        'https://ejemplo.test/plaza',
+        ':::recuadro titulo',
+        '::subpaginas orden="empleo, carrera"',
+      ],
+      added: [
+        '##',
+        '/ca/pausa',
+        'https://ejemplo.test/informe',
+        ':::recuadro',
+        '::subpaginas orden="feina, cursa"',
+      ],
+    });
   });
 });

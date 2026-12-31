@@ -6,7 +6,7 @@ import { onboardingErrors } from '@/onboarding/text';
 
 import { imagesText } from './images-text';
 import { linkTargetText } from './link-target-text';
-import { translationText } from './translation-text';
+import { translatingText, translationText } from './translation-text';
 
 /**
  * Every word the content's client components use, built once by the server page. Those with values of their own keep
@@ -258,6 +258,7 @@ export const contentText = (t: Translator) => {
       languagePath: t('content.translation.errors.languagePath'),
     },
     translation: translationText(t),
+    translating: translatingText(t),
     images: imagesText(t),
     move: {
       title: t('content.move.title'),

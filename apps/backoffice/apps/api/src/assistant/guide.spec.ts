@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { HOME_BLOCKS } from './document-tools.js';
 import { WRITING_GUIDE } from './guide.js';
-import { describeProblems } from './tools.js';
+import { describeProblems } from './problems.js';
 
 describe('the writing guide', () => {
   it('shows every block of the site, with every one of its attributes', () => {

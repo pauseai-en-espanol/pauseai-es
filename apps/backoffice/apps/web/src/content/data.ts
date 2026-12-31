@@ -8,7 +8,7 @@ import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 
 import { getFromApi } from '@/api';
-import { isUnavailable, readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
+import { isRecord, isUnavailable, readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
 import { forwardedRequest, PAGE_OF } from '@/session';
 
 import type { PageCard } from './navigation-draft';
@@ -87,6 +87,14 @@ export const getRedirects = () => readFromApi('/api/redirects', parseRedirects);
 
 /** Idiomas de la web: which it's offered in, of those there can be translations to. */
 export const getOfferedLanguages = () => readFromApi('/api/languages', parseOfferedLanguages);
+
+/** Whether «Traducir con IA» is there to be used (ADR-0009); not, where the API doesn't say. */
+export const canTranslate = async (): Promise<boolean> => {
+  const answer = await readFromApi('/api/translating', (body) =>
+    isRecord(body) && typeof body.available === 'boolean' ? { is: body.available } : undefined,
+  );
+  return !isUnavailable(answer) && answer.is;
+};
 
 /** What the site says besides its pages, and its translations to a language. */
 export const getShortTexts = (language: TranslationLanguage) =>

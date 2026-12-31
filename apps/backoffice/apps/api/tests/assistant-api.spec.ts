@@ -257,6 +257,9 @@ afterAll(async () => {
       [accounts],
     );
   }
+  await superuser.query('DELETE FROM app.site_texts WHERE created_by = ANY($1::uuid[])', [
+    accounts,
+  ]);
   await superuser.query('DELETE FROM app.site_feeds WHERE created_by = ANY($1::uuid[])', [
     accounts,
   ]);
@@ -488,7 +491,7 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     await writer.who.send('DELETE', `/api/assistant/keys/${mine.id}`);
   });
 
-  it('are ten, and none publishes', async () => {
+  it('are fourteen, and none publishes', async () => {
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name).sort()).toEqual([
       'add_image',
@@ -497,10 +500,14 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
       'read_home',
       'read_menu',
       'read_page',
+      'read_texts',
+      'read_translation',
       'save_doubt',
       'save_draft',
       'save_home',
       'save_menu',
+      'save_texts',
+      'save_translation',
     ]);
     expect(client.getInstructions()).toContain('::formulario-inscripcion');
   });
@@ -658,7 +665,7 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     ).toBe(true);
   });
 
-  it('leave the translations to people', async () => {
+  it('keep a translation apart from the page it’s of', async () => {
     const original = await pageByHand(writer, freshPath());
     const path = `/ca${freshPath()}`;
     const added = await writer.who.send('POST', `/api/content/${original.id}/translations`, {
@@ -671,7 +678,17 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     });
     expect(added.statusCode, added.body).toBe(201);
     const { revisionId } = added.json<{ revisionId: string }>();
-    expect((await call(client, 'list_pages')).text).not.toContain(path);
+    const listed = JSON.parse((await call(client, 'list_pages')).text) as {
+      path: string;
+      translations: unknown[];
+    }[];
+    expect(listed.some((one) => one.path === path)).toBe(false);
+    expect(listed.flatMap((one) => one.translations)).toContainEqual({
+      language: 'ca',
+      address: path,
+      on_the_site: 'not shown',
+      up_to_date: true,
+    });
     for (const [to, base] of [
       [path, revisionId],
       [`/ca${freshPath()}`, null],
@@ -679,7 +696,7 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
       const refused = await call(client, 'save_draft', draft(to, { base_revision: base }));
       expect([refused.refused, refused.text]).toEqual([
         true,
-        expect.stringContaining('address for a translation'),
+        expect.stringContaining('save_translation'),
       ]);
     }
   });
@@ -1149,6 +1166,235 @@ describe('the home page and the menu, to an assistant (ADR-0008)', () => {
     await superuser.query('UPDATE app.staff SET active = false WHERE user_id = $1', [leaving.id]);
     await expect(call(theirs, 'read_menu')).rejects.toThrow();
     await theirs.close();
+  });
+});
+
+describe('the site’s other languages, to an assistant (ADR-0008)', () => {
+  let client: Connected;
+  beforeAll(async () => {
+    client = await connect((await addKey(writer, 'Idiomas')).key);
+  });
+  afterAll(() => client.close());
+
+  interface About {
+    original_revision: string;
+    language_notes: string;
+    translation: { address: string; draft_revision: string; up_to_date: boolean } | null;
+  }
+  const read = async (path: string, language = 'ca') => {
+    const answer = await call(client, 'read_translation', { path, language });
+    expect(answer.refused, answer.text).toBe(false);
+    return {
+      about: JSON.parse(answer.parts[0] ?? '') as About,
+      text: answer.parts.slice(1).join('\n'),
+    };
+  };
+  const inCatalan = (path: string, overrides: Record<string, unknown> = {}) => ({
+    path,
+    language: 'ca',
+    address: `/ca${freshPath()}`,
+    title: 'Pàgina a mà',
+    body: 'Escrita al backoffice.',
+    base_revision: null,
+    ...overrides,
+  });
+
+  it('give a page to translate, and take its translation as a draft the AI made', async () => {
+    const path = freshPath();
+    const { id, revisionId } = await pageByHand(publisher, path, {
+      authorship: { written: 'people', translated: null },
+    });
+    const { about, text } = await read(path);
+    expect(about).toMatchObject({
+      kind: 'page',
+      original_revision: revisionId,
+      spanish: { title: 'Página a mano', description: null },
+      translation: null,
+    });
+    expect(about.language_notes).toContain('Valencian');
+    expect(text).toBe('<body_in_spanish>\nEscrita en el backoffice.\n</body_in_spanish>');
+
+    const refreshes = refreshed.length;
+    const added = await call(
+      client,
+      'save_translation',
+      inCatalan(path, { original_revision: revisionId }),
+    );
+    expect(added.refused, added.text).toBe(false);
+    const { translations } = (await publisher.who.send('GET', `/api/content/${id}`)).json<{
+      translations: { id: string }[];
+    }>();
+    expect(translations).toMatchObject([
+      {
+        language: 'ca',
+        title: 'Pàgina a mà',
+        published: false,
+        isBehind: false,
+        authorship: { written: 'people', translated: 'ai' },
+      },
+    ]);
+    expect(saved(added.text).review_at).toBe(
+      `${STAFF_ORIGIN}/contenido/${translations[0]?.id ?? ''}`,
+    );
+    expect(refreshed).toHaveLength(refreshes);
+  });
+
+  it('show what changed in Spanish since, and take the next version from it', async () => {
+    const path = freshPath();
+    const first = await pageByHand(publisher, path);
+    const show = (revisionId: string) =>
+      publisher.who.send('POST', `/api/content/${first.id}/publish`, { revisionId });
+    await show(first.revisionId);
+    const translation = inCatalan(path, { original_revision: first.revisionId });
+    const { draft_revision: base } = saved(
+      (await call(client, 'save_translation', translation)).text,
+    );
+    const next = await publisher.who.send('POST', `/api/content/${first.id}/revisions`, {
+      title: 'Página a mano',
+      body: 'Escrita y [corregida](/pausa).',
+    });
+    const { revisionId } = next.json<{ revisionId: string }>();
+    // A draft in Spanish is nothing to translate until the site shows it.
+    expect((await read(path)).about.translation).toMatchObject({ up_to_date: true });
+    await show(revisionId);
+    const behind = await read(path);
+    expect(behind.about).toMatchObject({
+      original_revision: revisionId,
+      translation: { up_to_date: false, draft_revision: base, address: translation.address },
+    });
+    expect(behind.text).toContain('Escrita y [corregida](/pausa).');
+    expect(behind.text).toContain(
+      '<body_in_spanish_it_was_made_from>\nEscrita en el backoffice.\n',
+    );
+
+    const save = (overrides: Record<string, unknown>) =>
+      call(client, 'save_translation', {
+        ...inCatalan(path, { base_revision: base, original_revision: revisionId }),
+        address: undefined,
+        ...overrides,
+      });
+    // Not from what it was, nor over what somebody saved, nor to another address.
+    for (const [wrong, why] of [
+      [{ original_revision: first.revisionId }, 'has changed since'],
+      [{ base_revision: null }, 'newer draft'],
+      [{ address: `/ca${freshPath()}` }, 'can’t change that'],
+      [{ body: '<b>Escrita</b>' }, 'HTML'],
+    ] as const) {
+      const refused = await save(wrong);
+      expect([refused.refused, refused.text]).toEqual([true, expect.stringContaining(why)]);
+    }
+    const lost = JSON.parse((await save({ body: 'Escrita i corregida.' })).text) as {
+      draft_revision: string;
+      differs: string[];
+    };
+    expect(lost.differs).toEqual([expect.stringContaining('/pausa')]);
+    const right = await save({
+      base_revision: lost.draft_revision,
+      body: 'Escrita i [corregida](/pausa).',
+    });
+    expect(right.refused, right.text).toBe(false);
+    expect(right.text).not.toContain('differs');
+    expect((await read(path)).about.translation).toMatchObject({ up_to_date: true });
+  });
+
+  it('take a doubt’s with its own fields, under the theme it has', async () => {
+    const page = freshPath();
+    const { id } = await pageByHand(publisher, page, { body: '::dudas' });
+    const theme = await publisher.who.send('POST', '/api/doubts/themes', {
+      pageId: id,
+      name: 'Tema de prueba',
+    });
+    expect(theme.statusCode, theme.body).toBe(201);
+    const path = `${page}/una`;
+    const added = await call(client, 'save_doubt', doubtDraft(path));
+    expect(added.refused, added.text).toBe(false);
+    const { about } = await read(path, 'gl');
+    expect(about).toMatchObject({
+      kind: 'doubt',
+      spanish: { title: '¿Una duda de prueba?', answer: 'Una respuesta de prueba.' },
+    });
+    const galician = {
+      path,
+      language: 'gl',
+      address: `/gl${path}`,
+      title: 'Unha dúbida de proba?',
+      claim: 'É unha dúbida.',
+      sources: 'De aí.',
+      body: '',
+      original_revision: about.original_revision,
+      base_revision: null,
+    };
+    const without = await call(client, 'save_translation', galician);
+    expect([without.refused, without.text]).toEqual([
+      true,
+      expect.stringContaining('short answer'),
+    ]);
+    const whole = await call(client, 'save_translation', { ...galician, answer: 'Unha resposta.' });
+    expect(whole.refused, whole.text).toBe(false);
+    const item = saved(whole.text).review_at.split('/').at(-1) ?? '';
+    expect((await publisher.who.send('GET', `/api/content/${item}`)).json()).toMatchObject({
+      kind: 'doubt',
+      language: 'gl',
+      draft: {
+        doubt: { theme: 'Tema de prueba', answer: 'Unha resposta.', claim: 'É unha dúbida.' },
+      },
+    });
+  });
+
+  it('need a page in Spanish, and an address in its language', async () => {
+    const path = freshPath();
+    const { revisionId } = await pageByHand(writer, path);
+    const none = await call(client, 'read_translation', { path: freshPath(), language: 'ca' });
+    expect([none.refused, none.text]).toEqual([
+      true,
+      expect.stringContaining('nothing in Spanish'),
+    ]);
+    for (const address of [undefined, freshPath(), `/gl${freshPath()}`]) {
+      const refused = await call(
+        client,
+        'save_translation',
+        inCatalan(path, { address, original_revision: revisionId }),
+      );
+      expect([refused.refused, refused.text]).toEqual([true, expect.stringContaining('/ca/')]);
+    }
+  });
+
+  it('give the short texts, and take only the site’s, as drafts, over nobody’s later words', async () => {
+    const texts = async () =>
+      (
+        JSON.parse((await call(client, 'read_texts', { language: 'eu' })).text) as {
+          texts: { spanish: string; draft: string | null; published: boolean }[];
+        }
+      ).texts;
+    const one = (await texts()).find(({ draft: said }) => said === null);
+    expect(one).toMatchObject({ published: false });
+    const spanish = one?.spanish ?? '';
+    const save = (text: string, was: string | null, of = spanish) =>
+      call(client, 'save_texts', { language: 'eu', texts: [{ spanish: of, text, was }] });
+    const added = await save('Proba', null);
+    expect(added.refused, added.text).toBe(false);
+    expect(JSON.parse(added.text)).toEqual({
+      saved: 1,
+      review_at: `${STAFF_ORIGIN}/contenido/idiomas/eu`,
+    });
+    expect((await texts()).find((now) => now.spanish === spanish)).toMatchObject({
+      draft: 'Proba',
+      published: false,
+    });
+    const late = await save('Beste bat', null);
+    expect([late.refused, late.text]).toEqual([
+      true,
+      expect.stringContaining('someone has changed'),
+    ]);
+    const next = await save('Beste bat', 'Proba');
+    expect(next.refused, next.text).toBe(false);
+    const other = await save('Datuak', null, 'Los datos de alguien');
+    expect([other.refused, other.text]).toEqual([true, expect.stringContaining('doesn’t say')]);
+    const { rows } = await superuser.query(
+      'SELECT text, published FROM app.site_texts WHERE created_by = $1',
+      [writer.id],
+    );
+    expect(rows).toEqual([{ text: 'Beste bat', published: false }]);
   });
 });
 

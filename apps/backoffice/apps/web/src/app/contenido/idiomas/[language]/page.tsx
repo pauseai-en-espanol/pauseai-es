@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getOfferedLanguages, getShortTexts } from '@/content/data';
+import { canTranslate, getOfferedLanguages, getShortTexts } from '@/content/data';
 import { canPublish, canWriteContent } from '@/content/roles';
 import { textGroups } from '@/content/short-texts';
 import { ShortTextsEditor } from '@/content/ShortTextsEditor';
@@ -47,7 +47,11 @@ const ShortTextsPage = async ({ params }: Props) => {
       </AppShell>
     );
   }
-  const [texts, offered] = await Promise.all([getShortTexts(language), getOfferedLanguages()]);
+  const [texts, offered, translates] = await Promise.all([
+    getShortTexts(language),
+    getOfferedLanguages(),
+    canTranslate(),
+  ]);
   if (isUnavailable(texts) || isUnavailable(offered)) {
     return (
       <AppShell me={me}>
@@ -75,6 +79,7 @@ const ShortTextsPage = async ({ params }: Props) => {
           language={language}
           groups={textGroups(texts)}
           canPublish={canPublish(me)}
+          translates={translates}
           text={shortTextsText(t)}
         />
       </Announcer>

@@ -34,6 +34,46 @@ export const translationText = (t: Translator) => {
   };
 };
 
+/** The words of «Traducir con IA» (ADR-0009). */
+export const translatingText = (t: Translator) => {
+  const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
+  const w = 'content.translating' as const;
+  return {
+    whole: t(`${w}.whole`),
+    wholeHint: t(`${w}.wholeHint`),
+    update: t(`${w}.update`),
+    updateHint: t(`${w}.updateHint`),
+    question: t(`${w}.question`),
+    confirm: t(`${w}.confirm`),
+    cancel: t(`${w}.cancel`),
+    working: t(`${w}.working`),
+    done: t(`${w}.done`),
+    updated: t(`${w}.updated`),
+    differs: t(`${w}.differs`),
+    late: t(`${w}.late`),
+    putAnyway: t(`${w}.putAnyway`),
+    leaveIt: t(`${w}.leaveIt`),
+    undo: t(`${w}.undo`),
+    undone: t(`${w}.undone`),
+    missing: t(`${w}.missing`),
+    missingHint: t(`${w}.missingHint`),
+    filledOne: t(`${w}.filledOne`),
+    filled: raw(`${w}.filled`),
+    filledNone: t(`${w}.filledNone`),
+    errors: {
+      ...onboardingErrors(t),
+      busy: t(`${w}.errors.busy`),
+      failed: t(`${w}.errors.failed`),
+      refused: t(`${w}.errors.refused`),
+      spent: t(`${w}.errors.spent`),
+      unfit: t(`${w}.errors.unfit`),
+      noTranslator: t(`${w}.errors.noTranslator`),
+      tooMany: t(`${w}.errors.tooMany`),
+      gone: t(`${w}.errors.gone`),
+    },
+  };
+};
+
 export const languageNames = (t: Translator): Record<TranslationLanguage, string> =>
   Object.fromEntries(
     TRANSLATION_LANGUAGES.map((language) => [language, languageName(t, language)]),
@@ -82,6 +122,7 @@ export const shortTextsText = (t: Translator) => {
     publishedNow: t(`${w}.publishedNow`),
     nothing: t(`${w}.nothing`),
     onlyPublishers: t(`${w}.onlyPublishers`),
+    translating: translatingText(t),
     leave: t('content.editor.leave'),
     errors: {
       ...onboardingErrors(t),

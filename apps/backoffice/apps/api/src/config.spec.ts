@@ -9,6 +9,7 @@ import {
   readMailing,
   readReceipts,
   readSite,
+  readTranslating,
 } from './config.js';
 
 describe('readImages (content spec §3)', () => {
@@ -16,6 +17,31 @@ describe('readImages (content spec §3)', () => {
     expect(readImages({})).toBeUndefined();
     expect(readImages({ IMAGES_ROOT: '/data/images' })).toEqual({ root: '/data/images' });
     expect(() => readImages({ IMAGES_ROOT: 'data' })).toThrow('absolute');
+  });
+});
+
+describe('readTranslating (ADR-0009)', () => {
+  it('is off without a key, and asks Anthropic unless told where else', () => {
+    expect(readTranslating({})).toBeUndefined();
+    expect(readTranslating({ ANTHROPIC_BASE_URL: 'http://127.0.0.1:4209' })).toBeUndefined();
+    expect(readTranslating({ ANTHROPIC_API_KEY: 'una-clave' })).toEqual({ key: 'una-clave' });
+    expect(
+      readTranslating({
+        ANTHROPIC_API_KEY: 'una-clave',
+        ANTHROPIC_BASE_URL: 'http://127.0.0.1:4209',
+      }),
+    ).toEqual({ key: 'una-clave', baseUrl: 'http://127.0.0.1:4209' });
+  });
+
+  it('refuses a key pasted with something else, without echoing it, and an address that isn’t one', () => {
+    expect(() => readTranslating({ ANTHROPIC_API_KEY: 'una clave' })).toThrow(
+      /^ANTHROPIC_API_KEY has a space or a line break in it$/u,
+    );
+    for (const url of ['127.0.0.1:4209', 'ftp://ejemplo.test']) {
+      expect(() => readTranslating({ ANTHROPIC_API_KEY: 'k', ANTHROPIC_BASE_URL: url })).toThrow(
+        'ANTHROPIC_BASE_URL',
+      );
+    }
   });
 });
 

@@ -9,7 +9,8 @@ PauseAI España's backoffice: the onboarding and outreach pipelines, for a singl
 
 - Scope and constraints: `docs/BRIEF.md` (source of truth)
 - Decisions: `docs/adr/` (0001 hosting, 0002 authorization and data protection, 0003 stack, 0004 Telegram bot,
-  0005 Airtable intake (withdrawn), 0006 accounting, 0007 emails to members, 0008 writing assistant)
+  0005 Airtable intake (withdrawn), 0006 accounting, 0007 emails to members, 0008 writing assistant,
+  0009 translating with Claude)
 - Milestones, decisions taken and open: `docs/PLAN.md` · Specs (onboarding, outreach, accounting, data model,
   personal data, content, member emails): `docs/spec/`
 - Operations: `docs/runbooks/` (first admin, lost authenticator, deploying)
@@ -35,8 +36,8 @@ PauseAI España's backoffice: the onboarding and outreach pipelines, for a singl
 - **The bot is closed by default** (ADR-0004): it may do only what a policy opens to `bot_can`, and it never shows
   or keeps contact details.
 - **The writing assistant is closed by default** (ADR-0008): it may do only what a policy opens to `assistant_can`,
-  which is the site's pages, doubts, home page and menu as drafts, and adding pictures for them. It never publishes,
-  and never reaches anything about anyone.
+  which is the site's pages, doubts, home page and menu, and their translations, as drafts, and adding pictures for them.
+  It never publishes, and never reaches anything about anyone.
 - **Nothing sends on its own:** no WhatsApp message and no outreach email leaves without a person pressing send, and
   an email to members only when an admin presses send (BRIEF, non-goals; ADR-0007).
 - **Accessibility:** WCAG 2.2 AA; stages and states are never shown by colour alone.

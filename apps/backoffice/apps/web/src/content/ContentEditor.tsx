@@ -46,6 +46,8 @@ import { SITE_PATH } from './path';
 import { SiteSize } from './SiteFrame';
 import * as styles from './styles';
 import { type ContentText, problemText } from './text';
+import { TranslateWithAI } from './TranslateWithAI';
+import { askForPage, type Texts } from './translating';
 import { startOf, stillInSpanish, type Translation, wordChanges } from './translation';
 import {
   OriginalChanges,
@@ -227,6 +229,32 @@ export const ContentEditor = ({
           order,
         ).flatMap((page) => page.cover ?? []);
 
+  /** «Traducir con IA» (ADR-0009): what it fills, and what goes back with it when it's undone. */
+  const translatable = {
+    texts: {
+      title,
+      description,
+      claim: doubt.claim,
+      answer: doubt.answer,
+      body,
+      sources: doubt.sources,
+      keywords: doubt.keywords,
+    } satisfies Texts,
+    translated: authorship.translated,
+    isUpToDate,
+  };
+  const isBehind = originalChanges.length > 0;
+  const fillWith = ({ texts, translated, isUpToDate: is }: typeof translatable) => {
+    const { title: nextTitle, description: nextDescription, body: nextBody, ...ofTheDoubt } = texts;
+    setStopped(undefined);
+    changeTitle(nextTitle);
+    setDescription(nextDescription);
+    setBody(nextBody);
+    setDoubt({ ...doubt, ...ofTheDoubt });
+    setAuthorship({ ...authorship, translated });
+    setUpToDate(is);
+  };
+
   const problems = contentProblems(body);
   const ofDoubt = isDoubt ? doubtProblems(doubtOf(doubt)) : {};
   const errorId = `${base}-error`;
@@ -391,6 +419,32 @@ export const ContentEditor = ({
               text={text}
             />
           )}
+          {translation?.translates && now ? (
+            <TranslateWithAI
+              id={`${base}-ia`}
+              isUpdate={isBehind && !isUpToDate}
+              isReplacing={item !== null || isBegun}
+              now={translatable}
+              ask={(isWanted) =>
+                askForPage(
+                  {
+                    language: translation.language,
+                    originalId: translation.original.id,
+                    originalRevisionId: now.id,
+                    ...(isBehind && !isUpToDate && madeFrom
+                      ? {
+                          update: { madeFromId: madeFrom.id, translation: translatable.texts },
+                        }
+                      : {}),
+                  },
+                  isWanted,
+                )
+              }
+              onTexts={(texts) => fillWith({ texts, translated: 'ai', isUpToDate: isBehind })}
+              onUndo={fillWith}
+              text={text.translating}
+            />
+          ) : null}
           <div className={isDoubt && !translation ? undefined : styles.head}>
             <div className={styles.fields}>
               {item ? null : (

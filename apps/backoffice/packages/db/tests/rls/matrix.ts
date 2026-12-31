@@ -1420,15 +1420,16 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: 'a short text someone is translating',
         where: `id = ${quote(CONTENT.text)}`,
-        select: CONTENT_STAFF,
-        update: { set: "text = 'La carta'", rule: CONTENT_STAFF },
+        select: PAGES,
+        update: { set: "text = 'La carta'", rule: PAGES },
+        // Taking it away is a person's.
         delete: CONTENT_STAFF,
       },
       {
         // The site says it at once.
         id: 'a short text as the site says it',
         where: `id = ${quote(CONTENT.textShown)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: "text = 'La carta'", rule: PUBLISHERS },
         delete: PUBLISHERS,
       },
@@ -1436,7 +1437,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         // Otherwise Redacción would publish its own (no grant).
         id: 'a short text made the site’s',
         where: `id = ${quote(CONTENT.text)}`,
-        select: CONTENT_STAFF,
+        select: PAGES,
         update: { set: 'published = true', rule: NOBODY },
       },
     ],
@@ -1444,7 +1445,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
       {
         id: 'a short text in Galician',
         sql: `INSERT INTO app.site_texts (language, spanish, text) VALUES ('gl', 'Menú', 'O menú')`,
-        rule: CONTENT_STAFF,
+        rule: PAGES,
       },
       {
         id: 'a short text for the site to say',

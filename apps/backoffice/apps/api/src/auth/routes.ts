@@ -9,6 +9,7 @@ import type { ReceiptStore } from '../accounting/receipt-store.js';
 import type { CensusConfig } from '../config.js';
 import type { ImageStore } from '../content/image-store.js';
 import type { FetchPublic } from '../feeds/fetch.js';
+import type { Ask } from '../translating/ask.js';
 import type { PasswordLinks } from './password-links.js';
 
 import { accountingRoutes } from '../accounting/routes.js';
@@ -28,6 +29,7 @@ import { type InvitationSender } from '../staff/invitations.js';
 import { staffDataRoutes } from '../staff/routes.js';
 import { staffSelf } from '../staff/staff.js';
 import { type TelegramLinking, telegramLinkRoutes } from '../telegram/linking.js';
+import { translatingRoutes } from '../translating/routes.js';
 import { type Auth, AUTH_BASE_PATH, TWO_FACTOR_COOKIE, VISITOR_ADDRESS_HEADER } from './auth.js';
 import { invitationRoutes } from './invitation-routes.js';
 import { type InvitedAccounts } from './invited-accounts.js';
@@ -167,6 +169,8 @@ export interface StaffApiOptions {
   receipts?: ReceiptStore | undefined;
   /** The site's pictures' files on the API's volume (content spec §3); without them, none can be added or read. */
   images?: ImageStore | undefined;
+  /** Who translates the site's texts when asked to (ADR-0009); without it, it isn't offered. */
+  ask?: Ask | undefined;
   /** Tells the site what it shows has changed (content spec §6); without it, its cache runs out on its own. */
   refreshSite?: RefreshSite | undefined;
   /** The way out to what the site shows from elsewhere (content spec §3c). */
@@ -195,6 +199,7 @@ export const staffApiRoutes =
     assistantKeys,
     receipts,
     images,
+    ask,
     refreshSite,
     fetchPublic = publicFetcher(),
     mailings,
@@ -520,6 +525,16 @@ export const staffApiRoutes =
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),
         refreshSite,
+      }),
+    );
+
+    // «Traducir con IA» (translating/routes.ts): the same people.
+    await scope.register(
+      translatingRoutes({
+        app,
+        staffOrigin,
+        actorFor: async (request) => actorOf(await findSession(request)),
+        ask,
       }),
     );
 

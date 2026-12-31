@@ -1281,6 +1281,15 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   by where they are, so moving an entry or reusing a sentence asks for nothing. Claude's: a piece changes language whole
   or not at all; a text that changes offers what it was translated as; and a notice ended before its time is said to have
   ended, and not to come.
+- **R142. «Traducir con IA»** (Dani, 2026-12-31, of automatic translations: "maybe offered but overrideable", and "go
+  for it" to the proposal; pauseai-es ADR-0005, point 5; [ADR-0009](adr/0009-translating-with-claude.md); content spec
+  §3f). Claude's: it fills the editor instead of saving a draft, so nothing is kept that nobody has looked at, and it can
+  be undone; bringing one up to date replaces only the pieces Claude names, checked by the code, so it can't reword what
+  people wrote; and the key has a monthly limit in the Console and the API one of its own, 120 an hour.
+- **R143. The writing assistant translates too** (pauseai-es ADR-0005, point 5; ADR-0008, amended; content spec §3f):
+  four more tools, to read a page beside its translation and save it, and the same of the short texts. Claude's: a
+  translation can only be made from what the site shows in Spanish now, so nothing is marked as up to date by mistake;
+  its address is chosen once, as a page's; and it may write a short text's draft but not take one away.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

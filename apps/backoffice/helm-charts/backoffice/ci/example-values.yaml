@@ -45,6 +45,8 @@ backoffice-api:
     enabled: true
     storageClass: example-storage
     annotations: { example.test/volume-type: local }
+  translating:
+    keySecret: { name: backoffice-anthropic }
   networkPolicy:
     enabled: true
     gateways:

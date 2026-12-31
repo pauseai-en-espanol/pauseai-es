@@ -23,13 +23,13 @@
 {{- if and $site.namespace (not $site.podLabels) }}
 {{- fail "networkPolicy.site.podLabels is required with its namespace: without them every pod there reaches the site port" }}
 {{- end }}
-{{- $internet := or .Values.telegram.enabled .Values.feeds.enabled }}
+{{- $internet := or .Values.telegram.enabled .Values.feeds.enabled .Values.translating.keySecret.name }}
 # The API's pods (ADR-0001, network policies): requests to the staff port only from the gateways' Envoy pods (the staff
 # host's /api and /telegram/webhook) and the web app's pods (its server-side calls), to the forms port only from the
 # forms app's pods (the census, ADR-0002 §7), and to the site port only from the site's pods when set (content spec
 # §6), so a forms or site pod taken over reaches neither sign-in nor the staff routes; out only to the database, DNS,
 # error tracking, mail and the site's refresh route when set, and the internet on 443 while the bot is
-# on (Telegram) or the site's feeds are (content spec §3c). The kubelet's probes come from the node, which Cilium always admits.
+# on (Telegram), the site's feeds are (content spec §3c) or «Traducir con IA» is (ADR-0009). The kubelet's probes come from the node, which Cilium always admits.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

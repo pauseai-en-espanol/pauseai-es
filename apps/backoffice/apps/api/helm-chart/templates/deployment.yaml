@@ -103,6 +103,14 @@ spec:
                   name: {{ .Values.telegram.secret.name }}
                   key: {{ .Values.telegram.secret.webhookSecretKey }}
             {{- end }}
+            {{- if .Values.translating.keySecret.name }}
+            # «Traducir con IA» (ADR-0009).
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.translating.keySecret.name }}
+                  key: {{ .Values.translating.keySecret.key }}
+            {{- end }}
             {{- if or .Values.publicDatabaseUrlSecret.name .Values.formsTokenSecret.name }}
             # The forms app's routes (ADR-0002 §7) take both or neither (apps/api/src/config.ts), so one without the
             # other fails here: the census form's role, and the secret the forms app sends with every call.

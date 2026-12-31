@@ -10,6 +10,7 @@ import {
   textsToSend,
   valueOf,
   withEdit,
+  withTranslations,
 } from './short-texts';
 
 const unit = (texts: string[], more: Partial<TextUnit> = {}): TextUnit => ({
@@ -83,6 +84,24 @@ describe('what is written in it', () => {
     // Once it's saved and read again, there's nothing left to save.
     expect([...stillEdited(edits, [dona, row('Actúa', 'Actua')])]).toEqual([]);
     expect([...stillEdited(edits, [dona, actua]).keys()]).toEqual(['Actúa']);
+  });
+
+  it('takes what «Traducir con IA» gives only where it’s still empty', () => {
+    const edits = withEdit(none, actua, 'Fes alguna cosa');
+    const riesgos = row('Riesgos', null);
+    const given = new Map([
+      ['Dona', 'Fes un donatiu'],
+      ['Actúa', 'Actua'],
+      ['Riesgos', 'Riscos'],
+      ['Otra', 'Altra'],
+    ]);
+    const after = withTranslations(edits, [dona, actua, riesgos], given);
+    expect([dona, actua, riesgos].map((one) => valueOf(one, after))).toEqual([
+      'Dona',
+      'Fes alguna cosa',
+      'Riscos',
+    ]);
+    expect(after.has('Otra')).toBe(false);
   });
 
   it('is published with all that was only saved, and taken off where it’s empty', () => {

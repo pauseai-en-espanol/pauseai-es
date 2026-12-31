@@ -200,6 +200,54 @@ export const contentProblems = (body: string, blocks = true): ContentProblem[] =
   return problems;
 };
 
+/** What a block is told in words, which a translation has in its own; the rest is names, numbers and addresses. */
+const IN_WORDS: ReadonlySet<string> = new Set(['titulo', 'fuente', 'descripcion']);
+
+/** What of a body isn't words: how deep its headings are, where its links lead, its pictures and its blocks. */
+const partsOf = (body: string): string[] => {
+  const parts: string[] = [];
+  visit(parseContent(body), (node) => {
+    if (node.type === 'heading') {
+      parts.push('#'.repeat(node.depth));
+    } else if (node.type === 'link' || node.type === 'definition' || node.type === 'image') {
+      parts.push(node.url);
+      if (node.type === 'image') {
+        parts.push(...partsOf(node.title ?? ''));
+      }
+    } else if (node.type === 'containerDirective' || node.type === 'leafDirective') {
+      const given = Object.entries(node.attributes ?? {})
+        .map(([name, value]) => (IN_WORDS.has(name) ? ` ${name}` : ` ${name}="${value ?? ''}"`))
+        .sort();
+      parts.push(`${node.type === 'leafDirective' ? '::' : ':::'}${node.name}${given.join('')}`);
+    }
+  });
+  return parts;
+};
+
+/** What is in `parts` more times than in `others`. */
+const beyond = (parts: readonly string[], others: readonly string[]): string[] => {
+  const left = [...others];
+  return parts.filter((part) => {
+    const at = left.indexOf(part);
+    if (at !== -1) {
+      left.splice(at, 1);
+    }
+    return at === -1;
+  });
+};
+
+/**
+ * What a translation lacks of its original besides the words, and what it has that the original doesn't: headings,
+ * links, pictures and blocks. In whatever order: another language says things in its own.
+ */
+export const partsChanged = (
+  original: string,
+  translation: string,
+): { missing: string[]; added: string[] } => {
+  const [before, after] = [partsOf(original), partsOf(translation)];
+  return { missing: beyond(before, after), added: beyond(after, before) };
+};
+
 /** A body's words alone, in a line: what it says where only text goes. */
 export const plainText = (body: string): string => {
   const words: string[] = [];

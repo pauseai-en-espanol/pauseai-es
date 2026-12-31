@@ -35,10 +35,10 @@ member does, and nothing else outside the content.
 | The site (read route) | published only         | no                              | read           | those what it shows has     |
 
 Whoever has one of the two may also connect **a writing assistant** of their own, in Ajustes
-([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages, the doubts (§3d), the home page (§3c)
-and the menu (§3b) and saves drafts of them in their name, never publishes, and never sees an article, a byline or
-anything about anyone. It also sees which pictures there are and adds others, to put them in a draft; it describes
-none anew and deletes none.
+([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages, the doubts (§3d), the home page (§3c),
+the menu (§3b) and their translations (§3f) and saves drafts of them in their name, never publishes, and never sees an
+article, a byline or anything about anyone. It also sees which pictures there are and adds others, to put them in a
+draft; it describes none anew and deletes none.
 
 In the staff app's menu, the Web group (Páginas, Portada, Imágenes, Menú y pie, Fuentes, Avisos) is for whoever holds
 `redaccion` or `publicacion`, who are also the only ones its pages, the API and the database let in. An admin who opens
@@ -411,7 +411,9 @@ which is written now, have none.
   «Idiomas», with where to start each. A translated doubt is in its doubt's row.
 - **Links stay with their Spanish address,** in the text and in what offers them: the site takes them to the translation
   where there's one.
-- **The writing assistant** doesn't see the translations, nor writes any, until the translating with AI is built.
+- **The writing assistant** (ADR-0008) reads a page beside its translation, with what changed in Spanish since, and saves
+  drafts of it and of the short texts below, always as translated by AI. It needs no key of Claude's: it's the program its
+  person already uses. It doesn't get the notices nor the feeds' names, which a person translates.
 
 **The site is offered in a language once Publicación says so,** in «Idiomas de la web» (`site_languages`), which says how
 much of the site is in each and how much is behind. Until then no visitor finds its translations, though they are
@@ -447,7 +449,19 @@ and put in their place wherever they are.
   home page's photos.
 - **News, videos and events** stay in the language they were published in, marked as Spanish.
 
-**Not built yet:** «Traducir con IA».
+**«Traducir con IA»** ([ADR-0009](../adr/0009-translating-with-claude.md)) is in a translation's editor and among the
+short texts, once the API has a key for it. It fills the fields and saves nothing: whoever translates reads it, corrects
+it and saves it, as «Traducido con IA» unless they say otherwise.
+
+- **A new translation, or one that is up to date,** is translated whole. Where there's something written it asks first.
+- **One whose Spanish has changed** is brought up to date («Poner al día con IA»): only what follows from the change is
+  replaced, every other word stays as people left it, and «La traducción ya recoge estos cambios» is ticked.
+- **The short texts** that are missing are filled («Traducir con IA lo que falta»); those that have something stay.
+- **«Deshacer»** puts everything back as it was. If somebody writes while it's being translated, it asks before writing
+  over that.
+- **Links, pictures and blocks** are checked against the Spanish. If they still differ after a second try, the editor
+  says so.
+- It says the site's names and titles as its translations already do, so one page's words match another's.
 
 ## 4. Writing: Markdown and named blocks
 

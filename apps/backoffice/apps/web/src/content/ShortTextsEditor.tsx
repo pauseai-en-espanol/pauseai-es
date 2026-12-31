@@ -25,8 +25,11 @@ import {
   textsToSend,
   valueOf,
   withEdit,
+  withTranslations,
 } from './short-texts';
 import * as styles from './short-texts-styles';
+import { askForTexts, translatedTexts } from './translating';
+import { useIsThere } from './use-is-there';
 
 type Words = ReturnType<typeof shortTextsText>;
 /** Longer than this, it's written in more than a line: as many as it has in Spanish, and one more. */
@@ -123,6 +126,68 @@ const Row = ({
   );
 };
 
+/** «Traducir con IA lo que falta» (ADR-0009): fills the empty ones, for whoever translates to read, correct and save. */
+const TranslateMissing = ({
+  language,
+  missing,
+  onTranslated,
+  text,
+}: {
+  language: TranslationLanguage;
+  missing: readonly string[];
+  onTranslated: (translations: ReadonlyMap<string, string>) => void;
+  text: Words['translating'];
+}) => {
+  const write = useWrite(text.errors);
+  const isThere = useIsThere();
+  const [said, setSaid] = useState<string>();
+  const go = async () => {
+    if (write.pending) {
+      return;
+    }
+    setSaid(undefined);
+    const answer = await write.run(() => askForTexts(language, missing, isThere), {
+      refresh: false,
+    });
+    if (answer?.ok && isThere()) {
+      const translations = new Map(translatedTexts(answer.body));
+      const { size } = translations;
+      onTranslated(translations);
+      setSaid(
+        size === 0
+          ? text.filledNone
+          : size === 1
+            ? text.filledOne
+            : fill(text.filled, { count: String(size) }),
+      );
+    }
+  };
+  return (
+    <div className={styles.translating}>
+      {missing.length === 0 ? null : (
+        <>
+          <button
+            type="button"
+            className={ui.secondaryButton}
+            aria-disabled={write.pending}
+            aria-describedby="textos-ia-pista"
+            onClick={() => void go()}
+          >
+            {text.missing}
+          </button>
+          <p id="textos-ia-pista" className={ui.hint}>
+            {text.missingHint}
+          </p>
+        </>
+      )}
+      <p role="status" className={styles.translatingSaid}>
+        {write.pending ? text.working : said}
+      </p>
+      <FormError message={write.error} />
+    </div>
+  );
+};
+
 /**
  * What the site says besides its pages, in another language (ADR-0005 of the repository): each text in Spanish beside
  * its translation. Saving keeps it for whoever goes on; Publicación makes the site say it.
@@ -131,11 +196,14 @@ export const ShortTextsEditor = ({
   language,
   groups,
   canPublish,
+  translates,
   text,
 }: {
   language: TranslationLanguage;
   groups: readonly TextGroup[];
   canPublish: boolean;
+  /** Whether «Traducir con IA» is there to be used. */
+  translates: boolean;
   text: Words;
 }) => {
   const [edits, setEdits] = useState<Edits>(new Map());
@@ -161,7 +229,8 @@ export const ShortTextsEditor = ({
       done: isPublished ? text.publishedNow : text.saved,
     });
   };
-  const missing = rows.filter((row) => valueOf(row, edits).trim() === '').length;
+  const missingRows = rows.filter((row) => valueOf(row, edits).trim() === '');
+  const missing = missingRows.length;
   const total = String(rows.length);
   // As they were read: one doesn't go from under whoever is writing it.
   const isListed = (row: TextRow) => !onlyMissing || (row.draft === null && row.shown === null);
@@ -174,6 +243,16 @@ export const ShortTextsEditor = ({
         send(false);
       }}
     >
+      {translates ? (
+        <TranslateMissing
+          language={language}
+          missing={missingRows.map((row) => row.spanish)}
+          onTranslated={(translations) =>
+            setEdits((written) => withTranslations(written, rows, translations))
+          }
+          text={text.translating}
+        />
+      ) : null}
       <label className={ui.checkbox}>
         <input
           type="checkbox"

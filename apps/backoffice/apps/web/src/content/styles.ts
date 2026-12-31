@@ -200,6 +200,19 @@ export const originalChanges = css({
   marginBlockEnd: '4',
   '& > ol > li': { bg: 'bg.canvas' },
 });
+/** «Traducir con IA», before the fields it fills. */
+export const translating = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '2',
+  alignItems: 'flex-start',
+  maxWidth: '65ch',
+  marginBlockEnd: '4',
+  '& > p': { margin: '0' },
+});
+/** How it's going, or what came of it. */
+export const translatingSaid = css({ fontWeight: 'semibold', _empty: { display: 'none' } });
+
 /** The original's title and the rest, beside the fields they are translated in. */
 export const originalHead = css({
   '& > dl': { display: 'flex', flexDirection: 'column', gap: '5', marginBlockStart: '2' },

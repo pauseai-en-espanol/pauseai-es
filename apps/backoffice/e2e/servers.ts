@@ -13,6 +13,7 @@ export const PORTS = {
   mailbox: 4207,
   /** The API's port for the site's routes: unused here, but its own, as in the cluster. */
   apiSite: 4208,
+  claude: 4209,
 } as const;
 
 export const WEB_URL = `http://127.0.0.1:${PORTS.web}`;
@@ -32,6 +33,12 @@ export const RECEIPTS_KEY = Buffer.alloc(32, 'e2e-only-receipts-key').toString('
  * the browser treats it as secure and keeps the sign-in's `__Host-` cookies over plain http.
  */
 export const STAFF_URL = `http://localhost:${PORTS.gateway}`;
+
+/** A stand-in for Claude's API (fake-claude.ts), and the key it's asked with. */
+export const CLAUDE = {
+  url: `http://127.0.0.1:${PORTS.claude}`,
+  key: 'an-e2e-only-key',
+} as const;
 
 /** Sign-in's settings for the e2e API, all fictional. */
 export const AUTH = {

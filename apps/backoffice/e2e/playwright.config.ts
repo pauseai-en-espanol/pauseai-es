@@ -7,6 +7,7 @@ import {
   API_FORMS_URL,
   API_URL,
   AUTH,
+  CLAUDE,
   DSNS,
   FORMS_TOKEN,
   FORMS_URL,
@@ -74,6 +75,12 @@ export default defineConfig({
       env: { PORT: String(PORTS.mailbox), SMTP_PORT: String(PORTS.smtp) },
     },
     {
+      name: 'claude',
+      command: 'node fake-claude.ts',
+      url: `${CLAUDE.url}/healthz`,
+      env: { PORT: String(PORTS.claude) },
+    },
+    {
       name: 'api',
       command: 'node dist/server.js',
       cwd: '../apps/api',
@@ -105,6 +112,9 @@ export default defineConfig({
         RECEIPTS_ROOT,
         RECEIPTS_KEY,
         IMAGES_ROOT,
+        // «Traducir con IA» (ADR-0009), with a stand-in for Claude.
+        ANTHROPIC_API_KEY: CLAUDE.key,
+        ANTHROPIC_BASE_URL: CLAUDE.url,
       },
     },
     {

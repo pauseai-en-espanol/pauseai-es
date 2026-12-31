@@ -273,10 +273,18 @@ images:
   annotations: {}
   mountPath: /data/images
 
+# «Traducir con IA» (docs/adr/0009-translating-with-claude.md): the API asks Claude to translate the site's texts, when
+# somebody writing them presses the button. The key is Anthropic's, with a monthly limit of its own on what it spends
+# (scripts/seal-anthropic-key.sh). Off without it: there's no button. On, the network policy opens the internet on 443.
+translating:
+  keySecret:
+    name: ''
+    key: ANTHROPIC_API_KEY
+
 # Who may reach the API's pods, and what they and the jobs' pods may reach (ADR-0001, network policies). Off by
 # default; gitops turns it on with its environment's selectors. On, the API admits only the gateways' Envoy pods, the
 # web app's pods and the forms app's pods, and reaches only the database, DNS, error tracking and mail when set, and
-# the internet on 443 while the bot or the site's feeds are on. The jobs admit nothing, and reach the database, DNS and
+# the internet on 443 while the bot, the site's feeds or «Traducir con IA» are on. The jobs admit nothing, and reach the database, DNS and
 # error tracking; the digest also the internet on 443, and mail; the feeds' reading, the internet on 443 and the site;
 # the look at the site's links, the internet on 443.
 networkPolicy:

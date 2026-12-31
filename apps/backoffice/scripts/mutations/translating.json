@@ -1,0 +1,114 @@
+[
+  {
+    "name": "a translation is translated again",
+    "file": "apps/api/src/translating/routes.ts",
+    "old": "              .where('translation_of', 'is', null)\n",
+    "new": "",
+    "cmd": "pnpm test:db tests/translating-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "an article is translated",
+    "file": "apps/api/src/translating/routes.ts",
+    "old": "              .where('kind', '<>', 'article')\n",
+    "new": "",
+    "cmd": "pnpm test:db tests/translating-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "what is not one of the site’s texts goes to Claude",
+    "file": "apps/api/src/translating/routes.ts",
+    "old": "          if (texts.length === 0) {\n            throw new Refusal(404, 'notFound');\n          }\n",
+    "new": "",
+    "cmd": "pnpm test:db tests/translating-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "someone reads what another asked for",
+    "file": "apps/api/src/translating/jobs.ts",
+    "old": "one?.owner === owner ? one.job : undefined",
+    "new": "one?.job",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "one person asks for any number at once",
+    "file": "apps/api/src/translating/jobs.ts",
+    "old": "under.length >= MOST_EACH || ",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "everyone asks for any number an hour",
+    "file": "apps/api/src/translating/jobs.ts",
+    "old": " || started.length >= MOST_AN_HOUR",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "what nobody came for is kept",
+    "file": "apps/api/src/translating/jobs.ts",
+    "old": "job.state !== 'working' && at - since > KEPT_FOR",
+    "new": "false",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "nobody hears of a key that doesn’t work",
+    "file": "apps/api/src/translating/jobs.ts",
+    "old": "if (why.key === 'failed' || why.key === 'spent') {",
+    "new": "if (why.key === 'failed') {",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a lost link is not asked for again",
+    "file": "apps/api/src/translating/translate.ts",
+    "old": "  const wrong = wrongWith(original, first);\n  if (wrong.length === 0) {",
+    "new": "  const wrong = wrongWith(original, first);\n  if (wrong.length >= 0) {",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a translation that still differs is said to be right",
+    "file": "apps/api/src/translating/translate.ts",
+    "old": "differs: wrongWith(original, second).length > 0",
+    "new": "differs: false",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a piece that is there twice is replaced where it is first",
+    "file": "apps/api/src/translating/translate.ts",
+    "old": "if (times === 1) {",
+    "new": "if (times >= 1) {",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a replacement’s signs are read as instructions",
+    "file": "apps/api/src/translating/translate.ts",
+    "old": "text.replace(find, () => replace)",
+    "new": "text.replace(find, replace)",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a translation is given half brought up to date",
+    "file": "apps/api/src/translating/translate.ts",
+    "old": "if (second.unmade.length > 0) {",
+    "new": "if (second.unmade.length > 99) {",
+    "cmd": "pnpm exec vitest run src/translating",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Claude’s words go over what somebody wrote meanwhile",
+    "file": "apps/web/src/content/short-texts.ts",
+    "old": "text === undefined || valueOf(row, all).trim() !== ''",
+    "new": "text === undefined",
+    "cmd": "pnpm exec vitest run src/content/short-texts.spec.ts",
+    "cwd": "apps/web"
+  }
+]

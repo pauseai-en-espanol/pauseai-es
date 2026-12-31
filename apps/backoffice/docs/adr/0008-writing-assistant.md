@@ -6,7 +6,8 @@
   pictures to the library, for its drafts to have them (Dani: "quiero que pueda subir imágenes y que genere el borrador
   con ellas"). Amended 2026-12-31: its drafts say an AI had a hand in them ([content](../spec/content.md) §3e); and it
   saves drafts of the home page and of the menu with the footer too (Dani, asked whether it may, with publishing still
-  a person's alone: yes)
+  a person's alone: yes); and drafts of the translations, as the site's languages were agreed (pauseai-es ADR-0005,
+  point 5)
 - **Date:** 2026-12-27
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) §4; [ADR-0002](0002-authorization-and-data-protection.md) (channels, RLS, public
@@ -59,8 +60,9 @@ build and run.
 
 1. **An MCP server in the API, at `/api/mcp`** on the staff host. No new deployable, port or host. It keeps no
    session: each request stands alone.
-2. **Ten tools:** `list_pages`, `read_page`, `save_draft` and, since 2026-12-28, `save_doubt` for a doubt, `list_images`
-   and `add_image`; and, since 2026-12-31, `read_home`, `save_home`, `read_menu` and `save_menu`. Nothing publishes,
+2. **Fourteen tools:** `list_pages`, `read_page`, `save_draft` and, since 2026-12-28, `save_doubt` for a doubt, `list_images`
+   and `add_image`; and, since 2026-12-31, `read_home`, `save_home`, `read_menu` and `save_menu`, and
+   `read_translation`, `save_translation`, `read_texts` and `save_texts`. Nothing publishes,
    moves, withdraws or deletes, and nothing reaches the notices, the redirects or the feeds. Its instructions say how
    the site's pages are written, with every block (a test keeps them complete).
 3. **A third channel, `assistant`** (`app.channel`), with its own helper, `private.assistant_can`, true only through it,
@@ -75,6 +77,9 @@ build and run.
    - `site_home_revisions` and `site_navigation_revisions` (2026-12-31): read and added to, by either role; and
      `site_home_publication` and `site_navigation_publication`, read, to say which version visitors see. It doesn't see
      the feeds the home page takes its news from: a draft keeps those there were, and one with another is refused;
+   - `site_texts` (2026-12-31): read, and written while a draft: what visitors read is a person's to change, and so is
+     taking a draft away. A page's or a doubt's translation is an item of its own, so the first of these is all it
+     needs;
    - `content_images`: read and added to, for a draft to have one. It learns what is seen in each, its size and whether
      it says whose it is, never whose nor who added it, and doesn't get the picture itself. It describes none anew and
      deletes none: a person does.
@@ -88,6 +93,8 @@ build and run.
    byline, and saving over one is refused, so the byline isn't lost: a person does it.
 6. **Nobody's work is overwritten:** a save names the revision it started from, and is refused if there's a newer
    one. Every version is kept in any case.
+   A translation's save names the version in Spanish it was made from too, and is refused if the site shows another
+   since; its answer says which links, pictures and blocks aren't as in Spanish. A short text's says what it was.
 7. **Keys** (`auth.assistant_keys`):
    - made in Ajustes by whoever writes the pages, with a second factor of the last 12 hours (PLAN D23), five at most;
    - 256 random bits, shown once, kept as their SHA-256;

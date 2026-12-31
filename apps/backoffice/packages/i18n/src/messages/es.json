@@ -2734,6 +2734,39 @@
         "languagePath": "La dirección de una traducción empieza por la de su idioma (/ca/, /gl/ o /eu/), y la de una página en español no."
       }
     },
+    "translating": {
+      "whole": "Traducir con IA",
+      "wholeHint": "Rellena los campos para que lo leas y lo corrijas. No guarda nada.",
+      "update": "Poner al día con IA",
+      "updateHint": "Cambia solo lo que cambió en español y deja el resto como está. No guarda nada.",
+      "question": "Una traducción nueva sustituye todo lo que hay escrito. Se puede deshacer.",
+      "confirm": "Traducir de nuevo",
+      "cancel": "Cancelar",
+      "working": "Traduciendo… Una página larga tarda unos minutos. No cierres esta página.",
+      "done": "Traducido con IA, sin guardar. Léelo entero y corrige lo que haga falta; si lo has revisado, dilo en «Cómo se ha traducido».",
+      "updated": "Puesto al día con IA, sin guardar. En «Cambios» se ve qué ha cambiado; si lo has revisado, dilo en «Cómo se ha traducido».",
+      "differs": "Revisa los enlaces, las imágenes y los recuadros: no son los mismos que en español.",
+      "late": "La traducción ya está, pero el texto ha cambiado mientras se hacía. Ponerla sustituye lo que has escrito.",
+      "putAnyway": "Ponerla igualmente",
+      "leaveIt": "Descartarla",
+      "undo": "Deshacer",
+      "undone": "Vuelve a estar como antes.",
+      "missing": "Traducir con IA lo que falta",
+      "missingHint": "Rellena los huecos para que los leas y los corrijas. No guarda nada.",
+      "filledOne": "1 texto traducido con IA, sin guardar. Léelo antes de guardarlo.",
+      "filled": "{count} textos traducidos con IA, sin guardar. Léelos antes de guardarlos.",
+      "filledNone": "La IA no ha traducido ninguno. Prueba otra vez o tradúcelos a mano.",
+      "errors": {
+        "busy": "La IA no responde ahora mismo. Prueba dentro de un rato.",
+        "failed": "No se ha podido traducir con IA. El fallo ha quedado anotado para quien mantiene el backoffice.",
+        "refused": "La IA no ha querido traducir este texto. Hay que traducirlo a mano.",
+        "spent": "Se ha llegado al límite de gasto de la IA. Avisa a quien mantiene el backoffice.",
+        "unfit": "La IA no ha dado una traducción que sirva. Prueba otra vez o hazlo a mano.",
+        "noTranslator": "Traducir con IA no está activado.",
+        "tooMany": "Hay demasiadas traducciones a la vez. Espera a que acabe alguna.",
+        "gone": "La traducción se ha perdido. Pídela otra vez."
+      }
+    },
     "changes": {
       "label": "Cambios",
       "see": "Ver los cambios",

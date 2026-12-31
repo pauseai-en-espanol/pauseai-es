@@ -10265,6 +10265,13 @@ CREATE POLICY assistant_insert ON app.site_navigation_revisions FOR INSERT TO pa
 
 
 --
+-- Name: site_texts assistant_insert; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_insert ON app.site_texts FOR INSERT TO pauseai_backoffice_app WITH CHECK (((NOT published) AND ( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can)));
+
+
+--
 -- Name: content_images assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
 --
 
@@ -10336,6 +10343,20 @@ CREATE POLICY assistant_read ON app.site_navigation_publication FOR SELECT TO pa
 --
 
 CREATE POLICY assistant_read ON app.site_navigation_revisions FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
+-- Name: site_texts assistant_read; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_read ON app.site_texts FOR SELECT TO pauseai_backoffice_app USING (( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can));
+
+
+--
+-- Name: site_texts assistant_update; Type: POLICY; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+CREATE POLICY assistant_update ON app.site_texts FOR UPDATE TO pauseai_backoffice_app USING (((NOT published) AND ( SELECT private.assistant_can(VARIADIC ARRAY['redaccion'::app.staff_role, 'publicacion'::app.staff_role]) AS assistant_can)));
 
 
 --

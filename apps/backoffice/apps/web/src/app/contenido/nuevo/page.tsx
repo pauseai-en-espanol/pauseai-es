@@ -7,7 +7,13 @@ import { notFound, redirect } from 'next/navigation';
 
 import { ContentEditor } from '@/content/ContentEditor';
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentItem, getRevision, getSiteAround, getTranslatedSection } from '@/content/data';
+import {
+  canTranslate,
+  getContentItem,
+  getRevision,
+  getSiteAround,
+  getTranslatedSection,
+} from '@/content/data';
 import { navigationText } from '@/content/navigation-text';
 import { canWriteContent } from '@/content/roles';
 import { contentText } from '@/content/text';
@@ -49,11 +55,12 @@ const NewTranslation = async ({ id, language }: { id: string; language: Translat
     notFound();
   }
   const { publishedRevisionId: shown, draft } = item;
-  const [around, current, section] = await Promise.all([
+  const [around, current, section, translates] = await Promise.all([
     getSiteAround(),
     // What the site shows is what there is to translate; its draft, while it shows none.
     shown === null || shown === draft.id ? draft : getRevision(id, shown),
     getTranslatedSection(item.path, language),
+    canTranslate(),
   ]);
   if (isUnavailable(current)) {
     return <ContentUnavailable />;
@@ -76,6 +83,7 @@ const NewTranslation = async ({ id, language }: { id: string; language: Translat
           original: { id, path: item.path, current },
           madeFrom: null,
           section,
+          translates,
         }}
         around={around}
         text={contentText(t)}

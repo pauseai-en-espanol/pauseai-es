@@ -63,6 +63,17 @@ export const withEdit = (edits: Edits, row: TextRow, text: string): Edits =>
     was: edits.get(row.spanish)?.was ?? row.draft ?? '',
   });
 
+/** With what «Traducir con IA» gave in those that are still empty: what somebody wrote meanwhile stays. */
+export const withTranslations = (
+  edits: Edits,
+  rows: readonly TextRow[],
+  translations: ReadonlyMap<string, string>,
+): Edits =>
+  rows.reduce((all, row) => {
+    const text = translations.get(row.spanish);
+    return text === undefined || valueOf(row, all).trim() !== '' ? all : withEdit(all, row, text);
+  }, edits);
+
 /** Those still to save, once the texts have been read again. */
 export const stillEdited = (edits: Edits, rows: readonly TextRow[]): Edits => {
   const saved = new Map(rows.map((row) => [row.spanish, row.draft ?? '']));
