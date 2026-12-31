@@ -25,6 +25,7 @@ import {
   pagePath,
   UI,
 } from './talks.js';
+import { stylesheet, typeface } from './typefaces.js';
 
 /** Networks ask for a picture by its whole address: the public one. */
 const ORIGIN = process.env.ORIGIN ?? 'https://pauseai.es';
@@ -74,12 +75,6 @@ export const withPicture = (html, { address, alt, lang }) => {
 const file = (path) => readFile(new URL(path, import.meta.url));
 const dataUri = async (path, type) =>
   `data:${type};base64,${(await file(path)).toString('base64')}`;
-const typeface = async (name, address) =>
-  `@font-face{font-family:'${name}';font-weight:700;src:url(${await dataUri(address, 'font/woff2')})}`;
-const SAIRA = import.meta
-  .resolve('@fontsource/saira-condensed/files/saira-condensed-latin-700-normal.woff2');
-const SLAB = import.meta
-  .resolve('@fontsource/roboto-slab/files/roboto-slab-latin-700-normal.woff2');
 
 /** The new site's colours (packages/site-ui/src/colors.ts), which its own pictures have. */
 const INK = '#221c16';
@@ -87,8 +82,8 @@ const PAPER = '#fffdf8';
 const BRAND = '#ff9416';
 
 const styles = async () => `
-${await typeface('Saira Condensed', SAIRA)}
-${await typeface('Roboto Slab', SLAB)}
+${await typeface('Saira Condensed', 700)}
+${await typeface('Roboto Slab', 700)}
 * { box-sizing: border-box; margin: 0 }
 body { position: relative; width: ${SIZE.width}px; height: ${SIZE.height}px; overflow: hidden; font: 700 27px 'Roboto Slab' }
 .words { position: absolute; inset: 64px auto 52px 60px; display: flex; flex-direction: column }
@@ -185,9 +180,24 @@ const exists = (path) =>
     () => false,
   );
 
-/** The first slide, once it has what it shows; its typefaces come from the internet, and it's drawn without them. */
+/**
+ * The first slide, once it has what it shows. Visitors get its typefaces from Google; here they come from the packages,
+ * and without one there's no picture: another in its place would go unnoticed.
+ */
 const firstSlide = async (browser, address) => {
   const page = await browser.newPage({ viewport: SLIDE, reducedMotion: 'reduce' });
+  const failed = [];
+  await page.route('https://fonts.googleapis.com/**', async (route) => {
+    try {
+      await route.fulfill({
+        contentType: 'text/css',
+        body: await stylesheet(route.request().url()),
+      });
+    } catch (error) {
+      failed.push(error);
+      await route.abort();
+    }
+  });
   try {
     await page.goto(address, { waitUntil: 'load', timeout: 60_000 });
     await page.locator('.slidev-page-1').first().waitFor({ timeout: 60_000 });
@@ -195,6 +205,7 @@ const firstSlide = async (browser, address) => {
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     // What comes in with an animation has come.
     await page.waitForTimeout(1_000);
+    if (failed.length > 0) throw new AggregateError(failed, `${address}: no typefaces`);
     const slide = await page.screenshot({ type: 'png' });
     return `data:image/png;base64,${slide.toString('base64')}`;
   } finally {

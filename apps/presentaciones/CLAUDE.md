@@ -107,6 +107,9 @@ what it serves, so nobody has to keep it up to date:
 - each talk's, in each language: its title and date from `presentation.json`, as the new site's (`packages/site-ui`,
   `SocialCard`). A presentation that names its own (Slidev's `seoMeta.ogImage`) keeps it.
 
+It's drawn without internet, so the slides' typefaces come from packages there (`packages/landing/typefaces.js`): a
+presentation with another one needs its package added, which a test says.
+
 To see them: build the presentations with `BASE=/presentaciones/<slug>/`, put each `dist/` and the landing's under a
 folder as the Dockerfile does, and run `pnpm share <folder>` in `packages/landing`.
 

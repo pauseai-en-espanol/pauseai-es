@@ -61,8 +61,9 @@ RUN mkdir -p "/output${BASE_PREFIX}" && \
     done && \
     cp -r packages/landing/dist/. "/output${BASE_PREFIX}"
 
-# What a link to them shows when it's shared, from all of it as it's served.
-RUN echo "=== Drawing the shared links' pictures ===" && \
+# What a link to them shows when it's shared, from all of it as it's served. Without internet, so that what this draws
+# never depends on where it runs.
+RUN --network=none echo "=== Drawing the shared links' pictures ===" && \
     (cd packages/landing && node share.js /output --prefix "${BASE_PREFIX}") && \
     chmod -R a+rX /output
 
