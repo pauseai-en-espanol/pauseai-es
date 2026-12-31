@@ -75,12 +75,12 @@ export const LogosPage = ({ t }: Props) => {
   };
 
   return (
-    <main id="logos" className="logos-page">
+    <main className="wrap logos-page">
       <section className="logos-intro">
-        <h2>{t.logos.title}</h2>
+        <h1 tabIndex={-1}>{t.logos.title}</h1>
         <p className="intro">{t.logos.intro}</p>
-        <h3>{t.logos.rulesHeading}</h3>
-        <ul className="files">
+        <h2>{t.logos.rulesHeading}</h2>
+        <ul className="rules">
           {t.logos.rules.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}

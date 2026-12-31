@@ -145,7 +145,7 @@ One exception: a portrait printed in the two-ink **tone** style (see
 (`portraitTone*`); on a custom tee it's derived from that tee's colour.
 
 On any tee, the generator can also print the text in one colour (*Text
-colour → all in black/white* in step 2): highlights take the body colour
+colour → all in black/white*, under *Customise*): highlights take the body colour
 (`plainText` in `packages/core/src/colours.ts`), so the brand colour stays
 only in the logo. It's for bright light and cameras, where a highlight in
 orange, or white on orange, may not read (asked for TV appearances).
@@ -160,13 +160,31 @@ tees `art` is the accent, so the parity with the Python pipeline holds.
 ## Web generator
 
 `packages/web` is a static site (Vite + React + TypeScript) where anyone
-picks a design and tee colour, sets their group's logo family and website
-(QR on the back), adapts the text, and downloads print-ready files: outlined
-SVGs, 300 dpi PNGs, tee mockups and a print sheet. `packages/core` is the
+picks a design and downloads print-ready files: outlined SVGs, 300 dpi PNGs,
+tee mockups and a print sheet. `packages/core` is the
 rendering engine, a TypeScript port of `tee_variants.py`, `build-qr.py` and
 `print-export.py`. Tooling is the repository's (pnpm workspace,
 `@slango.configs`, Turborepo, Changesets); the image is Docker → nginx,
 built from the repository's root, with its Helm chart in `charts/static`.
+
+It has two pages, and what's on screen is what the address bar says:
+
+- **the catalogue** (`/`): the designs, one card each, and nothing to set;
+- **the tee** (`/d/<slug>/…`): the preview, the options that apply to that
+  design (tee colour, quote, version, portrait finish), *Download to print*
+  and *Share*. What most people leave alone is under *Customise*, closed:
+  text, logo family, website of the QR, text colour and text language.
+
+Two rules keep people from sharing or printing what they didn't mean to:
+
+- **nothing carries over from one tee to the next.** A design opened from the
+  catalogue starts as it's drawn (`startingSettings` in
+  `packages/web/src/settings.ts`), and a link someone shared changes only the
+  tee it opens. The browser stores the theme and the interface language, and
+  nothing about tees (`packages/web/src/storage.ts`);
+- **the tee's page always says which website its QR opens**, and doesn't
+  share or download while that address, or a character the font lacks, is
+  wrong.
 
 What the site reads, straight from the repo at build time:
 
@@ -176,8 +194,8 @@ What the site reads, straight from the repo at build time:
   (five portrait designs have one, from `scripts/draw-portrait-quotes.py`).
   The pipeline treats it as one more front (`*.front.short.*` in designs/,
   prints/, mockups/ and renders/; the parity test covers it), and the
-  site offers it in step 2 (*Colour and options*) as *Version: full quote /
-  short line*, only for that design. Its README section says how the short
+  site offers it on the tee's page as *Version: full quote / short line*,
+  only for that design. Its README section says how the short
   line relates to the sources;
 - `designs/<slug>/design.json`: title per language, voice lane, whether the
   text is sourced (quotes or data; the site warns translators), the
@@ -185,7 +203,7 @@ What the site reads, straight from the repo at build time:
   (`{ "person", "by", "order" }`). A portrait design offers its drawing in
   each style (lines, halftone, tone) and needs a `<g id="portrait">` slot in
   its front. Designs of the same person share one gallery card (lowest
-  `order` first), and step 2 offers them as its quotes; a new quote of
+  `order` first), and the tee's page offers them as its quotes; a new quote of
   someone with a portrait is a new design folder, not a new card;
 - `illustrations/portraits/<person>/{lines,halftone,tone}.svg`, loaded on
   demand by portrait designs;
@@ -202,13 +220,13 @@ from the Python pipeline. Text slots come from the `<text>` elements; in the
 editor, `*…*` maps to the accent tspan and `_…_` to the small italic one.
 
 Besides the generator, the site has a logos page (`#logos`, linked from the
-header and footer) where anyone downloads every lockup and mark of both
+header) where anyone downloads every lockup and mark of both
 families as SVG or 2400 px PNG, one by one or as a ZIP per family with a
 short usage note (`packages/web/src/brandLogos.ts`). It loads on demand, so
 the generator's bundle carries only the logos it prints.
 
-The address bar is always a share link to the exact tee being designed
-(*Copy a link to this tee*, under the preview, copies it):
+On the tee's page the address bar is always a share link to that exact tee
+(*Share* copies it, or opens the phone's share menu):
 `/d/<slug>/<lang>-<tee>[-short]/?<the rest>`, under `/en/` for the English
 page. The format is read in `packages/core/src/share.ts` (by the site and
 the preview server) and written in `packages/web/src/share.ts`.
@@ -227,8 +245,8 @@ to it. If it can't answer, nginx serves the build's static share pages
 preset tee × length, with its render from `renders/`), so links keep
 working with a simpler preview.
 
-The logo and the site's name in the header go home: the generator, from
-step 1, with the choices kept.
+The logo and the site's name in the header go home: the catalogue. *Back*,
+and *All designs* on a tee opened from it, return to the same place in it.
 
 The site has one page per language: Spanish at `/`, English at `/en/`
 (`packages/web/index.html`, `packages/web/en/index.html`), each with its own

@@ -2,7 +2,7 @@ import { BACK_MM, FRONT_MM, type Tee } from '@pauseai-es/merch-core';
 
 import { photoUrl, type Side } from './assets';
 
-/** JHK TSRA 170 catalogue photos, 1242 × 1560 px; all six share the same framing. */
+/** JHK TSRA 170 catalogue photos, 1242 × 1560 px; all six share the same framing (as styles.css's .item-art). */
 const PHOTO = { height: 1560, width: 1242 } as const;
 
 /** Print boxes in photo pixels (same as scripts/build-mockups.py). */
@@ -112,6 +112,8 @@ const drawTee = async (ctx: CanvasRenderingContext2D, tee: Tee, side: Side) => {
 /**
  * Compose a print onto the tee photo. `scale` > 1 draws a larger canvas for
  * zooming: the photo is upscaled, the print stays sharp (it is vector).
+ * `stale` tells whether a later draw has replaced this one meanwhile: then
+ * the target stays as it is.
  */
 export const drawMockup = async (
   target: HTMLCanvasElement,
@@ -119,6 +121,7 @@ export const drawMockup = async (
   side: Side,
   printSvg: string,
   scale = 1,
+  stale: () => boolean = () => false,
 ) => {
   const box = PRINT_BOX[side];
   const mm = PRINT_MM[side];
@@ -136,6 +139,7 @@ export const drawMockup = async (
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(print, Math.round(box.x * scale), Math.round(box.y * scale), printW, printH);
 
+  if (stale()) return;
   target.width = canvas.width;
   target.height = canvas.height;
   target.getContext('2d')?.drawImage(canvas, 0, 0);

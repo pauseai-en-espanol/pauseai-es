@@ -26,21 +26,26 @@ Designs may also be contributed upstream to [PauseAI Global](https://pauseai.inf
 ## Web generator
 
 `packages/web` is a website where anyone can make their own run of shirts
-from these designs, in four steps:
+from these designs, in two pages:
 
-1. **Design and colour.** Pick a design and any tee colour. Orange, white
-   and black print exactly as the chapter's own shirts; for any other
-   colour the design adapts automatically, without new colours.
-2. **Logo and website.** PauseAI en Español or PauseAI Global logo, and the
-   address the QR on the back opens.
-3. **Text.** Translate or adapt each line; long lines shrink to fit.
-4. **Download.** A ZIP with outlined SVGs for print shops, 300 dpi PNGs for
-   print-on-demand services, tee mockups and a print sheet with sizes,
-   inks and credits.
+1. **The catalogue.** Every design; pick one.
+2. **The tee.** It's ready to download as it is: a ZIP with outlined SVGs
+   for print shops, 300 dpi PNGs for print-on-demand services, tee mockups
+   and a print sheet with sizes, inks and credits. Before that, if you
+   like:
+   - pick its colour. Orange, white and black print exactly as the
+     chapter's own shirts; for any other colour the design adapts
+     automatically, without new colours;
+   - on the tees with a portrait, pick the quote, its short version and how
+     the portrait is drawn;
+   - under *Customise*, translate or adapt each line (long lines shrink to
+     fit), and change the logo (PauseAI en Español or PauseAI Global), the
+     website the QR on the back opens, and the text's colour and language.
 
-The preview can be expanded to full screen and zoomed. The site starts in
-the browser's language (Spanish or English, for the interface and the
-design's text) and remembers every choice in the browser until "Start over".
+The address bar is always the link to what's on screen: the catalogue, a
+design, or a tee with its changes. The site starts in the browser's language
+(Spanish or English) and each design starts clean: nothing is carried over
+from the last tee, or from a link someone shared.
 
 ```sh
 pnpm install             # from the repository's root

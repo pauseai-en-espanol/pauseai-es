@@ -52,9 +52,11 @@ const teeOf = (value?: string): Tee => {
 /** What a share link prints, or null for a design that doesn't exist. Anything else invalid falls back to the default. */
 export const resolveLink = (repo: Repo, link: ShareLink): null | TeeState => {
   const design = repo.designs.get(link.slug);
-  const first = design?.langs[0];
-  if (!design || !first) return null;
-  const lang = link.lang && design.langs.includes(link.lang) ? link.lang : first;
+  // Without a text language (/d/<slug>/), the page's own, as the site opens it.
+  const lang = [link.lang ?? link.ui, ...(design?.langs ?? [])].find((l) =>
+    design?.langs.includes(l),
+  );
+  if (!design || !lang) return null;
   const finish =
     design.portrait && PORTRAIT_STYLES.includes(link.finish as PortraitStyle)
       ? (link.finish as PortraitStyle)

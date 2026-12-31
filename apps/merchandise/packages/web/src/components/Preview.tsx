@@ -1,14 +1,12 @@
-import type { Rendered } from '@pauseai-es/merch-core';
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Side } from '../assets';
 import type { Strings } from '../i18n';
+import type { Print } from '../render';
 
 import { drawMockup } from '../raster';
-import { type Settings, teeOf } from '../settings';
-
-type View = 'mockup' | 'print';
+import { teeOf } from '../settings';
+import { svgUrl } from '../urls';
 
 /** Magnification of the inline zoom (hover, keyboard and double-tap). */
 const ZOOM = 2.5;
@@ -23,8 +21,9 @@ const TAP_SLOP = 8;
 const MOCKUP_SCALE = 2;
 
 interface Props {
-  rendered: Rendered;
-  settings: Settings;
+  print: Print;
+  setSide: (side: Side) => void;
+  side: Side;
   t: Strings;
 }
 
@@ -63,9 +62,10 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
  * usual gestures: pinch to zoom, drag to move around once zoomed, double-tap
  * to zoom in at a spot or back out; one finger scrolls the page otherwise.
  */
-export const Preview = ({ rendered, settings, t }: Props) => {
-  const [side, setSide] = useState<Side>('front');
-  const [view, setView] = useState<View>('mockup');
+export const Preview = ({ print, setSide, side, t }: Props) => {
+  const { rendered, settings } = print;
+  /** The print by itself, on the tee's colour, instead of on the tee's photo. */
+  const [printOnly, setPrintOnly] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [origin, setOrigin] = useState({ x: 50, y: 50 });
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -90,11 +90,15 @@ export const Preview = ({ rendered, settings, t }: Props) => {
   const svg = side === 'front' ? rendered.front : rendered.back;
 
   useEffect(() => {
-    if (view !== 'mockup' || !canvas.current) return;
-    void drawMockup(canvas.current, tee, side, svg, MOCKUP_SCALE).catch((error: unknown) =>
-      console.error(error),
+    if (printOnly || !canvas.current) return;
+    let stale = false;
+    void drawMockup(canvas.current, tee, side, svg, MOCKUP_SCALE, () => stale).catch(
+      (error: unknown) => console.error(error),
     );
-  }, [view, side, svg, tee]);
+    return () => {
+      stale = true;
+    };
+  }, [printOnly, side, svg, tee]);
 
   const aim = (clientX: number, clientY: number) => {
     const r = frame.current?.getBoundingClientRect();
@@ -182,36 +186,7 @@ export const Preview = ({ rendered, settings, t }: Props) => {
   };
 
   return (
-    <div className="preview-inner">
-      <div className="tabs">
-        <div className="chips" role="group">
-          {(['front', 'back'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="chip small"
-              aria-pressed={side === s}
-              onClick={() => switchTo(() => setSide(s))}
-            >
-              {t.preview[s]}
-            </button>
-          ))}
-        </div>
-        <div className="chips" role="group">
-          {(['mockup', 'print'] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              className="chip small"
-              aria-pressed={view === v}
-              onClick={() => switchTo(() => setView(v))}
-            >
-              {t.preview[v]}
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <div className="preview">
       <div className="preview-open">
         <button
           ref={frame}
@@ -262,8 +237,14 @@ export const Preview = ({ rendered, settings, t }: Props) => {
                   }
             }
           >
-            {view === 'mockup' ? (
-              <canvas ref={canvas} className="mockup" />
+            {!printOnly ? (
+              <canvas
+                ref={canvas}
+                className="mockup"
+                // Its size before it's drawn: the photo's.
+                width={1242}
+                height={1560}
+              />
             ) : (
               <span
                 className={`print ${side}`}
@@ -279,6 +260,31 @@ export const Preview = ({ rendered, settings, t }: Props) => {
             {touch ? t.preview.zoomHintTouch : t.preview.zoomHint}
           </span>
         )}
+      </div>
+
+      <div className="views">
+        {(['front', 'back'] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            className="view"
+            aria-pressed={side === s}
+            onClick={() => switchTo(() => setSide(s))}
+          >
+            <span className="view-art" style={{ background: tee.hex }}>
+              <img src={svgUrl(rendered[s])} alt="" />
+            </span>
+            {t.preview[s]}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="chip small"
+          aria-pressed={printOnly}
+          onClick={() => switchTo(() => setPrintOnly(!printOnly))}
+        >
+          {t.preview.print}
+        </button>
       </div>
     </div>
   );

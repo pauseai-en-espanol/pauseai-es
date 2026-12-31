@@ -1,5 +1,8 @@
 import {
+  normaliseHex,
   parseShareLink,
+  PORTRAIT_STYLES,
+  type PortraitStyle,
   PRESET_TEES,
   type PresetTee,
   ruleFor,
@@ -7,21 +10,22 @@ import {
   wordmarkFor,
 } from '@pauseai-es/merch-core';
 
-import { designBySlug, familyById, type Lang, NATIVE_FAMILY } from './assets';
+import { designBySlug, DESIGNS, FAMILIES, familyById, type Lang, NATIVE_FAMILY } from './assets';
 import { LANG_PATH } from './i18n';
-import { isShort, type Settings, teeOf } from './settings';
+import { isShort, isValidUrl, type Settings, startingSettings, teeOf } from './settings';
 
 /**
- * Share links: the exact tee someone is designing, in a URL. The format is in
+ * Share links: one exact tee, in a URL. The format is in
  * @pauseai-es/merch-core (share.ts), which reads them for this app and for the
  * preview server (packages/preview); this module writes them and turns one
  * into settings.
  *
- * The address bar follows the tee as it's designed (App), so it always is
- * this link; opening one applies it (checked like stored settings). Link
- * previews show the exact tee, drawn by the preview server; if it's down,
- * nginx serves the build's static share pages (scripts/share-pages.ts), with
- * the design's render on the tee named in the path.
+ * A tee's page has no other state: its address follows the tee as it changes
+ * (App), so what's copied from the address bar, reloaded or reached with Back
+ * is the tee on screen. Link previews show the exact tee, drawn by the preview
+ * server; if it's down, nginx serves the build's static share pages
+ * (scripts/share-pages.ts), with the design's render on the tee named in the
+ * path.
  */
 
 /** The preset tee that previews a custom colour: the one printed with the same inks. */
@@ -37,15 +41,16 @@ const PREVIEW_TEE: Record<RuleKey, PresetTee> = {
 const previewTee = (s: Settings): PresetTee =>
   s.teeChoice === 'custom' ? PREVIEW_TEE[ruleFor(teeOf(s)).key] : s.teeChoice;
 
-/** The share link's path and query, on the page of interface language `ui`. */
-export const sharePath = (s: Settings, ui: Lang): string => {
+/** A tee's path and query, on the page of interface language `ui`. */
+export const teePath = (s: Settings, ui: Lang): string => {
   const q = new URLSearchParams();
   if (s.teeChoice === 'custom') q.set('tee', s.customHex.slice(1).toLowerCase());
   if (designBySlug(s.slug).portrait && s.portraitStyle !== 'lines') {
     q.set('finish', s.portraitStyle);
   }
   if (s.familyId !== NATIVE_FAMILY[s.lang]) q.set('logo', s.familyId);
-  if (s.url !== familyById(s.familyId).url) q.set('url', s.url);
+  // A half-typed website isn't printed, so it isn't shared either.
+  if (s.url !== familyById(s.familyId).url && isValidUrl(s.url)) q.set('url', s.url);
   if (s.wordmarkEdited) q.set('wordmark', s.wordmark);
   if (s.plain) q.set('plain', '1');
   if (!s.tracking) q.set('utm', '0');
@@ -59,30 +64,38 @@ export const sharePath = (s: Settings, ui: Lang): string => {
   return `${LANG_PATH[ui]}d/${s.slug}/${preview}/${query ? `?${query}` : ''}`;
 };
 
-export const shareUrl = (s: Settings, ui: Lang, origin: string): string =>
-  origin + sharePath(s, ui);
+/** A link's tee colour: a preset's name or a custom colour. Anything else keeps the design's. */
+const colourOf = (tee: string | undefined): Partial<Settings> => {
+  if (tee === undefined) return {};
+  if (Object.hasOwn(PRESET_TEES, tee)) return { teeChoice: tee as PresetTee };
+  const customHex = normaliseHex(tee);
+  return customHex ? { customHex, teeChoice: 'custom' } : {};
+};
 
 /**
- * The settings a share link describes, unchecked (pass them to
- * restoreSettings), or null if the address isn't one.
+ * The tee a link describes, or null if the address isn't one or its design
+ * doesn't exist. Links can be old or written by hand: whatever isn't valid
+ * stays as the design starts.
  */
-export const readShareLink = (pathname: string, search: string): null | Record<string, unknown> => {
+export const readTeeLink = (pathname: string, search: string): null | Settings => {
   const link = parseShareLink(pathname, search);
-  if (!link) return null;
-  const tee = link.tee ?? 'orange';
-  const preset = Object.hasOwn(PRESET_TEES, tee);
-  const familyId = link.logo ?? NATIVE_FAMILY[link.lang ?? 'es'];
-  const url = link.url ?? familyById(familyId).url;
+  const design = link && DESIGNS.find((d) => d.slug === link.slug);
+  if (!link || !design) return null;
+  // Without a text language (/d/<slug>/), the page's own.
+  const start = startingSettings(design.slug, link.lang ?? link.ui);
+  const family = FAMILIES.find((f) => f.id === link.logo) ?? familyById(start.familyId);
+  const url = link.url !== undefined && isValidUrl(link.url) ? link.url : family.url;
   return {
-    customHex: preset ? undefined : tee,
-    edits: link.edits,
-    familyId,
-    lang: link.lang,
+    ...start,
+    ...colourOf(link.tee),
+    // Lines belong to one language's text.
+    edits: link.lang === undefined || link.lang === start.lang ? link.edits : {},
+    familyId: family.id,
     plain: link.plain,
-    portraitStyle: link.finish ?? 'lines',
+    portraitStyle: PORTRAIT_STYLES.includes(link.finish as PortraitStyle)
+      ? (link.finish as PortraitStyle)
+      : start.portraitStyle,
     short: link.short,
-    slug: link.slug,
-    teeChoice: preset ? (tee as PresetTee) : 'custom',
     tracking: link.tracking,
     url,
     wordmark: link.wordmark ?? wordmarkFor(url),

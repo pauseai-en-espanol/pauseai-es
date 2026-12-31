@@ -7,7 +7,7 @@ import {
   designNotesUrl,
   familyById,
   type Lang,
-  REPO_URL,
+  SOURCE_URL,
 } from './assets';
 import { STRINGS } from './i18n';
 import { mockupJpeg, printPng } from './raster';
@@ -110,7 +110,7 @@ const printSheet = (
 
   const lines = [
     `PauseAI · ${design.title[ui]} · ${t.title}`,
-    `${t.created}: ${REPO_URL}`,
+    `${t.created}: ${SOURCE_URL}`,
     '',
     t.tee,
     `  ${teeName}`,

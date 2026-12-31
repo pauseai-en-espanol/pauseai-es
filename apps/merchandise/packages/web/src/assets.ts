@@ -18,9 +18,11 @@ import sairaUrl from '../../../brand/fonts/files/SairaCondensed-Bold.ttf?url';
  */
 
 export type Lang = 'en' | 'es';
-export const LANGS: Lang[] = ['es', 'en'];
+const LANGS: Lang[] = ['es', 'en'];
 
-export const REPO_URL = 'https://github.com/pauseai-en-espanol/merchandise';
+/** This app's folder in the public repository. */
+export const SOURCE_URL =
+  'https://github.com/pauseai-en-espanol/pauseai-es/tree/main/apps/merchandise';
 
 // --- Logo families ---------------------------------------------------------
 
@@ -150,7 +152,7 @@ export const loadFront = (slug: string, lang: Lang, short = false): Promise<stri
   return cached;
 };
 
-export const designNotesUrl = (slug: string) => `${REPO_URL}/tree/main/designs/${slug}`;
+export const designNotesUrl = (slug: string) => `${SOURCE_URL}/designs/${slug}`;
 
 // --- Portraits -------------------------------------------------------------
 

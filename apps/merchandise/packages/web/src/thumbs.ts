@@ -1,18 +1,24 @@
 import {
+  AUTHORED_STYLE,
   type ColourRule,
   type LogoFamily,
   paintTone,
+  plainText,
+  PORTRAIT_STYLES,
   type PortraitStyle,
   recolourFront,
+  ruleFor,
+  RULES,
   swapPortrait,
 } from '@pauseai-es/merch-core';
 import { useEffect, useState } from 'react';
 
-import { FAMILIES, type Lang, loadFront, loadPortrait } from './assets';
+import { designBySlug, FAMILIES, familyById, type Lang, loadFront, loadPortrait } from './assets';
+import { type Settings, teeOf } from './settings';
 
 /**
- * Thumbnails: design fronts as they print on the chosen tee (colour rule,
- * logo family, portrait finish), for the gallery and the option cards.
+ * Pictures of what the choices print: design fronts for the catalogue, and
+ * the option cards' thumbnails, as they print on the tee being changed.
  */
 
 /** A front to show: a design in a language, full or its short variant. */
@@ -48,7 +54,7 @@ export const useFronts = (refs: FrontRef[]): Record<string, string> => {
 };
 
 /** A person's drawing in these finishes (the authored one is already in every front). */
-export const usePortraits = (
+const usePortraits = (
   persons: string[],
   styles: readonly PortraitStyle[],
 ): Record<string, string> => {
@@ -79,7 +85,7 @@ export const usePortraits = (
 };
 
 /** A front as it prints on this tee, with the portrait in `finish` when given. */
-export const thumbnail = (
+const thumbnail = (
   svg: string,
   look: { family: LogoFamily; rule: ColourRule; teeHex: string },
   finish?: string,
@@ -100,7 +106,7 @@ const kept = new Map<string, string>();
  * a front is the costly part of a thumbnail; `key` must name everything that
  * changes the result.
  */
-export const remembered = (key: string, make: () => string): string => {
+const remembered = (key: string, make: () => string): string => {
   const hit = kept.get(key);
   if (hit !== undefined) {
     kept.delete(key);
@@ -111,4 +117,53 @@ export const remembered = (key: string, make: () => string): string => {
   kept.set(key, value);
   if (kept.size > KEPT) kept.delete(kept.keys().next().value ?? key);
   return value;
+};
+
+/**
+ * A tee's option cards: each front in `refs` as it prints on this tee (its
+ * colour, logo and portrait finish), with the text highlighted or plain.
+ */
+export const usePictures = (settings: Settings, refs: FrontRef[]) => {
+  const sources = useFronts(refs);
+  const person = designBySlug(settings.slug).portrait?.person;
+  const drawings = usePortraits(person ? [person] : [], PORTRAIT_STYLES);
+  const { familyId, portraitStyle: style } = settings;
+  const finish = person && style !== AUTHORED_STYLE ? drawings[`${person}/${style}`] : undefined;
+  const tee = teeOf(settings);
+  const rule = ruleFor(tee);
+
+  const picture = (ref: FrontRef, plain = settings.plain): string => {
+    const svg = sources[frontKey(ref)];
+    if (!svg) return '';
+    const key = [
+      frontKey(ref),
+      familyId,
+      rule.key,
+      plain,
+      tee.hex,
+      finish ? style : AUTHORED_STYLE,
+    ];
+    return remembered(key.join('|'), () =>
+      thumbnail(
+        svg,
+        {
+          family: familyById(familyId),
+          rule: plain ? plainText(RULES[rule.key]) : RULES[rule.key],
+          teeHex: tee.hex,
+        },
+        finish,
+      ),
+    );
+  };
+  return { drawings, picture, sources };
+};
+
+/** What a front says, from its <title>: the words and, for a quote, who said them. */
+export const wordsOf = (svg: string | undefined): { speaker?: string; words: string } => {
+  const title = /<title>([^<]*)<\/title>/
+    .exec(svg ?? '')?.[1]
+    ?.replaceAll('&amp;', '&')
+    .trim();
+  const [words = '', speaker] = (title ?? '').split(' — ');
+  return { speaker, words };
 };

@@ -15,7 +15,7 @@
     "icons": "node scripts/icons.ts",
     "docker:build": "docker buildx build ${DOCKER_PLATFORM:+--platform=$DOCKER_PLATFORM} -t \"${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}pauseai-es/merchandise:${npm_package_version}${DOCKER_TAG_SUFFIX:+.${DOCKER_TAG_SUFFIX}}\" -f ../../Dockerfile ../../../..",
     "docker:push": "docker push \"${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}pauseai-es/merchandise:${npm_package_version}${DOCKER_TAG_SUFFIX:+.${DOCKER_TAG_SUFFIX}}\"",
-    "test": "echo 'no web tests yet; the rendering engine is tested in @pauseai-es/merch-core'"
+    "test": "vitest run"
   },
   "dependencies": {
     "@pauseai-es/merch-core": "workspace:*",
@@ -35,6 +35,7 @@
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
     "typescript": "7.1.2",
-    "vite": "8.4.6"
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   }
 }

@@ -34,7 +34,7 @@ export const ThemeToggle = ({
   return (
     <button
       type="button"
-      className="chip small icon"
+      className="theme"
       aria-label={label}
       title={label}
       onClick={() => setTheme(NEXT[theme])}

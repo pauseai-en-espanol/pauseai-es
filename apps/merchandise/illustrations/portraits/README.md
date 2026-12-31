@@ -48,11 +48,11 @@ prints it in a `<g id="portrait">` slot, authored with `lines.svg` (see
 The repo's own prints and mockups use that line version.
 
 On the web generator, all the designs of one person share one card in the
-catalogue (step 1), which shows the one with the lowest `order` (0 when
+catalogue, which shows the one with the lowest `order` (0 when
 omitted) first, and says how many quotes there are and whether one has a
-short version. Picking the card picks the design; its options are in step 2
-(*Colour and options*), all in view as radio cards with a picture of what
-each prints, and each group only where it applies:
+short version. The card opens the tee's page, with its options all in view as
+radio cards with a picture of what each prints, and each group only where it
+applies:
 
 - **Quote**: each design of that person, with a thumbnail and the start of
   the quote;

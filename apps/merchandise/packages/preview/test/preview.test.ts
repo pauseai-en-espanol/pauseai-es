@@ -28,6 +28,11 @@ describe('resolveLink', () => {
     expect(s.tee.preset).toBe('orange');
   });
 
+  it("opens a design by itself in the page's language", () => {
+    expect(state('/d/ask-me/').lang).toBe('es');
+    expect(state('/en/d/ask-me/').lang).toBe('en');
+  });
+
   it('is null for a design that does not exist', () => {
     const link = parseShareLink('/d/no-such-design/es-orange/', '');
     expect(link && resolveLink(repo, link)).toBeNull();

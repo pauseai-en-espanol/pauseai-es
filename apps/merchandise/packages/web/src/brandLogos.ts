@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 
-import { REPO_URL } from './assets';
+import { SOURCE_URL } from './assets';
 import { fill, type Strings } from './i18n';
 import { LOGO_PNG_PX, logoPng } from './raster';
 
@@ -103,7 +103,7 @@ const readme = (f: BrandFamily, t: Strings['logos']): string => {
   const width = Math.max(...all.map((l) => l.name.length)) + 2;
   return [
     `${f.name} · ${t.title}`,
-    `${t.readme.source}: ${REPO_URL}/tree/main/brand/logos`,
+    `${t.readme.source}: ${SOURCE_URL}/brand/logos`,
     '',
     t.readme.formats,
     `  svg/  ${t.readme.svg}`,
