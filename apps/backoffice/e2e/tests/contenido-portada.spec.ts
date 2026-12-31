@@ -210,6 +210,8 @@ test('a block is dragged in the list to its place, never before the page’s tit
   await back(page).click();
   await add(page, 'Citas');
   await back(page).click();
+  // Read once it's there, which isn't at once: a click doesn't wait for what it draws.
+  await expect(rows(page).last()).toBeVisible();
   const [text, quotes] = (await listed(page)).slice(-2);
   const row = (key: string | null | undefined) => panelOf(page).locator(`[data-pick="${key}"]`);
 

@@ -54,6 +54,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // CI's machine takes twice as long some days; what a test waits for has its own, short, limit.
   timeout: 60_000,
+  // The same for what it waits to see: a browser short of processor there takes over 5 s to draw what came in one.
+  ...(process.env.CI && { expect: { timeout: 15_000 } }),
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { trace: 'retain-on-failure', baseURL: STAFF_URL },
   projects: [
