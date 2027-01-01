@@ -134,7 +134,7 @@ const PATH = z
   .regex(new RegExp(CONTENT_PATH, 'u'))
   .describe(
     'The page’s address on the site, as list_pages gives it: "/pausa", "/riesgos/empleo". Lower case letters without ' +
-      'accents, digits and single hyphens, with no slash at the end.',
+      'accents, digits and single hyphens, with no slash at the end. Never /buscar, which is the site’s search.',
   );
 
 const PERCENTAGE = z.number().int().min(0).max(100).default(50);
@@ -471,6 +471,7 @@ export const createAssistantServer = ({
             title: draft.title,
             description: draft.description,
             description_shown: draft.descriptionShown,
+            findable: draft.findable,
             ...textsIn(draft),
             cover: draft.cover && {
               image: draft.cover.id,
@@ -636,6 +637,7 @@ export const createAssistantServer = ({
           title,
           description: description === '' ? null : description,
           descriptionShown: description_shown ?? before?.descriptionShown ?? true,
+          findable: before?.findable ?? true,
           body,
           happenedOn: null,
           byline: null,

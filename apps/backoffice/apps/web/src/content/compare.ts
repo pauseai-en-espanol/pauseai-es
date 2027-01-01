@@ -21,6 +21,7 @@ export interface Change {
     | 'title'
     | 'description'
     | 'descriptionShown'
+    | 'findable'
     | 'cover'
     | 'written'
     | 'translated'
@@ -45,13 +46,22 @@ export interface Written extends Partial<PageTexts & UnderTheme> {
   description: string | null;
   /** Under its title, unless it says not. */
   descriptionShown?: boolean;
+  /** To be found, unless it says not. */
+  findable?: boolean;
   cover?: PageCover | null;
   /** How it was made; not said, unless it says it. */
   authorship?: Authorship;
   body: string;
 }
 type Said =
-  'underTitleYes' | 'underTitleNo' | 'coverNew' | 'coverGone' | 'coverOther' | 'coverMoved';
+  | 'foundYes'
+  | 'foundNo'
+  | 'underTitleYes'
+  | 'underTitleNo'
+  | 'coverNew'
+  | 'coverGone'
+  | 'coverOther'
+  | 'coverMoved';
 
 interface Step<T> {
   kind: Part['kind'];
@@ -437,18 +447,16 @@ export const contentChanges = (before: Written, after: Written): Change[] => {
     }));
   const inWords = (what: Change['what'], said: Said | undefined): Change[] =>
     said === undefined ? [] : [{ what, under: null, parts: [], said }];
-  const isUnder = after.descriptionShown ?? true;
+  /** What a box says once it's ticked, or no longer is: it was, unless its version says not. */
+  const ticked = (what: 'descriptionShown' | 'findable', yes: Said, no: Said): Change[] => {
+    const is = after[what] ?? true;
+    return inWords(what, (before[what] ?? true) === is ? undefined : is ? yes : no);
+  };
   return [
     ...field('title', before.title, after.title),
     ...field('description', before.description ?? '', after.description ?? ''),
-    ...inWords(
-      'descriptionShown',
-      (before.descriptionShown ?? true) === isUnder
-        ? undefined
-        : isUnder
-          ? 'underTitleYes'
-          : 'underTitleNo',
-    ),
+    ...ticked('descriptionShown', 'underTitleYes', 'underTitleNo'),
+    ...ticked('findable', 'foundYes', 'foundNo'),
     ...inWords('cover', coverChange(before.cover ?? null, after.cover ?? null)),
     ...madeChanges(before.authorship, after.authorship),
     ...ofSaid('claim'),

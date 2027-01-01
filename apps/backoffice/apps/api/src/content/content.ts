@@ -6,6 +6,7 @@ import type { GoneLink, Linked, LinkedSite } from '@backoffice/domain/links';
 import type { PageTexts, UnderTheme } from '@backoffice/domain/section-pages';
 import type { Transaction } from 'kysely';
 
+import { SEARCH_PATHS } from '@backoffice/domain/languages';
 import { sql } from 'kysely';
 
 import { linkedOf } from './linked.js';
@@ -20,8 +21,11 @@ export const CONTENT = sql<{
   ok: boolean;
 }>`SELECT private.staff_can('redaccion', 'publicacion') AS ok`;
 
-/** An address of the site, as the database takes it: lower case segments of letters, digits and single hyphens. */
-export const CONTENT_PATH = '^(/[a-z0-9]+(-[a-z0-9]+)*)+$';
+/**
+ * An address of the site, as the database takes it: lower case segments of letters, digits and single hyphens. None of
+ * the site's own search's, which would hide a page.
+ */
+export const CONTENT_PATH = `^(?!(?:${Object.values(SEARCH_PATHS).join('|')})$)(/[a-z0-9]+(-[a-z0-9]+)*)+$`;
 
 const instant = (column: string) => sql.raw(`to_json(${column})#>>'{}'`);
 
@@ -41,6 +45,8 @@ export interface RevisionInput extends PageTexts, UnderTheme {
   description: string | null;
   /** Whether the site has its description under its title, or keeps it for search engines and cards. */
   descriptionShown: boolean;
+  /** Whether it's in the site's search and sitemap, and search engines may have it (content spec §6). */
+  findable: boolean;
   body: string;
   happenedOn: string | null;
   byline: string | null;
@@ -168,7 +174,7 @@ export interface ContentItem {
   revisions: RevisionSummary[];
 }
 
-const REVISION_COLUMNS = sql`v.id, v.title, v.description, v.description_shown AS "descriptionShown", v.body, to_json(v.happened_on)#>>'{}' AS "happenedOn",
+const REVISION_COLUMNS = sql`v.id, v.title, v.description, v.description_shown AS "descriptionShown", v.findable, v.body, to_json(v.happened_on)#>>'{}' AS "happenedOn",
   v.byline, ${coverOf('v')} AS cover, ${authorshipOf('v')} AS authorship,
   coalesce(t.name, v.theme) AS theme, v.theme_id AS "themeId", v.claim, v.answer, v.sources, v.keywords, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
   v.channel IS NOT DISTINCT FROM 'assistant' AS "byAssistant"`;
@@ -297,6 +303,7 @@ const insertRevision = async (
       title: input.title,
       description: input.description,
       description_shown: input.descriptionShown,
+      findable: input.findable,
       body: input.body,
       happened_on: input.happenedOn,
       byline: input.byline,

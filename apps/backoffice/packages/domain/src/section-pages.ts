@@ -1,4 +1,5 @@
 import { byLetters, type ContentProblem, contentProblems, type SectionView } from './content.js';
+import { isSought, type Sought, soughtIn, wordsOf } from './search.js';
 
 /**
  * The pages of a section (content spec §3d): what a page may say besides its title, description and body, the themes its
@@ -86,28 +87,8 @@ export const byTheme = <T extends Pick<SectionPage, 'position' | 'theme'>>(
     .map(([theme]) => ({ theme, pages: pages.filter((page) => page.theme === theme) }));
 };
 
-/** The words of a text, as a search compares them: without accents, marks or capitals. */
-const wordsOf = (text: string): string[] =>
-  text
-    .normalize('NFD')
-    .replaceAll(/\p{M}/gu, '')
-    .toLowerCase()
-    .match(/[a-z\d]+/gu) ?? [];
-
-/** Words that say nothing of what is looked for. */
-const EMPTY_WORDS = new Set(
-  wordsOf(
-    'a al como con cual de del el en es esta este esto hay ia inteligencia artificial la las lo los mas me mi muy no o para pero por porque que se si sin son su sus te tu un una uno y ya',
-  ),
-);
-
-/** A word looked for, without what makes it a plural: it's found by how it starts. */
-const stem = (word: string): string =>
-  word.length > 4 && word.endsWith('es')
-    ? word.slice(0, -2)
-    : word.length > 3 && word.endsWith('s')
-      ? word.slice(0, -1)
-      : word;
+/** In every question: they tell none from another. */
+const IN_THEM_ALL = ['ia', 'inteligencia', 'artificial'];
 
 /**
  * The questions that have what is looked for, the closest first: those with all of its words, or, where there are none,
@@ -120,9 +101,7 @@ export const searchQuestions = <
   questions: readonly T[],
   query: string,
 ): T[] | undefined => {
-  const words = wordsOf(query);
-  const telling = words.filter((word) => !EMPTY_WORDS.has(word));
-  const sought = [...new Set((telling.length > 0 ? telling : words).map((word) => stem(word)))];
+  const sought = soughtIn(query, 'es', IN_THEM_ALL);
   if (sought.length === 0) {
     return undefined;
   }
@@ -131,7 +110,7 @@ export const searchQuestions = <
       [question.title, question.claim, question.theme, question.keywords].filter(Boolean).join(' '),
     );
     const far = wordsOf(question.answer ?? question.description ?? '');
-    const has = (list: string[], word: string) => list.some((one) => one.startsWith(word));
+    const has = (list: string[], word: Sought) => list.some((one) => isSought(one, word));
     const points = sought.map((word) => (has(near, word) ? 3 : has(far, word) ? 1 : 0));
     return {
       question,

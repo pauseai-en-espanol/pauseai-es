@@ -74,6 +74,7 @@ const REVISION_PROPERTIES = {
   title: { type: 'string', minLength: 1, maxLength: 200, pattern: '\\S' },
   description: { type: ['string', 'null'], maxLength: 300 },
   descriptionShown: { type: 'boolean' },
+  findable: { type: 'boolean' },
   body: { type: 'string', maxLength: 200_000 },
   happenedOn: { type: ['string', 'null'], format: 'date' },
   byline: { type: ['string', 'null'], maxLength: 200 },
@@ -111,6 +112,8 @@ interface RevisionBody extends Partial<PageTexts> {
   description?: string | null;
   /** Under the title, unless it says not. */
   descriptionShown?: boolean;
+  /** To be found, unless it says not. */
+  findable?: boolean;
   body: string;
   happenedOn?: string | null;
   byline?: string | null;
@@ -202,6 +205,7 @@ const revisionOf = (body: RevisionBody): RevisionToSave => {
     title: body.title.trim(),
     description: optional(body.description),
     descriptionShown: body.descriptionShown ?? true,
+    findable: body.findable ?? true,
     body: body.body,
     happenedOn,
     byline: optional(body.byline),

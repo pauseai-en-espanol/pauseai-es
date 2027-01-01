@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const readEverything = vi.hoisted(() => vi.fn<() => Promise<void>>());
 vi.mock('@/backoffice/client', () => ({ readEverything }));
+vi.mock('@/search/search', () => ({ prepareSearch: () => Promise.resolve() }));
 
 const status = async (GET: () => Response) => {
   const answer = GET().status;

@@ -103,6 +103,7 @@ export const ContentEditor = ({
   const [title, setTitle] = useState(draft?.title ?? '');
   const [description, setDescription] = useState(draft?.description ?? '');
   const [descriptionShown, setDescriptionShown] = useState(draft?.descriptionShown ?? true);
+  const [findable, setFindable] = useState(draft?.findable ?? true);
   const [body, setBody] = useState(draft?.body ?? '');
   const [cover, setCover] = useState(draft?.cover ?? null);
   const [authorship, setAuthorship] = useState(draft?.authorship ?? NOT_SAID);
@@ -144,12 +145,13 @@ export const ContentEditor = ({
         title: title.trim(),
         description: optional(description),
         descriptionShown,
+        findable,
         body,
         cover,
         authorship,
         ...said,
       }),
-      [title, description, descriptionShown, body, cover, authorship, said],
+      [title, description, descriptionShown, findable, body, cover, authorship, said],
     ),
   );
   const compared = useAgainst(against, written);
@@ -158,6 +160,7 @@ export const ContentEditor = ({
     (title.trim() !== item.draft.title ||
       optional(description) !== item.draft.description ||
       descriptionShown !== item.draft.descriptionShown ||
+      findable !== item.draft.findable ||
       body !== item.draft.body ||
       coverChange(item.draft.cover, cover) !== undefined ||
       madeChanges(item.draft.authorship, authorship).length > 0 ||
@@ -287,6 +290,7 @@ export const ContentEditor = ({
       title: title.trim(),
       description: optional(description),
       descriptionShown,
+      findable,
       body,
       // Kept as they are where there are any, from before (content spec §3): the editor no longer writes them.
       happenedOn: item?.draft.happenedOn ?? null,
@@ -397,14 +401,24 @@ export const ContentEditor = ({
         {isQuestion ? text.texts.descriptionHint : words.descriptionHint}
       </span>
       {translation ? null : (
-        <label className={ui.checkbox}>
-          <input
-            type="checkbox"
-            checked={descriptionShown}
-            onChange={(event) => setDescriptionShown(event.target.checked)}
-          />
-          {words.descriptionShown}
-        </label>
+        <>
+          <label className={ui.checkbox}>
+            <input
+              type="checkbox"
+              checked={descriptionShown}
+              onChange={(event) => setDescriptionShown(event.target.checked)}
+            />
+            {words.descriptionShown}
+          </label>
+          <label className={ui.checkbox}>
+            <input
+              type="checkbox"
+              checked={findable}
+              onChange={(event) => setFindable(event.target.checked)}
+            />
+            {words.findable}
+          </label>
+        </>
       )}
     </div>
   );

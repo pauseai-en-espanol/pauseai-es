@@ -1,0 +1,66 @@
+[
+  {
+    "name": "a page can take the site's search's address",
+    "file": "apps/api/src/content/content.ts",
+    "old": "(?!(?:${Object.values(SEARCH_PATHS).join('|')})$)",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Galician has no dictionary",
+    "file": "apps/api/src/site/site.ts",
+    "old": "  gl: 'spanish_stem',",
+    "new": "  gl: 'simple',",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "Basque takes the Spanish dictionary",
+    "file": "apps/api/src/site/site.ts",
+    "old": "  eu: 'basque_stem',",
+    "new": "  eu: 'spanish_stem',",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the stems come in any order",
+    "file": "apps/api/src/site/site.ts",
+    "old": "ORDER BY w.place",
+    "new": "ORDER BY w.place DESC",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "the site isn't told a page is kept out",
+    "file": "apps/api/src/site/site.ts",
+    "old": "c.findable, c.body",
+    "new": "true AS findable, c.body",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
+    "cwd": "apps/api"
+  },
+  {
+    "name": "a new page is kept out",
+    "file": "db/migrations/20270101100300_pages_to_be_found.sql",
+    "old": "findable boolean NOT NULL DEFAULT true",
+    "new": "findable boolean NOT NULL DEFAULT false",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/translations.spec.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "a translation says whether it is found",
+    "file": "db/migrations/20270101100300_pages_to_be_found.sql",
+    "old": "    NEW.findable := original.findable;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/translations.spec.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  },
+  {
+    "name": "nobody can say a page is kept out",
+    "file": "db/migrations/20270101100300_pages_to_be_found.sql",
+    "old": "GRANT INSERT (findable) ON app.content_revisions TO pauseai_backoffice_app;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content.spec.ts tests/translations.spec.ts tests/site-languages.spec.ts",
+    "cwd": "packages/db"
+  }
+]

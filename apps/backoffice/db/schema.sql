@@ -1633,6 +1633,7 @@ CREATE FUNCTION private.content_revision_translation() RETURNS trigger
     NEW.theme := original.theme;
     NEW.theme_id := NULL;
     NEW.description_shown := original.description_shown;
+    NEW.findable := original.findable;
     NEW.happened_on := NULL;
     NEW.byline := NULL;
     NEW.cover_image := NULL;
@@ -1677,6 +1678,7 @@ CREATE TABLE app.content_revisions (
     written_by text,
     translated_by text,
     translated_from uuid,
+    findable boolean DEFAULT true NOT NULL,
     CONSTRAINT content_revisions_answer_check CHECK (((btrim(answer) <> ''::text) AND (length(answer) <= 3000))),
     CONSTRAINT content_revisions_assistant_authorship CHECK (
 CASE
@@ -3635,7 +3637,7 @@ ALTER FUNCTION private.published_navigation() OWNER TO pauseai_backoffice_owner;
 -- Name: published_page(text); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_page(page_path text) RETURNS TABLE(path text, title text, description text, description_shown boolean, body text, published_at timestamp with time zone, theme text, claim text, answer text, sources text, cover_image uuid, cover_x smallint, cover_y smallint, written_by text, translated_by text, language text, original_path text, is_behind boolean)
+CREATE FUNCTION private.published_page(page_path text) RETURNS TABLE(path text, title text, description text, description_shown boolean, body text, published_at timestamp with time zone, theme text, claim text, answer text, sources text, cover_image uuid, cover_x smallint, cover_y smallint, written_by text, translated_by text, language text, original_path text, is_behind boolean, findable boolean)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -3643,7 +3645,7 @@ CREATE FUNCTION private.published_page(page_path text) RETURNS TABLE(path text, 
            t.name, r.claim, r.answer, r.sources, o.cover_image, o.cover_x, o.cover_y,
            r.written_by, r.translated_by, i.language,
            CASE WHEN i.translation_of IS NOT NULL THEN original.path END,
-           i.translation_of IS NOT NULL AND private.words_have_changed(r.translated_from)
+           i.translation_of IS NOT NULL AND private.words_have_changed(r.translated_from), o.findable
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
@@ -3661,13 +3663,13 @@ ALTER FUNCTION private.published_page(page_path text) OWNER TO pauseai_backoffic
 -- Name: published_pages(); Type: FUNCTION; Schema: private; Owner: pauseai_backoffice_owner
 --
 
-CREATE FUNCTION private.published_pages() RETURNS TABLE(path text, title text, description text, published_at timestamp with time zone, theme text, "position" integer, claim text, answer text, keywords text, has_more boolean, cover_image uuid, cover_x smallint, cover_y smallint, language text, original_path text)
+CREATE FUNCTION private.published_pages() RETURNS TABLE(path text, title text, description text, published_at timestamp with time zone, theme text, "position" integer, claim text, answer text, keywords text, has_more boolean, cover_image uuid, cover_x smallint, cover_y smallint, language text, original_path text, findable boolean)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
     SELECT i.path, r.title, r.description, p.published_at, t.name, t.position, r.claim, r.answer, r.keywords,
            btrim(r.body) <> '', o.cover_image, o.cover_x, o.cover_y,
-           i.language, CASE WHEN i.translation_of IS NOT NULL THEN original.path END
+           i.language, CASE WHEN i.translation_of IS NOT NULL THEN original.path END, o.findable
       FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
@@ -12097,6 +12099,13 @@ GRANT INSERT(translated_by) ON TABLE app.content_revisions TO pauseai_backoffice
 --
 
 GRANT INSERT(translated_from) ON TABLE app.content_revisions TO pauseai_backoffice_app;
+
+
+--
+-- Name: COLUMN content_revisions.findable; Type: ACL; Schema: app; Owner: pauseai_backoffice_owner
+--
+
+GRANT INSERT(findable) ON TABLE app.content_revisions TO pauseai_backoffice_app;
 
 
 --

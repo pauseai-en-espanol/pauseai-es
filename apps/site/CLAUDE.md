@@ -51,6 +51,14 @@ It runs next to the current site, on a preview, until the switch; the current si
   is never cut while it fits (`fit`), and only signs the typefaces have are drawn (`drawable`): for any other the
   library would ask a font service. Raise `DESIGN` in `metadata.ts` when the drawing changes: networks remember a card
   by its address.
+- **The search** (`src/search`; content spec §6) is done here, over the pages' texts as they were read: `find.ts` says
+  what is found and in what order, `dictionary.ts` which words are of a family, asked to the backoffice once each, and
+  `search.ts` puts them together by sections. `/readyz` and each refresh call make it ready. The panel asks
+  `/api/search`, in the body, so that no log has what somebody looks for; the results' page is at a word of each
+  language (`SEARCH_PATHS`), taken to `src/app/[lang]/buscar` by `src/proxy.ts`. Never log a query, nor tell it to the
+  analytics (`unsearched.ts`).
+- **The sitemap** is `src/app/sitemap.xml`: what isn't a page is in `NO_PAGE`, in `src/proxy.ts`. A page whose `findable`
+  is false is in neither, and tells search engines so.
 - `@backoffice/domain` is the backoffice's: it moves to the root `packages/` once the backoffice is quiet
   (ADR-0001: a library moves when a second app needs it).
 
@@ -78,6 +86,6 @@ root filesystem is read-only, so rendered pages are kept in memory only (`next.c
 | `BACKOFFICE_URL`   | The backoffice API's site port, inside the cluster                                                      |
 | `SITE_TOKEN`       | The secret the site and the backoffice share: sent with each read, checked on each refresh              |
 | `SITE_NOINDEX`     | `true` on a preview: search engines are told to stay out                                                |
-| `SITE_ORIGIN`      | This instance's address, which its social cards are served from; the live site's if unset               |
+| `SITE_ORIGIN`      | This instance's address, which its social cards and its sitemap are at; the live site's if unset        |
 | `ANALYTICS_URL`    | The self-hosted Plausible's address, which visitors' browsers send each visit to; none counted if unset |
 | `ANALYTICS_DOMAIN` | This site's name in Plausible's settings                                                                |

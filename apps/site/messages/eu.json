@@ -11,6 +11,26 @@
     "skip": "Joan edukira",
     "outside": "beste webgune batean"
   },
+  "search": {
+    "open": "Bilatu",
+    "label": "Bilatu webgunean",
+    "title": "Bilatu",
+    "titleFor": "«{query}» · Bilatu",
+    "field": "Zer bilatzen duzu?",
+    "allOne": "Ikusi emaitza",
+    "allMany": "Ikusi {count} emaitzak",
+    "one": "Emaitza bat",
+    "many": "{count} emaitza",
+    "none": "Ez dago ezer «{query}» bilaketarekin. Probatu beste hitz batekin.",
+    "instead": "Hauek ere ikus ditzakezu:",
+    "where": "Non bilatu",
+    "everything": "Dena",
+    "pages": "Orriak",
+    "links": "Beste webgune batzuetan",
+    "within": "<link>{section}</link> atalean",
+    "whole": "Ikusi atal osoa",
+    "failed": "Une honetan ezin da bilatu. Saiatu berriro une bat barru."
+  },
   "footer": {
     "social": "Sare sozialak"
   },

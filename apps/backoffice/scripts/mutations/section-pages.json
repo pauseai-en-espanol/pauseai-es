@@ -394,22 +394,6 @@
     "cwd": "packages/domain"
   },
   {
-    "name": "a search takes accents to the letter",
-    "file": "packages/domain/src/section-pages.ts",
-    "old": "    .replaceAll(/\\p{M}/gu, '')\n",
-    "new": "",
-    "cmd": "pnpm exec vitest run src/section-pages.spec.ts",
-    "cwd": "packages/domain"
-  },
-  {
-    "name": "a plural isn't found",
-    "file": "packages/domain/src/section-pages.ts",
-    "old": "sought = [...new Set((telling.length > 0 ? telling : words).map((word) => stem(word)))]",
-    "new": "sought = [...new Set(telling.length > 0 ? telling : words)]",
-    "cmd": "pnpm exec vitest run src/section-pages.spec.ts",
-    "cwd": "packages/domain"
-  },
-  {
     "name": "the site's preview has what isn't on the site",
     "file": "apps/web/src/content/PagePreview.tsx",
     "old": "(onBody || one.published)",

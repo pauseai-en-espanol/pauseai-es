@@ -22,6 +22,7 @@ export interface Translation {
 /** What isn't words: a translation has the original's, so nothing is left to translate when it changes. */
 const NOT_WORDS: ReadonlySet<Change['what']> = new Set([
   'descriptionShown',
+  'findable',
   'cover',
   'written',
   'translated',

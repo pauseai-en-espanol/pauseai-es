@@ -20,6 +20,7 @@ export interface RevisionFields extends PageTexts, Pick<UnderTheme, 'themeId'> {
   title: string;
   description: string | null;
   descriptionShown: boolean;
+  findable: boolean;
   body: string;
   happenedOn: string | null;
   byline: string | null;

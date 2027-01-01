@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 
 import type { Analytics } from '@/analytics';
 
+import { unsearched } from '@/search/unsearched';
+
 let started = false;
 
 /**
@@ -27,6 +29,12 @@ export const VisitCounter = ({ domain, endpoint }: Analytics) => {
           fileDownloads: true,
           formSubmissions: true,
           logging: false,
+          // What somebody looks for here is told to nobody.
+          transformRequest: (told) => ({
+            ...told,
+            u: unsearched(told.u),
+            ...(told.r && { r: unsearched(told.r) }),
+          }),
         }),
       )
       .catch(() => undefined);

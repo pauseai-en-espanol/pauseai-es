@@ -146,7 +146,7 @@ mutations survive, in the old checkout as well: to look at in the backoffice.
    - templates for pages and posts;
    - join (Global's form embedded, Q2), contact (email only, no Airtable), and the menu's donation link to Global's
      page (Q6);
-   - events, search, RSS, sitemap (social cards: done 2026-12-27, drawn from each page's title);
+   - events, RSS (social cards: done 2026-12-27, drawn from each page's title; search and sitemap: built 2027-01-01);
    - its chart and image, and an ADR for how it is hosted.
 6. **Import once.** A script moves the pages kept into the backoffice; the Svelte in them (info boxes, the join
    embed) becomes named blocks.

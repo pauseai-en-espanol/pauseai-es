@@ -483,6 +483,7 @@ describe('the sections and their pages (content spec §3d)', () => {
       hasMore: false,
       publishedAt: expect.stringMatching(/^\d{4}-/u),
       cover: null,
+      findable: true,
       language: 'es',
       originalPath: null,
     });
@@ -1146,6 +1147,76 @@ describe('a description (content spec §3)', () => {
   });
 });
 
+describe('whether a page is to be found (content spec §6)', () => {
+  it('is, unless its version says not, and the site is told at its address and in the list', async () => {
+    const input = page();
+    const { id, revisionId } = (await writer.who.send('POST', '/api/content', input)).json<{
+      id: string;
+      revisionId: string;
+    }>();
+    const told = async (revision: string) => {
+      await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId: revision });
+      const at = (await site(`/page?path=${encodeURIComponent(input.path)}`)).json<object>();
+      const { pages } = (await site('/pages')).json<{ pages: { path: string }[] }>();
+      return [at, pages.find(({ path }) => path === input.path)];
+    };
+    expect(await told(revisionId)).toMatchObject([{ findable: true }, { findable: true }]);
+    const hidden = (
+      await writer.who.send('POST', `/api/content/${id}/revisions`, {
+        title: 'T',
+        body: 'B',
+        findable: false,
+      })
+    ).json<{ revisionId: string }>();
+    expect(
+      (await writer.who.send('GET', `/api/content/${id}`)).json<{ draft: unknown }>().draft,
+    ).toMatchObject({ findable: false });
+    expect(await told(hidden.revisionId)).toMatchObject([{ findable: false }, { findable: false }]);
+  });
+});
+
+describe('what a word comes down to, for the site’s search (content spec §6)', () => {
+  const ask = (
+    payload: object,
+    headers: Record<string, string> = { [SITE_TOKEN_HEADER]: SITE_TOKEN },
+  ) => siteApp.inject({ method: 'POST', url: '/site/stems', headers, payload });
+  const stems = async (language: string, ...words: string[]) =>
+    (await ask({ language, words })).json<{ stems: (string | null)[] }>().stems;
+
+  it('is the same for those of a family, in each language, in the order they came', async () => {
+    expect(await stems('es', 'regulación', 'de', 'regular', 'empleos')).toEqual([
+      'regul',
+      null,
+      'regul',
+      'emple',
+    ]);
+    for (const [language, one, other] of [
+      ['ca', 'votació', 'votar'],
+      ['eu', 'arriskuen', 'arriskuak'],
+      // There's no dictionary of Galician: the Spanish one reads what it can of it.
+      ['gl', 'votar', 'votado'],
+    ] as const) {
+      const [first, second] = await stems(language, one, other);
+      expect(first, language).toBe(second);
+      expect(first, language).toBeTruthy();
+    }
+  });
+
+  it('is for the site alone, which asks in a language it has and a page’s words at most', async () => {
+    expect((await ask({ language: 'es', words: ['uno'] }, {})).statusCode).toBe(404);
+    for (const body of [
+      { language: 'fr', words: ['un'] },
+      { language: 'es', words: [''] },
+      { language: 'es', words: ['a'.repeat(61)] },
+      { language: 'es', words: Array.from({ length: 2001 }, () => 'uno') },
+      { language: 'es' },
+    ]) {
+      expect((await ask(body)).statusCode).toBe(400);
+    }
+    expect(await stems('es')).toEqual([]);
+  });
+});
+
 describe('how a text was made (content spec §3e)', () => {
   it('is each version’s, kept where one doesn’t say it, and the site’s with what it shows', async () => {
     const input = page();
@@ -1340,7 +1411,8 @@ describe('what is refused (content spec §3, §4)', () => {
     const taken = await writer.who.send('POST', '/api/content', input);
     expect(taken.statusCode).toBe(409);
     expect(taken.json()).toEqual({ error: 'taken', constraint: 'content_items_path_key' });
-    for (const path of ['/Con-Mayusculas', '/acaba/', 'sin-barra']) {
+    // The site's own search is at the last ones, in each language: it would hide a page.
+    for (const path of ['/Con-Mayusculas', '/acaba/', 'sin-barra', '/buscar', '/ca/cerca']) {
       expect((await writer.who.send('POST', '/api/content', page({ path }))).statusCode, path).toBe(
         400,
       );
@@ -1530,6 +1602,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
       title: 'Corregida',
       description: 'Una descripción.',
       descriptionShown: true,
+      findable: true,
       body: 'Texto corregido.',
       theme: null,
       claim: null,

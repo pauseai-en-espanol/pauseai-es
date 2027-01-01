@@ -174,8 +174,8 @@ describe('what the site is given of a translation', () => {
       await translated(client, 'question', 'ca', '/ca/dubtes/un', { answer: 'Resposta.' });
       const version = await id(
         client,
-        `INSERT INTO app.content_revisions (item_id, title, body, description_shown, cover_image, cover_x, cover_y)
-         SELECT item_id, title, body, false, $2, 10, 90 FROM app.content_revisions WHERE id = $1 RETURNING id`,
+        `INSERT INTO app.content_revisions (item_id, title, body, description_shown, findable, cover_image, cover_x, cover_y)
+         SELECT item_id, title, body, false, false, $2, 10, 90 FROM app.content_revisions WHERE id = $1 RETURNING id`,
         [CONTENT.pageRevision, CONTENT.image],
       );
       await show(client, CONTENT.page, version);
@@ -188,6 +188,7 @@ describe('what the site is given of a translation', () => {
       expect(await at(client, '/ca/pagina')).toMatchObject({
         title: 'Pàgina',
         description_shown: false,
+        findable: false,
         is_behind: false,
         ...cover,
       });
@@ -195,6 +196,7 @@ describe('what the site is given of a translation', () => {
       expect(page).toMatchObject({
         title: 'Pàgina',
         original_path: '/pagina-de-ejemplo',
+        findable: false,
         ...cover,
       });
       expect(await at(client, '/ca/dubtes/un')).toMatchObject({

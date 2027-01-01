@@ -35,6 +35,8 @@ export interface PublishedPage extends InLanguage, Omit<PageTexts, 'keywords'> {
   description: string | null;
   /** Whether it's under its title, or for search engines and cards alone. */
   descriptionShown: boolean;
+  /** Whether it's in the site's search and sitemap, and search engines may have it. */
+  findable: boolean;
   body: string;
   /** The theme of its section it's under. */
   theme: string | null;
@@ -56,7 +58,9 @@ export interface InLanguage {
 }
 
 /** A page in the lists: what the sections, the sitemap and the search need of it, without its body. */
-export type ListedPage = InLanguage & Pick<PublishedPage, 'cover' | 'publishedAt'> & SectionPage;
+export type ListedPage = InLanguage &
+  Pick<PublishedPage, 'cover' | 'findable' | 'publishedAt'> &
+  SectionPage;
 
 export interface Redirect {
   from: string;
@@ -97,7 +101,7 @@ export const publishedPage = async (
   path: string,
 ): Promise<PublishedPage | undefined> => {
   const { rows } = await sql<Omit<PublishedPage, 'cover' | 'images'> & { cover: PageCover | null }>`
-    SELECT c.path, c.title, c.description, c.description_shown AS "descriptionShown", c.body, c.theme, c.claim, c.answer, c.sources,
+    SELECT c.path, c.title, c.description, c.description_shown AS "descriptionShown", c.findable, c.body, c.theme, c.claim, c.answer, c.sources,
            c.language, c.original_path AS "originalPath", c.is_behind AS "isBehind",
            ${instant('c.published_at')} AS "publishedAt", ${COVER},
            jsonb_build_object('written', c.written_by, 'translated', c.translated_by) AS authorship
@@ -119,7 +123,7 @@ export const publishedPage = async (
 /** Every published page, in each of its languages, by its address. */
 export const publishedPages = async (db: Database): Promise<ListedPage[]> => {
   const { rows } = await sql<Omit<ListedPage, 'cover'> & { cover: PageCover | null }>`
-    SELECT c.path, c.title, c.description, c.theme, c.position, c.claim, c.answer, c.keywords, c.has_more AS "hasMore",
+    SELECT c.path, c.title, c.description, c.theme, c.position, c.claim, c.answer, c.keywords, c.has_more AS "hasMore", c.findable,
            ${instant('c.published_at')} AS "publishedAt", c.language, c.original_path AS "originalPath", ${COVER}
       FROM private.published_pages() AS c`.execute(db);
   const images = await publishedImages(
@@ -145,6 +149,30 @@ export const siteTexts = async (
     await sql<{ spanish: string; text: string }>`
       SELECT t.spanish, t.text FROM private.site_texts(${language}) AS t`.execute(db)
   ).rows;
+
+/** The database's own dictionary of each language. It has none of Galician, which takes the Spanish one. */
+const DICTIONARIES: Record<SiteLanguage, string> = {
+  es: 'spanish_stem',
+  ca: 'catalan_stem',
+  gl: 'spanish_stem',
+  eu: 'basque_stem',
+};
+
+/**
+ * What each word comes down to in a language, in their order, so that one finds another of its family (content spec §6):
+ * `regul` for `regulación` and for `regular`. Null for one that says nothing by itself, such as `de`.
+ */
+export const wordStems = async (
+  db: Database,
+  language: SiteLanguage,
+  words: readonly string[],
+): Promise<(string | null)[]> =>
+  (
+    await sql<{ stem: string | null }>`
+      SELECT (ts_lexize(${DICTIONARIES[language]}::regdictionary, w.word))[1] AS stem
+        FROM unnest(${[...words]}::text[]) WITH ORDINALITY AS w(word, place)
+       ORDER BY w.place`.execute(db)
+  ).rows.map(({ stem }) => stem);
 
 /** Every redirect, by the address it starts from. */
 export const contentRedirects = async (db: Database): Promise<Redirect[]> => {

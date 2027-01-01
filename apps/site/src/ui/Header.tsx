@@ -1,6 +1,7 @@
 import type { ShownEntry, ShownNavigation } from '@backoffice/domain/navigation';
 import type { ReactNode } from 'react';
 
+import { SEARCH_PATHS } from '@backoffice/domain/languages';
 import { MENU_ROOM, menuWidth } from '@backoffice/domain/navigation';
 import { sayEntry } from '@backoffice/domain/short-texts';
 import {
@@ -18,6 +19,9 @@ import Link from 'next/link';
 import type { Reading } from '@/content/reading';
 
 import { homeIn } from '@/languages';
+import { arrow, lens } from '@/search/icons';
+import { LONGEST_QUERY } from '@/search/search';
+import { SearchPanel } from '@/search/SearchPanel';
 
 import { MenuGroup } from './MenuGroup';
 import { SiteLink } from './SiteLink';
@@ -65,8 +69,9 @@ const drawIn = (reading: Reading): MenuDraw => ({
 const beside = css({ display: 'flex', alignItems: 'center', gap: '2', flexShrink: '0' });
 
 /**
- * The logo, home, and the menu the backoffice has (content spec §3b), as the backoffice's editor shows it too
- * (@pauseai-es/site-ui). On a narrow screen, or when it is too long for a line, the whole menu is under one button.
+ * The logo, home, the menu the backoffice has (content spec §3b), as the backoffice's editor shows it too
+ * (@pauseai-es/site-ui), and the search (§6). On a narrow screen, or when it is too long for a line, the whole menu is
+ * under one button.
  */
 export const Header = ({
   menu: inSpanish,
@@ -91,24 +96,44 @@ export const Header = ({
       }
     >
       <div className={beside}>
+        {/* After the menu in a line; before its button, where it's one. */}
         {menu.length === 0 ? null : (
-          <>
-            <nav aria-label={t('header.menu')} className={narrow}>
-              <MenuGroup
-                summary={
-                  <summary className={`${menuButton} ${summary}`}>
-                    <MenuBars />
-                    {t('header.open')}
-                  </summary>
-                }
-              >
-                <MenuSheet over menu={menu} draw={draw} />
-              </MenuGroup>
-            </nav>
-            <nav aria-label={t('header.menu')} className={wide}>
-              <MenuLine menu={menu} draw={draw} />
-            </nav>
-          </>
+          <nav aria-label={t('header.menu')} className={wide}>
+            <MenuLine menu={menu} draw={draw} />
+          </nav>
+        )}
+        <SearchPanel
+          action={SEARCH_PATHS[reading.language]}
+          language={reading.language}
+          longest={LONGEST_QUERY}
+          lens={lens}
+          arrow={arrow}
+          words={{
+            open: t('search.open'),
+            label: t('search.label'),
+            failed: t('search.failed'),
+            inSpanish: t('languages.inSpanish'),
+            outside: t('header.outside'),
+            all: {
+              one: t('search.allOne'),
+              other: t.raw('search.allMany') as string,
+            },
+            none: t.raw('search.none') as string,
+          }}
+        />
+        {menu.length === 0 ? null : (
+          <nav aria-label={t('header.menu')} className={narrow}>
+            <MenuGroup
+              summary={
+                <summary className={`${menuButton} ${summary}`}>
+                  <MenuBars />
+                  {t('header.open')}
+                </summary>
+              }
+            >
+              <MenuSheet over menu={menu} draw={draw} />
+            </MenuGroup>
+          </nav>
         )}
         {languages}
       </div>

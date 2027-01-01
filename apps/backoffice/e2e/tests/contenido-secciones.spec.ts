@@ -146,15 +146,19 @@ test('a section has its themes and its questions, and one is written, seen as th
   await page.evaluate('scrollTo(0, 0)');
   await expectAccessible(page);
 
-  // Its description is under its title, unless its box says not.
+  // Its description is under its title, and the site's search finds it, unless their boxes say not.
   await page.getByLabel('Descripción', { exact: true }).fill('De qué va esto.');
   await expect(preview.getByText('De qué va esto.')).toBeVisible();
   await page.getByLabel('Mostrar la descripción bajo el título').uncheck();
   await expect(preview.getByText('De qué va esto.')).toHaveCount(0);
+  const findable = page.getByLabel('Que se encuentre en el buscador de la web y en Google');
+  await expect(findable).toBeChecked();
+  await findable.uncheck();
   await page.getByRole('button', { name: 'Guardar versión' }).click();
   await expect(page.getByText('Versión guardada.')).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Mostrar la descripción bajo el título')).not.toBeChecked();
+  await expect(findable).not.toBeChecked();
 });
 
 test('Redacción adds a theme, and leaves their names and their order to Publicación', async ({

@@ -177,9 +177,9 @@ describe('a translation’s version', () => {
     await inRolledBackTransaction(async (client) => {
       await as(client, USERS.publisher);
       const { rows: from } = await client.query<{ id: string }>(
-        `INSERT INTO app.content_revisions (item_id, title, description, description_shown, body, byline, written_by,
+        `INSERT INTO app.content_revisions (item_id, title, description, description_shown, findable, body, byline, written_by,
                                             translated_by, cover_image, cover_x, cover_y)
-         VALUES ($1, 'Una', 'De qué va.', false, 'Texto.', 'Persona de ejemplo', 'people', 'ai_reviewed', $2, 10, 90)
+         VALUES ($1, 'Una', 'De qué va.', false, false, 'Texto.', 'Persona de ejemplo', 'people', 'ai_reviewed', $2, 10, 90)
          RETURNING id`,
         [CONTENT.page, CONTENT.image],
       );
@@ -188,7 +188,7 @@ describe('a translation’s version', () => {
         `INSERT INTO app.content_revisions (item_id, title, description, body, happened_on, byline, written_by,
                                             translated_by, cover_image, cover_x, cover_y, translated_from)
          VALUES ($1, 'Una', 'De què va.', 'Text.', current_date - 1, 'Una altra persona', 'ai', 'ai', $2, 50, 50, $3)
-         RETURNING title, description, description_shown, body, happened_on, byline, written_by, translated_by,
+         RETURNING title, description, description_shown, findable, body, happened_on, byline, written_by, translated_by,
                    cover_image, cover_x, cover_y`,
         [catalan, CONTENT.image, from[0]?.id],
       );
@@ -197,6 +197,7 @@ describe('a translation’s version', () => {
           title: 'Una',
           description: 'De què va.',
           description_shown: false,
+          findable: false,
           body: 'Text.',
           happened_on: null,
           byline: null,

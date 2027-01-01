@@ -9,6 +9,7 @@ import {
   partsChanged,
   sectionBlock,
   sectionShownIn,
+  textParts,
 } from './content.js';
 
 const IMAGE = 'imagen:0193b3c2-0000-7000-8000-000000000001';
@@ -361,5 +362,53 @@ describe('partsChanged (content spec §3f)', () => {
         '::subpaginas orden="feina, cursa"',
       ],
     });
+  });
+});
+
+describe('what a body says, piece by piece (content spec §6)', () => {
+  const parts = (...body: string[]) =>
+    textParts(body.join('\n\n')).map(({ text, section }) => [text, section?.anchor ?? null]);
+
+  it('is its words alone, each with the heading it’s under, as the page names it', () => {
+    expect(
+      parts(
+        'Antes, a las 10:30.',
+        '## Qué pedimos',
+        'Un **acuerdo** [internacional](https://example.org/a).\nY más.',
+        '- Uno\n- Dos\n  - Tres',
+        '## Qué pedimos',
+        '> Citado',
+      ),
+    ).toEqual([
+      ['Antes, a las 10:30.', null],
+      ['Un acuerdo internacional. Y más.', 'que-pedimos'],
+      ['Uno', 'que-pedimos'],
+      ['Dos', 'que-pedimos'],
+      ['Tres', 'que-pedimos'],
+      ['Citado', 'que-pedimos-2'],
+    ]);
+  });
+
+  it('has what blocks, tables and the pictures’ captions say, and nothing of how they are written', () => {
+    const id = '0198a000-0000-7000-8000-000000000001';
+    expect(
+      parts(
+        ':::recuadro{titulo="Ojo"}\nDentro.\n:::',
+        ':::cita{fuente="Persona de ejemplo"}\nDicho.\n:::',
+        '| Uno | Dos |\n| --- | --- |\n| Tres | **Cuatro** |',
+        `![Lo que se ve](imagen:${id} "Al [pie](/pausa)")`,
+        `:::escena{descripcion="Una calle"}\n::capa{imagen="imagen:${id}"}\n:::`,
+        '::subpaginas{como="preguntas"}',
+        '::video{youtube="abcdefghijk"}',
+      ).map(([text]) => text),
+    ).toEqual([
+      'Ojo',
+      'Dentro.',
+      'Persona de ejemplo',
+      'Dicho.',
+      'Uno · Dos',
+      'Tres · Cuatro',
+      'Al pie',
+    ]);
   });
 });

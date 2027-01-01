@@ -14,7 +14,7 @@ export const LIVE = 'https://pauseai.es';
  * The address this instance answers at, read at run time: a shared link's card must come from the instance shared, and
  * the live site doesn't have a preview's.
  */
-const origin = (): string => process.env.SITE_ORIGIN ?? LIVE;
+export const origin = (): string => process.env.SITE_ORIGIN ?? LIVE;
 
 /**
  * The card's drawing, to raise when it changes: networks remember a card by its address, some of them for good.

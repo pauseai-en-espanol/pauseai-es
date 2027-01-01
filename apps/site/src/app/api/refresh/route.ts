@@ -4,6 +4,7 @@ import { after } from 'next/server';
 import { z } from 'zod';
 
 import { readEverything } from '@/backoffice/client';
+import { prepareSearch } from '@/search/search';
 import { sameSecret } from '@/secret';
 
 /** The backoffice's tag names (@backoffice/domain/site): a page's address, the list of them, the redirects, the menu, the home
@@ -19,7 +20,8 @@ const REFRESH = z.object({ tags: z.array(z.string().regex(TAG)).min(1).max(100) 
  * share, and they expire at once, so the next visit reads them anew. They expire once more a moment later: Next.js
  * dates an answer when it's kept, not when it was asked for, so a visit that was being served at that moment would
  * leave the old answer behind as a new one, until the cache runs out on its own. Then everything is read, for
- * the copies of the pictures to be those of what is shown now: one taken down leaves none. Without the secret, or
+ * the copies of the pictures to be those of what is shown now: one taken down leaves none; and for the search to have
+ * what it says now. Without the secret, or
  * before the site has one, the route answers as if it weren't there; the body is read only after the secret is checked.
  */
 export const POST = async (request: Request): Promise<Response> => {
@@ -42,6 +44,7 @@ export const POST = async (request: Request): Promise<Response> => {
     expire();
     try {
       await readEverything();
+      await prepareSearch();
     } catch (error) {
       console.error(`The pictures' copies are those from before the change: ${String(error)}`);
     }

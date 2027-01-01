@@ -75,6 +75,8 @@ export interface BodyDraw {
   noImage?: (alt: string) => ReactNode;
   /** Raw HTML, which can't be saved: nothing on the site. */
   html?: (source: string) => ReactNode;
+  /** A text's words, where some are marked; as they are, if nothing is said. */
+  text?: (words: string) => ReactNode;
   /** What changes from another version, where a version is compared; none on the site. */
   mark?: (mark: BodyMark, children: ReactNode) => ReactNode;
 }
@@ -270,7 +272,7 @@ export const SiteBody = ({
         );
       }
       case 'text':
-        return node.value;
+        return draw.text?.(node.value ?? '') ?? node.value;
       case 'emphasis':
         return <em>{children(node)}</em>;
       case 'strong':

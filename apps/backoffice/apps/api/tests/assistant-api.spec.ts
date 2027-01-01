@@ -826,6 +826,20 @@ describe.each(['legacy', 'auto'] as const)('the tools, to a client of the %s pro
     expect(await shown()).toBe(true);
   });
 
+  it('keep whether a page is to be found, which a person says', async () => {
+    const path = freshPath();
+    const { revisionId } = await pageByHand(writer, path, { findable: false });
+    const found = async () =>
+      (
+        JSON.parse((await call(client, 'read_page', { path })).parts[0] ?? '') as {
+          findable: boolean;
+        }
+      ).findable;
+    expect(await found()).toBe(false);
+    await call(client, 'save_draft', draft(path, { base_revision: revisionId }));
+    expect(await found()).toBe(false);
+  });
+
   it('keep a page’s cover, unless told of another or of none', async () => {
     const path = freshPath();
     const image = randomUUID();

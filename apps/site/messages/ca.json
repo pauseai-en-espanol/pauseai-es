@@ -11,6 +11,26 @@
     "skip": "Ves al contingut",
     "outside": "en un altre web"
   },
+  "search": {
+    "open": "Cerca",
+    "label": "Cerca al web",
+    "title": "Cerca",
+    "titleFor": "«{query}» · Cerca",
+    "field": "Què cerques",
+    "allOne": "Mostra el resultat",
+    "allMany": "Mostra els {count} resultats",
+    "one": "1 resultat",
+    "many": "{count} resultats",
+    "none": "No hi ha res amb «{query}». Prova amb una altra paraula.",
+    "instead": "També pots mirar:",
+    "where": "On cercar",
+    "everything": "Tot",
+    "pages": "Pàgines",
+    "links": "En altres webs",
+    "within": "A l’apartat <link>{section}</link>",
+    "whole": "Mostra tota la secció",
+    "failed": "Ara mateix no es pot cercar. Torna-ho a provar d’aquí a un moment."
+  },
   "footer": {
     "social": "Xarxes socials"
   },

@@ -9,6 +9,7 @@ const revision = (overrides: Partial<Revision> = {}): Revision => ({
   title: 'La propuesta',
   description: 'Qué pedimos.',
   descriptionShown: true,
+  findable: true,
   body: 'Pedimos una pausa mundial de la IA más avanzada.',
   happenedOn: null,
   byline: null,

@@ -20,6 +20,7 @@ const {
   siteTexts,
   siteNavigation,
   siteNotice,
+  wordStems,
 } = await import('./client');
 const { forgetPicturesBut, keptPicture } = await import('./kept-pictures');
 
@@ -48,6 +49,7 @@ const PAGE = {
   language: 'es',
   originalPath: null,
   isBehind: false,
+  findable: true,
   images: [
     {
       id: '0193b3c2-0000-7000-8000-000000000009',
@@ -71,6 +73,7 @@ const QUESTION = {
   keywords: 'interruptor',
   hasMore: false,
   publishedAt: '2026-12-13T10:00:00+01:00',
+  findable: true,
   cover: null,
 };
 /** The page in the list, without what only its own address says. */
@@ -94,6 +97,46 @@ const PICTURE = /^\/site\/(?:images|pictures)\//u;
 
 const answer = (status: number, body?: unknown) =>
   vi.fn(async () => new Response(body === undefined ? null : JSON.stringify(body), { status }));
+
+describe('what the database’s dictionary makes of some words (content spec §6)', () => {
+  beforeEach(() => {
+    vi.stubEnv('BACKOFFICE_URL', 'http://api.example.test:3004');
+    vi.stubEnv('SITE_TOKEN', TOKEN);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('is asked in the body, which no log has, and kept nowhere', async () => {
+    const fetch = answer(200, { stems: ['regul', null] });
+    vi.stubGlobal('fetch', fetch);
+    expect(await wordStems('ca', ['regulació', 'la'])).toEqual(['regul', null]);
+    const [url, init] = fetch.mock.calls[0] as unknown as [URL, RequestInit & { next?: unknown }];
+    expect(String(url)).toBe('http://api.example.test:3004/site/stems');
+    expect(init).toMatchObject({
+      method: 'POST',
+      cache: 'no-store',
+      headers: { [SITE_TOKEN_HEADER]: TOKEN, 'content-type': 'application/json' },
+      body: JSON.stringify({ language: 'ca', words: ['regulació', 'la'] }),
+    });
+    expect(init.next).toBeUndefined();
+  });
+
+  it('is an error from a backoffice of before it, or that answers about other words', async () => {
+    vi.stubGlobal('fetch', answer(404, { error: 'notFound' }));
+    await expect(wordStems('es', ['pausa'])).rejects.toThrow(BackofficeError);
+    vi.stubGlobal('fetch', answer(200, { stems: ['paus', 'otr'] }));
+    await expect(wordStems('es', ['pausa'])).rejects.toThrow(BackofficeError);
+  });
+
+  it('is nothing for no words, without asking', async () => {
+    const fetch = answer(200);
+    vi.stubGlobal('fetch', fetch);
+    expect(await wordStems('es', [])).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
 
 describe('the backoffice’s site routes (content spec §6)', () => {
   beforeEach(() => {

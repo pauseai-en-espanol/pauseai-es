@@ -87,6 +87,8 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
       covers: coversOf({ ...page, original }, asReadIn(pages, page.language)),
     }),
     title: page.title,
+    // Kept out of the site's search and its sitemap too (content spec §3).
+    ...(!page.findable && { robots: { index: false, follow: true } }),
   };
 };
 

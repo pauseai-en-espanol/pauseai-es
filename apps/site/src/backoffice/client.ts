@@ -5,6 +5,7 @@ import { type SiteImage, widthsOf } from '@backoffice/domain/images';
 import {
   languageOf,
   ORIGINAL_LANGUAGE,
+  type SiteLanguage,
   TRANSLATION_LANGUAGES,
   type TranslationLanguage,
 } from '@backoffice/domain/languages';
@@ -73,6 +74,8 @@ const page = z.object({
   claim: z.string().nullable(),
   answer: z.string().nullable(),
   publishedAt: z.string(),
+  /** Whether it's in the search and the sitemap, and search engines may have it. */
+  findable: z.boolean().default(true),
   cover: picture.extend({ x: percentage, y: percentage }).nullable(),
 });
 /** The pictures something has. */
@@ -109,6 +112,7 @@ const pages = z.object({
 });
 const languages = z.object({ languages: z.array(z.enum(TRANSLATION_LANGUAGES)) });
 const texts = z.object({ texts: z.array(z.object({ spanish: z.string(), text: z.string() })) });
+const stems = z.object({ stems: z.array(z.string().nullable()) });
 const redirects = z.object({
   redirects: z.array(
     z.object({ from: z.string().regex(SITE_PATH), to: z.string().regex(SITE_PATH) }),
@@ -256,7 +260,7 @@ export class BackofficeError extends Error {}
 /** The backoffice answered, and not what the site reads: another version of it, before or after this site's. */
 class UnreadableAnswer extends BackofficeError {}
 
-type Caching = Pick<RequestInit, 'cache' | 'next'>;
+type Caching = Pick<RequestInit, 'body' | 'cache' | 'method' | 'next'>;
 
 /** The backoffice's answer, or undefined when it has no such thing. */
 const call = async (
@@ -273,7 +277,11 @@ const call = async (
     );
   }
   const response = await fetch(new URL(path, base), {
-    headers: { accept, [SITE_TOKEN_HEADER]: token },
+    headers: {
+      accept,
+      [SITE_TOKEN_HEADER]: token,
+      ...(caching.body && { 'content-type': 'application/json' }),
+    },
     redirect: 'error',
     signal: AbortSignal.timeout(timeout),
     ...caching,
@@ -293,8 +301,9 @@ const request = async <T>(
   path: string,
   schema: z.ZodType<T>,
   caching: Caching,
+  timeout?: number,
 ): Promise<T | undefined> => {
-  const response = await call(path, 'application/json', caching);
+  const response = await call(path, 'application/json', caching, timeout);
   if (response === undefined) {
     return undefined;
   }
@@ -426,6 +435,32 @@ export const siteTexts = async (
   } catch (error) {
     return orWithout(error, new Map());
   }
+};
+
+/** A search goes on without the dictionary sooner than it's waited for. */
+const STEMS_TIMEOUT_MS = 2_000;
+
+/**
+ * What each of these words comes down to in a language, in their order, by the database's dictionary (content spec §6);
+ * null for one that comes to nothing. Kept nowhere here: some are what somebody looks for.
+ */
+export const wordStems = async (
+  language: SiteLanguage,
+  words: readonly string[],
+): Promise<(string | null)[]> => {
+  if (words.length === 0) {
+    return [];
+  }
+  const answer = await request(
+    '/site/stems',
+    stems,
+    { method: 'POST', body: JSON.stringify({ language, words }), cache: 'no-store' },
+    STEMS_TIMEOUT_MS,
+  );
+  if (answer?.stems.length !== words.length) {
+    throw new BackofficeError('The backoffice gives no dictionary');
+  }
+  return answer.stems;
 };
 
 /** Where an address the site had leads now, or undefined. */

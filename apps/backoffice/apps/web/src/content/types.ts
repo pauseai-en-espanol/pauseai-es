@@ -64,6 +64,8 @@ export interface Revision extends PageSays {
   description: string | null;
   /** Whether it's under the title too, or for search engines and cards alone. */
   descriptionShown: boolean;
+  /** Whether it's in the site's search and sitemap, and search engines may have it (content spec §6). */
+  findable: boolean;
   body: string;
   happenedOn: string | null;
   byline: string | null;
@@ -279,6 +281,7 @@ export const parseRevision = (value: unknown): Revision | undefined =>
         title: value.title,
         description: value.description,
         descriptionShown: value.descriptionShown !== false,
+        findable: value.findable !== false,
         body: value.body,
         happenedOn: value.happenedOn,
         byline: value.byline,

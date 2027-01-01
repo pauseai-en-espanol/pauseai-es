@@ -11,6 +11,26 @@
     "skip": "Ir ao contido",
     "outside": "noutra web"
   },
+  "search": {
+    "open": "Buscar",
+    "label": "Buscar na web",
+    "title": "Buscar",
+    "titleFor": "«{query}» · Buscar",
+    "field": "Que buscas",
+    "allOne": "Ver o resultado",
+    "allMany": "Ver os {count} resultados",
+    "one": "1 resultado",
+    "many": "{count} resultados",
+    "none": "Non hai nada con «{query}». Proba con outra palabra.",
+    "instead": "Tamén podes mirar:",
+    "where": "Onde buscar",
+    "everything": "Todo",
+    "pages": "Páxinas",
+    "links": "Noutras webs",
+    "within": "No apartado <link>{section}</link>",
+    "whole": "Ver a sección enteira",
+    "failed": "Agora mesmo non se pode buscar. Proba dentro dun momento."
+  },
   "footer": {
     "social": "Redes sociais"
   },

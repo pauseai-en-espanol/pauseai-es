@@ -246,7 +246,7 @@ route of its own.
 2. **C2:** the editor screen with preview; publish, withdraw, the revisions list.
 3. **C3:** the site's read route and port, the refresh call, redirects and moving a page.
 4. **C4:** pictures: upload, resizing, the library, the persistent volume (its gitops side Dani's).
-5. **C5:** scheduling and its job; search.
+5. **C5:** search (done, R145); scheduling and its job.
 6. **C6:** the 17 pages kept, saved as drafts through the writing assistant (R109,
    [ADR-0008](adr/0008-writing-assistant.md)), then read and published.
 
@@ -1301,6 +1301,17 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   "pregunta"; and `::dudas` is still read in the versions that have it. What the API and the site of before need, the
   column `kind`, the view `doubt_themes`, three functions and three routes (`site/before.ts`), goes in the next release,
   with the day and the byline no page has.
+- **R145. The site has a search, and a sitemap** (Dani, 2027-01-01: "would it be a good time to start working on the
+  search feature?", "sitemap sounds important too"; the mock-up, "looks good"; content spec §6). A magnifying glass in
+  the header shows what there is as one types, by sections, each drawn as that section shows its pages, and the results
+  have a page of their own. Dani, on Galician, which Postgres has no dictionary of: "maybe we can have two rules?", so every
+  language has both: the start of a word, and the words of its family by the dictionary, Galician's being the Spanish one.
+  "The sitemap to some degree should be manageable by the back office": one box in each page, ticked unless someone
+  unticks it, keeps it out of the search, the sitemap and search engines; the rest follows what is published. Claude's:
+  the site looks in the texts it already has, not the database (the spec had `private.search`), so it answers while the
+  backoffice doesn't, and nobody's search leaves it but for the dictionary's question, which is kept nowhere; the
+  menu's links to other sites are found too, "donar" among them; no page may take the search's address. Mutation lists
+  `site-search` and `pages-found`.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

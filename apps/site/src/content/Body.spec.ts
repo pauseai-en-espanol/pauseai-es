@@ -25,6 +25,7 @@ const pageAt = (path: string, title: string, more: Partial<ReadPage> = {}): Read
   keywords: null,
   hasMore: false,
   publishedAt: '2026-12-13T10:00:00+01:00',
+  findable: true,
   cover: null,
   ...more,
 });

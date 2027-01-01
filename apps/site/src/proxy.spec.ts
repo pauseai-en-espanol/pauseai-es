@@ -61,6 +61,13 @@ describe('the languages of the site, each a root of its own', () => {
     expect(route('/wp-login.php')).toBe('/es/wp-login.php');
   });
 
+  it('has the search at a word of each', () => {
+    expect(route('/buscar?q=empleo')).toBe('/es/buscar?q=empleo');
+    expect(route('/ca/cerca?q=feina')).toBe('/ca/buscar?q=feina');
+    expect(route('/gl/buscar')).toBeUndefined();
+    expect(route('/eu/bilatu?q=lana')).toBe('/eu/buscar?q=lana');
+  });
+
   it('leaves the others, and what isn’t a page, where they are', () => {
     for (const path of [
       '/ca',
@@ -72,6 +79,7 @@ describe('the languages of the site, each a root of its own', () => {
       '/readyz',
       '/healthz',
       '/robots.txt',
+      '/sitemap.xml',
       '/icon.svg',
       '/apple-icon.png',
     ]) {

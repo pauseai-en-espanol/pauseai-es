@@ -1,4 +1,5 @@
 import { readEverything } from '@/backoffice/client';
+import { prepareSearch } from '@/search/search';
 
 /**
  * Kubernetes' readiness probe: a new process takes no visitors until it has read everything the site shows, so a
@@ -13,6 +14,7 @@ const warm = async (): Promise<void> => {
   state = 'reading';
   try {
     await readEverything();
+    await prepareSearch();
     state = 'ready';
   } catch (error) {
     console.error(`Not ready, the site's content couldn't be read: ${String(error)}`);

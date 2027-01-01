@@ -1,4 +1,5 @@
 import { indexable } from '@/indexing';
+import { origin } from '@/social/metadata';
 
 // Read at run time: a preview and the live site run the same image (indexing.ts).
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,8 @@ Disallow: /
 `;
 
 export function GET(): Response {
-  const body = indexable() ? 'User-agent: *\nAllow: /\n' : PREVIEW;
+  const body = indexable()
+    ? `User-agent: *\nAllow: /\n\nSitemap: ${origin()}/sitemap.xml\n`
+    : PREVIEW;
   return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

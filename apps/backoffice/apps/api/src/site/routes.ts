@@ -2,7 +2,12 @@ import type { Database } from '@backoffice/db/client';
 import type { FastifyInstance } from 'fastify';
 
 import { MAX_IMAGE_WIDTH } from '@backoffice/domain/images';
-import { TRANSLATION_LANGUAGES, type TranslationLanguage } from '@backoffice/domain/languages';
+import {
+  ORIGINAL_LANGUAGE,
+  type SiteLanguage,
+  TRANSLATION_LANGUAGES,
+  type TranslationLanguage,
+} from '@backoffice/domain/languages';
 import { SITE_TOKEN_HEADER } from '@backoffice/domain/site';
 import { captureException } from '@sentry/node';
 
@@ -28,6 +33,7 @@ import {
   publishedPages,
   siteLanguages,
   siteTexts,
+  wordStems,
 } from './site.js';
 
 export interface SiteRoutesOptions {
@@ -130,6 +136,31 @@ export const siteRoutes =
         },
       },
       async (request) => ({ texts: await siteTexts(db, request.query.language) }),
+    );
+
+    // What the site's search asks (content spec §6). In the body, since some are what somebody looks for.
+    scope.post<{ Body: { language: SiteLanguage; words: string[] } }>(
+      '/stems',
+      {
+        schema: {
+          body: {
+            type: 'object',
+            properties: {
+              language: { type: 'string', enum: [ORIGINAL_LANGUAGE, ...TRANSLATION_LANGUAGES] },
+              words: {
+                type: 'array',
+                maxItems: 2000,
+                items: { type: 'string', minLength: 1, maxLength: 60 },
+              },
+            },
+            required: ['language', 'words'],
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request) => ({
+        stems: await wordStems(db, request.body.language, request.body.words),
+      }),
     );
 
     scope.get('/redirects', async () => ({ redirects: await contentRedirects(db) }));

@@ -408,6 +408,7 @@ export interface AppContentRevisions {
   created_by: string | null;
   description: string | null;
   description_shown: Generated<boolean>;
+  findable: Generated<boolean>;
   happened_on: Timestamp | null;
   id: Generated<string>;
   item_id: string;

@@ -278,6 +278,7 @@ export const registerTranslationTools = (
           title: words.title,
           ...texts,
           descriptionShown: current.descriptionShown,
+          findable: current.findable,
           body: words.body,
           happenedOn: null,
           byline: null,

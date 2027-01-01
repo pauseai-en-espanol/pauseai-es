@@ -18,6 +18,14 @@ export const languageOf = (path: string): SiteLanguage => {
   return isTranslationLanguage(first) ? first : ORIGINAL_LANGUAGE;
 };
 
+/** Where the site's search is in each language (content spec §6): addresses of its own, which no page takes. */
+export const SEARCH_PATHS: Readonly<Record<SiteLanguage, string>> = {
+  es: '/buscar',
+  ca: '/ca/cerca',
+  gl: '/gl/buscar',
+  eu: '/eu/bilatu',
+};
+
 /** An address for a translation: its title's words, under its section's own translation where it has one. */
 export const translationPath = (
   language: TranslationLanguage,

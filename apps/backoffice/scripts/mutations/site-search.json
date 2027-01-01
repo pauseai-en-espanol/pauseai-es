@@ -1,0 +1,386 @@
+[
+  {
+    "name": "a search takes accents to the letter",
+    "file": "packages/domain/src/search.ts",
+    "old": "    .replaceAll(/[\\p{M}·•.]/gu, '')\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search.spec.ts src/section-pages.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a plural isn't found",
+    "file": "packages/domain/src/search.ts",
+    "old": "const start = singular(plain, language);",
+    "new": "const start = plain;",
+    "cmd": "pnpm exec vitest run src/search.spec.ts src/section-pages.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a Basque word is looked for with its article",
+    "file": "packages/domain/src/search.ts",
+    "old": "    { end: 'a', from: 5 },\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search.spec.ts src/section-pages.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "too little is left of a Basque word",
+    "file": "packages/domain/src/search.ts",
+    "old": "{ end: 'a', from: 5 }",
+    "new": "{ end: 'a', from: 2 }",
+    "cmd": "pnpm exec vitest run src/search.spec.ts src/section-pages.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "a short word is any that starts with it",
+    "file": "packages/domain/src/search.ts",
+    "old": "start.length < 4\n",
+    "new": "start.length < 2\n",
+    "cmd": "pnpm exec vitest run src/search.spec.ts src/section-pages.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "what says nothing is looked for",
+    "file": "packages/domain/src/search.ts",
+    "old": "!SAYING_NOTHING[language].has(plain) && ",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search.spec.ts src/section-pages.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "only what says nothing finds nothing",
+    "file": "packages/domain/src/search.ts",
+    "old": "of telling.length > 0 ? telling : words)",
+    "new": "of telling)",
+    "cmd": "pnpm exec vitest run src/search.spec.ts src/section-pages.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "what every text has is looked for",
+    "file": "packages/domain/src/search.ts",
+    "old": " && !besides.includes(plain)",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search.spec.ts src/section-pages.spec.ts",
+    "cwd": "packages/domain"
+  },
+  {
+    "name": "another word of the family counts as the word itself",
+    "file": "../site/src/search/find.ts",
+    "old": "const RELATED = 0.4;",
+    "new": "const RELATED = 1;",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a page about it comes after one that says it",
+    "file": "../site/src/search/find.ts",
+    "old": "const TITLE = 12;",
+    "new": "const TITLE = 1;",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "what is said of a page counts as little as its text",
+    "file": "../site/src/search/find.ts",
+    "old": "const NEAR = 5;",
+    "new": "const NEAR = 1;",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "what has some of the words comes with what has them all",
+    "file": "../site/src/search/find.ts",
+    "old": ".filter(({ found, words }) => !isWhole || found === words.length)",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "what has none of the words is found",
+    "file": "../site/src/search/find.ts",
+    "old": ".filter(({ found }) => found > 0)",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a page's text isn't looked for",
+    "file": "../site/src/search/find.ts",
+    "old": "    sum += points + TEXT * Math.log2(1 + times);",
+    "new": "    sum += points;",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the part shown is the first that says any of it",
+    "file": "../site/src/search/find.ts",
+    "old": "    if (says > most) {",
+    "new": "    if (says > 0 && most === 0) {",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a part's heading doesn't count with it",
+    "file": "../site/src/search/find.ts",
+    "old": "Math.max(strongest(part.words, one), HEADING * strongest(part.heading, one))",
+    "new": "strongest(part.words, one)",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a cut starts in the middle of a word",
+    "file": "../site/src/search/find.ts",
+    "old": "    start = space === 0 || space > at ? at : space;\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a cut goes past what is looked for",
+    "file": "../site/src/search/find.ts",
+    "old": "space === 0 || space > at ? at : space",
+    "new": "space === 0 ? at : space",
+    "cmd": "pnpm exec vitest run src/search/find.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a long word is of the family of the little left of it",
+    "file": "../site/src/search/dictionary.ts",
+    "old": "stem.length >= 4 || word.length < 7",
+    "new": "true",
+    "cmd": "pnpm exec vitest run src/search/dictionary.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a word typed without its accent has no family",
+    "file": "../site/src/search/dictionary.ts",
+    "old": "      ...(families.stems.get(plainWord(one.typed)) ?? []),\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/dictionary.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "each word is asked about every time",
+    "file": "../site/src/search/dictionary.ts",
+    "old": " && !families.asked.has(word)",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/dictionary.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "more words are asked about than are taken at once",
+    "file": "../site/src/search/dictionary.ts",
+    "old": "const AT_ONCE = 1_500;",
+    "new": "const AT_ONCE = 15_000;",
+    "cmd": "pnpm exec vitest run src/search/dictionary.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a backoffice that doesn't answer is asked at every search",
+    "file": "../site/src/search/dictionary.ts",
+    "old": "  if (Date.now() - families.failedAt < RETRY_MS) {\n    return false;\n  }\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/dictionary.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a page kept out of the search is in it",
+    "file": "../site/src/search/search.ts",
+    "old": "    .filter(({ findable }) => findable)\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the menu's links to other sites aren't found",
+    "file": "../site/src/search/search.ts",
+    "old": "[...things.ofPages, ...things.ofLinks]",
+    "new": "[...things.ofPages]",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a link in two places is found twice",
+    "file": "../site/src/search/search.ts",
+    "old": "    .filter(({ href }, index) => outside.findIndex((one) => one.href === href) === index)\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a link is found by what one place calls it alone",
+    "file": "../site/src/search/search.ts",
+    "old": "      near: called(link.href),",
+    "new": "      near: [],",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "what the menu calls a page doesn't find it",
+    "file": "../site/src/search/search.ts",
+    "old": ", ...called(page.original)]",
+    "new": "]",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a page isn't found by its search words",
+    "file": "../site/src/search/search.ts",
+    "old": "said.theme, keywords,",
+    "new": "said.theme,",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a page isn't found by its theme",
+    "file": "../site/src/search/search.ts",
+    "old": "said.theme, keywords,",
+    "new": "keywords,",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a letter alone finds everything",
+    "file": "../site/src/search/search.ts",
+    "old": "start.length < 2",
+    "new": "start.length < 1",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "any length is looked for",
+    "file": "../site/src/search/search.ts",
+    "old": "query.slice(0, LONGEST_QUERY)",
+    "new": "query",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "any number of words is looked for",
+    "file": "../site/src/search/search.ts",
+    "old": ".slice(0, MOST_WORDS)",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "groups come in any order",
+    "file": "../site/src/search/search.ts",
+    "old": "groups.toSorted((a, b) => placeOf(a) - placeOf(b))",
+    "new": "groups.toReversed()",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "what is no longer there is kept for good",
+    "file": "../site/src/search/search.ts",
+    "old": "      versions().delete(key);\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the site doesn't start when the search can't be made ready",
+    "file": "../site/src/search/search.ts",
+    "old": "  try {\n    await prepare();\n  } catch (error) {\n    console.error(`The first search will take longer: ${String(error)}`);\n  }",
+    "new": "  await prepare();",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a section with nothing in it is offered",
+    "file": "../site/src/search/search.ts",
+    "old": " && pagesUnder(original, pages).length > 0",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the panel shows all of a section's",
+    "file": "../site/src/search/quick.ts",
+    "old": "const MOST = 3;",
+    "new": "const MOST = 30;",
+    "cmd": "pnpm exec vitest run src/search/search.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "an opened question doesn't mark what was looked for",
+    "file": "../site/src/search/Results.tsx",
+    "old": "              text: (words) => <Pieces pieces={mark(words, language)} />,\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/Results.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a question isn't opened where it is",
+    "file": "../site/src/search/Results.tsx",
+    "old": "const isQuestions = group.kind === 'section' && group.view === 'questions';",
+    "new": "const isQuestions = false;",
+    "cmd": "pnpm exec vitest run src/search/Results.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the analytics are told what somebody looked for",
+    "file": "../site/src/search/unsearched.ts",
+    "old": "    url.searchParams.delete('q');\n",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/search/unsearched.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the words looked for are kept in the cache",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "{ method: 'POST', body: JSON.stringify({ language, words }), cache: 'no-store' }",
+    "new": "{ method: 'POST', body: JSON.stringify({ language, words }) }",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "stems of other words are taken",
+    "file": "../site/src/backoffice/client.ts",
+    "old": "answer?.stems.length !== words.length",
+    "new": "answer === undefined",
+    "cmd": "pnpm exec vitest run src/backoffice/client.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the sitemap has what is kept out of search engines",
+    "file": "../site/src/app/sitemap.xml/route.ts",
+    "old": "pages.filter(({ findable }) => findable)",
+    "new": "pages",
+    "cmd": "pnpm exec vitest run src/app/sitemap.xml/route.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the sitemap has home pages in languages there aren't",
+    "file": "../site/src/app/sitemap.xml/route.ts",
+    "old": "language === 'es' || offered.some((one) => one === language)",
+    "new": "language !== undefined",
+    "cmd": "pnpm exec vitest run src/app/sitemap.xml/route.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "a preview tells search engines where its sitemap is",
+    "file": "../site/src/app/robots.txt/route.ts",
+    "old": "    : PREVIEW;",
+    "new": "    : `${PREVIEW}Sitemap: ${origin()}/sitemap.xml\\n`;",
+    "cmd": "pnpm exec vitest run src/app/robots.txt/route.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the search isn't at its address in Catalan",
+    "file": "../site/src/proxy.ts",
+    "old": "SEARCH.get(pathname) ?? ",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/proxy.spec.ts",
+    "cwd": "../site"
+  },
+  {
+    "name": "the sitemap is taken for a page",
+    "file": "../site/src/proxy.ts",
+    "old": "sitemap\\.xml|",
+    "new": "",
+    "cmd": "pnpm exec vitest run src/proxy.spec.ts",
+    "cwd": "../site"
+  }
+]

@@ -7,6 +7,7 @@ const after = vi.hoisted(() => vi.fn());
 vi.mock('next/server', () => ({ after }));
 const readEverything = vi.hoisted(() => vi.fn<() => Promise<void>>(async () => undefined));
 vi.mock('@/backoffice/client', () => ({ readEverything }));
+vi.mock('@/search/search', () => ({ prepareSearch: () => Promise.resolve() }));
 
 const { POST } = await import('./route');
 

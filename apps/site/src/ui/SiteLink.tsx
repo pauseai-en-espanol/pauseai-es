@@ -1,3 +1,4 @@
+import type { SiteLanguage } from '@backoffice/domain/languages';
 import type { ReactNode } from 'react';
 
 import { isOwn } from '@pauseai-es/site-ui/links';
@@ -22,12 +23,17 @@ const mark = css({
   verticalAlign: 'middle',
 });
 
+/** The mark itself, with its words in the reader's language. */
+export const SpanishMark = ({ language, words }: { language: SiteLanguage; words: string }) => (
+  <span lang={language} title={words} className={mark}>
+    <span aria-hidden>ES</span>
+    <span className={hidden}> ({words})</span>
+  </span>
+);
+
 /** Said of what is in Spanish, to whoever reads the site in another language (ADR-0005). */
 export const InSpanish = ({ reading: { language, t } }: { reading: Reading }) => (
-  <span lang={language} title={t('languages.inSpanish')} className={mark}>
-    <span aria-hidden>ES</span>
-    <span className={hidden}> ({t('languages.inSpanish')})</span>
-  </span>
+  <SpanishMark language={language} words={t('languages.inSpanish')} />
 );
 
 /**

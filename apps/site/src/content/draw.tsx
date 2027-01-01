@@ -25,13 +25,13 @@ export const contentLink =
   );
 
 /** One of the site's pictures, in the widths this app gives it in. */
-const sourceOf = <T extends SiteImage>(image: T): T & ImageSource => ({
+export const sourceOf = <T extends SiteImage>(image: T): T & ImageSource => ({
   ...image,
   src: (width) => `/api/image/${image.id}/${width}`,
 });
 
 /** A theme's name as it's read, and which language that is in: the page's own may be another. */
-const themeIn = (reading: Reading, inSpanish: string | null) => {
+export const themeIn = (reading: Reading, inSpanish: string | null) => {
   const { theme, language } = reading.say({ theme: inSpanish }, sayTheme);
   return reading.language === 'es'
     ? { theme }

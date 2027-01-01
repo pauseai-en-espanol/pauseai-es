@@ -457,6 +457,7 @@ describe('what the site reads (content spec §6)', () => {
         'cover_y',
         'description',
         'description_shown',
+        'findable',
         'is_behind',
         'language',
         'original_path',
@@ -491,6 +492,34 @@ describe('what the site reads (content spec §6)', () => {
         ['/pagina-de-ejemplo'],
       );
       expect(shown.rows).toEqual([{ description: 'De qué va.', description_shown: false }]);
+    });
+  });
+
+  it('is told which pages aren’t to be found, which whoever writes them says', async () => {
+    await inRolledBackTransaction(async (client) => {
+      await as(client, USERS.publisher);
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO app.content_revisions (item_id, title, body, findable) VALUES ($1, 'T', 'B', false)
+         RETURNING id`,
+        [CONTENT.page],
+      );
+      const told = async () => {
+        await asSite(client);
+        const [at, listed] = await Promise.all([
+          client.query('SELECT findable FROM private.published_page($1)', ['/pagina-de-ejemplo']),
+          client.query('SELECT findable FROM private.published_pages() WHERE path = $1', [
+            '/pagina-de-ejemplo',
+          ]),
+        ]);
+        await as(client, USERS.publisher);
+        return [...at.rows, ...listed.rows];
+      };
+      expect(await told()).toEqual([{ findable: true }, { findable: true }]);
+      await client.query(
+        'UPDATE app.content_publications SET published_revision_id = $1 WHERE item_id = $2',
+        [rows[0]?.id, CONTENT.page],
+      );
+      expect(await told()).toEqual([{ findable: false }, { findable: false }]);
     });
   });
 

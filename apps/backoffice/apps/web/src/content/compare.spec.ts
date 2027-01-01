@@ -210,6 +210,15 @@ describe('whether a description is under the title', () => {
   });
 });
 
+describe('whether a page is to be found', () => {
+  it('is a change of its own, whichever way it goes, and one that doesn’t say is', () => {
+    const [found, hidden] = [page('Uno.'), page('Uno.', { findable: false })];
+    expect(what(found, hidden)).toEqual([['findable', 'foundNo']]);
+    expect(what(hidden, found)).toEqual([['findable', 'foundYes']]);
+    expect(what(found, { ...found, findable: true })).toEqual([]);
+  });
+});
+
 describe('how a text was made', () => {
   it('is a change for its writing and one for its translation, each with what it was and is', () => {
     const by = (authorship: Authorship) => page('Uno.', { authorship });

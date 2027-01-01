@@ -1,10 +1,10 @@
-import type { Root } from 'mdast';
+import type { Nodes, Root } from 'mdast';
 
 import remarkDirective from 'remark-directive';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import { visit } from 'unist-util-visit';
+import { CONTINUE, SKIP, visit } from 'unist-util-visit';
 
 /**
  * The site's pages' bodies (content spec §4): Markdown, CommonMark with GFM's tables, strikethrough and autolinks, and
@@ -317,6 +317,62 @@ export const sectionsIn = (root: Root): Map<object, Section> => {
 
 /** A body's sections, in order. */
 export const sectionsOf = (body: string): Section[] => [...sectionsIn(parseContent(body)).values()];
+
+/** A paragraph of a body, a row of a table or what a block is told in words; and the part of the page it's in. */
+export interface TextPart {
+  text: string;
+  /** Null for what comes before the first heading. */
+  section: Section | null;
+}
+
+/** What a body says, piece by piece, for it to be looked through: its words alone, each with the heading it's under. */
+export const textParts = (body: string): TextPart[] => {
+  const root = parseContent(body);
+  const sections = sectionsIn(root);
+  const parts: TextPart[] = [];
+  let section: Section | null = null;
+  const add = (words: string): void => {
+    const text = words.replaceAll(/\s+/gu, ' ').trim();
+    if (text !== '') {
+      parts.push({ text, section });
+    }
+  };
+  const wordsIn = (node: Nodes): string => {
+    switch (node.type) {
+      case 'text':
+      case 'inlineCode':
+        return node.value;
+      case 'break':
+        return ' ';
+      // Ordinary text, such as 10:30 (the blocks' comment, above).
+      case 'textDirective':
+        return body.slice(node.position?.start.offset, node.position?.end.offset);
+      case 'tableRow':
+        return node.children.map(wordsIn).join(' · ');
+      default:
+        return 'children' in node ? node.children.map(wordsIn).join('') : '';
+    }
+  };
+  visit(root, (node) => {
+    if (node.type === 'heading') {
+      section = sections.get(node) ?? null;
+      return SKIP;
+    }
+    if (node.type === 'paragraph' || node.type === 'tableRow') {
+      add(wordsIn(node));
+      visit(node, 'image', (image) => add(plainText(image.title ?? '')));
+      return SKIP;
+    }
+    if (node.type === 'code') {
+      add(node.value);
+    } else if (node.type === 'containerDirective') {
+      add(node.attributes?.titulo ?? '');
+      add(node.attributes?.fuente ?? '');
+    }
+    return CONTINUE;
+  });
+  return parts;
+};
 
 /** How a section shows its pages, and the order it gives them, empty where it gives none. */
 export interface SectionShown {

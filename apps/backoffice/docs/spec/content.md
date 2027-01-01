@@ -79,6 +79,7 @@ and its old address then redirects to the new one, in the same transaction (`app
 | `happened_on`                                     | `date`, null  | Unused: an article's day, on its way out (PLAN R144)                   |
 | `byline`                                          | `text`, null  | Optional (C-Q2): a name, with the person's agreement; `personal data`  |
 | `description_shown`                               | `boolean`     | Whether the page has its description under its title too; it does      |
+| `findable`                                        | `boolean`     | Whether the site's search and search engines find it (§6); they do     |
 | `cover_image`, `cover_x`, `cover_y`               | null          | Its cover, a picture of §3, and the point that stays in sight, 0–100   |
 | `written_by`, `translated_by`                     | `text`, null  | How it was made (§3e); null where nobody has said it                   |
 | `theme_id`                                        | `uuid`, null  | The theme it's under, one of its section's (§3d)                       |
@@ -88,8 +89,7 @@ and its old address then redirects to the new one, in the same transaction (`app
 | `created_by`, `created_at`                        | as everywhere | Stamped                                                                |
 
 `private.forbid_mutation()` on `UPDATE`, `DELETE` and `TRUNCATE`, the owner included, and an entry in the catalog
-test's `APPEND_ONLY`: undoing is publishing an earlier revision again, never editing one. Step C5 adds the search
-column, which changes no revision written before.
+test's `APPEND_ONLY`: undoing is publishing an earlier revision again, never editing one.
 
 ### `app.content_publications`: what the site shows of an item (C1, built)
 
@@ -348,7 +348,8 @@ without one, the start of its answer. One in a section of questions leads back t
   as wide as the header. Having the block is what makes it so (`isToLookThrough`).
 - **The search of a section of questions** is the browser's, since they are few and all there: by the start of each word,
   without accents or plurals, those with every word first, and what is in the question, how it's said, its theme or its
-  search words before what is in its answer (`packages/domain/src/section-pages.ts`). What is looked for is told to nobody.
+  search words before what is in its answer (`packages/domain/src/section-pages.ts`). It compares words as the whole
+  site's does (§6, `search.ts` there). What is looked for is told to nobody.
 - **In the staff app,** the editor is the same for all, and asks first for what the page's section needs: a question, its
   theme and its short answer in a section of questions, and a title, a description and a text anywhere else. The rest is
   folded under them. A new page starts by where it goes, which its address then starts with. Páginas says beside a section
@@ -645,14 +646,15 @@ census form has its own:
   `private.published_navigation()` and `private.current_notice()` (§3b); `private.published_home()` and
   `private.feed_image(item, version)` (§3c); `private.site_languages()` and `private.site_texts(language)` (§3f);
   `private.published_images(ids)`, from C4, how wide each is, what is seen in it and whose it is, of those that something
-  published has; and `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role):
+  published has. A new grant to a runtime role (C-Q4, decided: the existing role):
   ADR-0002 and the catalog test's allowlists are updated with it.
 - **Routes:** `GET /site/page?path=…`, `GET /site/pages` and `GET /site/redirects` (C3b, [staff
   API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/home` and
   `GET /site/pictures/<id>/<version>` (§3c); `GET /site/languages` and
   `GET /site/texts?language=…` (§3f);
-  `GET /site/images/<id>/<width>` (C4) and `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The
-  site serves the images under its own address, so its pages load nothing from another (C-Q5).
+  `GET /site/images/<id>/<width>` (C4). Cached by the site; refreshed when told. And `POST /site/stems`, for the
+  search, which is kept nowhere. The site serves the images under its own address, so its pages load nothing from
+  another (C-Q5).
 - **A shared link's card** is drawn by the site for each page, from its title and its section's name, and its cover: over
   the title or beside it, where more of the picture is seen. A page that shows those under it (`subpaginas`) and has no
   cover of its own has theirs, side by side, four at most, in their order; and one with neither, the brand's mark. The
@@ -666,8 +668,32 @@ census form has its own:
   and serves the new pages on the next request. It drops them once more three seconds later: Next.js dates an answer
   when it's kept, so a visit being served at that moment would leave the old one as new. Its cache also runs out on
   its own, so a refresh that never arrived is put right.
-- **Search:** Postgres full-text search with the `spanish` configuration over published revisions, ranked, with
-  highlighted snippets.
+- **The search of the whole site** (built; PLAN R145) is the site's own, over the published texts it has already read to
+  show them, so it goes on while the backoffice doesn't answer (`apps/site/src/search`). It finds the pages, by their
+  title, what is said of them, what the menu calls them and their text, and the links to other sites that the menu, the
+  footer and the icons have. Two rules, in every language:
+  - **the word itself**, by how it starts, without accents, capitals or plurals, nor its article in Basque (`arrisku` for
+    `arriskua`); one of fewer than four letters is only itself or its plural (`packages/domain/src/search.ts`);
+  - **another of its family** (`regular` for `regulación`), for less, as the database's dictionary has them: Postgres's
+    Spanish, Catalan and Basque ones, and the Spanish one for Galician, which it has none of. The site asks for what
+    each word comes down to (`POST /site/stems`) and remembers it for its own words alone. What is left of a long word
+    in fewer than four letters says too little, and isn't used.
+
+  What has every word comes first and, where nothing has, what has some. Results are by sections, the one with the best
+  first, each drawn as its section shows its pages: cards with their cover, questions that open where they are, and the
+  rest with the sentence the word is in and a link to that part. In the header, what is there as one types, three of each
+  section's; all of it at an address of its own in each language (`/buscar`, `/ca/cerca`, `/gl/buscar`, `/eu/bilatu`:
+  `SEARCH_PATHS`, which no page may have). A page not yet translated is found in Spanish, and says so.
+  - **What somebody looks for is kept nowhere.** As they type it goes in a request's body, which no log has; the
+    analytics are told the results' address without it. Once sent it's in that page's address, as any search's is, for
+    it to be shared and gone back to.
+
+- **The sitemap** (`/sitemap.xml`) has the home page and every page published, in each language it's in, by itself: what
+  is published or withdrawn is there or not at the next visit. Its addresses are this instance's (`SITE_ORIGIN`), and
+  `robots.txt` names it, but on a preview.
+- **A page may be kept out** (`findable`, in the editor "Que se encuentre en el buscador de la web y en Google", ticked
+  unless someone unticks it): of the site's search, of the sitemap and, by what the page itself says, of search engines.
+  It's still at its address for whoever has it, and in its section. A translation is as its original.
 
 ## 7. Moving the current pages in
 
@@ -695,7 +721,7 @@ Run against a local database first, then in production, with its report kept.
 | C2   | The editor screen with preview; publish, withdraw, the revisions list (built)                   |
 | C3   | The site's read route and port, the refresh call, redirects (built)                             |
 | C4   | Pictures: upload, resizing, the library, the persistent volume (built)                          |
-| C5   | Scheduling and its job; search                                                                  |
+| C5   | Search (built); scheduling and its job                                                          |
 | C6   | The current pages, as drafts, through the writing assistant (ADR-0008), then published          |
 
 Beside these steps, and built: the menu, the footer and the notices (§3b), the home page and its feeds (§3c), and the

@@ -170,6 +170,7 @@ describe('what the site reads of its pages (content spec §6)', () => {
         language: 'es',
         original_path: null,
         is_behind: false,
+        findable: true,
       });
       const none = { description: null, cover_image: null, cover_x: null, cover_y: null };
       expect(await listed(client)).toEqual([
@@ -186,6 +187,7 @@ describe('what the site reads of its pages (content spec §6)', () => {
           has_more: true,
           language: 'es',
           original_path: null,
+          findable: true,
         },
         {
           ...none,
@@ -200,6 +202,7 @@ describe('what the site reads of its pages (content spec §6)', () => {
           has_more: false,
           language: 'es',
           original_path: null,
+          findable: true,
         },
       ]);
       expect(await errorCode(client, 'SELECT theme FROM app.content_revisions')).toBe(FORBIDDEN);

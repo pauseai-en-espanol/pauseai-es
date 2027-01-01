@@ -355,5 +355,5 @@ export const menuWidth = (menu: readonly (MenuEntry | ShownEntry)[]): number =>
       'links' in entry || ('href' in entry ? isOutside(entry) : entry.url !== undefined);
     return sum + entry.label.length * LETTER + AROUND + (hasArrow ? ARROW : 0);
   }, 0);
-/** The room beside the site's logo, on a laptop's 1024px and at the site's full width. */
-export const MENU_ROOM = { laptop: 690, full: 880 } as const;
+/** The room between the site's logo and its search's button, on a laptop's 1024px and at the site's full width. */
+export const MENU_ROOM = { laptop: 638, full: 774 } as const;
