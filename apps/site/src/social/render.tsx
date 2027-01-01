@@ -10,20 +10,11 @@ import sharp from 'sharp';
 
 import { cardType } from './metadata';
 
+// The drawing library reads WOFF, which @fontsource no longer ships (only the WOFF2 the pages load): these two are the
+// files of its 5.3.1, with their licences beside them.
 const saira = () =>
-  readFile(
-    new URL(
-      '../../node_modules/@fontsource/saira-condensed/files/saira-condensed-latin-700-normal.woff',
-      import.meta.url,
-    ),
-  );
-const slab = () =>
-  readFile(
-    new URL(
-      '../../node_modules/@fontsource/roboto-slab/files/roboto-slab-latin-700-normal.woff',
-      import.meta.url,
-    ),
-  );
+  readFile(new URL('./fonts/saira-condensed-latin-700-normal.woff', import.meta.url));
+const slab = () => readFile(new URL('./fonts/roboto-slab-latin-700-normal.woff', import.meta.url));
 
 /**
  * The text with only what the two typefaces draw. For a letter they lack, or an emoji, the drawing library would ask

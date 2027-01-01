@@ -16,10 +16,10 @@
     "qr": "node qr/build.mjs"
   },
   "devDependencies": {
-    "@slidev/cli": "53.5.2",
+    "@slidev/cli": "53.7.0",
     "@slidev/theme-default": "0.25.0",
-    "docx": "9.20.0",
-    "marked": "18.4.4",
+    "docx": "9.22.0",
+    "marked": "18.4.5",
     "slidev-addon-pauseai": "workspace:*",
     "uqr": "0.1.3"
   }
