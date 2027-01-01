@@ -1,0 +1,98 @@
+[
+  {
+    "name": "a line that fits goes by",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "last.at + last.width <= width;",
+    "new": "last.at + last.width < width;",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "one that doesn't fit stays still",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "  return last === undefined || last.at + last.width <= width;",
+    "new": "  return last === undefined || last.at <= width;",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "one comes in before it's out at the other end",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "Math.max(taken, width + 2 * edge + widest)",
+    "new": "taken",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "the room past the ends isn't counted",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "width + 2 * edge + widest",
+    "new": "width + widest",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "the widest isn't counted",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "width + 2 * edge + widest",
+    "new": "width + 2 * edge",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "what is added between them goes to the end",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "({ at: at + index * apart, width: wide })",
+    "new": "({ at, width: wide })",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "the last one touches the first",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "last.at + last.width + gap",
+    "new": "last.at + last.width",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "dragged to the right, the line has an end",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "((value % by) + by) % by",
+    "new": "value % by",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "one leaves while it's still seen",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "modulo(at - gone + width + edge, around) - width - edge",
+    "new": "modulo(at - gone, around)",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "the keyboard on one past the left end doesn't bring it",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "place < 0 ? place : ",
+    "new": "place < 0 ? 0 : ",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "one wider than the line is brought by its end",
+    "file": "../../packages/site-ui/src/endless.ts",
+    "old": "Math.max(0, Math.min(place, place + thing - width))",
+    "new": "Math.max(0, place + thing - width)",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  },
+  {
+    "name": "the scroll bars are the brand's orange, which isn't told from the page",
+    "file": "../../packages/site-ui/src/colors.ts",
+    "old": "  scroll: '#d15f00',",
+    "new": "  scroll: '#ff9416',",
+    "cmd": "pnpm exec vitest run src/endless.spec.ts src/contrast.spec.ts",
+    "cwd": "../../packages/site-ui"
+  }
+]

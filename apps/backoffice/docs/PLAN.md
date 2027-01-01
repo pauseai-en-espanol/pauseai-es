@@ -1312,6 +1312,13 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   backoffice doesn't, and nobody's search leaves it but for the dictionary's question, which is kept nowhere; the
   menu's links to other sites are found too, "donar" among them; no page may take the search's address. Mutation lists
   `site-search` and `pages-found`.
+- **R146. The outlets go by in one line, and the scroll bars are the site's orange** (Dani, 2027-01-01: "should it be a
+  single line infinite interactive carousel instead?", "right now on desktop big screen they do not fit"; of the links
+  under the news, "save a little vertical space adding the links in the same row as the title"; "could we make the
+  scrolls nicely fit the site's design, possibly an intense orange one?"). Content spec §3c. Claude's: a button to stop
+  the line, which WCAG asks of whatever moves by itself; the links stay under the news on a phone, where they don't fit
+  beside the title and whoever has gone through the list is at its end; the bars' orange is darker than the brand's, which
+  isn't told from the page (2:1, and 3:1 is asked). Mutation list `press-line`.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

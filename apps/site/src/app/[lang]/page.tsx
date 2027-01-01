@@ -50,6 +50,7 @@ const homeWords = (t: Words): HomeWords => ({
     stop: t('home.photos.stop'),
     play: t('home.photos.play'),
   },
+  line: { stop: t('home.line.stop'), play: t('home.line.play') },
 });
 
 const HomePage = async ({ params }: Props) => {

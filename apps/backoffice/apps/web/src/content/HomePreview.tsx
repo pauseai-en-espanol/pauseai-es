@@ -231,6 +231,7 @@ export const EditedHome = ({
             now={new Date(now)}
             words={words}
             draw={editing(block, site.around, text)}
+            isStill
           />
         </div>
         {nameOf(block)}

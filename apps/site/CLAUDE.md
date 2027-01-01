@@ -38,7 +38,7 @@ It runs next to the current site, on a preview, until the switch; the current si
   rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. What
   pages share is in `src/ui/styles.ts`.
 - **The colours, the logo, the icons, the header, the footer and a page's drawing (its title's band, its text, a
-  section's cards; its questions and their explorer; the home page's blocks and their carousel) are
+  section's cards; its questions and their explorer; the home page's blocks, their carousel and the outlets' line) are
   `@pauseai-es/site-ui`'s** (`packages/site-ui`), since the backoffice's editors draw them too: a change there changes
   both. Its styles are its own file, with its own prefix (`sitio`), which each app imports. Every colour pairing meets
   WCAG 2.2 AA (`contrast.spec.ts`, there).

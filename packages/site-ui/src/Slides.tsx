@@ -1,8 +1,9 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { css, cx } from '../styled-system/css/index.js';
+import { useCalm } from './calm.js';
 import { photoVeil, veil } from './colors.js';
 import * as look from './look.js';
 
@@ -71,18 +72,6 @@ const SIGNS = {
   stop: 'M6 3v14M14 3v14',
   play: 'M5 3v14l11-7z',
 } as const;
-
-/** Whether the device asks for less motion; on the server, as if it did: nothing moves before it's known. */
-const useCalm = (): boolean =>
-  useSyncExternalStore(
-    (onChange) => {
-      const asked = window.matchMedia('(prefers-reduced-motion: reduce)');
-      asked.addEventListener('change', onChange);
-      return () => asked.removeEventListener('change', onChange);
-    },
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    () => true,
-  );
 
 export interface Slide {
   /** The photo, drawn: it fills the room there is. */

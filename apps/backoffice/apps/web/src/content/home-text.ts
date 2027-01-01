@@ -205,6 +205,7 @@ export const homeText = (t: Translator) => {
         stop: t(n('site.photos.stop')),
         play: t(n('site.photos.play')),
       },
+      line: { stop: t(n('site.line.stop')), play: t(n('site.line.play')) },
     },
     kinds: feedKinds(t),
     body: contentText(t).blocks,

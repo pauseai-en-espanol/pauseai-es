@@ -42,6 +42,7 @@ import { Carousel } from './Carousel.js';
 import { photoVeil, veil } from './colors.js';
 import { credited } from './credit.js';
 import { drawing } from './drawing.js';
+import { EndlessLine, type EndlessLineWords } from './EndlessLine.js';
 import { Heading, type Level } from './Heading.js';
 import { Icon } from './Icon.js';
 import * as look from './look.js';
@@ -86,6 +87,8 @@ export interface HomeWords {
   events: string;
   /** The buttons of the photos behind others. */
   photos: SlidesWords;
+  /** The button of a line that goes by itself. */
+  line: EndlessLineWords;
 }
 /** What of a block isn't written in it, in the language it's in. */
 export interface InOneLanguage {
@@ -102,6 +105,8 @@ interface Shared extends InOneLanguage {
   level: Level;
   now: Date;
   draw: HomeDraw;
+  /** What goes by itself waits to be started: while it's edited. */
+  isStill?: boolean;
 }
 
 const TABLET = '@container (min-width: 36rem)';
@@ -327,6 +332,23 @@ const styles = {
     mt: '4',
     fontWeight: '700',
   }),
+  /**
+   * A title, its things and where to see the rest: beside the title where there's room, and otherwise under the things,
+   * where whoever has gone through them is.
+   */
+  withMore: css({
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    '& > [data-more]': { order: '1' },
+    [COMPUTER]: {
+      // However many links there are, the title keeps half.
+      gridTemplateColumns: 'minmax(0, 1fr) fit-content(50%)',
+      columnGap: '8',
+      alignItems: 'last baseline',
+      '& > [data-more]': { order: '0', mt: '0', justifyContent: 'flex-end' },
+      '& > [data-things]': { gridColumn: '1 / -1' },
+    },
+  }),
 
   quote: css({
     m: '0',
@@ -385,15 +407,6 @@ const styles = {
   statText: css({ mt: '1', maxW: '28rem', fontSize: '1.1rem' }),
   statSource: css({ mt: '2', fontSize: '0.95rem', color: 'muted' }),
 
-  outlets: css({
-    listStyle: 'none',
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    columnGap: '10',
-    rowGap: '3',
-    mt: '4',
-  }),
   outlet: css({
     display: 'inline-block',
     py: '1',
@@ -614,31 +627,39 @@ const FromFeeds = ({
 }) => {
   const columns = inColumns(block.columns);
   const things = items.map((item) => <li key={item.id}>{one(item)}</li>);
-  return (
-    <>
-      <BlockTitle block={block} level={level} draw={draw} />
-      {block.look === 'carousel' ? (
-        <div
-          className={cx(
-            styles.moving[columns],
-            block.photo ? (isSquare ? styles.middleOfSquare : styles.middleOfWide) : styles.middle,
-          )}
+  const more = <More block={block} feeds={feeds} words={words} draw={draw} />;
+  const laidOut =
+    block.look === 'carousel' ? (
+      <div
+        className={cx(
+          styles.moving[columns],
+          block.photo ? (isSquare ? styles.middleOfSquare : styles.middleOfWide) : styles.middle,
+        )}
+      >
+        <Carousel
+          label={block.title === '' ? label : block.title}
+          previous={words.previous}
+          next={words.next}
+          // Its things are links on the site, and words to change in the editor.
+          focusable={draw.text !== undefined}
         >
-          <Carousel
-            label={block.title === '' ? label : block.title}
-            previous={words.previous}
-            next={words.next}
-            // Its things are links on the site, and words to change in the editor.
-            focusable={draw.text !== undefined}
-          >
-            {things}
-          </Carousel>
-        </div>
-      ) : (
-        <ul className={block.look === 'list' ? styles.rows : styles.columns[columns]}>{things}</ul>
-      )}
-      <More block={block} feeds={feeds} words={words} draw={draw} />
+          {things}
+        </Carousel>
+      </div>
+    ) : (
+      <ul className={block.look === 'list' ? styles.rows : styles.columns[columns]}>{things}</ul>
+    );
+  return block.title === '' ? (
+    <>
+      {laidOut}
+      {more}
     </>
+  ) : (
+    <div className={styles.withMore}>
+      <BlockTitle block={block} level={level} draw={draw} />
+      {more}
+      <div data-things>{laidOut}</div>
+    </div>
   );
 };
 
@@ -653,7 +674,7 @@ const More = ({
 }) => {
   const links = block.feedLinks ? feedLinks(block.feeds, feeds) : [];
   return links.length === 0 && block.link === null ? null : (
-    <ul className={styles.more}>
+    <ul className={styles.more} data-more>
       {links.map(({ id, label, url }) => (
         <li key={id}>{draw.link(url, look.textLink, words.moreOn(label), 'feedLinks')}</li>
       ))}
@@ -877,39 +898,42 @@ const Stats = ({ block, level, draw }: Props<StatsBlock<ShownHomeLink>>) => (
   </>
 );
 
-const Press = ({ block, level, draw }: Props<PressBlock>) => (
-  <>
-    {block.title === '' ? null : (
-      <Heading level={level} below={1} className={look.cardLabel}>
-        {written(draw, block.title, 'title')}
-      </Heading>
-    )}
-    <ul className={styles.outlets}>
-      {block.outlets.map(({ name, url, image }, index) => {
-        const logo = imageOf(draw, image);
-        return (
-          <li key={index}>
-            {draw.link(
-              url,
-              styles.outlet,
-              logo ? (
-                <SitePicture
-                  image={logo}
-                  alt={name}
-                  sizes="12rem"
-                  className={styles.outletLogo}
-                  style={outletLogo(logo)}
-                />
-              ) : (
-                written(draw, name, `outlets.${index}.name`)
-              ),
-              `outlets.${index}`,
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  </>
+const Press = ({ block, level, words, draw, isStill }: Props<PressBlock>) => (
+  <EndlessLine
+    title={
+      block.title === '' ? null : (
+        <Heading level={level} below={1} className={look.cardLabel}>
+          {written(draw, block.title, 'title')}
+        </Heading>
+      )
+    }
+    words={words.line}
+    isStill={isStill}
+  >
+    {block.outlets.map(({ name, url, image }, index) => {
+      const logo = imageOf(draw, image);
+      return (
+        <li key={index}>
+          {draw.link(
+            url,
+            styles.outlet,
+            logo ? (
+              <SitePicture
+                image={logo}
+                alt={name}
+                sizes="12rem"
+                className={styles.outletLogo}
+                style={outletLogo(logo)}
+              />
+            ) : (
+              written(draw, name, `outlets.${index}.name`)
+            ),
+            `outlets.${index}`,
+          )}
+        </li>
+      );
+    })}
+  </EndlessLine>
 );
 
 const Letter = ({ block, level, draw }: Props<LetterBlock<ShownHomeLink>>) => (

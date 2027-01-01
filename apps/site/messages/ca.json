@@ -47,6 +47,10 @@
       "next": "Foto següent",
       "stop": "Atura les fotos",
       "play": "Passa les fotos"
+    },
+    "line": {
+      "stop": "Atura la fila",
+      "play": "Mou la fila"
     }
   },
   "content": {

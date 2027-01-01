@@ -25,7 +25,7 @@ const styles = {
     pb: '3',
     scrollPaddingInline: '1',
     scrollbarWidth: 'thin',
-    scrollbarColor: 'token(colors.subtleEdge) transparent',
+    scrollbarColor: 'token(colors.scroll) transparent',
     '& > li': { scrollSnapAlign: 'start', minW: '0' },
   }),
   button: css({

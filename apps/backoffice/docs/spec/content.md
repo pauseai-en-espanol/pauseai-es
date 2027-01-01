@@ -259,12 +259,18 @@ first version is a migration's (`home_first_version`), so none of its words is i
   narrower screen has those that fit.
 - **News and events** say which feeds, how many things (up to 12) and how they look: carousel, grid or list. News also
   say **which come first**: one of each feed in turns, so one that publishes a lot doesn't cover the rest, or by date
-  alone. A block may end with a link to each of its feeds' own page, and with another. With nothing to show it isn't
-  on the page; an events block may say so instead.
+  alone. A block may have a link to each of its feeds' own page, and another: beside its title on a computer, and under
+  its things on a narrower screen, or where it has no title. With nothing to show it isn't on the page; an events block
+  may say so instead.
 - **Figures** may have their percentages drawn, `people`: ten people under each, as many in colour as it says and the
   next one by its share, made from the figure itself so they can't disagree (PLAN R137). Any other figure, "3 de 4",
   goes without. **Logos** are all given the same room, whatever their shape, so a long name isn't bigger than a short
   one (`packages/site-ui/src/sizes.ts`).
+- **Outlets** that don't fit side by side go by in one line without an end (`packages/site-ui/src/EndlessLine.tsx`, PLAN
+  R146): it moves by itself, slowly, is dragged with a finger or the mouse, and waits under either and while the keyboard
+  is in it. A button stops it (WCAG 2.2.2). Each is there once: what goes out at one end comes in at the other. For
+  whoever asks their device for less motion, or has no scripts, they are all in sight, on as many lines as it takes; and
+  so they stay still while the page is edited.
 - **Photos** are behind the blocks that follow them with `onPhotos`, however many, the first of the page included, and
   are as tall as those need; with none, they are photos alone. Each is a picture of the library's, which says whose it
   is (§3), with the part of it that is always in sight, since the screen crops it. They pass by themselves, every 4 to

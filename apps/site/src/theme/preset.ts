@@ -12,6 +12,8 @@ export const sitePreset = definePreset({
       lineHeight: '1.58',
       borderTop: '8px solid',
       borderTopColor: 'brand',
+      // The page's, and whatever scrolls within it. Not `::-webkit-scrollbar`, which would keep them in sight on a Mac.
+      scrollbarColor: 'token(colors.scroll) transparent',
     },
     'h1, h2, h3, h4, h5': {
       fontFamily: 'heading',

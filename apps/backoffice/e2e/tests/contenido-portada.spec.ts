@@ -296,6 +296,21 @@ test('a block of feeds: which ones, how many, in what order and in how many colu
     await expect(before).toHaveAttribute('aria-disabled', 'false');
     await expectAccessible(page);
 
+    // Where to see the rest is beside the title, where there's room, and otherwise under what it's the rest of.
+    const isAbove = () =>
+      block.evaluate((one) => {
+        const [more, list] = ['[data-more]', '[data-things]'].map((part) =>
+          one.querySelector(part)?.getBoundingClientRect(),
+        );
+        return more !== undefined && list !== undefined && more.bottom <= list.top;
+      });
+    await page.setViewportSize({ width: 1800, height: 1000 });
+    await expect.poll(isAbove).toBe(true);
+    await page.getByRole('button', { name: 'Móvil' }).click();
+    await expect.poll(isAbove).toBe(false);
+    await page.getByRole('button', { name: 'Ordenador' }).click();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
     // Events: those to come, from calendars alone.
     await back(page).click();
     await add(page, 'Eventos');
@@ -404,6 +419,100 @@ test('a percentage is drawn as people, of ten, unless it’s asked not to be or 
   await expect(people).toHaveCount(1);
   await figure.fill('3 de 4');
   await expect(people).toHaveCount(0);
+});
+
+test('the outlets go by in one line, until they’re stopped or someone is at them, and each may be got to', async ({
+  page,
+}) => {
+  await signedInStaff(page, ['redaccion']);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await open(page);
+  await add(page, 'Prensa');
+  const panel = panelOf(page);
+  const mine = tag();
+  const names = ['uno', 'dos', 'tres', 'cuatro', 'cinco'].map(
+    (one) => `El periódico de ejemplo ${mine} ${one}`,
+  );
+  // The same being edited or visited.
+  const block = site(page).locator('section', { hasText: mine });
+  const places = () =>
+    block
+      .getByRole('listitem')
+      .evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().left)));
+
+  // While they fit, there's nothing to stop.
+  for (const [index, name] of names.entries()) {
+    if (index === 0) {
+      await panel.locator('[data-item="outlets.0"]').click();
+    } else {
+      await panel.getByRole('button', { name: '+ Medio' }).click();
+    }
+    await panel.getByLabel('Nombre', { exact: true }).fill(name);
+    await panel.getByLabel('Dirección del artículo').fill('https://periodico.ejemplo.test/uno');
+    if (index === 0) {
+      await expect(block.getByRole('listitem')).toHaveCount(1);
+      await expect(block.getByRole('button', { name: /la fila$/u })).toHaveCount(0);
+    }
+  }
+  await expect(block.getByRole('listitem')).toHaveCount(names.length);
+  const tops = await block
+    .getByRole('listitem')
+    .evaluateAll((all) => new Set(all.map((one) => one.getBoundingClientRect().top)).size);
+  expect(tops).toBe(1);
+
+  // Still while they're written, and on their way for a visitor.
+  const play = block.getByRole('button', { name: 'Mover la fila' });
+  const stop = block.getByRole('button', { name: 'Parar la fila' });
+  await expect(play).toBeVisible();
+  const written = await places();
+  await page.waitForTimeout(500);
+  expect(await places()).toEqual(written);
+  await page.getByLabel('Ver como visitante').check();
+  await expect(stop).toBeVisible();
+  await expect.poll(places).not.toEqual(written);
+
+  // Dragged, it follows the mouse; under it, it waits.
+  const line = block.getByRole('list');
+  await line.scrollIntoViewIfNeeded();
+  const box = await line.boundingBox();
+  const [x, y] = [(box?.x ?? 0) + 400, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+  await page.mouse.move(x, y);
+  await expect
+    .poll(async () => {
+      const before = await places();
+      await page.waitForTimeout(300);
+      return JSON.stringify(await places()) === JSON.stringify(before);
+    })
+    .toBe(true);
+  const [from = 0] = await places();
+  await page.mouse.down();
+  await page.mouse.move(x - 50, y, { steps: 5 });
+  await page.waitForTimeout(150);
+  const [to = 0] = await places();
+  expect(Math.abs(to - (from - 50))).toBeLessThanOrEqual(2);
+  await page.mouse.up();
+
+  await stop.click();
+  await expect(play).toBeVisible();
+  await page.mouse.move(x, 0);
+  await expectAccessible(page);
+
+  // The keyboard brings each into sight.
+  for (const name of names) {
+    await page.keyboard.press('Tab');
+    const link = block.getByRole('link', { name });
+    await expect(link).toBeFocused();
+    const [all, one] = [await line.boundingBox(), await link.boundingBox()];
+    expect(one?.x).toBeGreaterThanOrEqual(all?.x ?? 0);
+    expect((one?.x ?? 0) + (one?.width ?? 0)).toBeLessThanOrEqual(
+      (all?.x ?? 0) + (all?.width ?? 0),
+    );
+  }
+
+  // Whoever asked for less motion has them all in sight.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(block.getByRole('button', { name: /la fila$/u })).toHaveCount(0);
+  await expect(line).toHaveCSS('flex-wrap', 'wrap');
 });
 
 test('at the page’s foot, what is pressed opens in sight, the panel whole', async ({ page }) => {

@@ -47,6 +47,10 @@
       "next": "Hurrengo argazkia",
       "stop": "Gelditu argazkiak",
       "play": "Pasatu argazkiak"
+    },
+    "line": {
+      "stop": "Gelditu lerroa",
+      "play": "Mugitu lerroa"
     }
   },
   "content": {

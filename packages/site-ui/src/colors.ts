@@ -7,6 +7,8 @@ export const siteColors = {
   brand: '#ff9416',
   /** An orange button's edge. */
   brandEdge: '#b66c11',
+  /** The scroll bars: as intense an orange as is told from the page (3:1). */
+  scroll: '#d15f00',
   /** Links and the focus ring on the light surfaces. */
   link: '#985100',
   /** The info box and highlights. */

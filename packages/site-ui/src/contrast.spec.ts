@@ -43,6 +43,14 @@ describe('the colours, as the site pairs them (WCAG 2.2 AA)', () => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each([
+    ['the page', c.background],
+    ['a sheet', c.surface],
+    ['a piece of code', c.subtle],
+  ])('a scroll bar is told from %s', (_, background) => {
+    expect(contrast(c.scroll, background)).toBeGreaterThanOrEqual(3);
+  });
+
   it('reads at 4.5:1 or more over any photo, and so does whose it is', () => {
     for (const amount of [photoVeil.start, photoVeil.words, photoVeil.credit]) {
       expect(contrast(c.surface, veiled(amount))).toBeGreaterThanOrEqual(4.5);
