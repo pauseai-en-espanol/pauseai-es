@@ -37,7 +37,7 @@ describe('the refresh call (content spec §6)', () => {
     const answer = await refresh({
       tags: [
         'content:/pausa',
-        'index:page',
+        'pages',
         'redirects',
         'navigation',
         'home',
@@ -48,7 +48,7 @@ describe('the refresh call (content spec §6)', () => {
     expect(answer.status).toBe(204);
     expect(revalidateTag.mock.calls).toEqual([
       ['content:/pausa', { expire: 0 }],
-      ['index:page', { expire: 0 }],
+      ['pages', { expire: 0 }],
       ['redirects', { expire: 0 }],
       ['navigation', { expire: 0 }],
       ['home', { expire: 0 }],
@@ -58,7 +58,7 @@ describe('the refresh call (content spec §6)', () => {
 
   it('expires them again a moment later, for a visit that was being served', async () => {
     vi.useFakeTimers();
-    expect((await refresh({ tags: ['index:doubt', 'content:/dudas'] })).status).toBe(204);
+    expect((await refresh({ tags: ['pages', 'content:/dudas'] })).status).toBe(204);
     expect(revalidateTag).toHaveBeenCalledTimes(2);
     const later = after.mock.calls[0]?.[0]();
     await vi.advanceTimersByTimeAsync(2_000);
@@ -67,7 +67,7 @@ describe('the refresh call (content spec §6)', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     await later;
     expect(revalidateTag.mock.calls.slice(2)).toEqual([
-      ['index:doubt', { expire: 0 }],
+      ['pages', { expire: 0 }],
       ['content:/dudas', { expire: 0 }],
     ]);
     // Then what is shown now is read, for the pictures' copies to be its own.
@@ -103,7 +103,7 @@ describe('the refresh call (content spec §6)', () => {
       {},
       { tags: [] },
       { tags: ['content:/Pausa'] },
-      { tags: ['index:event'] },
+      { tags: ['index:page'] },
       { tags: ['/pausa'] },
       { tags: ['redirects'], more: true },
     ]) {

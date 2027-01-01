@@ -27,17 +27,19 @@ const show = (client: pg.Client, item: string, revision: string | null) =>
 /** A published translation: its own words, from this version of its original. */
 const translated = async (
   client: pg.Client,
-  kind: 'doubt' | 'page',
+  of: 'page' | 'question',
   language: string,
   path: string,
   words: { title?: string; body?: string; answer?: string } = {},
 ): Promise<string> => {
-  const [of, from] =
-    kind === 'page' ? [CONTENT.page, CONTENT.pageRevision] : [CONTENT.doubt, CONTENT.doubtRevision];
+  const [original, from] =
+    of === 'page'
+      ? [CONTENT.page, CONTENT.pageRevision]
+      : [CONTENT.question, CONTENT.questionRevision];
   const item = await id(
     client,
-    'INSERT INTO app.content_items (kind, path, language, translation_of) VALUES ($1, $2, $3, $4) RETURNING id',
-    [kind, path, language, of],
+    'INSERT INTO app.content_items (path, language, translation_of) VALUES ($1, $2, $3) RETURNING id',
+    [path, language, original],
   );
   const revision = await id(
     client,
@@ -52,19 +54,11 @@ const turn = (client: pg.Client, language: string, isOn = true) =>
   client.query('UPDATE app.site_languages SET shown = $2 WHERE language = $1', [language, isOn]);
 
 const at = async (client: pg.Client, path: string) =>
-  (await client.query('SELECT * FROM private.published_content($1)', [path])).rows[0] as
+  (await client.query('SELECT * FROM private.published_page($1)', [path])).rows[0] as
     Record<string, unknown> | undefined;
-const pages = async (client: pg.Client) =>
-  (
-    await client.query<{ path: string }>(
-      "SELECT path FROM private.published_index('page') ORDER BY path",
-    )
-  ).rows.map(({ path }) => path);
-const doubts = async (client: pg.Client) =>
-  (await client.query('SELECT * FROM private.published_doubts()')).rows as Record<
-    string,
-    unknown
-  >[];
+const listed = async (client: pg.Client) =>
+  (await client.query<Record<string, unknown>>('SELECT * FROM private.published_pages()')).rows;
+const pages = async (client: pg.Client) => (await listed(client)).map(({ path }) => path);
 
 /** How many of the page's pictures the site is given, and of the addresses its Catalan had. */
 const pictures = async (client: pg.Client) =>
@@ -105,15 +99,18 @@ describe('what the site is given of a translation', () => {
         body: `![Una foto](imagen:${CONTENT.image})`,
       });
       await client.query("UPDATE app.content_items SET path = '/ca/pagina' WHERE id = $1", [page]);
-      await translated(client, 'doubt', 'ca', '/ca/dubtes/un', { answer: 'Resposta.' });
+      await translated(client, 'question', 'ca', '/ca/dubtes/un', { answer: 'Resposta.' });
       await translated(client, 'page', 'gl', '/gl/paxina');
 
       await turn(client, 'gl');
       await asSite(client);
       expect(await at(client, '/ca/pagina')).toBeUndefined();
       expect(await at(client, '/ca/dubtes/un')).toBeUndefined();
-      expect(await pages(client)).toEqual(['/gl/paxina', '/pagina-de-ejemplo']);
-      expect((await doubts(client)).map(({ path }) => path)).toEqual(['/dudas/duda-de-ejemplo']);
+      expect(await pages(client)).toEqual([
+        '/gl/paxina',
+        '/pagina-de-ejemplo',
+        '/pagina-de-ejemplo/una-pregunta',
+      ]);
       expect(await pictures(client)).toBe(0);
       expect(await leads(client)).toBe(0);
 
@@ -125,10 +122,12 @@ describe('what the site is given of a translation', () => {
         original_path: '/pagina-de-ejemplo',
         is_behind: false,
       });
-      expect(await pages(client)).toEqual(['/ca/pagina', '/gl/paxina', '/pagina-de-ejemplo']);
-      expect(await doubts(client)).toMatchObject([
-        { path: '/ca/dubtes/un', language: 'ca', original_path: '/dudas/duda-de-ejemplo' },
-        { path: '/dudas/duda-de-ejemplo', language: 'es', original_path: null },
+      expect(await listed(client)).toMatchObject([
+        { path: '/ca/dubtes/un', language: 'ca', original_path: '/pagina-de-ejemplo/una-pregunta' },
+        { path: '/ca/pagina', language: 'ca', original_path: '/pagina-de-ejemplo' },
+        { path: '/gl/paxina', language: 'gl', original_path: '/pagina-de-ejemplo' },
+        { path: '/pagina-de-ejemplo', language: 'es', original_path: null },
+        { path: '/pagina-de-ejemplo/una-pregunta', language: 'es', original_path: null },
       ]);
       expect(await pictures(client)).toBe(1);
       expect(await leads(client)).toBe(1);
@@ -151,7 +150,7 @@ describe('what the site is given of a translation', () => {
       await show(client, CONTENT.page, null);
       await asSite(client);
       expect(await at(client, '/ca/pagina')).toBeUndefined();
-      expect(await pages(client)).toEqual([]);
+      expect(await pages(client)).toEqual(['/pagina-de-ejemplo/una-pregunta']);
       expect(await pictures(client)).toBe(0);
       expect(await leads(client)).toBe(0);
 
@@ -160,7 +159,10 @@ describe('what the site is given of a translation', () => {
       await show(client, page, null);
       await asSite(client);
       expect(await at(client, '/ca/pagina')).toBeUndefined();
-      expect(await pages(client)).toEqual(['/pagina-de-ejemplo']);
+      expect(await pages(client)).toEqual([
+        '/pagina-de-ejemplo',
+        '/pagina-de-ejemplo/una-pregunta',
+      ]);
     });
   });
 
@@ -169,7 +171,7 @@ describe('what the site is given of a translation', () => {
       await as(client);
       await turn(client, 'ca');
       await translated(client, 'page', 'ca', '/ca/pagina', { title: 'Pàgina' });
-      await translated(client, 'doubt', 'ca', '/ca/dubtes/un', { answer: 'Resposta.' });
+      await translated(client, 'question', 'ca', '/ca/dubtes/un', { answer: 'Resposta.' });
       const version = await id(
         client,
         `INSERT INTO app.content_revisions (item_id, title, body, description_shown, cover_image, cover_x, cover_y)
@@ -177,7 +179,7 @@ describe('what the site is given of a translation', () => {
         [CONTENT.pageRevision, CONTENT.image],
       );
       await show(client, CONTENT.page, version);
-      await client.query("UPDATE app.doubt_themes SET name = 'Otro nombre' WHERE id = $1", [
+      await client.query("UPDATE app.section_themes SET name = 'Otro nombre' WHERE id = $1", [
         CONTENT.theme,
       ]);
 
@@ -189,19 +191,25 @@ describe('what the site is given of a translation', () => {
         is_behind: false,
         ...cover,
       });
-      const { rows } = await client.query(
-        "SELECT * FROM private.published_index('page') WHERE language = 'ca'",
-      );
-      expect(rows).toMatchObject([
-        { title: 'Pàgina', original_path: '/pagina-de-ejemplo', ...cover },
-      ]);
+      const [question, page, , original] = await listed(client);
+      expect(page).toMatchObject({
+        title: 'Pàgina',
+        original_path: '/pagina-de-ejemplo',
+        ...cover,
+      });
       expect(await at(client, '/ca/dubtes/un')).toMatchObject({
         theme: 'Otro nombre',
         answer: 'Resposta.',
       });
-      const [doubt, original] = await doubts(client);
-      expect(doubt).toMatchObject({ language: 'ca', theme: 'Otro nombre', answer: 'Resposta.' });
-      expect([doubt?.page, doubt?.position]).toEqual([original?.page, original?.position]);
+      expect(question).toMatchObject({
+        path: '/ca/dubtes/un',
+        theme: 'Otro nombre',
+        answer: 'Resposta.',
+      });
+      expect([original?.path, original?.position]).toEqual([
+        '/pagina-de-ejemplo/una-pregunta',
+        question?.position,
+      ]);
     });
   });
 

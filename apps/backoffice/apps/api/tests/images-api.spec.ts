@@ -183,7 +183,6 @@ const inLibrary = async (id: string) => (await library()).images.find((image) =>
 const page = async (body: string) => {
   const path = `/prueba-${randomBytes(6).toString('hex')}`;
   const response = await writer.who.send('POST', '/api/content', {
-    kind: 'page',
     path,
     title: 'Página de prueba',
     body,
@@ -295,7 +294,7 @@ describe('the library of pictures (content spec §3)', () => {
     const { path, id: pageId, revisionId } = await page(`![](imagen:${id})`);
     await publish(pageId, revisionId);
     const shown = async () =>
-      (await site(`/content?path=${encodeURIComponent(path)}`)).json<{
+      (await site(`/page?path=${encodeURIComponent(path)}`)).json<{
         images: StaffImage[];
       }>().images[0]?.credit;
     expect(await shown()).toEqual(credit);
@@ -467,7 +466,7 @@ describe('a page’s cover (content spec §3)', () => {
     const response = await writer.who.send(
       'POST',
       item === undefined ? '/api/content' : `/api/content/${item}/revisions`,
-      item === undefined ? { kind: 'page', path, ...fields } : fields,
+      item === undefined ? { path, ...fields } : fields,
     );
     return { path, response, ...response.json<{ id: string; revisionId: string }>() };
   };
@@ -521,17 +520,17 @@ describe('a page’s cover (content spec §3)', () => {
     expect((await writer.who.send('DELETE', `/api/images/${id}`)).statusCode).toBe(204);
   });
 
-  it('is the site’s with its picture, in the page and in the index, and the cards change when its words do', async () => {
+  it('is the site’s with its picture, in the page and in the list, and the cards change when its words do', async () => {
     const id = await added('Una');
     const { path, ...item } = await covered(cover(id, 10, 90));
     const onSite = async () => {
-      const page = await site(`/content?path=${path}`);
-      const { items } = (await site('/index?kind=page')).json<{
-        items: { path: string; cover: unknown }[];
+      const page = await site(`/page?path=${path}`);
+      const { pages } = (await site('/pages')).json<{
+        pages: { path: string; cover: unknown }[];
       }>();
       return [
         page.json<{ cover?: unknown }>().cover,
-        items.find((one) => one.path === path)?.cover,
+        pages.find((one) => one.path === path)?.cover,
         (await site(`/images/${id}/480`)).statusCode,
       ];
     };
@@ -540,10 +539,10 @@ describe('a page’s cover (content spec §3)', () => {
     const shown = { id, alt: 'Una', width: 1000, height: 500, credit: null, x: 10, y: 90 };
     expect(await onSite()).toEqual([shown, shown, 200]);
     // Not one of the pictures its body has.
-    expect((await site(`/content?path=${path}`)).json()).toMatchObject({ images: [] });
+    expect((await site(`/page?path=${path}`)).json()).toMatchObject({ images: [] });
     refreshed.length = 0;
     await writer.who.send('PATCH', `/api/images/${id}`, { alt: 'Otra' });
-    expect(refreshed).toEqual([[`content:${path}`, 'index:page', 'translations']]);
+    expect(refreshed).toEqual([[`content:${path}`, 'pages', 'translations']]);
   });
 });
 
@@ -555,7 +554,7 @@ describe('the pictures as the site reads them (content spec §6)', () => {
     await publish(id, revisionId);
     await saveBody(id, `![](imagen:${drafted})`);
 
-    expect((await site(`/content?path=${path}`)).json()).toMatchObject({
+    expect((await site(`/page?path=${path}`)).json()).toMatchObject({
       images: [{ id: shown, alt: 'A la vista', width: 1000, height: 500 }],
     });
     const picture = await site(`/images/${shown}/480`);
@@ -571,7 +570,7 @@ describe('the pictures as the site reads them (content spec §6)', () => {
   it('gives a page without any an empty list', async () => {
     const { path, id, revisionId } = await page('Sin imágenes.');
     await publish(id, revisionId);
-    expect((await site(`/content?path=${path}`)).json()).toMatchObject({ images: [] });
+    expect((await site(`/page?path=${path}`)).json()).toMatchObject({ images: [] });
   });
 
   it('gives the home page’s: a text’s, a portrait and a logo, and tells it when one’s words change', async () => {

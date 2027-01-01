@@ -8,6 +8,7 @@ import {
   parseHome,
   parseHomeRevision,
   parseRevision,
+  parseSections,
 } from './types';
 
 const saved = {
@@ -71,7 +72,6 @@ describe('how a version was made', () => {
 describe('the languages', () => {
   const summary = {
     id: 'uno',
-    kind: 'page',
     path: '/pausa',
     title: 'La pausa',
     savedAt: saved.savedAt,
@@ -92,7 +92,6 @@ describe('the languages', () => {
   };
   const item = {
     id: 'uno',
-    kind: 'page',
     path: '/ca/pausa',
     createdAt: saved.savedAt,
     publishedRevisionId: null,
@@ -129,6 +128,37 @@ describe('the languages', () => {
       language: 'ca',
       original: { path: '/pausa', current: { id: 'nueva' }, madeFrom: { id: 'vieja' } },
     });
+  });
+});
+
+describe('the sections’ answer', () => {
+  const section = {
+    id: 'seccion',
+    path: '/dudas',
+    title: 'Dudas',
+    view: 'questions',
+    themes: [{ id: 'control', name: 'Control' }],
+  };
+  const page = {
+    path: '/dudas/apagarla',
+    title: '¿Bastaría con apagarla?',
+    description: null,
+    theme: 'Control',
+    position: 0,
+    claim: null,
+    answer: 'No basta.',
+    keywords: null,
+    hasMore: false,
+    published: true,
+  };
+
+  it('is taken whole, and refused with a section or a page of one that isn’t right', () => {
+    const answer = { sections: [section], pages: [page] };
+    expect(parseSections(answer)).toEqual(answer);
+    expect(parseSections({ ...answer, sections: [{ ...section, view: 'otra' }] })).toBeUndefined();
+    expect(parseSections({ ...answer, sections: [{ ...section, themes: [{}] }] })).toBeUndefined();
+    expect(parseSections({ ...answer, pages: [{ ...page, position: 'uno' }] })).toBeUndefined();
+    expect(parseSections({ sections: [] })).toBeUndefined();
   });
 });
 

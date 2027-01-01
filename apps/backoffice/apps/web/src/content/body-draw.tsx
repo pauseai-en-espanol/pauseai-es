@@ -44,6 +44,5 @@ export const bodyDraw = (
   noImage: () => <span className={styles.placeholder}>{text.image}</span>,
   // Refused on saving; shown as the text it is meanwhile, never as HTML.
   html: (source) => <code>{source}</code>,
-  subpages: () => null,
-  doubts: () => null,
+  section: () => null,
 });

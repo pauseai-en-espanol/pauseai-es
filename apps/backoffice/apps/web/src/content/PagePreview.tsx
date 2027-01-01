@@ -3,29 +3,34 @@ import '@fontsource/roboto-slab/latin-700.css';
 import '@fontsource/saira-condensed/latin-700.css';
 import '@pauseai-es/site-ui/styles.css';
 import type { SiteImage } from '@backoffice/domain/images';
+import type { Section } from '@backoffice/domain/section-pages';
 import type { ReactNode } from 'react';
 
-import { indexOf, inSectionOrder, isToLookThrough, sectionBlock } from '@backoffice/domain/content';
-import { byTheme } from '@backoffice/domain/doubts';
+import {
+  byLetters,
+  indexOf,
+  inSectionOrder,
+  isToLookThrough,
+  type SectionShown,
+} from '@backoffice/domain/content';
 import { type BodyDraw, type BodyNode, SiteBody } from '@pauseai-es/site-ui/Body';
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
-import { SiteDoubt } from '@pauseai-es/site-ui/Doubt';
 import { hasOpening } from '@pauseai-es/site-ui/layers';
 import { Made } from '@pauseai-es/site-ui/Made';
 import { SitePage } from '@pauseai-es/site-ui/Page';
+import { SiteText } from '@pauseai-es/site-ui/Text';
 
 import { fill } from '@/fill';
 
-import type { PageCard } from './navigation-draft';
+import type { PageAround } from './data';
 import type { ContentText } from './text';
-import type { DoubtSummary } from './types';
 
 import { bodyDraw } from './body-draw';
 import { compareWords, type Written } from './compare';
-import { DoubtsPreview } from './DoubtsPreview';
 import { coverSource } from './library';
 import { markedBody } from './marked';
 import { Mark, Parts } from './Marks';
+import { QuestionsPreview } from './QuestionsPreview';
 import { SectionPages } from './SectionPages';
 import * as styles from './styles';
 
@@ -39,15 +44,15 @@ const leadOf = ({ description, descriptionShown }: Written): string =>
 const above = (path: string): string => path.slice(0, path.lastIndexOf('/'));
 
 /**
- * A page or a doubt as the site shows it (content spec §4), by the site's own drawing (@pauseai-es/site-ui), so it can't look
- * other than the site. A link to the site's own pages leads nowhere from here, so it only says where it would; what the
- * site gets from elsewhere, the join form, is said in words and never loaded.
+ * A page as the site shows it (content spec §4), by the site's own drawing (@pauseai-es/site-ui), so it can't look other
+ * than the site. A link to the site's own pages leads nowhere from here, so it only says where it would; what the site
+ * gets from elsewhere, the join form, is said in words and never loaded.
  */
 export const PagePreview = ({
   path,
   page,
   pages,
-  doubts,
+  sections,
   images,
   narrow,
   onBody,
@@ -57,15 +62,14 @@ export const PagePreview = ({
   path: string;
   page: Written;
   /** The site's pages, for the section this one is in and those under it. */
-  pages: readonly PageCard[];
-  /** The site's doubts, for a page that shows its own and for those beside this one. */
-  doubts: readonly DoubtSummary[];
+  pages: readonly PageAround[];
+  sections: readonly Section[];
   /** The pictures there are. */
   images: readonly SiteImage[];
   narrow: boolean;
   /**
-   * Where the page is written: gives the body with what was changed in the preview, a section's order. It then has the
-   * pages the site doesn't show yet too, marked.
+   * Where the page is written: gives the body with what was changed in the preview, how a section shows its pages and in
+   * what order. It then has the pages the site doesn't show yet too, marked.
    */
   onBody?: ((body: string) => void) | undefined;
   /** Another version, for what changes from it to be marked in its place. */
@@ -73,10 +77,8 @@ export const PagePreview = ({
   text: ContentText['blocks'];
 }) => {
   const section = pages.find((one) => one.published && one.path === above(path));
-  const under = pages.filter(
-    (one) => one.kind !== 'doubt' && above(one.path) === path && (onBody || one.published),
-  );
-  const { doubt } = page;
+  const isQuestion = sections.find((one) => one.path === section?.path)?.view === 'questions';
+  const under = pages.filter((one) => above(one.path) === path && (onBody || one.published));
   const before = compared?.before;
   /** Words of the page's, and one of its texts, each with what changes in it where another version is compared. */
   const words = (old: string | undefined, now: string): ReactNode =>
@@ -87,6 +89,11 @@ export const PagePreview = ({
     );
   const written = (old: string | null | undefined, now: string): BodyNode | string =>
     compared ? markedBody(old ?? '', now).body : now;
+  /** One it may not have: there too where the version compared had it, for it to be seen that it goes. */
+  const ifAny = (
+    old: string | null | undefined,
+    now: string | null | undefined,
+  ): BodyNode | string | null => (old || now ? written(old, now ?? '') : null);
   const draw: BodyDraw = {
     ...bodyDraw(text, images),
     ...(compared
@@ -99,122 +106,118 @@ export const PagePreview = ({
         }
       : {}),
   };
-  const made = page.authorship ? <Made authorship={page.authorship} words={text.made} /> : null;
-  if (doubt) {
-    const said = (claim: string | null | undefined) =>
-      claim ? fill(text.doubts.said, { claim }) : '';
-    const [oldSources, sources] = [before?.doubt?.sources ?? null, doubt.sources];
-    const others = byTheme(
-      doubts.filter((one) => one.published && one.themeId === doubt.themeId && one.path !== path),
-    ).flatMap((group) => group.doubts);
-    return (
-      <SitePage
+  const drawSection = (shown: SectionShown, other: (block: string) => string): ReactNode => {
+    if (onBody) {
+      return (
+        <SectionPages
+          shown={shown}
+          under={under}
+          level={LEVEL}
+          images={images}
+          onBlock={(block) => onBody(other(block))}
+          text={text}
+        />
+      );
+    }
+    const ordered = inSectionOrder(under, shown.order);
+    if (ordered.length === 0) {
+      return null;
+    }
+    return shown.view === 'questions' ? (
+      <QuestionsPreview pages={ordered} images={images} level={LEVEL} text={text} />
+    ) : (
+      <SiteCards
+        pages={ordered.map((one) => ({ ...one, cover: coverSource(images, one.cover) }))}
         level={LEVEL}
         narrow={narrow}
-        label={
-          <>
-            {section ? `${section.title} · ` : null}
-            {words(before?.doubt?.theme, doubt.theme)}
-          </>
-        }
-        title={words(before?.title, page.title)}
-        lead={
-          said(before?.doubt?.claim) || said(doubt.claim)
-            ? words(before && said(before.doubt?.claim), said(doubt.claim))
-            : null
-        }
-        made={made}
-      >
-        <SiteDoubt
-          doubt={{
-            answer: written(before?.doubt?.answer, doubt.answer),
-            sources:
-              oldSources === null && sources === null ? null : written(oldSources, sources ?? ''),
-          }}
-          body={written(before?.body, page.body)}
-          level={LEVEL}
-          narrow={narrow}
-          draw={draw}
-          others={others.map((other) => ({
-            path: other.path,
-            link: <span title={other.path}>{other.title}</span>,
-          }))}
-          all={section ? <span title={section.path}>{text.doubts.back}</span> : null}
-          words={{
-            sources: text.doubts.sources,
-            others: fill(text.doubts.others, { theme: doubt.theme }),
-          }}
-        />
-      </SitePage>
+        other={text.questions.other}
+        link={(one, className) => (
+          <span className={className} title={one.path}>
+            {one.title}
+          </span>
+        )}
+      />
     );
-  }
+  };
   const body = written(before?.body, page.body);
+  const said = (claim: string | null | undefined) =>
+    claim ? fill(text.questions.said, { claim }) : '';
+  const claim = said(before?.claim) || said(page.claim);
+  const about =
+    (before && leadOf(before)) || leadOf(page)
+      ? words(before && leadOf(before), leadOf(page))
+      : null;
+  const themed = before?.theme || page.theme;
+  const others = page.theme
+    ? pages
+        .filter(
+          (one) =>
+            one.published &&
+            above(one.path) === above(path) &&
+            one.theme === page.theme &&
+            one.path !== path,
+        )
+        .toSorted((a, b) => byLetters(a.title, b.title))
+    : [];
   return (
     <SitePage
       level={LEVEL}
       narrow={narrow}
       wide={isToLookThrough(page.body)}
       index={{ title: text.index, sections: indexOf(page.body), link: draw.link }}
-      label={section?.title}
+      label={
+        section || themed ? (
+          <>
+            {section?.title}
+            {section && themed ? ' · ' : null}
+            {themed ? words(before && (before.theme ?? ''), page.theme ?? '') : null}
+          </>
+        ) : null
+      }
       title={words(before?.title, page.title)}
       lead={
-        (before && leadOf(before)) || leadOf(page)
-          ? words(before && leadOf(before), leadOf(page))
-          : null
+        claim ? (
+          <>
+            {words(before && said(before.claim), said(page.claim))}
+            {about === null ? null : <span className={styles.afterClaim}>{about}</span>}
+          </>
+        ) : (
+          about
+        )
       }
-      made={made}
+      made={page.authorship ? <Made authorship={page.authorship} words={text.made} /> : null}
       opening={
         hasOpening(body) ? (
           <SiteBody body={body} part="opening" level={LEVEL} narrow={narrow} draw={draw} />
         ) : null
       }
     >
-      <SiteBody
-        body={body}
-        part="rest"
+      <SiteText
+        answer={ifAny(before?.answer, page.answer)}
+        sources={ifAny(before?.sources, page.sources)}
         level={LEVEL}
         narrow={narrow}
-        draw={{
-          ...draw,
-          doubts: () => (
-            <DoubtsPreview
-              doubts={doubts.filter((one) => one.page === path)}
-              images={images}
-              level={LEVEL}
-              isWriting={onBody !== undefined}
-              text={text}
-            />
-          ),
-          subpages: (order, written) => {
-            const ordered = inSectionOrder(under, order);
-            if (onBody) {
-              return ordered.length === 0 ? (
-                <p className={styles.placeholder}>{text.subpages}</p>
-              ) : (
-                <SectionPages
-                  pages={ordered}
-                  level={LEVEL}
-                  images={images}
-                  onOrder={(next) => onBody(written(sectionBlock(next)))}
-                  text={text.section}
-                />
-              );
-            }
-            return ordered.length === 0 ? null : (
-              <SiteCards
-                pages={ordered.map((one) => ({ ...one, cover: coverSource(images, one.cover) }))}
-                level={LEVEL}
-                narrow={narrow}
-                link={(one, className) => (
-                  <span className={className} title={one.path}>
-                    {one.title}
-                  </span>
-                )}
-              />
-            );
-          },
+        draw={draw}
+        others={others.map((other) => ({
+          path: other.path,
+          link: <span title={other.path}>{other.title}</span>,
+        }))}
+        all={section && isQuestion ? <span title={section.path}>{text.questions.back}</span> : null}
+        words={{
+          sources: text.questions.sources,
+          others: fill(text.questions.others, { theme: page.theme ?? '' }),
         }}
-      />
+      >
+        {page.body.trim() === '' && !before?.body ? null : (
+          <SiteBody
+            body={body}
+            part="rest"
+            level={LEVEL}
+            narrow={narrow}
+            draw={{ ...draw, section: drawSection }}
+          />
+        )}
+      </SiteText>
     </SitePage>
   );
 };

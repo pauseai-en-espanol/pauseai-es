@@ -1290,6 +1290,17 @@ less scope, closest to the specification. Revert any of them by saying so; a dat
   four more tools, to read a page beside its translation and save it, and the same of the short texts. Claude's: a
   translation can only be made from what the site shows in Spanish now, so nothing is marked as up to date by mistake;
   its address is chosen once, as a page's; and it may write a short text's draft but not take one away.
+- **R144. Everything is a page, and a section says how its pages are seen** (Dani, 2027-01-01, before building the
+  search: "we keep calling that type of content doubts and I think we settled it was just a kind of content", and "I
+  wonder if we can generalize even further"; content spec §3d). The kinds are gone: what only a doubt had, a theme, how
+  it's usually said, a short answer, sources and search words, any page may have; and the block `subpaginas` says whether
+  a section's pages are cards or questions, chosen in its preview. So a page of frequent questions or of myths needs
+  nobody to build it. Supersedes R114's and R118's kind; the 24 questions, their addresses, themes and translations stayed
+  as they were. Claude's: a new page starts by where it goes, and the editor asks first for what its section needs; a
+  theme is no longer required; «Dudas» is that page's title and nothing else's, so the site's words on it say
+  "pregunta"; and `::dudas` is still read in the versions that have it. What the API and the site of before need, the
+  column `kind`, the view `doubt_themes`, three functions and three routes (`site/before.ts`), goes in the next release,
+  with the day and the byline no page has.
 - **Open from the review** (low): the census link travels in the wa.me message (by design: the person sends it).
   Fixed since: two generic answers with the same new email or phone at once (the second now waits and goes to the
   Bandeja), and the app role inserting a target already dated (nobody adds history since R101; before, only an

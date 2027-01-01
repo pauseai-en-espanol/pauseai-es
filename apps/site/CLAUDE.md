@@ -1,6 +1,6 @@
 # CLAUDE.md: the site
 
-The new pauseai.es (PLAN, phase 4): Next.js 16, its pages and doubts read from the backoffice and rendered on the
+The new pauseai.es (PLAN, phase 4): Next.js 16, its pages read from the backoffice and rendered on the
 server ([ADR-0003](../../docs/adr/0003-site-content.md), [ADR-0004](../../docs/adr/0004-technology-and-conventions.md)).
 It runs next to the current site, on a preview, until the switch; the current site stays as it is meanwhile.
 
@@ -38,7 +38,7 @@ It runs next to the current site, on a preview, until the switch; the current si
   rule, dark bands for titles, small monospace labels, orange for what is pressed; the brand's two typefaces. What
   pages share is in `src/ui/styles.ts`.
 - **The colours, the logo, the icons, the header, the footer and a page's drawing (its title's band, its text, a
-  section's cards; the doubts and their explorer; the home page's blocks and their carousel) are
+  section's cards; its questions and their explorer; the home page's blocks and their carousel) are
   `@pauseai-es/site-ui`'s** (`packages/site-ui`), since the backoffice's editors draw them too: a change there changes
   both. Its styles are its own file, with its own prefix (`sitio`), which each app imports. Every colour pairing meets
   WCAG 2.2 AA (`contrast.spec.ts`, there).

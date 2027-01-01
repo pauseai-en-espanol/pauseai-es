@@ -1,9 +1,11 @@
 'use client';
 
+import { sectionBlock } from '@backoffice/domain/content';
 import {
   Bold,
   Heading1,
   Heading2,
+  LayoutList,
   Link as LinkIcon,
   type LucideIcon,
   PanelTop,
@@ -38,6 +40,9 @@ import * as styles from './styles';
 import { usePutText } from './use-put-text';
 
 type Asked = 'link' | 'quote' | 'box' | 'video';
+
+/** What a section starts as; how it's seen is chosen in the preview. */
+const PAGES = { view: 'cards', order: '' } as const;
 
 /**
  * The buttons over a text in Markdown (content spec §4), each on what is selected in it, or where its cursor is: what is
@@ -120,6 +125,9 @@ export const FormatBar = ({
           {button(words.quote.name, Quote, () => ask('quote'))}
           {button(words.box.name, PanelTop, () => ask('box'))}
           {button(words.video, SquarePlay, () => ask('video'))}
+          {button(words.pages, LayoutList, () =>
+            putText(blockAt({ ...selectedNow(), start: selectedNow().end }, sectionBlock(PAGES))),
+          )}
           <PutImage
             selectedNow={selectedNow}
             onPut={putText}

@@ -9,7 +9,7 @@ import { CONTENT, USERS } from './fixtures.js';
 /**
  * The site's content's rules in the database (content spec §3, step C1; migration content), each broken by a mutation
  * in scripts/mutations/content.json. Who may do what is the access matrix's (rls/matrix.ts); these are the rules that
- * hold whoever writes. The fixtures: a page shown at its first revision with a later draft, an article never shown.
+ * hold whoever writes. The fixtures: a page shown at its first revision with a later draft, and a signed one never shown.
  */
 
 const CHECK = '23514';
@@ -38,7 +38,7 @@ describe('an item is at an address of the site (content spec §3)', () => {
     await inRolledBackTransaction(async (client) => {
       await as(client, USERS.writer);
       const add = (path: string) =>
-        errorCode(client, `INSERT INTO app.content_items (kind, path) VALUES ('page', $1)`, [path]);
+        errorCode(client, `INSERT INTO app.content_items (path) VALUES ($1)`, [path]);
       expect(await add('/riesgos/fake-news-2')).toBeNull();
       for (const path of [
         '/',
@@ -61,7 +61,7 @@ describe('an item is at an address of the site (content spec §3)', () => {
       expect(
         await errorCode(
           client,
-          `INSERT INTO app.content_items (kind, path) VALUES ('article', '/pagina-de-ejemplo')`,
+          `INSERT INTO app.content_items (path) VALUES ('/pagina-de-ejemplo')`,
         ),
       ).toBe(UNIQUE);
     });
@@ -75,7 +75,7 @@ describe('a revision is history (content spec §3, §5)', () => {
       const { rows } = await client.query<{ created_by: string }>(
         `INSERT INTO app.content_revisions (item_id, title, body)
          VALUES ($1, 'Otra versión', 'Otro texto.') RETURNING created_by`,
-        [CONTENT.article],
+        [CONTENT.signed],
       );
       expect(rows[0]?.created_by).toBe(USERS.publisher);
     });
@@ -93,31 +93,28 @@ describe('a revision is history (content spec §3, §5)', () => {
       ).toBe(RESTRICT);
       expect(
         await errorCode(client, 'DELETE FROM app.content_revisions WHERE id = $1', [
-          CONTENT.articleRevision,
+          CONTENT.signedRevision,
         ]),
       ).toBe(RESTRICT);
       expect(await errorCode(client, 'TRUNCATE app.content_revisions CASCADE')).toBe(RESTRICT);
     });
   });
 
-  it.each(OTHER_ZONES)(
-    "refuses an article's day after Spain's today, asked from %s",
-    async (zone) => {
-      await inRolledBackTransaction(async (client) => {
-        await client.query("SELECT set_config('TimeZone', $1, true)", [zone]);
-        await as(client, USERS.writer);
-        const save = (day: string) =>
-          errorCode(
-            client,
-            `INSERT INTO app.content_revisions (item_id, title, body, happened_on)
+  it.each(OTHER_ZONES)("refuses a day after Spain's today, asked from %s", async (zone) => {
+    await inRolledBackTransaction(async (client) => {
+      await client.query("SELECT set_config('TimeZone', $1, true)", [zone]);
+      await as(client, USERS.writer);
+      const save = (day: string) =>
+        errorCode(
+          client,
+          `INSERT INTO app.content_revisions (item_id, title, body, happened_on)
            VALUES ($1, 'Artículo', 'Texto.', ${day})`,
-            [CONTENT.article],
-          );
-        expect(await save(`${SPAINS_TODAY} + 1`)).toBe(CHECK);
-        expect(await save(SPAINS_TODAY)).toBeNull();
-      });
-    },
-  );
+          [CONTENT.signed],
+        );
+      expect(await save(`${SPAINS_TODAY} + 1`)).toBe(CHECK);
+      expect(await save(SPAINS_TODAY)).toBeNull();
+    });
+  });
 });
 
 describe('a publication shows a revision of its own item (content spec §3)', () => {
@@ -128,7 +125,7 @@ describe('a publication shows a revision of its own item (content spec §3)', ()
         await errorCode(
           client,
           'UPDATE app.content_publications SET published_revision_id = $1 WHERE item_id = $2',
-          [CONTENT.articleRevision, CONTENT.page],
+          [CONTENT.signedRevision, CONTENT.page],
         ),
       ).toBe(FOREIGN_KEY);
       expect(
@@ -136,7 +133,7 @@ describe('a publication shows a revision of its own item (content spec §3)', ()
           client,
           `UPDATE app.content_publications SET scheduled_revision_id = $1, publish_at = now() + interval '1 day'
            WHERE item_id = $2`,
-          [CONTENT.articleRevision, CONTENT.page],
+          [CONTENT.signedRevision, CONTENT.page],
         ),
       ).toBe(FOREIGN_KEY);
     });
@@ -179,11 +176,11 @@ describe('when a page went live is the database’s (content spec §3)', () => {
       await as(client, USERS.publisher);
       await client.query(
         `INSERT INTO app.content_publications (item_id, published_revision_id) VALUES ($1, $2)`,
-        [CONTENT.article, CONTENT.articleRevision],
+        [CONTENT.signed, CONTENT.signedRevision],
       );
       const { rows } = await client.query<{ fresh: boolean }>(
         `SELECT published_at = now() AS fresh FROM app.content_publications WHERE item_id = $1`,
-        [CONTENT.article],
+        [CONTENT.signed],
       );
       expect(rows[0]?.fresh).toBe(true);
     });
@@ -287,7 +284,7 @@ describe('moving a page leaves its redirect (content spec §3, step C3)', () => 
       expect(
         await errorCode(
           client,
-          "UPDATE app.content_items SET path = '/articulos/articulo-de-ejemplo' WHERE id = $1",
+          "UPDATE app.content_items SET path = '/pagina-firmada' WHERE id = $1",
           [CONTENT.page],
         ),
       ).toBe(UNIQUE);
@@ -308,7 +305,7 @@ describe('the addresses in Spanish (pauseai-es PLAN D12)', () => {
     await client.query('DELETE FROM app.redirects');
     await client.query("SET LOCAL session_replication_role = 'origin'");
     for (const path of paths) {
-      await client.query("INSERT INTO app.content_items (kind, path) VALUES ('page', $1)", [path]);
+      await client.query('INSERT INTO app.content_items (path) VALUES ($1)', [path]);
     }
     for (const redirect of redirects) {
       await client.query(
@@ -373,10 +370,10 @@ describe('a redirect leads straight to its page (content spec §3)', () => {
           from,
           to,
         ]);
-      expect(await add('/articulos/articulo-de-ejemplo', '/pagina-de-ejemplo')).toBe(CHECK);
+      expect(await add('/pagina-firmada', '/pagina-de-ejemplo')).toBe(CHECK);
       expect(await add('/sin-pagina', '/no-existe')).toBe(CHECK);
       expect(await add('/otra-antigua', '/pagina-antigua')).toBe(CHECK);
-      expect(await add('/otra-antigua', '/articulos/articulo-de-ejemplo')).toBeNull();
+      expect(await add('/otra-antigua', '/pagina-firmada')).toBeNull();
       expect(
         await errorCode(
           client,
@@ -407,10 +404,7 @@ describe('a redirect leads straight to its page (content spec §3)', () => {
     await inRolledBackTransaction(async (client) => {
       await as(client, USERS.writer);
       expect(
-        await errorCode(
-          client,
-          "INSERT INTO app.content_items (kind, path) VALUES ('page', '/pagina-antigua')",
-        ),
+        await errorCode(client, "INSERT INTO app.content_items (path) VALUES ('/pagina-antigua')"),
       ).toBe(CHECK);
     });
   });
@@ -448,26 +442,22 @@ describe('what the site reads (content spec §6)', () => {
     await inRolledBackTransaction(async (client) => {
       await asSite(client);
       const read = async (path: string) =>
-        (await client.query('SELECT * FROM private.published_content($1)', [path])).rows;
+        (await client.query('SELECT * FROM private.published_page($1)', [path])).rows;
       const [page] = await read('/pagina-de-ejemplo');
       expect(page).toMatchObject({
-        kind: 'page',
         title: 'Página de ejemplo',
         body: 'Texto de ejemplo.',
       });
       expect(Object.keys(page ?? {}).sort()).toEqual([
         'answer',
         'body',
-        'byline',
         'claim',
         'cover_image',
         'cover_x',
         'cover_y',
         'description',
         'description_shown',
-        'happened_on',
         'is_behind',
-        'kind',
         'language',
         'original_path',
         'path',
@@ -478,7 +468,7 @@ describe('what the site reads (content spec §6)', () => {
         'translated_by',
         'written_by',
       ]);
-      expect(await read('/articulos/articulo-de-ejemplo')).toEqual([]);
+      expect(await read('/pagina-firmada')).toEqual([]);
       expect(await read('/no-existe')).toEqual([]);
     });
   });
@@ -497,55 +487,24 @@ describe('what the site reads (content spec §6)', () => {
       );
       await asSite(client);
       const shown = await client.query(
-        'SELECT description, description_shown FROM private.published_content($1)',
+        'SELECT description, description_shown FROM private.published_page($1)',
         ['/pagina-de-ejemplo'],
       );
       expect(shown.rows).toEqual([{ description: 'De qué va.', description_shown: false }]);
     });
   });
 
-  it('lists what is published of a kind, without bodies, and the redirects', async () => {
+  it('lists what is published, without bodies, and the redirects', async () => {
     await inRolledBackTransaction(async (client) => {
       await asSite(client);
-      const pages = (await client.query("SELECT * FROM private.published_index('page')")).rows;
-      expect(pages.map((row: { path: string }) => row.path)).toEqual(['/pagina-de-ejemplo']);
+      const pages = (await client.query('SELECT * FROM private.published_pages()')).rows;
+      expect(pages.map((row: { path: string }) => row.path)).toEqual([
+        '/pagina-de-ejemplo',
+        '/pagina-de-ejemplo/una-pregunta',
+      ]);
       expect(pages[0]).not.toHaveProperty('body');
-      expect((await client.query("SELECT * FROM private.published_index('article')")).rows).toEqual(
-        [],
-      );
       expect((await client.query('SELECT * FROM private.content_redirects()')).rows).toEqual([
         { from_path: '/pagina-antigua', to_path: '/pagina-de-ejemplo' },
-      ]);
-    });
-  });
-
-  it('lists articles by their day, the latest first, and pages without one by when they were published', async () => {
-    await inRolledBackTransaction(async (client) => {
-      await as(client, USERS.writer);
-      const older = (
-        await client.query<{ id: string }>(
-          "INSERT INTO app.content_items (kind, path) VALUES ('article', '/articulos/anterior') RETURNING id",
-        )
-      ).rows[0]?.id;
-      const olderRevision = (
-        await client.query<{ id: string }>(
-          `INSERT INTO app.content_revisions (item_id, title, body, happened_on)
-           VALUES ($1, 'Anterior', 'Texto.', current_date - 30) RETURNING id`,
-          [older],
-        )
-      ).rows[0]?.id;
-      await as(client, USERS.publisher);
-      await client.query(
-        `INSERT INTO app.content_publications (item_id, published_revision_id) VALUES ($1, $2), ($3, $4)`,
-        [older, olderRevision, CONTENT.article, CONTENT.articleRevision],
-      );
-      await asSite(client);
-      const articles = (
-        await client.query<{ path: string }>("SELECT * FROM private.published_index('article')")
-      ).rows;
-      expect(articles.map((row) => row.path)).toEqual([
-        '/articulos/articulo-de-ejemplo',
-        '/articulos/anterior',
       ]);
     });
   });

@@ -20,61 +20,57 @@ const styles = {
   all: css({ mt: '4' }),
 };
 
-const isEmpty = (body: string | BodyNode): boolean =>
-  typeof body === 'string' ? body.trim() === '' : (body.children ?? []).length === 0;
-
 /**
- * What a doubt's page says (content spec §3d), within the page's sheet (Page.tsx), whose title is the question: the
- * short answer, the long one if there is one, the sources, and the other doubts of its theme.
+ * What a page says (content spec §4, §3d), within its sheet (Page.tsx), whose title is over it: its short answer, if it
+ * has one; its body; its sources; and the other pages of its theme. One with nothing but its body is its body.
  */
-export const SiteDoubt = ({
-  doubt,
-  body,
+export const SiteText = ({
+  answer,
+  sources,
   level = 1,
   narrow = false,
-  anchors = false,
   draw,
-  others,
+  others = [],
   all,
   words,
+  children,
 }: {
-  /** Each as it's written, or parsed already. */
-  doubt: { answer: string | BodyNode; sources: string | BodyNode | null };
-  /** The long answer; empty for none. */
-  body: string | BodyNode;
-  /** The question's level. */
+  /** As it's written, or parsed already; none for a page that has none. */
+  answer: string | BodyNode | null;
+  sources: string | BodyNode | null;
+  /** The page's title's level. */
   level?: Level;
   narrow?: boolean;
-  /** Whether the long answer's headings have an address in the page (Body.tsx). */
-  anchors?: boolean;
   draw: BodyDraw;
-  /** Links to the other doubts of its theme. */
-  others: readonly { path: string; link: ReactNode }[];
-  /** The link to the page that has them all; none where there's no such page. */
+  /** Links to the other pages of its theme. */
+  others?: readonly { path: string; link: ReactNode }[];
+  /** The link to the section, where it's one to go back to. */
   all?: ReactNode;
   words: { sources: string; others: string };
+  /** Its body (Body.tsx); none for one without. */
+  children: ReactNode;
 }) => {
   const text = { level, narrow, draw };
-  const heading = (words: string) => (
+  const heading = (title: string) => (
     <Heading level={level} below={1} className={cx(look.title, styles.title)}>
-      {words}
+      {title}
     </Heading>
   );
   return (
     <div className={look.ROOT}>
-      <div className={styles.answer}>
-        <SiteBody body={doubt.answer} {...text} />
-      </div>
-      {isEmpty(body) ? null : (
-        <div className={styles.more}>
-          <SiteBody body={body} anchors={anchors} {...text} />
+      {answer === null ? null : (
+        <div className={styles.answer}>
+          <SiteBody body={answer} {...text} />
         </div>
       )}
-      {doubt.sources === null ? null : (
+      {children ? (
+        <div className={answer === null ? undefined : styles.more}>{children}</div>
+      ) : null}
+      {sources === null ? null : (
         <section className={styles.part}>
           {heading(words.sources)}
           <div className={styles.sources}>
-            <SiteBody body={doubt.sources} {...text} />
+            <SiteBody body={sources} {...text} />
           </div>
         </section>
       )}

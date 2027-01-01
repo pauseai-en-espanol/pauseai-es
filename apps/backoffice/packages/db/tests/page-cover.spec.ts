@@ -54,24 +54,6 @@ describe('a page’s cover (content spec §3)', () => {
     });
   });
 
-  it('is no doubt’s, which nothing leads to with a card', async () => {
-    await inRolledBackTransaction(async (client) => {
-      await as(client, USERS.writer);
-      const put = (...cover: Cover) =>
-        errorCode(
-          client,
-          `INSERT INTO app.content_revisions (item_id, title, body, theme, answer, cover_image, cover_x, cover_y)
-           SELECT id, '¿Una duda?', '', 'Tema', 'Respuesta.', $1, $2, $3 FROM made`.replace(
-            'INSERT',
-            `WITH made AS (INSERT INTO app.content_items (kind, path) VALUES ('doubt', '/una-duda') RETURNING id) INSERT`,
-          ),
-          [...cover],
-        );
-      expect(await put(...COVER)).toBe(CHECK);
-      expect(await put(...NONE)).toBeNull();
-    });
-  });
-
   it('is one there is, in what is saved and in what is shown', async () => {
     await inRolledBackTransaction(async (client) => {
       await as(client, USERS.publisher);

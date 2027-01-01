@@ -37,10 +37,10 @@ export const ID_PARAMS = { type: 'object', properties: { id: UUID }, required: [
 
 /**
  * The refusals the content's rules raise that the API answers in their own words (migration content_site): a redirect
- * from a page's address, or to an address without one; a new page at an address that redirects. And a version with a
- * doubt's fields of what isn't one, or without them of one that is (migration doubts). And a picture deleted while a page
- * has it, or a page with one there isn't (migration content_images). And a theme removed while a doubt is under it, or an
- * older version of a doubt shown again under one that is gone (migration doubt_themes). And a second translation to a
+ * from a page's address, or to an address without one; a new page at an address that redirects. And a picture
+ * deleted while a page has it, or a page with one there isn't (migration content_images). And a theme removed while a
+ * page is under it, and a version saved or shown again under one that is gone or is another section's (migration
+ * section_themes). And a second translation to a
  * language, one of what has none, one made from another text's version, and an address that isn't its language's
  * (migration translations).
  */
@@ -54,6 +54,9 @@ const contentRefusal = (error: unknown): Refusal | undefined => {
   }
   if (constraint === 'content_items_language_path') {
     return new Refusal(400, 'languagePath');
+  }
+  if (constraint === 'content_revisions_theme_id_check') {
+    return new Refusal(409, 'themeGone');
   }
   const wrong = {
     translationOf: 'id',
@@ -71,9 +74,6 @@ const contentRefusal = (error: unknown): Refusal | undefined => {
   }
   if (code === '23514' && (hint === 'themeUsed' || hint === 'themeGone')) {
     return new Refusal(409, hint);
-  }
-  if (code === '23514' && hint === 'doubt') {
-    return new Refusal(400, 'invalid', { field: 'doubt' });
   }
   return undefined;
 };

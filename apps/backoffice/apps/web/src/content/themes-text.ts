@@ -2,7 +2,7 @@ import type { Translator } from '@backoffice/i18n/messages';
 
 import { onboardingErrors } from '@/onboarding/text';
 
-/** The words of a page's themes (content spec §3d); those with values of their own keep their `{name}`, for fill.ts. */
+/** The words of a section's themes (content spec §3d); those with values of their own keep their `{name}`, for fill.ts. */
 export const themesText = (t: Translator) => {
   const raw = (key: Parameters<Translator['raw']>[0]) => String(t.raw(key));
   return {
@@ -26,7 +26,6 @@ export const themesText = (t: Translator) => {
     add: t('content.themes.add'),
     addSubmit: t('content.themes.addSubmit'),
     added: t('content.themes.added'),
-    empty: t('content.themes.empty'),
     errors: {
       ...onboardingErrors(t),
       taken: t('content.themes.errors.taken'),

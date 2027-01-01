@@ -10,9 +10,8 @@ vi.mock('next/cache', () => ({
 const {
   BackofficeError,
   feedPicture,
-  publishedContent,
-  publishedDoubts,
-  publishedIndex,
+  publishedPage,
+  publishedPages,
   readEverything,
   redirectFrom,
   siteHome,
@@ -26,15 +25,16 @@ const { forgetPicturesBut, keptPicture } = await import('./kept-pictures');
 
 const TOKEN = 'a-site-token-of-more-than-thirty-two-characters';
 const PAGE = {
-  kind: 'page',
   path: '/pausa',
   title: '¿Por qué pausar la IA avanzada?',
   description: null,
   descriptionShown: true,
   authorship: { written: 'people', translated: 'ai' },
   body: 'Texto.',
-  happenedOn: null,
-  byline: null,
+  theme: null,
+  claim: null,
+  answer: null,
+  sources: null,
   publishedAt: '2026-12-13T10:00:00+01:00',
   cover: {
     id: '0193b3c2-0000-7000-8000-00000000000a',
@@ -45,7 +45,6 @@ const PAGE = {
     x: 50,
     y: 27,
   },
-  doubt: null,
   language: 'es',
   originalPath: null,
   isBehind: false,
@@ -59,19 +58,32 @@ const PAGE = {
     },
   ],
 };
-const DOUBT = {
+const QUESTION = {
   language: 'es',
   originalPath: null,
   path: '/dudas/apagarla',
   title: '¿Bastaría con apagarla?',
-  page: '/dudas',
+  description: null,
   theme: 'Control',
   position: 2,
   claim: 'Se desenchufa y ya está.',
   answer: 'No basta.',
   keywords: 'interruptor',
   hasMore: false,
+  publishedAt: '2026-12-13T10:00:00+01:00',
+  cover: null,
 };
+/** The page in the list, without what only its own address says. */
+const {
+  body: _,
+  descriptionShown: __,
+  sources: ___,
+  images: ____,
+  authorship: _____,
+  isBehind: ______,
+  ...SAME
+} = PAGE;
+const LISTED = { ...SAME, position: null, keywords: null, hasMore: true };
 
 /** The page's picture and its cover, in each of their widths. */
 const PICTURES = [
@@ -100,9 +112,9 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   it('reads a page with the shared secret, cached under the backoffice’s tag for its address', async () => {
     const fetch = answer(200, PAGE);
     vi.stubGlobal('fetch', fetch);
-    expect(await publishedContent('/pausa')).toEqual(PAGE);
+    expect(await publishedPage('/pausa')).toEqual(PAGE);
     const [url, init] = fetch.mock.calls[0] as unknown as [URL, RequestInit & { next: unknown }];
-    expect(String(url)).toBe('http://api.example.test:3004/site/content?path=%2Fpausa');
+    expect(String(url)).toBe('http://api.example.test:3004/site/page?path=%2Fpausa');
     expect(init.headers).toMatchObject({ [SITE_TOKEN_HEADER]: TOKEN });
     expect(init.redirect).toBe('error');
     expect(init.next).toEqual({ tags: ['content:/pausa'], revalidate: 3600 });
@@ -118,7 +130,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     };
     const fetch = answer(200, catalan);
     vi.stubGlobal('fetch', fetch);
-    expect(await publishedContent('/ca/pausa')).toEqual(catalan);
+    expect(await publishedPage('/ca/pausa')).toEqual(catalan);
     const [, init] = fetch.mock.calls[0] as unknown as [URL, { next: unknown }];
     expect(init.next).toEqual({ tags: ['content:/ca/pausa', 'translations'], revalidate: 3600 });
 
@@ -149,32 +161,30 @@ describe('the backoffice’s site routes (content spec §6)', () => {
 
   it('takes a 404 as nothing published, and refuses an answer that isn’t what the site reads', async () => {
     vi.stubGlobal('fetch', answer(404, { error: 'notFound' }));
-    expect(await publishedContent('/no-existe')).toBeUndefined();
+    expect(await publishedPage('/no-existe')).toBeUndefined();
     vi.stubGlobal('fetch', answer(200, { ...PAGE, body: 3 }));
-    await expect(publishedContent('/pausa')).rejects.toBeInstanceOf(BackofficeError);
+    await expect(publishedPage('/pausa')).rejects.toBeInstanceOf(BackofficeError);
     vi.stubGlobal('fetch', answer(200, { ...PAGE, path: 'javascript:alert(1)' }));
-    await expect(publishedContent('/pausa')).rejects.toBeInstanceOf(BackofficeError);
+    await expect(publishedPage('/pausa')).rejects.toBeInstanceOf(BackofficeError);
   });
 
   it('fails, never guessing, when the backoffice errs or the site isn’t configured', async () => {
     vi.stubGlobal('fetch', answer(500, { error: 'unexpected' }));
-    await expect(publishedIndex('page')).rejects.toThrow('answered 500 for /site/index');
+    await expect(publishedPages()).rejects.toThrow('answered 500 for /site/pages');
     vi.stubEnv('SITE_TOKEN', '');
-    await expect(publishedIndex('page')).rejects.toThrow('BACKOFFICE_URL and SITE_TOKEN');
+    await expect(publishedPages()).rejects.toThrow('BACKOFFICE_URL and SITE_TOKEN');
   });
 
-  it('reads a kind’s index and finds where an old address leads', async () => {
-    const {
-      body: _,
-      descriptionShown: ____,
-      doubt: __,
-      images: ___,
-      authorship: _____,
-      isBehind: ______,
-      ...entry
-    } = PAGE;
-    vi.stubGlobal('fetch', answer(200, { items: [entry] }));
-    expect(await publishedIndex('page')).toEqual([entry]);
+  it('reads the list of pages, dropped when any is published or withdrawn', async () => {
+    const fetch = answer(200, { pages: [LISTED, QUESTION] });
+    vi.stubGlobal('fetch', fetch);
+    expect(await publishedPages()).toEqual([LISTED, QUESTION]);
+    const [url, init] = fetch.mock.calls[0] as unknown as [URL, { next: unknown }];
+    expect(url.pathname).toBe('/site/pages');
+    expect(init.next).toEqual({ tags: ['pages'], revalidate: 3600 });
+  });
+
+  it('finds where an old address leads', async () => {
     vi.stubGlobal('fetch', answer(200, { redirects: [{ from: '/antigua', to: '/pausa' }] }));
     expect(await redirectFrom('/antigua')).toBe('/pausa');
     expect(await redirectFrom('/otra')).toBeUndefined();
@@ -193,23 +203,23 @@ describe('the backoffice’s site routes (content spec §6)', () => {
 
     it('goes on showing what it read last, and asks again soon', async () => {
       vi.stubGlobal('fetch', answer(200, PAGE));
-      await publishedContent('/pausa');
+      await publishedPage('/pausa');
       expect(askedAgainSoon).not.toHaveBeenCalled();
       down();
-      expect(await publishedContent('/pausa')).toEqual(PAGE);
+      expect(await publishedPage('/pausa')).toEqual(PAGE);
       expect(askedAgainSoon).toHaveBeenCalledOnce();
       vi.stubGlobal('fetch', answer(503));
-      expect(await publishedContent('/pausa')).toEqual(PAGE);
+      expect(await publishedPage('/pausa')).toEqual(PAGE);
     });
 
     it('never brings back what was withdrawn, and fails for what it never read', async () => {
       vi.stubGlobal('fetch', answer(200, PAGE));
-      await publishedContent('/pausa');
+      await publishedPage('/pausa');
       vi.stubGlobal('fetch', answer(404, { error: 'notFound' }));
-      expect(await publishedContent('/pausa')).toBeUndefined();
+      expect(await publishedPage('/pausa')).toBeUndefined();
       down();
-      await expect(publishedContent('/pausa')).rejects.toThrow('fetch failed');
-      await expect(publishedContent('/otra')).rejects.toThrow('fetch failed');
+      await expect(publishedPage('/pausa')).rejects.toThrow('fetch failed');
+      await expect(publishedPage('/otra')).rejects.toThrow('fetch failed');
     });
 
     it('draws a page with no menu and no notice, and a home page with the site’s name, rather than none at all', async () => {
@@ -277,7 +287,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
   it('asks only once when the backoffice errs', async () => {
     const fetch = answer(500, { error: 'unexpected' });
     vi.stubGlobal('fetch', fetch);
-    await expect(publishedIndex('page')).rejects.toThrow('answered 500');
+    await expect(publishedPages()).rejects.toThrow('answered 500');
     expect(fetch).toHaveBeenCalledOnce();
   });
 
@@ -305,40 +315,13 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     expect(init.next).toEqual({ tags: ['notice'], revalidate: 60 });
   });
 
-  it('reads a page, and an empty list of doubts, from a backoffice of before them', async () => {
-    const {
-      descriptionShown: _,
-      doubt: __,
-      images: ___,
-      cover: ____,
-      authorship,
-      ...before
-    } = PAGE;
-    vi.stubGlobal('fetch', answer(200, before));
-    const notSaid = { written: null, translated: null };
-    expect(await publishedContent('/pausa')).toEqual({
-      ...PAGE,
-      cover: null,
-      images: [],
-      authorship: notSaid,
-    });
-    // One that says it in a way this site doesn't know: the page is shown, without that.
-    const later = { ...PAGE, authorship: { ...authorship, written: 'nobody' } };
+  it('shows a page whose making is said in a way it doesn’t know, without that', async () => {
+    const later = { ...PAGE, authorship: { ...PAGE.authorship, written: 'nobody' } };
     vi.stubGlobal('fetch', answer(200, later));
-    expect((await publishedContent('/pausa'))?.authorship).toEqual({
-      ...authorship,
+    expect((await publishedPage('/pausa'))?.authorship).toEqual({
+      ...PAGE.authorship,
       written: null,
     });
-    vi.stubGlobal('fetch', answer(404));
-    expect(await publishedDoubts()).toEqual([]);
-  });
-
-  it('reads the doubts, dropped when one is published or withdrawn', async () => {
-    const fetch = answer(200, { doubts: [DOUBT] });
-    vi.stubGlobal('fetch', fetch);
-    expect(await publishedDoubts()).toEqual([DOUBT]);
-    const [, init] = fetch.mock.calls[0] as unknown as [URL, { next: unknown }];
-    expect(init.next).toEqual({ tags: ['index:doubt'], revalidate: 3600 });
   });
 
   it('reads all the site shows before its first visitor', async () => {
@@ -348,31 +331,20 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       vi.fn(async (url: URL) => {
         const at = `${url.pathname}${url.search}`;
         asked.push(at);
-        const {
-          body: _,
-          descriptionShown: ____,
-          doubt: __,
-          images: ___,
-          authorship: _____,
-          ...entry
-        } = PAGE;
         const said: Record<string, unknown> = {
-          '/site/index?kind=page': { items: [entry] },
-          '/site/index?kind=article': { items: [] },
-          '/site/doubts': { doubts: [DOUBT] },
+          '/site/pages': { pages: [LISTED, QUESTION] },
           '/site/home': { home: null },
           '/site/navigation': { navigation: null },
           '/site/notice': { notice: null },
           '/site/redirects': { redirects: [] },
           '/site/languages': { languages: ['ca'] },
           '/site/texts?language=ca': { texts: [] },
-          '/site/index?kind=doubt': { items: [] },
-          '/site/content?path=%2Fpausa': PAGE,
-          '/site/content?path=%2Fdudas%2Fapagarla': {
+          '/site/page?path=%2Fpausa': PAGE,
+          '/site/page?path=%2Fdudas%2Fapagarla': {
             ...PAGE,
-            kind: 'doubt',
-            path: DOUBT.path,
-            doubt: { theme: 'Control', claim: null, answer: 'No basta.', sources: null },
+            path: QUESTION.path,
+            theme: 'Control',
+            answer: 'No basta.',
           },
         };
         return PICTURE.test(at) ? new Response(at) : Response.json(said[at]);
@@ -381,9 +353,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     await readEverything();
     expect(new Set(asked)).toEqual(
       new Set([
-        '/site/index?kind=page',
-        '/site/index?kind=article',
-        '/site/doubts',
+        '/site/pages',
         '/site/home',
         '/site/navigation',
         '/site/notice',
@@ -391,14 +361,13 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         '/site/languages',
         // In each language it's offered in, and no other.
         '/site/texts?language=ca',
-        '/site/index?kind=doubt',
-        '/site/content?path=%2Fpausa',
-        '/site/content?path=%2Fdudas%2Fapagarla',
+        '/site/page?path=%2Fpausa',
+        '/site/page?path=%2Fdudas%2Fapagarla',
         // The picture in the page and its cover, in each width.
         ...PICTURES,
       ]),
     );
-    // Each once, though the page and the doubt have the same ones.
+    // Each once, though both pages have the same ones.
     expect(asked.filter((at) => PICTURE.test(at))).toHaveLength(PICTURES.length);
   });
 
@@ -410,25 +379,14 @@ describe('the backoffice’s site routes (content spec §6)', () => {
     ) => {
       let notices = 0;
       return vi.fn(async (url: URL) => {
-        const {
-          body: _,
-          descriptionShown: ____,
-          doubt: __,
-          images: ___,
-          authorship: _____,
-          ...entry
-        } = PAGE;
         const said: Record<string, unknown> = {
-          '/site/index?kind=page': { items: [entry] },
-          '/site/index?kind=article': { items: [] },
-          '/site/doubts': { doubts: [] },
+          '/site/pages': { pages: [LISTED] },
           '/site/home': { home: null },
           '/site/navigation': { navigation: null },
           '/site/redirects': { redirects: [] },
           '/site/languages': { languages: ['ca'] },
           '/site/texts?language=ca': { texts: [] },
-          '/site/index?kind=doubt': { items: [] },
-          '/site/content?path=%2Fpausa': page,
+          '/site/page?path=%2Fpausa': page,
         };
         const at = `${url.pathname}${url.search}`;
         if (at === '/site/notice') {
@@ -525,8 +483,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
         pathname === '/site/home'
           ? new Response(null, { status: 404 })
           : Response.json({
-              items: [],
-              doubts: [],
+              pages: [],
               navigation: null,
               notice: null,
               redirects: [],
@@ -535,6 +492,11 @@ describe('the backoffice’s site routes (content spec §6)', () => {
       ),
     );
     await expect(readEverything()).rejects.toThrow('doesn’t have the home page yet');
+  });
+
+  it('isn’t ready while the backoffice is one from when pages were of several kinds', async () => {
+    vi.stubGlobal('fetch', answer(404));
+    await expect(readEverything()).rejects.toThrow('doesn’t have the list of pages yet');
   });
 
   describe('the home page (content spec §3c)', () => {
@@ -637,8 +599,7 @@ describe('the backoffice’s site routes (content spec §6)', () => {
             ? new Response(pathname)
             : Response.json({
                 home: { ...HOME, images: [shown] },
-                items: [],
-                doubts: [],
+                pages: [],
                 navigation: null,
                 notice: null,
                 redirects: [],

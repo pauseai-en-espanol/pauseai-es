@@ -274,8 +274,8 @@
   {
     "name": "a body the site can't show is saved",
     "file": "apps/api/src/assistant/tools.ts",
-    "old": "if (problems.length > 0) {",
-    "new": "if (problems.length > 99) {",
+    "old": "if (wrong.length > 0) {",
+    "new": "if (wrong.length > 99) {",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/assistant-api.spec.ts",
     "cwd": "apps/api"
   },
@@ -314,7 +314,7 @@
   {
     "name": "the guide forgets a block",
     "file": "apps/api/src/assistant/guide.ts",
-    "old": "::subpaginas{orden=\"la-carrera, empleo\"}\n",
+    "old": "::subpaginas{como=\"tarjetas\" orden=\"la-carrera, empleo\"}\n",
     "new": "",
     "cmd": "pnpm exec vitest run src/assistant/guide.spec.ts",
     "cwd": "apps/api"

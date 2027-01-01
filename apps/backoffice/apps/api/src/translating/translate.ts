@@ -7,11 +7,11 @@ import { type Ask, NoAnswer } from './ask.js';
 import { translatingGuide } from './guide.js';
 
 /**
- * The site's texts, translated by Claude (ADR-0009): a page or a doubt whole, only what changed in its Spanish, or the
+ * The site's texts, translated by Claude (ADR-0009): a page whole, only what changed in its Spanish, or the
  * site's short texts. Nothing is saved here: whoever asked reads it in the editor, and saves it.
  */
 
-/** What a page or a doubt says, by the editor's fields; none for what it doesn't have. */
+/** What a page says, by the editor's fields; none for what it doesn't have. */
 export const TEXT_FIELDS = [
   'title',
   'description',
@@ -104,7 +104,7 @@ const read = <T>(shape: z.ZodType<T>, answer: unknown): T => {
 
 const WHOLE = z.partialRecord(z.enum(TEXT_FIELDS), z.string());
 
-/** A page or a doubt, whole. */
+/** A page, whole. */
 export const translateWhole = async (
   ask: Ask,
   { language, original, known }: { language: TranslationLanguage; original: Texts; known: Known },

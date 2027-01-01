@@ -1,7 +1,7 @@
 import { type Linked, linkedIn } from '@backoffice/domain/links';
 import { setImmediate } from 'node:timers/promises';
 
-/** A version of a page's or a doubt's, with its texts, the one with headings first, and its address. */
+/** A version of a page's, with its texts, the one with headings first, and its address. */
 export interface Version {
   id: string;
   path: string;

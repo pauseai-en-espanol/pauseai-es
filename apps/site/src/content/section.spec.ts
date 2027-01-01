@@ -5,15 +5,18 @@ import { describe, expect, it } from 'vitest';
 import { coversOf, inOrder, pagesUnder, type ReadPage, sectionOf } from './section';
 
 const page = (path: string, title: string): ReadPage => ({
-  kind: 'page',
   path,
   original: path,
   language: 'es',
   originalPath: null,
   title,
   description: null,
-  happenedOn: null,
-  byline: null,
+  theme: null,
+  position: null,
+  claim: null,
+  answer: null,
+  keywords: null,
+  hasMore: false,
   publishedAt: '2026-12-13T10:00:00+01:00',
   cover: null,
 });
@@ -76,6 +79,7 @@ describe('what a page is shared with (content spec §6)', () => {
     expect(ids('::subpaginas{orden="d, b, a"}', cover('suya'))).toEqual(['suya']);
     expect(ids('Texto.\n\n::subpaginas{orden="d, b, a"}')).toEqual(['d', 'a', 'c', 'e']);
     expect(ids('::subpaginas')).toEqual(['a', 'c', 'd', 'e']);
+    expect(ids('::subpaginas{como="preguntas" orden="d"}')).toEqual(['d', 'a', 'c', 'e']);
     expect(ids('No las muestra.')).toEqual([]);
   });
 });

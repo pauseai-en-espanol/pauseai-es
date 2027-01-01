@@ -30,14 +30,12 @@
     }
   },
   "content": {
-    "byline": "Egilea: {byline}",
     "joinTitle": "Batu PauseAIra",
     "joinFallback": "Ez da formularioa kargatzen?",
     "joinFallbackLink": "Ireki pauseai.info webgunean",
     "video": "Ikusi bideoa YouTuben",
     "quoteSource": "— {source}",
     "page": "PauseAI en Español",
-    "article": "Artikulua",
     "index": "Orri honetan",
     "behind": "Gaztelaniazko testua aldatu egin da itzuli zenetik.",
     "behindLink": "Irakurri gaztelaniazko bertsioa"
@@ -55,21 +53,23 @@
       "ai": "AArekin itzulia"
     }
   },
-  "doubts": {
-    "search": "Bilatu zalantza bat",
+  "questions": {
+    "search": "Bilatu galdera bat",
     "random": "Bat ausaz",
     "themes": "Gaiak",
     "all": "Guztiak",
-    "one": "Zalantza 1",
-    "many": "{count} zalantza",
-    "none": "Ez dago hitz horiek dituen zalantzarik. Saiatu beste batzuekin, edo begiratu gaika.",
+    "other": "Beste gai batzuk",
+    "one": "Galdera 1",
+    "many": "{count} galdera",
+    "none": "Ez dago hitz horiek dituen galderarik. Saiatu beste batzuekin, edo begiratu gaika.",
     "claim": "«{claim}»",
     "page": "Ikusi iturriak",
     "more": "Irakurri erantzun osoa eta iturriak",
+    "read": "Irakurri orri osoa",
     "said": "Honela esan ohi da: «{claim}»",
     "sources": "Iturriak",
-    "others": "{theme}: beste zalantza batzuk",
-    "back": "Zalantza guztiak"
+    "others": "{theme}: gehiago",
+    "back": "Galdera guztiak"
   },
   "notFound": {
     "title": "Orri hau ez da existitzen",

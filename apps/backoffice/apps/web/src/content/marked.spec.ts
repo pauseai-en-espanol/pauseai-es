@@ -160,7 +160,7 @@ describe('a body with what changes marked in its place', () => {
 
 describe('what the page doesn’t show', () => {
   const page = { title: 'A', description: null, body: 'Una **palabra** más.' };
-  const doubt = {
+  const said = {
     theme: 'T',
     themeId: 't',
     claim: null,
@@ -169,7 +169,7 @@ describe('what the page doesn’t show', () => {
     keywords: 'una',
   };
 
-  it('is said: the same text written another way, and what a doubt is found by', () => {
+  it('is said: the same text written another way, and the words it’s found by', () => {
     expect(hasUnseenChanges(page, page)).toBe(false);
     expect(hasUnseenChanges(page, { ...page, body: 'Una palabra más.' })).toBe(false);
     expect(hasUnseenChanges(page, { ...page, body: 'Una __palabra__ más.' })).toBe(true);
@@ -179,8 +179,8 @@ describe('what the page doesn’t show', () => {
     expect(hasUnseenChanges({ ...page, authorship }, { ...page, authorship })).toBe(false);
     // The page doesn't show its own cover.
     expect(hasUnseenChanges(page, { ...page, cover: { id: 'a', x: 50, y: 50 } })).toBe(true);
-    const asked = { ...page, doubt };
-    expect(hasUnseenChanges(asked, { ...page, doubt: { ...doubt, keywords: 'otra' } })).toBe(true);
-    expect(hasUnseenChanges(asked, { ...page, doubt: { ...doubt, answer: 'No.' } })).toBe(false);
+    const asked = { ...page, ...said };
+    expect(hasUnseenChanges(asked, { ...asked, keywords: 'otra' })).toBe(true);
+    expect(hasUnseenChanges(asked, { ...asked, answer: 'No.' })).toBe(false);
   });
 });

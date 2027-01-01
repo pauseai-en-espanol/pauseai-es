@@ -158,7 +158,7 @@ test('a section’s pages are put in order in its preview, and saved with its te
   const create = async (path: string, title: string, body: string) => {
     const answer = await page.request.post('/api/content', {
       headers: { origin: new URL(page.url()).origin },
-      data: { kind: 'page', path, title, body, description: null, happenedOn: null, byline: null },
+      data: { path, title, body, description: null, happenedOn: null, byline: null },
     });
     expect(answer.ok(), await answer.text()).toBe(true);
     return ((await answer.json()) as { id: string }).id;
@@ -170,7 +170,7 @@ test('a section’s pages are put in order in its preview, and saved with its te
 
   await page.goto(`/contenido/${id}`);
   const body = page.getByLabel('Texto', { exact: true });
-  const pages = page.getByRole('region', { name: 'Páginas de esta sección' });
+  const pages = page.getByRole('region', { name: 'Cómo se ven sus páginas' });
   const titles = pages.getByRole('listitem');
   await expect(titles).toContainText(['Ámbito laboral', 'Fake news', 'La carrera']);
   await expect(titles.first()).toContainText('no sale todavía');
@@ -227,7 +227,7 @@ test('the list leads to what a page would change on the site, saved or not', asy
   const fields = { title, description: null, happenedOn: null, byline: null };
   const body = '# Uno\n\nIgual.\n\n# Dos\n\nLa estafa fué detectada.';
   const path = `/cambia-${tag()}`;
-  const { id, revisionId } = await post('/api/content', { kind: 'page', path, ...fields, body });
+  const { id, revisionId } = await post('/api/content', { path, ...fields, body });
   await post(`/api/content/${id}/publish`, { revisionId });
   await post(`/api/content/${id}/revisions`, { ...fields, body: body.replace('fué', 'fue') });
 
@@ -289,7 +289,7 @@ test('a page the site doesn’t show is compared with the version before, or wit
     return (await answer.json()) as Record<string, string>;
   };
   const path = `/borrador-${tag()}`;
-  const { id } = await post('/api/content', { kind: 'page', path, ...fields, body: 'Uno solo.' });
+  const { id } = await post('/api/content', { path, ...fields, body: 'Uno solo.' });
   for (const body of ['Uno doble.', 'Uno triple.']) {
     await post(`/api/content/${id}/revisions`, { ...fields, body });
   }

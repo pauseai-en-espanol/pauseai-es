@@ -13,7 +13,7 @@ import {
   resolveNavigation,
   type ShownNavigation,
 } from '@backoffice/domain/navigation';
-import { SITE_TOKEN_HEADER, type SiteKind, siteTags } from '@backoffice/domain/site';
+import { SITE_TOKEN_HEADER, siteTags } from '@backoffice/domain/site';
 import { unstable_cache } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
@@ -46,7 +46,6 @@ const TIMEOUT_MS = 10_000;
 /** The same for a picture there's a copy of. */
 const COPIED_TIMEOUT_MS = 2_000;
 
-const kind = z.enum(['page', 'article', 'doubt']);
 const size = z.number().int().positive();
 const percentage = z.number().min(0).max(100);
 const https = z.string().regex(/^https:\/\/\S+$/u);
@@ -63,29 +62,30 @@ const inLanguage = {
   language: z.enum([ORIGINAL_LANGUAGE, ...TRANSLATION_LANGUAGES]).default(ORIGINAL_LANGUAGE),
   originalPath: z.string().regex(SITE_PATH).nullable().default(null),
 };
-const entry = z.object({
-  kind,
+/** What a page is in the lists and at its own address. */
+const page = z.object({
   ...inLanguage,
   path: z.string().regex(SITE_PATH),
   title: z.string(),
   description: z.string().nullable(),
-  happenedOn: z.string().nullable(),
-  byline: z.string().nullable(),
+  /** Its section's theme it's under, and what it answers (content spec §3d). */
+  theme: z.string().nullable(),
+  claim: z.string().nullable(),
+  answer: z.string().nullable(),
   publishedAt: z.string(),
-  // A backoffice from before the covers doesn't say it, while both are released.
-  cover: picture.extend({ x: percentage, y: percentage }).nullable().default(null),
+  cover: picture.extend({ x: percentage, y: percentage }).nullable(),
 });
-/** The pictures something has. A backoffice from before them doesn't say it, while both are released. */
+/** The pictures something has. */
 const images = z.array(picture).default([]);
 const image = z.string().optional();
-const doubt = { theme: z.string(), claim: z.string().nullable(), answer: z.string() };
-const content = entry.extend({
-  /** Whether it's under the title. A backoffice from before that was asked doesn't say it, while both are released. */
-  descriptionShown: z.boolean().default(true),
+const content = page.extend({
+  /** Whether it's under the title. */
+  descriptionShown: z.boolean(),
   body: z.string(),
+  sources: z.string().nullable(),
   /**
-   * How it was made (content spec §3e). A backoffice from before that was asked doesn't say it; and one after this site,
-   * which may say it in a way there isn't yet, isn't a reason to be without the page.
+   * How it was made (content spec §3e). A backoffice after this site may say it in a way there isn't yet, which isn't a
+   * reason to be without the page.
    */
   authorship: z
     .object({
@@ -93,31 +93,20 @@ const content = entry.extend({
       translated: z.enum(TRANSLATED_BY).nullable().catch(null),
     })
     .default(NOT_SAID),
-  /** A doubt's own (content spec §3d). A backoffice from before them doesn't say it, while both are released. */
-  doubt: z
-    .object({ ...doubt, sources: z.string().nullable() })
-    .nullable()
-    .default(null),
   images,
   /** Whether what it was translated from says something else now. */
   isBehind: z.boolean().default(false),
 });
-const doubts = z.object({
-  doubts: z.array(
-    z.object({
-      ...inLanguage,
-      path: z.string().regex(SITE_PATH),
-      title: z.string(),
-      ...doubt,
+const pages = z.object({
+  pages: z.array(
+    page.extend({
+      /** Its theme's place among its section's. */
+      position: z.number().int().nullable(),
       keywords: z.string().nullable(),
       hasMore: z.boolean(),
-      // A backoffice from before the themes were a page's doesn't say them, while both are released.
-      page: z.string().regex(SITE_PATH).nullable().optional(),
-      position: z.number().int().default(0),
     }),
   ),
 });
-const index = z.object({ items: z.array(entry) });
 const languages = z.object({ languages: z.array(z.enum(TRANSLATION_LANGUAGES)) });
 const texts = z.object({ texts: z.array(z.object({ spanish: z.string(), text: z.string() })) });
 const redirects = z.object({
@@ -257,8 +246,8 @@ const home = z.object({
   home: z.object({ blocks: z.array(block), feeds: z.array(feed), images }).nullable(),
 });
 
-export type IndexEntry = z.infer<typeof entry>;
-export type PublishedContent = z.infer<typeof content>;
+export type ListedPage = z.infer<typeof pages>['pages'][number];
+export type PublishedPage = z.infer<typeof content>;
 export type SiteNotice = NonNullable<z.infer<typeof notice>['notice']>;
 
 /** A read the backoffice couldn't answer: the page shows what it had, or its error page. */
@@ -392,10 +381,10 @@ const read = async <T>(
   }
 };
 
-/** The page or article published at `path`, or undefined when none is. */
-export const publishedContent = (path: string): Promise<PublishedContent | undefined> =>
+/** The page published at `path`, or undefined when none is. */
+export const publishedPage = (path: string): Promise<PublishedPage | undefined> =>
   read(
-    `/site/content?path=${encodeURIComponent(path)}`,
+    `/site/page?path=${encodeURIComponent(path)}`,
     [
       siteTags.content(path),
       ...(languageOf(path) === ORIGINAL_LANGUAGE ? [] : [siteTags.translations]),
@@ -403,9 +392,15 @@ export const publishedContent = (path: string): Promise<PublishedContent | undef
     content,
   );
 
-/** Everything published of a kind, in each of its languages, the latest first, without bodies. */
-export const publishedIndex = async (of: SiteKind): Promise<IndexEntry[]> =>
-  (await read(`/site/index?kind=${of}`, [siteTags.index(of)], index))?.items ?? [];
+/** Every published page, in each of its languages, by its address and without its body. */
+export const publishedPages = async (): Promise<ListedPage[]> => {
+  const list = await read('/site/pages', [siteTags.pages], pages);
+  if (list === undefined) {
+    // Even with none published it says so: this one is from when they were of several kinds.
+    throw new BackofficeError('The backoffice doesn’t have the list of pages yet');
+  }
+  return list.pages;
+};
 
 /** The languages the site is offered in besides Spanish; none from a backoffice of before them. */
 export const siteLanguages = async (): Promise<readonly TranslationLanguage[]> => {
@@ -432,12 +427,6 @@ export const siteTexts = async (
     return orWithout(error, new Map());
   }
 };
-
-export type PublishedDoubt = z.infer<typeof doubts>['doubts'][number];
-
-/** Every published doubt with its short answer, in each of its languages (content spec §3d). */
-export const publishedDoubts = async (): Promise<PublishedDoubt[]> =>
-  (await read('/site/doubts', [siteTags.index('doubt')], doubts))?.doubts ?? [];
 
 /** Where an address the site had leads now, or undefined. */
 export const redirectFrom = async (path: string): Promise<string | undefined> =>
@@ -576,16 +565,13 @@ const copyPictures = async (shown: string[]): Promise<void> => {
  * visitor (app/readyz), and again once something changes (app/api/refresh).
  */
 export const readEverything = async (): Promise<void> => {
-  const entries = (
-    await Promise.all([publishedIndex('page'), publishedIndex('article'), publishedDoubts()])
-  ).flat();
+  const listed = await publishedPages();
   const [shown, offered] = await Promise.all([
     read('/site/home', [siteTags.home], home),
     read('/site/languages', [siteTags.languages], languages),
     read('/site/navigation', [siteTags.navigation], navigation),
     read('/site/notice', [siteTags.notice], notice, NOTICE_SECONDS),
     redirectFrom('/'),
-    publishedIndex('doubt'),
   ]);
   if (shown === undefined) {
     // Even with none published it says so: this one is from before the home page was the backoffice's.
@@ -594,7 +580,7 @@ export const readEverything = async (): Promise<void> => {
   await fewAtATime(offered?.languages ?? [], (language) =>
     read(textsPath(language), [siteTags.translations], texts),
   );
-  const contents = await fewAtATime(entries, ({ path }) => publishedContent(path));
+  const contents = await fewAtATime(listed, ({ path }) => publishedPage(path));
   // The home page's last: they are the last to go, should they ever weigh too much.
   const pictures = [
     ...contents.flatMap((one) => [...(one?.images ?? []), ...(one?.cover ? [one.cover] : [])]),

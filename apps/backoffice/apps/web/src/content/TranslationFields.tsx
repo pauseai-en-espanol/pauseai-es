@@ -95,13 +95,21 @@ export const TranslatedField = ({
 );
 
 /** The original's texts that aren't in its page's drawing, beside their fields. */
-export const OriginalHead = ({ original, text }: { original: Revision; text: ContentText }) => {
-  const isDoubt = original.doubt !== null;
+export const OriginalHead = ({
+  original,
+  isQuestion,
+  text,
+}: {
+  original: Revision;
+  /** Whether its section shows its pages as questions. */
+  isQuestion: boolean;
+  text: ContentText;
+}) => {
   const said = [
-    [isDoubt ? text.doubt.question : text.editor.titleLabel, original.title],
-    [text.doubt.claim, original.doubt?.claim],
+    [isQuestion ? text.texts.question : text.editor.titleLabel, original.title],
+    [text.texts.claim, original.claim],
     [text.editor.description, original.description],
-    [text.doubt.keywords, original.doubt?.keywords],
+    [text.texts.keywords, original.keywords],
   ] as const;
   return (
     <div className={styles.originalHead}>

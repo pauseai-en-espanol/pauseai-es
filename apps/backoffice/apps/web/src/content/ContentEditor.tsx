@@ -1,9 +1,9 @@
 'use client';
 
 import { NOT_SAID } from '@backoffice/domain/authorship';
-import { contentProblems, inSectionOrder, sectionOrderIn } from '@backoffice/domain/content';
-import { type DoubtPage, doubtProblems } from '@backoffice/domain/doubts';
+import { contentProblems, inSectionOrder, sectionShownIn } from '@backoffice/domain/content';
 import { translationPath } from '@backoffice/domain/languages';
+import { textProblems } from '@backoffice/domain/section-pages';
 import { contentNarrow, paper } from '@pauseai-es/site-ui/look';
 import { cx } from '@styled-system/css';
 import { useRouter } from 'next/navigation';
@@ -19,26 +19,18 @@ import { useWrite } from '@/ui/useWrite';
 import type { Against } from './against';
 import type { SiteAround } from './data';
 import type { NavigationText } from './navigation-text';
-import type { ContentKind, Revision } from './types';
+import type { Revision } from './types';
 
 import { createContent, createTranslation, type RevisionFields, saveRevision } from './actions';
 import { coverChange, madeChanges, type Written } from './compare';
 import { ComparedChanges } from './ComparedChanges';
 import { CoverField } from './CoverField';
-import {
-  type DoubtDraft,
-  doubtMissing,
-  doubtOf,
-  draftOf,
-  isSameDoubt,
-  themeIn,
-} from './doubt-draft';
-import { DoubtHead, DoubtTexts } from './DoubtFields';
 import { linkPlaces } from './link-places';
 import { LinkWarnings } from './LinkWarnings';
 import { MadeFields } from './MadeFields';
 import { MarkdownField } from './MarkdownField';
 import * as navigation from './navigation-styles';
+import { draftOf, isSameSaid, saidOf, saysMore, type TextsDraft } from './page-texts';
 import { PageOnSite } from './PageOnSite';
 import { PagePreview } from './PagePreview';
 import { ViewSwitch } from './PageViews';
@@ -46,6 +38,7 @@ import { SITE_PATH } from './path';
 import { SiteSize } from './SiteFrame';
 import * as styles from './styles';
 import { type ContentText, problemText } from './text';
+import { AnswerField, ClaimField, KeywordsField, SourcesField, ThemeField } from './TextFields';
 import { TranslateWithAI } from './TranslateWithAI';
 import { askForPage, type Texts } from './translating';
 import { startOf, stillInSpanish, type Translation, wordChanges } from './translation';
@@ -59,34 +52,33 @@ import { useLater } from './use-later';
 import { useSiteSize } from './use-site-size';
 import { sayReplaced } from './use-to-publish';
 import { useAgainst, useView, type View } from './use-view';
+import { WhereField } from './WhereField';
 
 const optional = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
-/** Where a new doubt's address starts: under the page that shows it. */
-const doubtsRoot = (page: DoubtPage | undefined): string => (page ? `${page.path}/` : '');
+const above = (path: string): string => path.slice(0, path.lastIndexOf('/'));
 
 /**
- * A page or a doubt written in place (content spec §4, step C2, and §3d): for a new one its address; then its title,
- * description and body, or a doubt's own fields, with what the API would refuse listed as it's typed, and beside it the page as the site would show it. The
- * same page can be seen whole, within the site, and by what changes in it from another version, saved or not. Saving is a new
- * revision, which becomes the draft; publishing is separate (PublishButtons).
+ * A page written in place (content spec §4, step C2, and §3d): for a new one where it goes and its address; then its
+ * title, its texts and its body, those its section needs first and the others folded, with what the API would refuse
+ * listed as it's typed, and beside it the page as the site would show it. The same page can be seen whole, within the
+ * site, and by what changes in it from another version, saved or not. Saving is a new revision, which becomes the
+ * draft; publishing is separate (PublishButtons).
  *
  * A translation (ADR-0005 of the repository) has its original beside it instead, with what changed there since; its
  * cover, its theme and how it was written are the original's.
  */
 export const ContentEditor = ({
-  kind = 'page',
   item,
-  doubtPageId,
+  sectionId,
   against = null,
   translation = null,
   around,
   text,
   siteText,
 }: {
-  kind?: ContentKind;
-  /** For a new doubt, the page that will show it, where one was chosen. */
-  doubtPageId?: string | undefined;
+  /** For a new one, the section it goes in, where one was chosen. */
+  sectionId?: string | undefined;
   /** The item edited, with its draft; none for a new one. */
   item: { id: string; path: string; draft: Revision } | null;
   /** What it's compared with; none for a new one. */
@@ -99,17 +91,13 @@ export const ContentEditor = ({
 }) => {
   const router = useRouter();
   const write = useWrite(text.errors);
-  const isDoubt = kind === 'doubt';
-  const { doubtPages } = around;
+  const { sections } = around;
   const links = useLater(around.links);
   const original = translation?.original;
   const start = !item && translation ? startOf(translation) : null;
   const draft = item?.draft ?? start?.draft;
-  const [path, setPath] = useState(
-    item?.path ??
-      start?.path ??
-      (isDoubt ? doubtsRoot(doubtPages.find(({ id }) => id === doubtPageId) ?? doubtPages[0]) : ''),
-  );
+  const chosen = sections.find(({ id }) => id === sectionId);
+  const [path, setPath] = useState(item?.path ?? start?.path ?? (chosen ? `${chosen.path}/` : ''));
   // A new translation's follows its title until someone writes another.
   const [isPathWritten, setPathWritten] = useState(false);
   const [title, setTitle] = useState(draft?.title ?? '');
@@ -118,21 +106,33 @@ export const ContentEditor = ({
   const [body, setBody] = useState(draft?.body ?? '');
   const [cover, setCover] = useState(draft?.cover ?? null);
   const [authorship, setAuthorship] = useState(draft?.authorship ?? NOT_SAID);
-  /** A doubt's fields as saved, under the theme its original has where it's a translation. */
-  const doubtSaved = () =>
-    draftOf(
-      draft?.doubt
-        ? { ...draft.doubt, ...(original && { themeId: original.current.doubt?.themeId ?? null }) }
-        : null,
-      doubtPages,
-    );
-  const [doubt, setDoubt] = useState(doubtSaved);
+  const [texts, setTexts] = useState(() => draftOf(draft ?? null));
   /** Whether the translation says what the original says now; for whoever translates to say. */
   const [isUpToDate, setUpToDate] = useState(false);
+  // What few pages have is folded, but where there's something in it already.
+  const [isSayingFirst] = useState(
+    () =>
+      (draft !== undefined && saysMore(draft)) ||
+      (original !== undefined && saysMore(original.current)),
+  );
+  const [isAbout] = useState(() => draft?.description != null || draft?.cover != null);
   // What stopped the last save, as it was then: the alert isn't rewritten (and re-announced) at every keystroke.
   const [stopped, setStopped] = useState<string>();
   const base = item ? `contenido-${item.id}` : 'contenido-nuevo';
   const words = text.editor;
+
+  const address = path.trim();
+  // The site has the pages around a translation that its original has around it.
+  const place = original?.path ?? address;
+  const section = sections.find((one) => one.path === above(place));
+  /** Whether its section shows its pages as questions, and this is one. */
+  const isQuestion = section?.view === 'questions';
+  const themes = section?.themes;
+  // A translation is under its original's theme.
+  const themeId = original ? (original.current.themeId ?? '') : texts.themeId;
+  const said = useMemo(() => saidOf({ ...texts, themeId }, themes ?? []), [texts, themeId, themes]);
+  const saved = saidOf({ ...draftOf(draft ?? null), ...(original && { themeId }) }, themes ?? []);
+  const isSaidSame = isSameSaid(said, saved);
 
   const views: View[] = against === null ? ['texto', 'previa'] : ['texto', 'previa', 'cambios'];
   const [view, setView] = useView(views);
@@ -147,9 +147,9 @@ export const ContentEditor = ({
         body,
         cover,
         authorship,
-        doubt: isDoubt ? doubtOf(doubt) : null,
+        ...said,
       }),
-      [title, description, descriptionShown, body, cover, authorship, isDoubt, doubt],
+      [title, description, descriptionShown, body, cover, authorship, said],
     ),
   );
   const compared = useAgainst(against, written);
@@ -162,7 +162,7 @@ export const ContentEditor = ({
       coverChange(item.draft.cover, cover) !== undefined ||
       madeChanges(item.draft.authorship, authorship).length > 0 ||
       isUpToDate ||
-      (isDoubt && !isSameDoubt(doubt, doubtSaved())));
+      !isSaidSame);
 
   /** A new one's, which is unsaved from its first word. */
   const isBegun =
@@ -171,11 +171,10 @@ export const ContentEditor = ({
       ? title !== start.draft.title ||
         body !== start.draft.body ||
         optional(description) !== start.draft.description ||
-        (isDoubt && !isSameDoubt(doubt, doubtSaved()))
+        !isSaidSame
       : cover !== null ||
-        [title, description, body, doubt.claim, doubt.answer, doubt.sources, doubt.keywords].some(
-          (one) => one.trim() !== '',
-        ));
+        saysMore(said) ||
+        [title, description, body].some((one) => one.trim() !== ''));
   useUnsaved(isUnsaved || isBegun, words.leave);
 
   const changeBody = (next: string) => {
@@ -195,19 +194,11 @@ export const ContentEditor = ({
     setPath(next);
   };
 
-  const changeDoubt = (next: DoubtDraft) => {
+  const changeTexts = (next: TextsDraft) => {
     setStopped(undefined);
-    setDoubt(next);
-    // A new one's address goes under the page its theme is of, unless it's written already.
-    const page = themeIn(doubtPages, next.themeId)?.page;
-    if (!item && !translation && page && doubtPages.some((one) => path === doubtsRoot(one))) {
-      setPath(doubtsRoot(page));
-    }
+    setTexts(next);
   };
 
-  const address = path.trim();
-  // The site has the pages around a translation that its original has around it.
-  const place = original?.path ?? address;
   const madeFrom = translation?.madeFrom ?? null;
   const now = original?.current;
   const originalChanges = useMemo(
@@ -218,15 +209,14 @@ export const ContentEditor = ({
     () => (translation ? stillInSpanish(translation, written) : []),
     [translation, written],
   );
-  const above = (one: string) => one.slice(0, one.lastIndexOf('/'));
-  const shown = around.pages.filter((page) => page.kind === 'page' && page.published);
-  const order = isDoubt ? undefined : sectionOrderIn(written.body);
+  const shownPages = around.pages.filter((page) => page.published);
+  const sectionShown = sectionShownIn(written.body);
   const under =
-    order === undefined
+    sectionShown === undefined
       ? null
       : inSectionOrder(
-          shown.filter((page) => above(page.path) === address),
-          order,
+          shownPages.filter((page) => above(page.path) === address),
+          sectionShown.order,
         ).flatMap((page) => page.cover ?? []);
 
   /** «Traducir con IA» (ADR-0009): what it fills, and what goes back with it when it's undone. */
@@ -234,29 +224,29 @@ export const ContentEditor = ({
     texts: {
       title,
       description,
-      claim: doubt.claim,
-      answer: doubt.answer,
+      claim: texts.claim,
+      answer: texts.answer,
       body,
-      sources: doubt.sources,
-      keywords: doubt.keywords,
+      sources: texts.sources,
+      keywords: texts.keywords,
     } satisfies Texts,
     translated: authorship.translated,
     isUpToDate,
   };
   const isBehind = originalChanges.length > 0;
-  const fillWith = ({ texts, translated, isUpToDate: is }: typeof translatable) => {
-    const { title: nextTitle, description: nextDescription, body: nextBody, ...ofTheDoubt } = texts;
+  const fillWith = ({ texts: next, translated, isUpToDate: is }: typeof translatable) => {
+    const { title: nextTitle, description: nextDescription, body: nextBody, ...others } = next;
     setStopped(undefined);
     changeTitle(nextTitle);
     setDescription(nextDescription);
     setBody(nextBody);
-    setDoubt({ ...doubt, ...ofTheDoubt });
+    setTexts({ ...texts, ...others });
     setAuthorship({ ...authorship, translated });
     setUpToDate(is);
   };
 
   const problems = contentProblems(body);
-  const ofDoubt = isDoubt ? doubtProblems(doubtOf(doubt)) : {};
+  const inTexts = textProblems(said);
   const errorId = `${base}-error`;
   const error = stopped ?? write.error;
 
@@ -269,17 +259,15 @@ export const ContentEditor = ({
       return words.pathInvalid;
     }
     if (title.trim() === '') {
-      return isDoubt ? text.doubt.questionMissing : words.titleMissing;
+      return isQuestion ? text.texts.questionMissing : words.titleMissing;
     }
-    const missing = isDoubt ? doubtMissing(doubt) : undefined;
-    // A translation's theme is its original's, not for whoever translates it to put right.
-    if (missing && !(translation && missing === 'theme')) {
-      return text.doubt.missing[missing];
+    if (said.answer === null && (original ? original.current.answer !== null : isQuestion)) {
+      return text.texts.answerMissing;
     }
     if (translation && authorship.translated === null) {
       return text.translation.madeMissing;
     }
-    const wrong = [...(ofDoubt.answer ?? []), ...problems, ...(ofDoubt.sources ?? [])];
+    const wrong = [...(inTexts.answer ?? []), ...problems, ...(inTexts.sources ?? [])];
     return wrong.length === 0
       ? undefined
       : `${words.problems} ${wrong.map((problem) => problemText(problem, text.problem)).join(' ')}`;
@@ -294,26 +282,28 @@ export const ContentEditor = ({
       setView('texto');
       return;
     }
+    const { theme: _theme, ...saying } = said;
     const fields: RevisionFields = {
       title: title.trim(),
       description: optional(description),
       descriptionShown,
       body,
-      // Kept as they are where there are any: articles' (content spec §3), which the editor no longer writes.
+      // Kept as they are where there are any, from before (content spec §3): the editor no longer writes them.
       happenedOn: item?.draft.happenedOn ?? null,
       byline: item?.draft.byline ?? null,
       cover,
       authorship,
-      doubt: isDoubt ? doubtOf(doubt) : null,
+      ...saying,
     };
     if (item) {
       // With nothing new in Spanish, it's made from what is there now, whatever version it is.
       const translatedFrom =
         now && (isUpToDate || originalChanges.length === 0) ? { translatedFrom: now.id } : {};
-      const saved = await write.run(() => saveRevision(item.id, { ...fields, ...translatedFrom }), {
-        done: words.saved,
-      });
-      if (saved?.ok) {
+      const answer = await write.run(
+        () => saveRevision(item.id, { ...fields, ...translatedFrom }),
+        { done: words.saved },
+      );
+      if (answer?.ok) {
         sayReplaced(item.draft.id);
         setUpToDate(false);
       }
@@ -328,9 +318,9 @@ export const ContentEditor = ({
               path: address,
               translatedFrom: now.id,
             })
-          : createContent({ kind, path: address, ...fields }),
+          : createContent({ path: address, ...fields }),
       {
-        done: translation ? text.translation.created : isDoubt ? text.doubt.created : words.created,
+        done: translation ? text.translation.created : words.created,
         refresh: false,
       },
     );
@@ -347,21 +337,86 @@ export const ContentEditor = ({
 
   const places = linkPlaces(address, body, around.pages, links);
 
+  /** What every field of its texts has (TextFields.tsx). */
+  const ofTexts = {
+    id: base,
+    draft: texts,
+    onChange: changeTexts,
+    text: text.texts,
+    errorId: error ? errorId : undefined,
+  };
+  const inMarkdown = { ...ofTexts, places, words: text };
+  const claimField = (
+    <ClaimField id={base} draft={texts} onChange={changeTexts} text={text.texts} />
+  );
+  const answerField = <AnswerField {...inMarkdown} problems={inTexts.answer ?? []} />;
+  const sourcesFields = (
+    <>
+      <SourcesField {...inMarkdown} problems={inTexts.sources ?? []} />
+      <KeywordsField id={base} draft={texts} onChange={changeTexts} text={text.texts} />
+    </>
+  );
   const bodyField = (
     <MarkdownField
       id={`${base}-texto`}
-      label={isDoubt ? text.doubt.body : words.body}
+      label={isQuestion ? text.texts.longAnswer : words.body}
       hint={
-        translation ? text.translation.bodyHint : isDoubt ? text.doubt.bodyHint : words.bodyHint
+        translation
+          ? text.translation.bodyHint
+          : isQuestion
+            ? text.texts.longAnswerHint
+            : words.bodyHint
       }
       value={body}
       onChange={changeBody}
       problems={problems}
       maxLength={200_000}
-      {...(isDoubt ? { lines: 14 } : {})}
+      {...(isQuestion ? { lines: 14 } : {})}
       errorId={error ? errorId : undefined}
       library={around.library}
       places={places}
+      text={text}
+    />
+  );
+
+  const descriptionField = (
+    <div className={ui.field}>
+      <label className={ui.label} htmlFor={`${base}-descripcion`}>
+        {words.description}
+      </label>
+      <input
+        id={`${base}-descripcion`}
+        name="description"
+        className={ui.input}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        maxLength={300}
+        aria-describedby={`${base}-descripcion-pista`}
+      />
+      <span id={`${base}-descripcion-pista`} className={ui.hint}>
+        {isQuestion ? text.texts.descriptionHint : words.descriptionHint}
+      </span>
+      {translation ? null : (
+        <label className={ui.checkbox}>
+          <input
+            type="checkbox"
+            checked={descriptionShown}
+            onChange={(event) => setDescriptionShown(event.target.checked)}
+          />
+          {words.descriptionShown}
+        </label>
+      )}
+    </div>
+  );
+  const coverField = (
+    <CoverField
+      id={`${base}-imagen`}
+      cover={cover}
+      onChange={setCover}
+      title={written.title}
+      kicker={shownPages.find((page) => page.path === above(address))?.title ?? text.cover.site}
+      under={under}
+      library={around.library}
       text={text}
     />
   );
@@ -445,8 +500,17 @@ export const ContentEditor = ({
               text={text.translating}
             />
           ) : null}
-          <div className={isDoubt && !translation ? undefined : styles.head}>
+          <div className={isQuestion && !translation ? undefined : styles.head}>
             <div className={styles.fields}>
+              {item || translation || sections.length === 0 ? null : (
+                <WhereField
+                  id={`${base}-donde`}
+                  path={path}
+                  onPath={changePath}
+                  sections={sections}
+                  text={words}
+                />
+              )}
               {item ? null : (
                 <div className={ui.field}>
                   <label className={ui.label} htmlFor={`${base}-direccion`}>
@@ -470,15 +534,13 @@ export const ContentEditor = ({
                   <span id={`${base}-direccion-pista`} className={ui.hint}>
                     {translation
                       ? fill(text.translation.pathHint, { language: translation.language })
-                      : isDoubt
-                        ? text.doubt.pathHint
-                        : words.pathHint}
+                      : words.pathHint}
                   </span>
                 </div>
               )}
               <div className={ui.field}>
                 <label className={ui.label} htmlFor={`${base}-titulo`}>
-                  {isDoubt ? text.doubt.question : words.titleLabel}
+                  {isQuestion ? text.texts.question : words.titleLabel}
                 </label>
                 <input
                   id={`${base}-titulo`}
@@ -491,44 +553,13 @@ export const ContentEditor = ({
                   aria-describedby={error ? errorId : undefined}
                 />
               </div>
-              {isDoubt ? (
-                <DoubtHead
-                  id={base}
-                  draft={doubt}
-                  onChange={changeDoubt}
-                  errorId={error ? errorId : undefined}
-                  pages={translation ? null : doubtPages}
-                  text={text}
-                />
-              ) : (
-                <div className={ui.field}>
-                  <label className={ui.label} htmlFor={`${base}-descripcion`}>
-                    {words.description}
-                  </label>
-                  <input
-                    id={`${base}-descripcion`}
-                    name="description"
-                    className={ui.input}
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    maxLength={300}
-                    aria-describedby={`${base}-descripcion-pista`}
-                  />
-                  <span id={`${base}-descripcion-pista`} className={ui.hint}>
-                    {words.descriptionHint}
-                  </span>
-                  {translation ? null : (
-                    <label className={ui.checkbox}>
-                      <input
-                        type="checkbox"
-                        checked={descriptionShown}
-                        onChange={(event) => setDescriptionShown(event.target.checked)}
-                      />
-                      {words.descriptionShown}
-                    </label>
-                  )}
-                </div>
+              {isQuestion ? claimField : null}
+              {translation || !section || section.themes.length === 0 ? null : (
+                <ThemeField {...ofTexts} section={section} />
               )}
+              {isQuestion && !(original && original.current.description !== null)
+                ? null
+                : descriptionField}
               {translation ? (
                 <TranslatedField
                   id={`${base}-traducida`}
@@ -549,37 +580,40 @@ export const ContentEditor = ({
               )}
             </div>
             {original ? (
-              <OriginalHead original={original.current} text={text} />
-            ) : isDoubt ? null : (
-              <CoverField
-                id={`${base}-imagen`}
-                cover={cover}
-                onChange={setCover}
-                title={written.title}
-                kicker={
-                  shown.find((page) => page.path === above(address))?.title ?? text.cover.site
-                }
-                under={under}
-                library={around.library}
-                text={text}
-              />
+              <OriginalHead original={original.current} isQuestion={isQuestion} text={text} />
+            ) : isQuestion ? null : (
+              coverField
             )}
           </div>
           <div className={styles.editorLayout}>
             <div>
-              {isDoubt ? (
-                <DoubtTexts
-                  id={base}
-                  draft={doubt}
-                  onChange={changeDoubt}
-                  errorId={error ? errorId : undefined}
-                  body={bodyField}
-                  places={places}
-                  text={text}
-                />
-              ) : (
-                bodyField
-              )}
+              <div className={styles.texts}>
+                {isQuestion ? answerField : null}
+                {bodyField}
+                {isQuestion ? (
+                  <>
+                    {sourcesFields}
+                    {translation ? null : (
+                      <details className={styles.more} open={isAbout}>
+                        <summary>{text.texts.about}</summary>
+                        <div className={styles.texts}>
+                          {descriptionField}
+                          {coverField}
+                        </div>
+                      </details>
+                    )}
+                  </>
+                ) : (
+                  <details className={styles.more} open={isSayingFirst}>
+                    <summary>{text.texts.more}</summary>
+                    <div className={styles.texts}>
+                      {claimField}
+                      {answerField}
+                      {sourcesFields}
+                    </div>
+                  </details>
+                )}
+              </div>
               <StillInSpanish id={base} pieces={untranslated} text={text.translation} />
               {linkWarnings}
             </div>
@@ -587,7 +621,7 @@ export const ContentEditor = ({
               <h2 id={`${base}-vista-previa`} className={ui.label}>
                 {original ? text.translation.inSpanish : words.preview}
               </h2>
-              {!original && body.trim() === '' && (!isDoubt || doubt.answer.trim() === '') ? (
+              {!original && body.trim() === '' && !saysMore(said) ? (
                 <p className={ui.hint}>{words.previewEmpty}</p>
               ) : (
                 <div
@@ -602,7 +636,7 @@ export const ContentEditor = ({
                       path={place}
                       page={original?.current ?? written}
                       pages={around.pages}
-                      doubts={around.doubts}
+                      sections={sections}
                       images={around.library.images}
                       narrow
                       onBody={original ? undefined : changeBody}

@@ -16,7 +16,6 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.current_aal()',
   'pauseai_backoffice_app private.current_channel()',
   'pauseai_backoffice_app private.current_user_id()',
-  'pauseai_backoffice_app private.doubt_theme_used(theme uuid)',
   // Whether a translation is behind its original (ADR-0005 of the repository), an invoker, and the words it compares.
   'pauseai_backoffice_app private.content_words(version app.content_revisions)',
   // Outreach's private records (PLAN M5, step 6): a rights request's export and lookup, and a departed member's
@@ -48,6 +47,9 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_app private.report_leave(person uuid, left_on date)',
   'pauseai_backoffice_app private.resolve_intake(intake_id uuid, decision text, target uuid)',
   'pauseai_backoffice_app private.rights_contacts(query text)',
+  // The section a page is in and whether a page is under a theme (content spec §3d), both invokers.
+  'pauseai_backoffice_app private.section_of(item app.content_items)',
+  'pauseai_backoffice_app private.section_theme_used(theme uuid)',
   'pauseai_backoffice_app private.staff_can(VARIADIC roles app.staff_role[])',
   'pauseai_backoffice_app private.staff_person_suggestions()',
   'pauseai_backoffice_app private.submit_intake(source app.source_kind, external_id text, payload jsonb, decision text, target uuid)',
@@ -69,6 +71,8 @@ export const EXECUTE_ALLOWLIST: readonly string[] = [
   'pauseai_backoffice_public private.published_images(images uuid[])',
   'pauseai_backoffice_public private.published_index(content_kind app.content_kind)',
   'pauseai_backoffice_public private.published_navigation()',
+  'pauseai_backoffice_public private.published_page(page_path text)',
+  'pauseai_backoffice_public private.published_pages()',
   // The languages it's offered in, and its short texts in one (ADR-0005 of the repository).
   'pauseai_backoffice_public private.site_languages()',
   'pauseai_backoffice_public private.site_texts(in_language text)',
@@ -127,6 +131,8 @@ export const SECURITY_DEFINER_ALLOWLIST: readonly string[] = [
   'private.published_images',
   'private.published_index',
   'private.published_navigation',
+  'private.published_page',
+  'private.published_pages',
   'private.queue_mailing',
   // Which receipt files on the API's volume have no row (ADR-0006 decision 7): ids among those given, nothing else,
   // for the API's start, which has no actor to see the rows with.
@@ -181,8 +187,8 @@ export const ASSISTANT_POLICIES: readonly string[] = [
   'content_publications assistant_read',
   'content_revisions assistant_insert',
   'content_revisions assistant_read',
-  'doubt_themes assistant_read',
   'redirects assistant_read',
+  'section_themes assistant_read',
   'site_home_publication assistant_read',
   'site_home_revisions assistant_insert',
   'site_home_revisions assistant_read',

@@ -1,7 +1,13 @@
-import type { Doubt, DoubtPage, DoubtTheme, ShownDoubt } from '@backoffice/domain/doubts';
 import type { ImageCredit, PageCover, SiteImage } from '@backoffice/domain/images';
 import type { SiteLanguage, TranslationLanguage } from '@backoffice/domain/languages';
 import type { GoneLink, LinkedPage, LinkedSite, SiteLink } from '@backoffice/domain/links';
+import type {
+  PageTexts,
+  Section,
+  SectionPage,
+  SectionTheme,
+  UnderTheme,
+} from '@backoffice/domain/section-pages';
 
 import {
   type Authorship,
@@ -24,16 +30,10 @@ import { isNullableString, isRecord, isString } from '@/shape';
 
 /** The content's answers from the API (docs/spec/staff-api.md, M7), checked before a page renders them. */
 
-export const CONTENT_KINDS = ['page', 'article', 'doubt'] as const;
-export type ContentKind = (typeof CONTENT_KINDS)[number];
-
-const isKind = (value: unknown): value is ContentKind =>
-  (CONTENT_KINDS as readonly unknown[]).includes(value);
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 
 export interface ContentSummary {
   id: string;
-  kind: ContentKind;
   path: string;
   language: SiteLanguage;
   /** What it translates; null for what is in Spanish. */
@@ -45,10 +45,8 @@ export interface ContentSummary {
   cover: PageCover | null;
   /** How its draft was made (content spec §3e). */
   authorship: Authorship;
-  /** A doubt's; null for what isn't one. */
+  /** Its section's theme it's under; null for none. */
   theme: string | null;
-  /** The page that shows it, a doubt's; null for one no page does. */
-  doubtPageId: string | null;
   savedAt: string;
   savedBy: string | null;
   published: boolean;
@@ -57,7 +55,10 @@ export interface ContentSummary {
   publishAt: string | null;
 }
 
-export interface Revision {
+/** What a version says besides its title, its description and its body (content spec §3d). */
+export type PageSays = PageTexts & UnderTheme;
+
+export interface Revision extends PageSays {
   id: string;
   title: string;
   description: string | null;
@@ -70,8 +71,6 @@ export interface Revision {
   cover: PageCover | null;
   /** How it was written and, where it's a translation, translated (content spec §3e). */
   authorship: Authorship;
-  /** A doubt's own fields (content spec §3d); null for what isn't one. */
-  doubt: Doubt | null;
   savedAt: string;
   savedBy: string | null;
   /** Whether their writing assistant wrote it (ADR-0008). */
@@ -100,7 +99,6 @@ export interface Original {
 
 export interface ContentItem {
   id: string;
-  kind: ContentKind;
   path: string;
   language: SiteLanguage;
   /** Null for what is in Spanish. */
@@ -160,13 +158,11 @@ const parseLanguage = (value: unknown): SiteLanguage =>
 const parseSummary = (value: unknown): ContentSummary | undefined =>
   isRecord(value) &&
   isString(value.id) &&
-  isKind(value.kind) &&
   isString(value.path) &&
   isString(value.title) &&
   // The API says it since 0.29.0: while both are released, one before it may answer.
   isNullableString(value.description ?? null) &&
   isNullableString(value.theme ?? null) &&
-  isNullableString(value.doubtPageId ?? null) &&
   isString(value.savedAt) &&
   isNullableString(value.savedBy) &&
   isBoolean(value.published) &&
@@ -175,7 +171,6 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
   isNullableString(value.publishAt)
     ? {
         id: value.id,
-        kind: value.kind,
         path: value.path,
         language: parseLanguage(value.language),
         translationOf: isString(value.translationOf) ? value.translationOf : null,
@@ -185,7 +180,6 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
         cover: parseCover(value.cover),
         authorship: parseAuthorship(value.authorship),
         theme: isString(value.theme) ? value.theme : null,
-        doubtPageId: isString(value.doubtPageId) ? value.doubtPageId : null,
         savedAt: value.savedAt,
         savedBy: value.savedBy,
         published: value.published,
@@ -195,87 +189,76 @@ const parseSummary = (value: unknown): ContentSummary | undefined =>
       }
     : undefined;
 
-/** `GET /api/content`'s body: every page and article, the latest saved first. */
+/** `GET /api/content`'s body: every page, the latest saved first. */
 export const parseContentList = (body: unknown): ContentSummary[] | undefined =>
   isRecord(body) ? every(body.items, parseSummary) : undefined;
 
-const parseDoubtFields = (value: unknown): Doubt | undefined =>
+const PAGE_SAYS = ['theme', 'themeId', 'claim', 'answer', 'sources', 'keywords'] as const;
+const textOf = (value: unknown): string | null => (isString(value) ? value : null);
+
+/** A page as its section shows it, and whether the site shows it. */
+export type SectionPageSummary = SectionPage & { published: boolean };
+
+const parseSectionPage = (value: unknown): SectionPageSummary | undefined =>
   isRecord(value) &&
-  isString(value.theme) &&
-  isNullableString(value.themeId ?? null) &&
+  isString(value.path) &&
+  isString(value.title) &&
+  isNullableString(value.description) &&
+  isNullableString(value.theme) &&
+  (value.position === null || typeof value.position === 'number') &&
   isNullableString(value.claim) &&
-  isString(value.answer) &&
-  isNullableString(value.sources) &&
-  isNullableString(value.keywords)
-    ? {
-        theme: value.theme,
-        // The API says it since the themes are a page's: while both are released, one before may answer.
-        themeId: isString(value.themeId) ? value.themeId : null,
-        claim: value.claim,
-        answer: value.answer,
-        sources: value.sources,
-        keywords: value.keywords,
-      }
-    : undefined;
-
-/** A doubt as the site's explorer has it, and whether the site shows it. */
-export type DoubtSummary = ShownDoubt & { themeId: string | null; published: boolean };
-
-const parseDoubt = (value: unknown): DoubtSummary | undefined => {
-  const fields = isRecord(value) && parseDoubtFields({ sources: null, ...value });
-  return fields &&
-    isString(value.path) &&
-    isString(value.title) &&
-    isNullableString(value.page ?? null) &&
-    typeof (value.position ?? 0) === 'number' &&
-    isBoolean(value.hasMore) &&
-    isBoolean(value.published)
+  isNullableString(value.answer) &&
+  isNullableString(value.keywords) &&
+  isBoolean(value.hasMore) &&
+  isBoolean(value.published)
     ? {
         path: value.path,
         title: value.title,
-        page: isString(value.page) ? value.page : null,
-        theme: fields.theme,
-        themeId: fields.themeId,
-        position: Number(value.position ?? 0),
-        claim: fields.claim,
-        answer: fields.answer,
-        keywords: fields.keywords,
+        description: value.description,
+        theme: value.theme,
+        position: value.position,
+        claim: value.claim,
+        answer: value.answer,
+        keywords: value.keywords,
         hasMore: value.hasMore,
         published: value.published,
       }
     : undefined;
-};
 
-const parseTheme = (value: unknown): DoubtTheme | undefined =>
+const parseTheme = (value: unknown): SectionTheme | undefined =>
   isRecord(value) && isString(value.id) && isString(value.name)
     ? { id: value.id, name: value.name }
     : undefined;
 
-const parseDoubtPage = (value: unknown): DoubtPage | undefined => {
-  if (!isRecord(value) || !isString(value.id) || !isString(value.path) || !isString(value.title)) {
+const parseSection = (value: unknown): Section | undefined => {
+  if (
+    !isRecord(value) ||
+    !isString(value.id) ||
+    !isString(value.path) ||
+    !isString(value.title) ||
+    (value.view !== 'cards' && value.view !== 'questions')
+  ) {
     return undefined;
   }
+  const { id, path, title, view } = value;
   const themes = every(value.themes, parseTheme);
-  return themes && { id: value.id, path: value.path, title: value.title, themes };
+  return themes && { id, path, title, view, themes };
 };
 
-/** The doubts, and the pages that show them with their themes. */
-export interface SiteDoubts {
-  doubts: DoubtSummary[];
-  pages: DoubtPage[];
+/** The sections, with how each shows its pages and its themes, and every page as its section shows it. */
+export interface SiteSections {
+  sections: Section[];
+  pages: SectionPageSummary[];
 }
 
-/**
- * `GET /api/doubts`'s body: every doubt, as the site shows it or, where it doesn't, as last saved; and the pages that
- * show them.
- */
-export const parseDoubts = (body: unknown): SiteDoubts | undefined => {
+/** `GET /api/sections`'s body: each page as the site shows it or, where it doesn't, as last saved. */
+export const parseSections = (body: unknown): SiteSections | undefined => {
   if (!isRecord(body)) {
     return undefined;
   }
-  const doubts = every(body.doubts, parseDoubt);
-  const pages = every(body.pages ?? [], parseDoubtPage);
-  return doubts && pages && { doubts, pages };
+  const sections = every(body.sections, parseSection);
+  const pages = every(body.pages, parseSectionPage);
+  return sections && pages && { sections, pages };
 };
 
 /** A revision in full: `GET /api/content/:id/revisions/:revisionId`'s body, and an item's draft. */
@@ -290,8 +273,7 @@ export const parseRevision = (value: unknown): Revision | undefined =>
   isString(value.savedAt) &&
   isNullableString(value.savedBy) &&
   isBoolean(value.byAssistant) &&
-  // The API says it since the doubts are there: while both are released, one before them may answer.
-  ((value.doubt ?? null) === null || parseDoubtFields(value.doubt) !== undefined)
+  PAGE_SAYS.every((field) => isNullableString(value[field] ?? null))
     ? {
         id: value.id,
         title: value.title,
@@ -302,7 +284,12 @@ export const parseRevision = (value: unknown): Revision | undefined =>
         byline: value.byline,
         cover: parseCover(value.cover),
         authorship: parseAuthorship(value.authorship),
-        doubt: parseDoubtFields(value.doubt) ?? null,
+        theme: textOf(value.theme),
+        themeId: textOf(value.themeId),
+        claim: textOf(value.claim),
+        answer: textOf(value.answer),
+        sources: textOf(value.sources),
+        keywords: textOf(value.keywords),
         savedAt: value.savedAt,
         savedBy: value.savedBy,
         byAssistant: value.byAssistant,
@@ -343,7 +330,6 @@ export const parseContentItem = (body: unknown): ContentItem | undefined => {
   if (
     !isRecord(body) ||
     !isString(body.id) ||
-    !isKind(body.kind) ||
     !isString(body.path) ||
     !isString(body.createdAt) ||
     !isNullableString(body.publishedRevisionId) ||
@@ -358,7 +344,6 @@ export const parseContentItem = (body: unknown): ContentItem | undefined => {
   return draft && revisions
     ? {
         id: body.id,
-        kind: body.kind,
         path: body.path,
         language: parseLanguage(body.language),
         original: parseOriginal(body.original),

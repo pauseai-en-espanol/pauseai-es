@@ -37,12 +37,12 @@ const nextConfig = {
   images: { unoptimized: true },
   reactStrictMode: true,
   headers: async () => [{ source: '/:path*', headers: SECURITY_HEADERS }],
-  // Dudas' own screens, before a doubt was a kind of content (PLAN R118): someone may have them bookmarked.
+  // Dudas' own screens, from when it had its own (PLAN R118): someone may have them bookmarked.
   redirects: async () => [
     { source: '/contenido/dudas', destination: '/contenido', permanent: false },
     {
       source: '/contenido/dudas/nueva',
-      destination: '/contenido/nuevo?tipo=duda',
+      destination: '/contenido/nuevo',
       permanent: false,
     },
   ],

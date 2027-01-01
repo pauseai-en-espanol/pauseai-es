@@ -152,7 +152,6 @@ const made = async (url: string, body: Record<string, unknown>) => {
 };
 const page = (overrides: Record<string, unknown> = {}) =>
   made('/api/content', {
-    kind: 'page',
     path: freshPath(),
     title: 'Página de prueba',
     body: 'Texto de prueba.',
@@ -236,7 +235,6 @@ describe('«Traducir con IA» (ADR-0009)', () => {
 
   it('takes a version of what is in Spanish, and nothing else', async () => {
     const [one, other] = [await page(), await page()];
-    const article = await page({ kind: 'article' });
     const translation = await made(`/api/content/${one.id}/translations`, {
       language: 'gl',
       path: `/gl${freshPath()}`,
@@ -245,11 +243,7 @@ describe('«Traducir con IA» (ADR-0009)', () => {
       authorship: { written: null, translated: 'people' },
       translatedFrom: one.revisionId,
     });
-    for (const { id, revisionId } of [
-      { ...one, revisionId: other.revisionId },
-      article,
-      translation,
-    ]) {
+    for (const { id, revisionId } of [{ ...one, revisionId: other.revisionId }, translation]) {
       const refused = await askFor({ originalId: id, originalRevisionId: revisionId });
       expect([refused.statusCode, refused.json()]).toEqual([404, { error: 'notFound' }]);
     }

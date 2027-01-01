@@ -58,8 +58,8 @@
   {
     "name": "a section's pages without an order are in none",
     "file": "packages/domain/src/content.ts",
-    "old": " || a.title.localeCompare(b.title, 'es'));",
-    "new": ");",
+    "old": " || byLetters(a.title, b.title));\n};\n\n/** The order",
+    "new": ");\n};\n\n/** The order",
     "cmd": "pnpm exec vitest run src/content.spec.ts",
     "cwd": "packages/domain"
   },
@@ -208,9 +208,9 @@
     "cwd": "apps/web"
   },
   {
-    "name": "a doubt's search words change and nothing says so",
+    "name": "a page's search words change and nothing says so",
     "file": "apps/web/src/content/marked.ts",
-    "old": "(before.doubt?.keywords ?? null) !== (after.doubt?.keywords ?? null) ||",
+    "old": "(before.keywords ?? null) !== (after.keywords ?? null) ||",
     "new": "",
     "cmd": "pnpm exec vitest run src/content/marked.spec.ts",
     "cwd": "apps/web"
@@ -250,8 +250,8 @@
   {
     "name": "sources that go aren't seen going",
     "file": "apps/web/src/content/PagePreview.tsx",
-    "old": "oldSources === null && sources === null",
-    "new": "sources === null",
+    "old": "(old || now ? written(old, now ?? '') : null)",
+    "new": "(now ? written(old, now) : null)",
     "cmd": "pnpm exec vitest run src/content/PagePreview.spec.ts",
     "cwd": "apps/web"
   }

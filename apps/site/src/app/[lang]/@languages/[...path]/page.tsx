@@ -1,4 +1,4 @@
-import { publishedContent, publishedIndex, SITE_PATH, siteLanguages } from '@/backoffice/client';
+import { publishedPage, publishedPages, SITE_PATH, siteLanguages } from '@/backoffice/client';
 import { versionsOf } from '@/content/in-language';
 import { pathOf, shownLanguage } from '@/content/shown-language';
 import { LanguageMenu } from '@/ui/LanguageMenu';
@@ -11,16 +11,12 @@ export const generateStaticParams = (): { path: string[] }[] => [];
 const PageLanguages = async ({ params }: { params: Promise<{ lang: string; path: string[] }> }) => {
   const { lang, path: route } = await params;
   const path = pathOf(lang, route);
-  const content = SITE_PATH.test(path) ? await publishedContent(path) : undefined;
+  const page = SITE_PATH.test(path) ? await publishedPage(path) : undefined;
   return (
     <LanguageMenu
       language={await shownLanguage(lang)}
       offered={await siteLanguages()}
-      versions={
-        content
-          ? versionsOf(content.originalPath ?? content.path, await publishedIndex(content.kind))
-          : {}
-      }
+      versions={page ? versionsOf(page.originalPath ?? page.path, await publishedPages()) : {}}
     />
   );
 };

@@ -171,6 +171,9 @@ export const placeholder = css({
   fontStyle: 'italic',
 });
 
+/** What the page is about, after how what it answers is usually said, as the site has it. */
+export const afterClaim = css({ display: 'block', marginBlockStart: '2' });
+
 /** The links to look at under a page's text: they don't stop it from being saved. */
 export const linkWarnings = css({
   marginBlockStart: '3',
@@ -271,6 +274,34 @@ export const sectionMoves = css({
   '& > button[aria-disabled="true"]': { cursor: 'default', opacity: 0.4 },
 });
 
+/** What a section's screen has of its pages: those of no theme, and its themes. */
+export const sectionPart = css({ marginBlockStart: '6' });
+
+/** The pages of a section shown as questions, to put in order, folded over them. */
+export const sectionOrder = css({
+  display: 'grid',
+  gap: '1',
+  listStyle: 'none',
+  paddingInlineStart: '0',
+  '& > li': { display: 'flex', alignItems: 'center', gap: '1' },
+  '& > li > span': { marginInlineStart: '2', overflowWrap: 'anywhere' },
+  // At an end of its theme's there's nothing to wait for.
+  '& button[aria-disabled="true"]': { cursor: 'default', opacity: 0.4 },
+});
+
+/** What few pages have, folded until it's wanted. */
+export const more = css({
+  marginBlock: '3',
+  '& > summary': {
+    display: 'list-item',
+    width: 'fit-content',
+    paddingBlock: '2',
+    cursor: 'pointer',
+    fontWeight: 'bold',
+    _focusVisible: focusRing,
+  },
+});
+
 /** A page's title in the list, a step in for each page it hangs from. */
 export const treeTitle = css({
   '&[data-depth="1"]': { paddingInlineStart: '6' },
@@ -278,8 +309,8 @@ export const treeTitle = css({
   '&[data-depth="3"]': { paddingInlineStart: '18' },
 });
 
-/** A page's doubts, after its title. */
-export const doubtsLink = css({
+/** How many questions a section has, after its title. */
+export const questionsLink = css({
   fontWeight: 'normal',
   textDecoration: 'underline',
   _focusVisible: focusRing,

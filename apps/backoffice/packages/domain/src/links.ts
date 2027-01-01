@@ -15,7 +15,7 @@ export interface SiteLink {
   anchor: string | null;
 }
 
-/** A page or a doubt, as whoever writes another needs to know it to link to it. */
+/** A page, as whoever writes another needs to know it to link to it. */
 export interface LinkedPage {
   id: string;
   path: string;
@@ -118,7 +118,7 @@ const toOutside = (addresses: readonly string[]): string[] => [
 /** The links to other sites in some texts, once each, in order. */
 export const outsideLinks = (texts: readonly string[]): string[] => toOutside(inTexts(texts));
 
-/** What a page or a doubt has that a link may lead to, and where its own lead. */
+/** What a page has that a link may lead to, and where its own lead. */
 export interface Linked {
   /** The addresses of its parts, by its first text's headings. */
   anchors: string[];

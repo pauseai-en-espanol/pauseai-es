@@ -3,13 +3,13 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const publishedIndex = vi.hoisted(() => vi.fn());
-const publishedContent = vi.hoisted(() => vi.fn());
+const publishedPages = vi.hoisted(() => vi.fn());
+const publishedPage = vi.hoisted(() => vi.fn());
 const siteTexts = vi.hoisted(() => vi.fn());
 const siteHome = vi.hoisted(() => vi.fn());
 vi.mock('@/backoffice/client', () => ({
-  publishedIndex,
-  publishedContent,
+  publishedPages,
+  publishedPage,
   siteTexts,
   siteHome,
 }));
@@ -36,7 +36,6 @@ const PAGES = [
   text('/propuesta'),
   text('/gl/proposta', 'gl', '/propuesta'),
 ];
-const DOUBTS = [text('/dudas/una'), text('/ca/dubtes/un', 'ca', '/dudas/una')];
 const TEXTS = new Map([
   ['Dona', 'Fes una donació'],
   ['Actúa', 'Actua'],
@@ -49,12 +48,8 @@ const BODIES: Record<string, string> = {
 };
 
 beforeEach(() => {
-  publishedIndex.mockImplementation((kind: string) =>
-    Promise.resolve(kind === 'doubt' ? DOUBTS : PAGES),
-  );
-  publishedContent.mockImplementation((path: string) =>
-    Promise.resolve({ body: BODIES[path] ?? '' }),
-  );
+  publishedPages.mockResolvedValue(PAGES);
+  publishedPage.mockImplementation((path: string) => Promise.resolve({ body: BODIES[path] ?? '' }));
   siteTexts.mockResolvedValue(TEXTS);
 });
 
@@ -80,13 +75,12 @@ describe('where a link leads for whoever reads the site in a language', () => {
   const leads = async (href: string, language: 'ca' | 'es' = 'ca') =>
     (await readingIn(language, [`[a](${href})`])).lead(href);
 
-  it('is the page in that language where it is in it, a doubt too, and the home page is in every one', async () => {
+  it('is the page in that language where it is in it, and the home page is in every one', async () => {
     expect(await leads('/pausa')).toEqual({ href: '/ca/la-pausa', language: 'ca' });
     expect(await leads('/pausa?de=correo')).toEqual({
       href: '/ca/la-pausa?de=correo',
       language: 'ca',
     });
-    expect(await leads('/dudas/una')).toEqual({ href: '/ca/dubtes/un', language: 'ca' });
     expect(await leads('/')).toEqual({ href: '/ca', language: 'ca' });
     expect(await leads('/ca/la-pausa')).toEqual({ href: '/ca/la-pausa', language: 'ca' });
   });
@@ -102,7 +96,7 @@ describe('where a link leads for whoever reads the site in a language', () => {
       language: 'ca',
     });
     expect((await leads('/pausa#no-esta')).href).toBe('/ca/la-pausa');
-    publishedContent.mockImplementation((path: string) =>
+    publishedPage.mockImplementation((path: string) =>
       Promise.resolve({ body: path === '/pausa' ? BODIES[path] : '# Com seria' }),
     );
     expect((await leads('/pausa#como-seria')).href).toBe('/ca/la-pausa');
@@ -110,7 +104,7 @@ describe('where a link leads for whoever reads the site in a language', () => {
 
   it('is as it’s written in Spanish, and to anywhere else', async () => {
     expect((await leads('/pausa#como-seria', 'es')).href).toBe('/pausa#como-seria');
-    expect(publishedIndex).not.toHaveBeenCalled();
+    expect(publishedPages).not.toHaveBeenCalled();
     expect(await leads('https://example.org/pausa')).toEqual({ href: 'https://example.org/pausa' });
     expect(await leads('#aqui')).toEqual({ href: '#aqui' });
   });

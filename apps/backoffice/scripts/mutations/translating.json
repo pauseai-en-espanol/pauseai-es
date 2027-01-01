@@ -8,14 +8,6 @@
     "cwd": "apps/api"
   },
   {
-    "name": "an article is translated",
-    "file": "apps/api/src/translating/routes.ts",
-    "old": "              .where('kind', '<>', 'article')\n",
-    "new": "",
-    "cmd": "pnpm test:db tests/translating-api.spec.ts",
-    "cwd": "apps/api"
-  },
-  {
     "name": "what is not one of the site’s texts goes to Claude",
     "file": "apps/api/src/translating/routes.ts",
     "old": "          if (texts.length === 0) {\n            throw new Refusal(404, 'notFound');\n          }\n",

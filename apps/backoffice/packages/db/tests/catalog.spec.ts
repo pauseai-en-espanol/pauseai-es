@@ -185,7 +185,7 @@ describe('catalog: closed by default', () => {
     }
   });
 
-  it('gives the ingest role nothing at all since its sync went (ADR-0005, withdrawn), and keeps the public role to the census form’s two, the site’s eleven and the unsubscribe link’s one (ADR-0002 §7)', async () => {
+  it('gives the ingest role nothing at all since its sync went (ADR-0005, withdrawn), and keeps the public role to the census form’s two, the site’s thirteen and the unsubscribe link’s one (ADR-0002 §7)', async () => {
     expect(await reachable('pauseai_backoffice_ingest', SCHEMAS)).toEqual([]);
     expect(await reachable('pauseai_backoffice_public', SCHEMAS)).toEqual([
       'private USAGE',
@@ -199,6 +199,8 @@ describe('catalog: closed by default', () => {
       'private.published_images EXECUTE',
       'private.published_index EXECUTE',
       'private.published_navigation EXECUTE',
+      'private.published_page EXECUTE',
+      'private.published_pages EXECUTE',
       'private.site_languages EXECUTE',
       'private.site_texts EXECUTE',
       'private.submit_census EXECUTE',
@@ -531,7 +533,7 @@ const PERSONAL_DATA: readonly string[] = [
   'contacts.websites',
   // The books (ADR-0006, personal data spec §9a): who money came from or went to, an entry's concept (which may name
   // whoever was paid), and what a receipt's uploader called it.
-  // Who wrote an article, named with their agreement (content spec §3).
+  // Who wrote a page, named with their agreement (content spec §3).
   'content_images.credit',
   'content_images.credit_url',
   'content_revisions.byline',

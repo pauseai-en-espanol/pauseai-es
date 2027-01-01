@@ -29,7 +29,7 @@ const inOrder = (translations: readonly ContentSummary[]) =>
     translation: translations.find((one) => one.language === language),
   }));
 
-/** The languages a page or a doubt is in, in a list of them: each leads to its translation, and says what it needs. */
+/** The languages a page is in, in a list of them: each leads to its translation, and says what it needs. */
 export const LanguagesCell = ({
   translations = [],
 }: {
@@ -54,7 +54,7 @@ export const LanguagesCell = ({
   </td>
 );
 
-/** The languages of a page or a doubt (ADR-0005 of the repository): its translation to each, or where to start it. */
+/** The languages of a page (ADR-0005 of the repository): its translation to each, or where to start it. */
 export const Languages = ({
   id,
   translations,

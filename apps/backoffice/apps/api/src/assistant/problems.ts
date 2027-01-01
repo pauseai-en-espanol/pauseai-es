@@ -7,7 +7,7 @@ const describeProblem = (problem: ContentProblem): string => {
     case 'image':
       return 'an image is one of list_images, written ![what is seen in it](imagen:<id>)';
     case 'imageHere':
-      return "there are no images here: one goes in a page's body, or in a doubt's long answer";
+      return "there are no images here: one goes in a page's body";
     case 'unknownBlock':
       return `there is no block called "${problem.name}": use only the ones in this server's instructions`;
     case 'blockForm':
@@ -16,7 +16,7 @@ const describeProblem = (problem: ContentProblem): string => {
         'close with :::, and the others are a single line that starts with ::'
       );
     case 'blockHere':
-      return `there are no blocks here: "${problem.name}" goes in a page's body, or in a doubt's long answer`;
+      return `there are no blocks here: "${problem.name}" goes in a page's body`;
     case 'blockWithin':
       return `"${problem.name}" goes only within "${problem.other}"`;
     case 'blockHolds':

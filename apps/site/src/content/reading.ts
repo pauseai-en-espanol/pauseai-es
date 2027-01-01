@@ -6,7 +6,7 @@ import { languageOf, ORIGINAL_LANGUAGE } from '@backoffice/domain/languages';
 import { siteLinks } from '@backoffice/domain/links';
 import { inWords } from '@backoffice/domain/short-texts';
 
-import { publishedContent, publishedIndex, siteTexts } from '@/backoffice/client';
+import { publishedPage, publishedPages, siteTexts } from '@/backoffice/client';
 import { type Words, wordsIn } from '@/i18n';
 import { homeIn } from '@/languages';
 
@@ -48,8 +48,8 @@ const anchorIn = async (
   anchor: string,
 ): Promise<string | undefined> => {
   const [before, now] = (
-    await Promise.all([publishedContent(original), publishedContent(translation)])
-  ).map((content) => sectionsOf(content?.body ?? '').map((section) => section.anchor));
+    await Promise.all([publishedPage(original), publishedPage(translation)])
+  ).map((page) => sectionsOf(page?.body ?? '').map((section) => section.anchor));
   return before?.length === now?.length ? now?.[before?.indexOf(anchor) ?? -1] : undefined;
 };
 
@@ -65,14 +65,8 @@ export const readingIn = async (
   if (language === ORIGINAL_LANGUAGE) {
     return IN_SPANISH;
   }
-  const [pages, doubts, translations] = await Promise.all([
-    publishedIndex('page'),
-    publishedIndex('doubt'),
-    siteTexts(language),
-  ]);
-  const read = new Map(
-    asReadIn([...pages, ...doubts], language).map((one) => [one.original, one] as const),
-  );
+  const [pages, translations] = await Promise.all([publishedPages(), siteTexts(language)]);
+  const read = new Map(asReadIn(pages, language).map((one) => [one.original, one] as const));
   const anchors = new Map<string, string | undefined>();
   await Promise.all(
     siteLinks(texts, homeIn(language)).map(async ({ path, anchor }) => {

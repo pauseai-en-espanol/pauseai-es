@@ -99,7 +99,7 @@ describe('the home page (content spec §3c)', () => {
       expect(shown?.document.blocks[0]).toMatchObject({ title: 'Portada de ejemplo' });
       expect(shown?.pages).toEqual({
         [CONTENT.page]: '/pagina-de-ejemplo',
-        [CONTENT.doubt]: '/dudas/duda-de-ejemplo',
+        [CONTENT.question]: '/pagina-de-ejemplo/una-pregunta',
       });
       expect(shown?.feeds).toEqual([
         {
@@ -141,7 +141,9 @@ describe('the home page (content spec §3c)', () => {
         'UPDATE app.content_publications SET published_revision_id = NULL WHERE item_id = $1',
         [CONTENT.page],
       );
-      expect((await home(client))?.pages).toEqual({ [CONTENT.doubt]: '/dudas/duda-de-ejemplo' });
+      expect((await home(client))?.pages).toEqual({
+        [CONTENT.question]: '/pagina-de-ejemplo/una-pregunta',
+      });
     });
   });
 
@@ -455,7 +457,7 @@ describe('the first version, as it was agreed (PLAN R113)', () => {
       await client.query('DELETE FROM app.site_home_publication');
       await client.query(`DELETE FROM app.site_feeds WHERE source_url NOT LIKE '%ejemplo.test%'`);
       const { rows: pages } = await client.query<{ id: string }>(
-        `INSERT INTO app.content_items (kind, path) VALUES ('page', '/riesgos') RETURNING id`,
+        `INSERT INTO app.content_items (path) VALUES ('/riesgos') RETURNING id`,
       );
       await client.query(migration);
       const { rows } = await client.query<{ document: SiteHome; created_by: string | null }>(

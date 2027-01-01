@@ -4,55 +4,104 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import type { ReadPage } from './section';
+
 import { Body } from './Body';
 
 const html = (body: string): string => renderToStaticMarkup(createElement(Body, { body }));
 
-describe('the doubts in a page (content spec §3d)', () => {
-  const doubt = (path: string, title: string, theme: string) => ({
-    path,
-    original: path,
-    language: 'es' as const,
-    originalPath: null,
-    title,
-    theme,
-    position: theme === 'Reglas' ? 0 : 1,
-    claim: null,
-    answer: `Respuesta de **${title}**.`,
-    keywords: null,
-    hasMore: false,
-  });
-  const doubts = [
-    doubt('/dudas/una', '¿Una?', 'Reglas'),
-    { ...doubt('/dudas/otra', '¿Otra?', 'Control'), claim: 'Otra cosa.', hasMore: true },
+/** A page right under another, as the site lists it. */
+const pageAt = (path: string, title: string, more: Partial<ReadPage> = {}): ReadPage => ({
+  path,
+  original: path,
+  language: 'es',
+  originalPath: null,
+  title,
+  description: null,
+  theme: null,
+  position: null,
+  claim: null,
+  answer: null,
+  keywords: null,
+  hasMore: false,
+  publishedAt: '2026-12-13T10:00:00+01:00',
+  cover: null,
+  ...more,
+});
+const withUnder = (body: string, under: ReadPage[]): string =>
+  renderToStaticMarkup(createElement(Body, { body, under }));
+
+describe('a section’s pages as questions (content spec §3d)', () => {
+  const question = (path: string, title: string, more: Partial<ReadPage> = {}) =>
+    pageAt(path, title, { answer: `Respuesta de **${title}**.`, ...more });
+  const RULES = { theme: 'Reglas', position: 0 };
+  const CONTROL = { theme: 'Control', position: 1 };
+  const PAGES = [
+    question('/dudas/una', '¿Una?', RULES),
+    question('/dudas/otra', '¿Otra?', { ...CONTROL, claim: 'Otra cosa.', hasMore: true }),
   ];
-  const drawn = (body: string, all: typeof doubts = doubts) =>
-    renderToStaticMarkup(createElement(Body, { body, doubts: all }));
+  const BLOCK = '::subpaginas{como="preguntas"}';
+  const listed = (out: string) =>
+    [...out.matchAll(/<summary[^>]*><span>(?:<span[^>]*>([^<]*)<\/span>)?<h2[^>]*>([^<]*)</gu)].map(
+      ([, theme, title]) => [theme, title],
+    );
 
-  it('are all there without scripts, by theme in their page’s order, each with its answer and its address', () => {
-    const out = drawn('::dudas{temas="Control, Reglas"}');
-    const listed = [...out.matchAll(/<span[^>]*>([^<]*)<\/span><h2[^>]*>([^<]*)<\/h2>/gu)];
-    expect(listed.map(([, theme, question]) => [theme, question])).toEqual([
-      ['Reglas', '¿Una?'],
-      ['Control', '¿Otra?'],
-    ]);
-    expect(out).toContain('Respuesta de <strong>¿Una?</strong>.');
-    expect(out).toMatch(/<a [^>]*href="\/dudas\/una"[^>]*>Ver sus fuentes<\/a>/u);
-    expect(out).toMatch(/<a [^>]*href="\/dudas\/otra"[^>]*>Leer la respuesta completa/u);
-    expect(out).toContain('«Otra cosa.»');
-    expect(out).toContain('2 dudas');
-    expect(out.match(/<details/gu)).toHaveLength(2);
-    expect(out).not.toContain('<details open');
+  it('are all there without scripts, by theme in their section’s order, each with its answer and its address', () => {
+    for (const body of [BLOCK, '::dudas', '::dudas{temas="Control, Reglas"}']) {
+      const out = withUnder(body, PAGES);
+      expect(listed(out)).toEqual([
+        ['Reglas', '¿Una?'],
+        ['Control', '¿Otra?'],
+      ]);
+      expect(out).toContain('Respuesta de <strong>¿Una?</strong>.');
+      expect(out).toMatch(/<a [^>]*href="\/dudas\/una"[^>]*>Ver sus fuentes<\/a>/u);
+      expect(out).toMatch(/<a [^>]*href="\/dudas\/otra"[^>]*>Leer la respuesta completa/u);
+      expect(out).toContain('«Otra cosa.»');
+      expect(out).toContain('2 preguntas');
+      expect(out.match(/<details/gu)).toHaveLength(2);
+      expect(out).not.toContain('<details open');
+    }
   });
 
-  it('say their theme only where there are more', () => {
-    const card = /<span[^>]*>Reglas<\/span><h2/u;
-    expect(drawn('::dudas')).toMatch(card);
-    expect(drawn('::dudas', doubts.slice(0, 1))).not.toMatch(card);
+  it('come as their block orders them within each theme, those under none last', () => {
+    const pages = [
+      ...PAGES,
+      question('/dudas/alta', '¿Alta?', CONTROL),
+      question('/dudas/b', '¿B?'),
+    ];
+    const titles = (body: string) => listed(withUnder(body, pages)).map(([, title]) => title);
+    expect(titles(BLOCK)).toEqual(['¿Una?', '¿Alta?', '¿Otra?', '¿B?']);
+    expect(titles('::subpaginas{como="preguntas" orden="b, otra"}')).toEqual([
+      '¿Una?',
+      '¿Otra?',
+      '¿Alta?',
+      '¿B?',
+    ]);
+    expect(withUnder(BLOCK, pages)).toMatch(/<button[^>]*>Otros temas<\/button>/u);
+  });
+
+  it('say their theme only where there are more, and need none', () => {
+    expect(listed(withUnder(BLOCK, PAGES.slice(0, 1)))).toEqual([[undefined, '¿Una?']]);
+    const without = withUnder(BLOCK, [
+      question('/preguntas/a', '¿A?'),
+      question('/preguntas/b', '¿B?'),
+    ]);
+    expect(listed(without)).toEqual([
+      [undefined, '¿A?'],
+      [undefined, '¿B?'],
+    ]);
+    expect(without).not.toContain('<button type="button" class="" aria-pressed');
+    expect(without).not.toContain('Otros temas');
+  });
+
+  it('open what they are about where they have no short answer, and lead to the page', () => {
+    const out = withUnder(BLOCK, [pageAt('/preguntas/a', '¿A?', { description: 'De qué trata.' })]);
+    expect(out).toContain('De qué trata.');
+    expect(out).toMatch(/<a [^>]*href="\/preguntas\/a"[^>]*>Leer la página entera<\/a>/u);
   });
 
   it('are nothing while none is published', () => {
-    expect(drawn('Antes.\n\n::dudas', [])).not.toContain('role="search"');
+    expect(withUnder(`Antes.\n\n${BLOCK}`, [])).not.toContain('role="search"');
   });
 });
 
@@ -264,53 +313,23 @@ describe('a page’s body (content spec §4)', () => {
   });
 
   it('shows the pages under this one where the block is, and nothing when there are none', () => {
-    const subpages = [
-      {
-        kind: 'page' as const,
-        path: '/riesgos/empleo',
-        original: '/riesgos/empleo',
-        language: 'es' as const,
-        originalPath: null,
-        title: 'Empleo',
-        description: 'Qué cambia.',
-        happenedOn: null,
-        byline: null,
-        publishedAt: '2026-12-13T10:00:00+01:00',
-        cover: null,
-      },
-    ];
-    const out = renderToStaticMarkup(
-      createElement(Body, { body: 'Antes.\n\n::subpaginas\n\nDespués.', subpages }),
-    );
+    const out = withUnder('Antes.\n\n::subpaginas\n\nDespués.', [
+      pageAt('/riesgos/empleo', 'Empleo', { description: 'Qué cambia.' }),
+    ]);
     expect(out).toMatch(/Antes\..*href="\/riesgos\/empleo".*Empleo.*Qué cambia\..*Después\./u);
     expect(html('Antes.\n\n::subpaginas')).not.toContain('<ul');
   });
 
   it('shows them in the order the block gives, numbered as they go', () => {
-    const page = (name: string, title: string) => ({
-      kind: 'page' as const,
-      path: `/riesgos/${name}`,
-      original: `/riesgos/${name}`,
-      language: 'es' as const,
-      originalPath: null,
-      title,
-      description: null,
-      happenedOn: null,
-      byline: null,
-      publishedAt: '2026-12-13T10:00:00+01:00',
-      cover: null,
-    });
-    const subpages = [
-      page('empleo', 'Empleo'),
-      page('noticias-falsas', 'Fake'),
-      page('la-carrera', 'Z'),
+    const under = [
+      pageAt('/riesgos/empleo', 'Empleo'),
+      pageAt('/riesgos/noticias-falsas', 'Fake'),
+      pageAt('/riesgos/la-carrera', 'Z'),
     ];
     const order = (body: string) =>
-      [
-        ...renderToStaticMarkup(createElement(Body, { body, subpages })).matchAll(
-          /(\d\d)<\/p>.*?href="\/riesgos\/([a-z-]+)"/gu,
-        ),
-      ].map(([, number, name]) => `${number} ${name}`);
+      [...withUnder(body, under).matchAll(/(\d\d)<\/p>.*?href="\/riesgos\/([a-z-]+)"/gu)].map(
+        ([, number, name]) => `${number} ${name}`,
+      );
     expect(order('::subpaginas{orden="la-carrera, noticias-falsas, empleo"}')).toEqual([
       '01 la-carrera',
       '02 noticias-falsas',
@@ -319,20 +338,30 @@ describe('a page’s body (content spec §4)', () => {
     expect(order('::subpaginas')).toEqual(['01 empleo', '02 noticias-falsas', '03 la-carrera']);
   });
 
+  it('shows them under their themes’ names, where they have them, and goes on counting', () => {
+    const out = withUnder('::subpaginas{orden="empleo"}', [
+      pageAt('/riesgos/a', 'A', { theme: 'Mañana', position: 1 }),
+      pageAt('/riesgos/b', 'B'),
+      pageAt('/riesgos/c', 'C', { theme: 'Hoy', position: 0 }),
+      pageAt('/riesgos/empleo', 'Empleo', { theme: 'Hoy', position: 0 }),
+    ]);
+    const seen = [
+      ...out.matchAll(/<h2[^>]*><span>([^<]*)|(\d\d)<\/p><h(\d)[^>]*><a [^>]*>([^<]*)/gu),
+    ];
+    expect(seen.map(([, theme, number, level, title]) => theme ?? [number, level, title])).toEqual([
+      'Hoy',
+      ['01', '3', 'Empleo'],
+      ['02', '3', 'C'],
+      'Mañana',
+      ['03', '3', 'A'],
+      'Otros temas',
+      ['04', '3', 'B'],
+    ]);
+  });
+
   it('shows each one’s cover over its title, around its point, and says whose it is', () => {
-    const page = (name: string, cover: ShownCover | null) => ({
-      kind: 'page' as const,
-      path: `/riesgos/${name}`,
-      original: `/riesgos/${name}`,
-      language: 'es' as const,
-      originalPath: null,
-      title: name,
-      description: null,
-      happenedOn: null,
-      byline: null,
-      publishedAt: '2026-12-13T10:00:00+01:00',
-      cover,
-    });
+    const page = (name: string, cover: ShownCover | null) =>
+      pageAt(`/riesgos/${name}`, name, { cover });
     const id = '0190f8c4-0000-7000-8000-000000000001';
     const cover: ShownCover = {
       id,
@@ -343,8 +372,7 @@ describe('a page’s body (content spec §4)', () => {
       x: 10,
       y: 90,
     };
-    const drawn = (subpages: ReturnType<typeof page>[]) =>
-      renderToStaticMarkup(createElement(Body, { body: '::subpaginas', subpages }));
+    const drawn = (under: ReadPage[]) => withUnder('::subpaginas', under);
     const [first = '', second = ''] = drawn([page('a', cover), page('b', null)])
       .split('<li')
       .slice(1);

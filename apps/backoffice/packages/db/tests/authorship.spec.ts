@@ -102,7 +102,7 @@ describe('the pages there were (migration pages_say_how_they_were_made)', () => 
   /** A page of these versions, the site showing the one at `shown`, or none. */
   const add = async (client: pg.Client, path: string, bodies: string[], shown = 0) => {
     const { rows } = await client.query<{ id: string }>(
-      "INSERT INTO app.content_items (kind, path) VALUES ('page', $1) RETURNING id",
+      'INSERT INTO app.content_items (path) VALUES ($1) RETURNING id',
       [path],
     );
     const id = rows[0]?.id;
@@ -189,32 +189,6 @@ describe('the pages there were (migration pages_say_how_they_were_made)', () => 
         },
       ]);
       expect(await versions(client, '/viabilidad')).toBe(2);
-    });
-  });
-
-  it('are the doubts too, each with its theme, its answer and its sources', async () => {
-    await inRolledBackTransaction(async (client) => {
-      const doubt = async () =>
-        (
-          await client.query<Record<string, unknown>>(
-            `SELECT title, theme, theme_id, claim, answer, sources, keywords, r.written_by, r.translated_by
-               FROM app.content_publications p JOIN app.content_revisions r ON r.id = p.published_revision_id
-              WHERE p.item_id = $1`,
-            [CONTENT.doubt],
-          )
-        ).rows[0];
-      const before = await doubt();
-      expect(before).toMatchObject({ theme_id: CONTENT.theme, written_by: null });
-      // Someone has corrected it since: it's theirs to say. Published, its latest version is the one shown.
-      await client.query(migration);
-      expect(await doubt()).toEqual(before);
-      await client.query(
-        `UPDATE app.content_publications SET published_revision_id = $2 WHERE item_id = $1`,
-        [CONTENT.doubt, CONTENT.doubtDraft],
-      );
-      const corrected = await doubt();
-      await client.query(migration);
-      expect(await doubt()).toEqual({ ...corrected, written_by: 'people' });
     });
   });
 

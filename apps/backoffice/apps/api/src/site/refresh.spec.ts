@@ -14,7 +14,7 @@ describe('the refresh call (content spec §6)', () => {
     const onFailure = vi.fn();
     siteRefresher({ url: URL_, token: TOKEN, onFailure, fetch: send })([
       'content:/pausa',
-      'index:page',
+      'pages',
       'content:/pausa',
     ]);
     await settle();
@@ -27,7 +27,7 @@ describe('the refresh call (content spec §6)', () => {
       'content-type': 'application/json',
       [SITE_TOKEN_HEADER]: TOKEN,
     });
-    expect(JSON.parse(init.body as string)).toEqual({ tags: ['content:/pausa', 'index:page'] });
+    expect(JSON.parse(init.body as string)).toEqual({ tags: ['content:/pausa', 'pages'] });
     expect(onFailure).not.toHaveBeenCalled();
   });
 

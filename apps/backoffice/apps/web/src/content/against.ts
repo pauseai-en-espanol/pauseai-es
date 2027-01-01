@@ -6,7 +6,7 @@ import type { RevisionSummary } from './types';
  * site shows none; then the version saved before it. Any other saved one can be chosen.
  */
 export interface Against {
-  /** The page's or the doubt's, to read another of its versions. */
+  /** The page's, to read another of its versions. */
   item: string;
   /** Those to choose from, what the site shows first and then the latest first. */
   versions: { id: string; isShown: boolean; isLatest: boolean; savedAt: string }[];

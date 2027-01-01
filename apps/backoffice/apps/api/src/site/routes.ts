@@ -8,24 +8,30 @@ import { captureException } from '@sentry/node';
 
 import type { ImageStore } from '../content/image-store.js';
 
-import { CONTENT_KINDS, CONTENT_PATH, type ContentKind } from '../content/content.js';
+import { CONTENT_PATH } from '../content/content.js';
 import { sameSecret } from '../shared-secret.js';
+import {
+  contentBefore,
+  doubtsBefore,
+  indexBefore,
+  type KindBefore,
+  KINDS_BEFORE,
+} from './before.js';
 import {
   contentRedirects,
   currentNotice,
   feedPicture,
-  publishedContent,
-  publishedDoubts,
   publishedHome,
   publishedImages,
-  publishedIndex,
   publishedNavigation,
+  publishedPage,
+  publishedPages,
   siteLanguages,
   siteTexts,
 } from './site.js';
 
 export interface SiteRoutesOptions {
-  /** As pauseai_backoffice_public, which may run, of the content's, the site's eleven functions alone. */
+  /** As pauseai_backoffice_public, which may run, of the content's, the site's functions alone. */
   db: Database;
   /** The secret the site sends with every read. */
   token: string;
@@ -70,40 +76,44 @@ export const siteRoutes =
       return reply.code(500).send({ error: 'unexpected' });
     });
 
-    scope.get<{ Querystring: { path: string } }>(
-      '/content',
-      {
-        schema: {
-          querystring: {
-            type: 'object',
-            properties: { path: { type: 'string', maxLength: 200, pattern: CONTENT_PATH } },
-            required: ['path'],
-            additionalProperties: false,
-          },
+    const AT = {
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: { path: { type: 'string', maxLength: 200, pattern: CONTENT_PATH } },
+          required: ['path'],
+          additionalProperties: false,
         },
       },
-      async (request, reply) => {
-        const found = await publishedContent(db, request.query.path);
-        return found ?? reply.code(404).send({ error: 'notFound' });
-      },
-    );
+    } as const;
 
-    scope.get<{ Querystring: { kind: ContentKind } }>(
+    scope.get<{ Querystring: { path: string } }>('/page', AT, async (request, reply) => {
+      const found = await publishedPage(db, request.query.path);
+      return found ?? reply.code(404).send({ error: 'notFound' });
+    });
+
+    scope.get('/pages', async () => ({ pages: await publishedPages(db) }));
+
+    // The three a site of before these two reads instead (before.ts).
+    scope.get<{ Querystring: { path: string } }>('/content', AT, async (request, reply) => {
+      const found = await contentBefore(db, request.query.path);
+      return found ?? reply.code(404).send({ error: 'notFound' });
+    });
+    scope.get<{ Querystring: { kind: KindBefore } }>(
       '/index',
       {
         schema: {
           querystring: {
             type: 'object',
-            properties: { kind: { type: 'string', enum: CONTENT_KINDS } },
+            properties: { kind: { type: 'string', enum: KINDS_BEFORE } },
             required: ['kind'],
             additionalProperties: false,
           },
         },
       },
-      async (request) => ({ items: await publishedIndex(db, request.query.kind) }),
+      async (request) => ({ items: await indexBefore(db, request.query.kind) }),
     );
-
-    scope.get('/doubts', async () => ({ doubts: await publishedDoubts(db) }));
+    scope.get('/doubts', async () => ({ doubts: await doubtsBefore(db) }));
 
     scope.get('/languages', async () => ({ languages: await siteLanguages(db) }));
 

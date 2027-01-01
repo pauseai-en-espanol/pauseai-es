@@ -1,9 +1,8 @@
 import type { Database } from '@backoffice/db/client';
 import type { Authorship } from '@backoffice/domain/authorship';
-import type { Doubt, ShownDoubt } from '@backoffice/domain/doubts';
 import type { SiteFeed } from '@backoffice/domain/feeds';
 import type { SiteLanguage, TranslationLanguage } from '@backoffice/domain/languages';
-import type { SiteKind } from '@backoffice/domain/site';
+import type { PageTexts, SectionPage } from '@backoffice/domain/section-pages';
 
 import { resolveHome, type ShownHome, type SiteHome } from '@backoffice/domain/home';
 import {
@@ -24,29 +23,26 @@ import { sql } from 'kysely';
 import { channelName } from '../content/channel-names.js';
 
 /**
- * The site's reads (content spec §6), as pauseai_backoffice_public through the eleven functions made for them: only what
+ * The site's reads (content spec §6), as pauseai_backoffice_public through the functions made for them: only what
  * is published, never a draft, a schedule or who wrote or published what. Days and instants as the API gives them
  * everywhere: `2026-12-08` and ISO 8601.
  */
 
-/** A page or article as the site shows it. */
-export interface PublishedContent extends InLanguage {
-  kind: SiteKind;
+/** A page as the site shows it. Its search words are for the lists. */
+export interface PublishedPage extends InLanguage, Omit<PageTexts, 'keywords'> {
   path: string;
   title: string;
   description: string | null;
   /** Whether it's under its title, or for search engines and cards alone. */
   descriptionShown: boolean;
   body: string;
-  happenedOn: string | null;
-  byline: string | null;
+  /** The theme of its section it's under. */
+  theme: string | null;
   publishedAt: string;
   /** The picture on the cards that lead to it, and when it's shared; null for none. */
   cover: ShownCover | null;
   /** How it was written and, where it's a translation, translated (content spec §3e). */
   authorship: Authorship;
-  /** A doubt's own (content spec §3d); its search words are the explorer's. Null for what isn't one. */
-  doubt: Omit<Doubt, 'keywords' | 'themeId'> | null;
   /** The pictures its body has. */
   images: SiteImage[];
   /** Whether it's a translation of what its original no longer says (ADR-0005 of the repository). */
@@ -59,20 +55,17 @@ export interface InLanguage {
   originalPath: string | null;
 }
 
-/** An entry of a kind's index: what the list, the sitemap and the feed need, without the body. */
-export type IndexEntry = Omit<
-  PublishedContent,
-  'authorship' | 'body' | 'descriptionShown' | 'doubt' | 'images' | 'isBehind'
->;
+/** A page in the lists: what the sections, the sitemap and the search need of it, without its body. */
+export type ListedPage = InLanguage & Pick<PublishedPage, 'cover' | 'publishedAt'> & SectionPage;
 
 export interface Redirect {
   from: string;
   to: string;
 }
 
-const day = (column: string) => sql.raw(`to_json(${column})#>>'{}'`);
+const instant = (column: string) => sql.raw(`to_json(${column})#>>'{}'`);
 /** Where its cover is cropped around, before its picture is read. */
-const COVER = sql<PageCover | null>`CASE WHEN c.cover_image IS NOT NULL
+export const COVER = sql<PageCover | null>`CASE WHEN c.cover_image IS NOT NULL
   THEN jsonb_build_object('id', c.cover_image, 'x', c.cover_x, 'y', c.cover_y) END AS cover`;
 
 /** Of these pictures, the ones something the site shows has: never one that only a draft does. */
@@ -90,27 +83,25 @@ export const publishedImages = async (
   return rows;
 };
 
-const pictured = (cover: PageCover | null, images: readonly SiteImage[]): ShownCover | null => {
+export const pictured = (
+  cover: PageCover | null,
+  images: readonly SiteImage[],
+): ShownCover | null => {
   const image = cover && images.find(({ id }) => id === cover.id);
   return image ? { ...image, ...cover } : null;
 };
 
-/** The published page or article at an address, or undefined when there's none. */
-export const publishedContent = async (
+/** The published page at an address, or undefined when there's none. */
+export const publishedPage = async (
   db: Database,
   path: string,
-): Promise<PublishedContent | undefined> => {
-  const { rows } = await sql<
-    Omit<PublishedContent, 'cover' | 'images'> & { cover: PageCover | null }
-  >`
-    SELECT c.kind, c.path, c.title, c.description, c.description_shown AS "descriptionShown", c.body, ${day('c.happened_on')} AS "happenedOn", c.byline,
+): Promise<PublishedPage | undefined> => {
+  const { rows } = await sql<Omit<PublishedPage, 'cover' | 'images'> & { cover: PageCover | null }>`
+    SELECT c.path, c.title, c.description, c.description_shown AS "descriptionShown", c.body, c.theme, c.claim, c.answer, c.sources,
            c.language, c.original_path AS "originalPath", c.is_behind AS "isBehind",
-           ${day('c.published_at')} AS "publishedAt", ${COVER},
-           jsonb_build_object('written', c.written_by, 'translated', c.translated_by) AS authorship,
-           CASE WHEN c.theme IS NOT NULL
-                THEN jsonb_build_object('theme', c.theme, 'claim', c.claim, 'answer', c.answer, 'sources', c.sources)
-           END AS doubt
-      FROM private.published_content(${path}) AS c`.execute(db);
+           ${instant('c.published_at')} AS "publishedAt", ${COVER},
+           jsonb_build_object('written', c.written_by, 'translated', c.translated_by) AS authorship
+      FROM private.published_page(${path}) AS c`.execute(db);
   const [found] = rows;
   if (found === undefined) {
     return undefined;
@@ -125,30 +116,17 @@ export const publishedContent = async (
   };
 };
 
-/**
- * Everything published of a kind, in the order the function gives: the latest first. The kind is passed untyped, for
- * Postgres to take as the function's: the public role can't name a type in `app`.
- */
-export const publishedIndex = async (db: Database, kind: SiteKind): Promise<IndexEntry[]> => {
-  const { rows } = await sql<Omit<IndexEntry, 'cover'> & { cover: PageCover | null }>`
-    SELECT c.kind, c.path, c.title, c.description, ${day('c.happened_on')} AS "happenedOn", c.byline,
-           ${day('c.published_at')} AS "publishedAt", c.language, c.original_path AS "originalPath", ${COVER}
-      FROM private.published_index(${kind}) WITH ORDINALITY AS c
-     ORDER BY c.ordinality`.execute(db);
+/** Every published page, in each of its languages, by its address. */
+export const publishedPages = async (db: Database): Promise<ListedPage[]> => {
+  const { rows } = await sql<Omit<ListedPage, 'cover'> & { cover: PageCover | null }>`
+    SELECT c.path, c.title, c.description, c.theme, c.position, c.claim, c.answer, c.keywords, c.has_more AS "hasMore",
+           ${instant('c.published_at')} AS "publishedAt", c.language, c.original_path AS "originalPath", ${COVER}
+      FROM private.published_pages() AS c`.execute(db);
   const images = await publishedImages(
     db,
     rows.flatMap(({ cover }) => (cover ? [cover.id] : [])),
   );
   return rows.map((row) => ({ ...row, cover: pictured(row.cover, images) }));
-};
-
-/** Every published doubt with its short answer, in each of its languages, by its address. */
-export const publishedDoubts = async (db: Database): Promise<(InLanguage & ShownDoubt)[]> => {
-  const { rows } = await sql<InLanguage & ShownDoubt>`
-    SELECT d.path, d.title, d.theme, d.claim, d.answer, d.keywords, d.has_more AS "hasMore",
-           d.page, d.position, d.language, d.original_path AS "originalPath"
-      FROM private.published_doubts() AS d`.execute(db);
-  return rows;
 };
 
 /** The languages the site is offered in besides Spanish: those Publicación has turned on. */

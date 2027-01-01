@@ -19,7 +19,7 @@ const t = getTranslator();
 
 export const metadata: Metadata = { title: t('content.goneLinks.title') };
 
-/** Where it's mended: a page or a doubt, Portada, or Menú y pie. */
+/** Where it's mended: a page, Portada, or Menú y pie. */
 const placeOf = (place: GonePlace): { href: string; name: string } => {
   switch (place.in) {
     case 'page':

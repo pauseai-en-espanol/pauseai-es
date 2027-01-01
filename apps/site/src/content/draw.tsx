@@ -6,14 +6,10 @@ import type { ReactNode } from 'react';
 import { sayImage, sayTheme } from '@backoffice/domain/short-texts';
 import { SiteBody } from '@pauseai-es/site-ui/Body';
 import { SiteCards } from '@pauseai-es/site-ui/Cards';
-import { SiteDoubts } from '@pauseai-es/site-ui/Doubts';
 import { textLink } from '@pauseai-es/site-ui/look';
-
-import type { PublishedDoubt } from '@/backoffice/client';
+import { SiteQuestions } from '@pauseai-es/site-ui/Questions';
 
 import { InSpanish, SiteLink } from '@/ui/SiteLink';
-
-import type { Read } from './in-language';
 
 import { JoinForm } from './JoinForm';
 import { IN_SPANISH, type Reading } from './reading';
@@ -34,25 +30,64 @@ const sourceOf = <T extends SiteImage>(image: T): T & ImageSource => ({
   src: (width) => `/api/image/${image.id}/${width}`,
 });
 
-/** A theme's name as it's read, and which language that is in: a doubt's own may be another. */
-const themeIn = (reading: Reading, inSpanish: string) => {
+/** A theme's name as it's read, and which language that is in: the page's own may be another. */
+const themeIn = (reading: Reading, inSpanish: string | null) => {
   const { theme, language } = reading.say({ theme: inSpanish }, sayTheme);
   return reading.language === 'es'
     ? { theme }
     : { theme, themeLanguage: language ?? reading.language };
 };
 
-/** What a text needs of the site: its links, its pictures, its form, its section's pages and the doubts. */
+/** A page where its section shows it, in the language it's in, which it says if it isn't the reader's. */
+const inSection = (reading: Reading, { language, ...page }: ReadPage) => ({
+  ...page,
+  ...themeIn(reading, page.theme),
+  ...(language !== reading.language && { language }),
+});
+
+/** A section's pages as questions, each opening where it is (content spec §3d). */
+const questions = (pages: readonly ReadPage[], reading: Reading): ReactNode => (
+  <SiteQuestions
+    questions={pages.map((page) => {
+      const { hasMore, original, answer, description } = page;
+      return {
+        ...inSection(reading, page),
+        ...(page.language !== reading.language && { mark: <InSpanish reading={reading} /> }),
+        drawn: (
+          <SiteBody body={answer ?? description ?? ''} level={3} draw={bodyDraw({ reading })} />
+        ),
+        link: (
+          <SiteLink href={original} className={textLink} reading={reading}>
+            {reading.t(
+              answer === null ? 'questions.read' : hasMore ? 'questions.more' : 'questions.page',
+            )}
+          </SiteLink>
+        ),
+      };
+    })}
+    words={{
+      search: reading.t('questions.search'),
+      random: reading.t('questions.random'),
+      themes: reading.t('questions.themes'),
+      all: reading.t('questions.all'),
+      other: reading.t('questions.other'),
+      one: reading.t('questions.one'),
+      many: reading.t.raw('questions.many') as string,
+      none: reading.t('questions.none'),
+      claim: reading.t.raw('questions.claim') as string,
+    }}
+  />
+);
+
+/** What a text needs of the site: its links, its pictures, its form and its section's pages. */
 export const bodyDraw = ({
   reading = IN_SPANISH,
   images = [],
-  subpages = [],
-  doubts = [],
+  under = [],
 }: {
   reading?: Reading;
   images?: readonly SiteImage[];
-  subpages?: readonly ReadPage[];
-  doubts?: readonly Read<PublishedDoubt>[];
+  under?: readonly ReadPage[];
 } = {}): BodyDraw => ({
   link: contentLink(reading),
   image: (id) => {
@@ -73,48 +108,26 @@ export const bodyDraw = ({
     </a>
   ),
   quoteSource: (source) => reading.t('content.quoteSource', { source }),
-  doubts: () =>
-    doubts.length === 0 ? null : (
-      <SiteDoubts
-        doubts={doubts.map(({ hasMore, language, original, ...doubt }) => ({
-          ...doubt,
-          ...themeIn(reading, doubt.theme),
-          ...(language !== reading.language && {
-            language,
-            mark: <InSpanish reading={reading} />,
-          }),
-          drawn: <SiteBody body={doubt.answer} level={3} draw={bodyDraw({ reading })} />,
-          link: (
-            <SiteLink href={original} className={textLink} reading={reading}>
-              {reading.t(hasMore ? 'doubts.more' : 'doubts.page')}
-            </SiteLink>
-          ),
-        }))}
-        words={{
-          search: reading.t('doubts.search'),
-          random: reading.t('doubts.random'),
-          themes: reading.t('doubts.themes'),
-          all: reading.t('doubts.all'),
-          one: reading.t('doubts.one'),
-          many: reading.t.raw('doubts.many') as string,
-          none: reading.t('doubts.none'),
-          claim: reading.t.raw('doubts.claim') as string,
-        }}
-      />
-    ),
-  subpages: (order) =>
-    subpages.length === 0 ? null : (
+  section: ({ view, order }) => {
+    const pages = inOrder(under, order);
+    if (pages.length === 0) {
+      return null;
+    }
+    return view === 'questions' ? (
+      questions(pages, reading)
+    ) : (
       <SiteCards
-        pages={inOrder(subpages, order).map(({ language, ...page }) => ({
-          ...page,
-          ...(language !== reading.language && { language }),
+        pages={pages.map((page) => ({
+          ...inSection(reading, page),
           cover: page.cover && sourceOf(page.cover),
         }))}
+        other={reading.t('questions.other')}
         link={(page, className) => (
           <SiteLink href={page.original} className={className} reading={reading}>
             {page.title}
           </SiteLink>
         )}
       />
-    ),
+    );
+  },
 });

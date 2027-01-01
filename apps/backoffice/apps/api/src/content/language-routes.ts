@@ -86,8 +86,7 @@ export const languageRoutes =
           refreshSite?.([
             siteTags.languages,
             siteTags.translations,
-            siteTags.index('page'),
-            siteTags.index('doubt'),
+            siteTags.pages,
             siteTags.redirects,
           ]);
           return reply.code(204).send();

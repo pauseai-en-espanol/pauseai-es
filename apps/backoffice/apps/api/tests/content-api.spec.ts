@@ -120,7 +120,6 @@ let onboarder: Member;
 /** An address of the site nobody has taken, so tests and their reruns never collide. */
 const freshPath = (): string => `/prueba-${randomBytes(6).toString('hex')}`;
 const page = (overrides: Record<string, unknown> = {}) => ({
-  kind: 'page',
   path: freshPath(),
   title: 'Página de prueba',
   body: 'Texto de prueba.',
@@ -129,7 +128,6 @@ const page = (overrides: Record<string, unknown> = {}) => ({
 
 interface Item {
   id: string;
-  kind: string;
   path: string;
   publishedRevisionId: string | null;
   draft: {
@@ -185,7 +183,7 @@ afterAll(async () => {
     accounts,
   ]);
   await superuser.query(`DELETE FROM app.content_revisions WHERE item_id IN ${made}`, [accounts]);
-  await superuser.query(`DELETE FROM app.doubt_themes WHERE page_id IN ${made}`, [accounts]);
+  await superuser.query(`DELETE FROM app.section_themes WHERE page_id IN ${made}`, [accounts]);
   await superuser.query('DELETE FROM app.content_items WHERE created_by = ANY($1::uuid[])', [
     accounts,
   ]);
@@ -271,7 +269,7 @@ describe('creating and saving (content spec §5)', () => {
     });
 
     const item = (await writer.who.send('GET', `/api/content/${id}`)).json<Item>();
-    expect(item).toMatchObject({ id, kind: 'page', path: input.path, publishedRevisionId: null });
+    expect(item).toMatchObject({ id, path: input.path, publishedRevisionId: null });
     expect(item.draft).toMatchObject({ id: revisionId, description: 'Resumen', byline: null });
     expect(item.revisions.map((revision) => revision.id)).toEqual([revisionId]);
   });
@@ -349,12 +347,12 @@ describe('creating and saving (content spec §5)', () => {
   });
 });
 
-describe('the doubts (content spec §3d)', () => {
-  const shows = `/dudas${freshPath()}`;
-  let pageId = '';
+describe('the sections and their pages (content spec §3d)', () => {
+  const section = `/preguntas${freshPath()}`;
+  let sectionId = '';
   let themeId = '';
-  const addTheme = async (name: string, by: Member = writer) =>
-    by.who.send('POST', '/api/doubts/themes', { pageId, name });
+  const addTheme = async (name: string, by: Member = writer, to = sectionId) =>
+    by.who.send('POST', `/api/sections/${to}/themes`, { name });
   const newTheme = async (name: string) => (await addTheme(name)).json<{ id: string }>().id;
   const publish = (id: string, revisionId: string) =>
     publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
@@ -364,77 +362,64 @@ describe('the doubts (content spec §3d)', () => {
       await writer.who.send(
         'POST',
         '/api/content',
-        page({ path: shows, title: 'Preguntas', body: '::dudas' }),
+        page({ path: section, title: 'Preguntas', body: '::subpaginas{como="preguntas"}' }),
       )
     ).json<{ id: string; revisionId: string }>();
-    pageId = made.id;
+    sectionId = made.id;
     themeId = await newTheme('Tema de prueba');
     await publish(made.id, made.revisionId);
   });
 
   const texts = {
-    claim: ' Es una duda. ',
+    claim: ' Es una pregunta. ',
     answer: ' Una **respuesta** de prueba. ',
     sources: '',
     keywords: 'palabra',
   };
-  const under = (overrides: Record<string, unknown> = {}) => ({ themeId, ...texts, ...overrides });
   const kept = {
     ...texts,
     theme: 'Tema de prueba',
-    claim: 'Es una duda.',
+    claim: 'Es una pregunta.',
     answer: 'Una **respuesta** de prueba.',
   };
+  const under = () => ({ path: `${section}${freshPath()}` });
   const question = (overrides: Record<string, unknown> = {}) =>
-    page({
-      kind: 'doubt',
-      path: `${shows}${freshPath()}`,
-      body: '',
-      doubt: under(),
-      ...overrides,
-    });
+    page({ ...under(), body: '', themeId, ...texts, ...overrides });
   const make = async (input: Record<string, unknown>) => {
     const answer = await writer.who.send('POST', '/api/content', input);
     expect(answer.statusCode, answer.body).toBe(201);
     return answer.json<{ id: string; revisionId: string }>();
   };
   const read = async () =>
-    (await writer.who.send('GET', '/api/doubts')).json<{
-      doubts: { path: string; theme: string }[];
-      pages: { id: string; path: string; title: string; themes: { id: string; name: string }[] }[];
+    (await writer.who.send('GET', '/api/sections')).json<{
+      pages: { path: string; theme: string | null }[];
+      sections: { id: string; view: string; themes: { id: string; name: string }[] }[];
     }>();
-  const listed = async (path: string) => (await read()).doubts.find((one) => one.path === path);
-  const themes = async () => (await read()).pages.find(({ id }) => id === pageId)?.themes ?? [];
+  const listed = async (path: string) => (await read()).pages.find((one) => one.path === path);
+  const sectionOf = async (id: string) => (await read()).sections.find((one) => one.id === id);
+  const themes = async () => (await sectionOf(sectionId))?.themes ?? [];
   const inSite = async (path: string) =>
-    (await site('/doubts'))
-      .json<{ doubts: { path: string }[] }>()
-      .doubts.find((one) => one.path === path);
+    (await site('/pages'))
+      .json<{ pages: { path: string }[] }>()
+      .pages.find((one) => one.path === path);
+  const atSite = async (path: string) =>
+    (await site(`/page?path=${encodeURIComponent(path)}`)).json<Record<string, unknown>>();
 
-  it('are saved, read and listed with their own fields and their page, and pages have none', async () => {
+  it('have pages saved, read and listed with what each says and its theme', async () => {
     const input = question();
     const { id } = await make(input);
-    const item = (await writer.who.send('GET', `/api/content/${id}`)).json<{
-      kind: string;
-      draft: Record<string, unknown>;
-    }>();
-    expect(item.kind).toBe('doubt');
-    expect(item.draft).toMatchObject({ body: '', doubt: { ...kept, themeId, sources: null } });
+    const item = (await writer.who.send('GET', `/api/content/${id}`)).json<Item>();
+    expect(item.draft).toMatchObject({ body: '', ...kept, themeId, sources: null });
     const { items } = (await writer.who.send('GET', '/api/content')).json<{
-      items: { id: string; kind: string; theme: string | null; doubtPageId: string | null }[];
+      items: { id: string; theme: string | null }[];
     }>();
-    expect(items.find((one) => one.id === id)).toMatchObject({
-      theme: 'Tema de prueba',
-      doubtPageId: pageId,
-    });
-    for (const one of items.filter(({ kind }) => kind !== 'doubt')) {
-      expect([one.theme, one.doubtPageId]).toEqual([null, null]);
-    }
+    expect(items.find((one) => one.id === id)).toMatchObject({ theme: 'Tema de prueba' });
+    expect(items.find((one) => one.id === sectionId)).toMatchObject({ theme: null });
     expect(await listed(input.path)).toEqual({
       path: input.path,
       title: 'Página de prueba',
-      page: shows,
+      description: null,
       theme: 'Tema de prueba',
-      themeId,
       position: 0,
       claim: kept.claim,
       answer: kept.answer,
@@ -444,15 +429,16 @@ describe('the doubts (content spec §3d)', () => {
     });
   });
 
-  it('are listed as the site shows them, or as last saved while it doesn’t', async () => {
+  it('list each page as the site shows it, or as last saved while it doesn’t', async () => {
     const input = question();
     const { id, revisionId } = await make(input);
     const { title } = input;
     await publish(id, revisionId);
     await writer.who.send('POST', `/api/content/${id}/revisions`, {
+      ...texts,
       title: 'Otra',
       body: 'Más.',
-      doubt: under(),
+      themeId,
     });
     expect(await listed(input.path)).toMatchObject({ title, hasMore: false, published: true });
     await publisher.who.send('POST', `/api/content/${id}/withdraw`);
@@ -463,104 +449,140 @@ describe('the doubts (content spec §3d)', () => {
     });
   });
 
-  it('reach the site with their answer, their sources at their address alone, and tell it when they change', async () => {
-    const input = question({ doubt: under({ sources: 'De ahí.' }) });
+  it('are under none of a section’s themes once they move out of it', async () => {
+    const { id, revisionId } = await make(question());
+    await publish(id, revisionId);
+    const to = freshPath();
+    await publisher.who.send('POST', `/api/content/${id}/move`, { path: to });
+    expect(await listed(to)).toMatchObject({ theme: null, position: null });
+    expect(await inSite(to)).toMatchObject({ theme: null, position: null });
+  });
+
+  it('reach the site with what each page says, its sources at its address alone, and tell it when it changes', async () => {
+    const input = question({ sources: 'De ahí.' });
     const { id, revisionId } = await make(input);
     expect(await inSite(input.path)).toBeUndefined();
     refreshed.length = 0;
     await publish(id, revisionId);
     expect(refreshed).toEqual([
-      [`content:${input.path}`, 'index:doubt', 'translations', 'navigation', 'home', 'notice'],
+      [`content:${input.path}`, 'pages', 'translations', 'navigation', 'home', 'notice'],
     ]);
     const { keywords, ...own } = kept;
-    expect((await site(`/content?path=${encodeURIComponent(input.path)}`)).json()).toMatchObject({
-      kind: 'doubt',
-      description: null,
-      doubt: { ...own, sources: 'De ahí.' },
-    });
+    const shown = await atSite(input.path);
+    expect(shown).toMatchObject({ description: null, ...own, sources: 'De ahí.' });
+    expect(shown).not.toHaveProperty('keywords');
     expect(await inSite(input.path)).toEqual({
       path: input.path,
       title: input.title,
-      page: shows,
+      description: null,
       theme: own.theme,
       position: 0,
       claim: own.claim,
       answer: own.answer,
       keywords,
       hasMore: false,
+      publishedAt: expect.stringMatching(/^\d{4}-/u),
+      cover: null,
       language: 'es',
       originalPath: null,
     });
-    expect((await site('/index?kind=doubt')).json<{ items: unknown[] }>().items).toContainEqual(
-      expect.objectContaining({ path: input.path, title: input.title }),
-    );
   });
 
-  it('are refused without what a doubt has, with a page’s fields, and with blocks in their answer', async () => {
+  it('give the site of before these what it read: a page with a theme, as a doubt', async () => {
+    const input = question({ sources: 'De ahí.' });
+    const { id, revisionId } = await make(input);
+    await publish(id, revisionId);
+    const { theme, claim, answer, keywords } = kept;
+    expect((await site(`/content?path=${encodeURIComponent(input.path)}`)).json()).toMatchObject({
+      kind: 'doubt',
+      doubt: { theme, claim, answer, sources: 'De ahí.' },
+    });
+    expect((await site(`/content?path=${encodeURIComponent(section)}`)).json()).toMatchObject({
+      kind: 'page',
+      doubt: null,
+      happenedOn: null,
+      byline: null,
+    });
+    expect((await site('/doubts')).json<{ doubts: unknown[] }>().doubts).toContainEqual({
+      path: input.path,
+      title: input.title,
+      page: section,
+      theme,
+      position: 0,
+      claim,
+      answer,
+      keywords,
+      hasMore: false,
+      language: 'es',
+      originalPath: null,
+    });
+    const paths = async (kind: string) =>
+      (await site(`/index?kind=${kind}`))
+        .json<{ items: { path: string }[] }>()
+        .items.map(({ path }) => path);
+    expect(await paths('doubt')).toContain(input.path);
+    expect(await paths('page')).toContain(section);
+    expect(await paths('page')).not.toContain(input.path);
+    expect(await paths('article')).toEqual([]);
+    expect((await site('/index?kind=event')).statusCode).toBe(400);
+  });
+
+  it('have pages without any of it, and refuse a theme that isn’t theirs, and blocks in the texts', async () => {
+    const plain = page(under());
+    await make(plain);
+    expect(await listed(plain.path)).toMatchObject({ theme: null, position: null, answer: null });
     const refused = async (overrides: Record<string, unknown>, status = 400) => {
       const response = await writer.who.send('POST', '/api/content', question(overrides));
       expect(response.statusCode, response.body).toBe(status);
       return response.json<Record<string, unknown>>();
     };
-    expect(await refused({ doubt: null })).toEqual({ error: 'invalid', field: 'doubt' });
-    expect(await refused({ kind: 'page' })).toEqual({ error: 'invalid', field: 'doubt' });
-    expect(await refused({ doubt: texts })).toEqual({ error: 'invalid', field: 'doubt' });
-    expect(await refused({ doubt: under({ themeId: pageId }) }, 409)).toEqual({
-      error: 'themeGone',
-    });
-    await refused({ doubt: under({ answer: '  ' }) });
-    await refused({ doubt: { themeId } });
-    await refused({ doubt: under({ otro: 'campo' }) });
-    expect(await refused({ doubt: under({ answer: 'Uno.\n\n::dudas' }) })).toEqual({
+    const gone = { error: 'themeGone' };
+    expect(await refused({ themeId: sectionId }, 409)).toEqual(gone);
+    expect(await refused({ path: freshPath() }, 409)).toEqual(gone);
+    await refused({ doubt: null });
+    await refused({ kind: 'page' });
+    expect(await refused({ answer: 'Uno.\n\n::subpaginas' })).toEqual({
       error: 'invalidBody',
       field: 'answer',
-      problems: [{ kind: 'blockHere', line: 3, name: 'dudas' }],
+      problems: [{ kind: 'blockHere', line: 3, name: 'subpaginas' }],
     });
-    expect(await refused({ doubt: under({ sources: '<b>Uno</b>' }) })).toMatchObject({
+    expect(await refused({ sources: '<b>Uno</b>' })).toMatchObject({
       error: 'invalidBody',
       field: 'sources',
     });
-    // What it is doesn't change with a later version either.
-    const { id } = await make(question());
-    expect(
-      (await writer.who.send('POST', `/api/content/${id}/revisions`, { title: 'T', body: 'B' }))
-        .statusCode,
-    ).toBe(400);
-  });
-
-  it('take their theme by its name too, from a staff app of before the themes', async () => {
-    const input = question({ doubt: { theme: 'Tema de prueba', ...texts } });
-    await make(input);
-    expect(await listed(input.path)).toMatchObject({ themeId, page: shows });
   });
 
   it('are for who writes the content alone', async () => {
-    expect((await onboarder.who.send('GET', '/api/doubts')).statusCode).toBe(403);
-    expect((await browser(app).send('GET', '/api/doubts')).statusCode).toBe(401);
+    expect((await onboarder.who.send('GET', '/api/sections')).statusCode).toBe(403);
+    expect((await browser(app).send('GET', '/api/sections')).statusCode).toBe(401);
     expect((await addTheme('Uno más', onboarder)).statusCode).toBe(403);
   });
 
-  it('are under the themes of a page with the block, or with themes already', async () => {
-    const other = page({ title: 'Con el bloque', body: 'Antes.\n\n::dudas' });
+  it('are the pages with the block, seen as it says, and those with themes already', async () => {
+    const other = page({ title: 'Con el bloque', body: 'Antes.\n\n::subpaginas' });
     const { id } = await make(other);
-    const mine = async () => (await read()).pages.find((one) => one.id === id);
-    expect(await mine()).toEqual({ id, path: other.path, title: other.title, themes: [] });
+    const said = { id, path: other.path, title: other.title, themes: [] };
+    expect(await sectionOf(id)).toEqual({ ...said, view: 'cards' });
     const save = (body: string) =>
-      writer.who.send('POST', `/api/content/${id}/revisions`, { title: 'Sin él', body });
-    await save('Se escribe `::dudas`.');
-    expect(await mine()).toBeUndefined();
-    await writer.who.send('POST', '/api/doubts/themes', { pageId: id, name: 'Uno' });
-    expect(await mine()).toMatchObject({ title: 'Sin él', themes: [{ name: 'Uno' }] });
+      writer.who.send('POST', `/api/content/${id}/revisions`, { title: other.title, body });
+    for (const block of ['::subpaginas{como="preguntas"}', '::dudas']) {
+      await save(block);
+      expect(await sectionOf(id)).toEqual({ ...said, view: 'questions' });
+    }
+    await save('Se escribe `::subpaginas`.');
+    expect(await sectionOf(id)).toBeUndefined();
+    await addTheme('Uno', writer, id);
+    expect(await sectionOf(id)).toMatchObject({ view: 'questions', themes: [{ name: 'Uno' }] });
   });
 
   it('have their themes renamed, ordered and taken off by Publicación, and the site is told', async () => {
     const second = await newTheme('El segundo');
-    const input = question({ doubt: under({ themeId: second }) });
+    const input = question({ themeId: second });
     const { id, revisionId } = await make(input);
     await publish(id, revisionId);
-    const url = `/api/doubts/themes/${second}`;
+    const url = `/api/sections/themes/${second}`;
     const order = (ids: string[], by: Member = publisher) =>
-      by.who.send('PUT', '/api/doubts/themes', { pageId, themes: ids });
+      by.who.send('PUT', `/api/sections/${sectionId}/themes`, { themes: ids });
     const now = (await themes()).map((theme) => theme.id);
     const turned = [...now].reverse();
 
@@ -576,13 +598,14 @@ describe('the doubts (content spec §3d)', () => {
     expect((await publisher.who.send('PATCH', url, { name: 'Con comas, y todo' })).statusCode).toBe(
       204,
     );
-    expect(refreshed).toEqual([['index:doubt', 'translations', `content:${input.path}`]]);
+    expect(refreshed).toEqual([['pages', 'translations', `content:${input.path}`]]);
     expect(await inSite(input.path)).toMatchObject({ theme: 'Con comas, y todo' });
+    expect(await atSite(input.path)).toMatchObject({ theme: 'Con comas, y todo' });
     expect(await listed(input.path)).toMatchObject({ theme: 'Con comas, y todo' });
 
     refreshed.length = 0;
     expect((await order(turned)).statusCode).toBe(204);
-    expect(refreshed).toEqual([['index:doubt']]);
+    expect(refreshed).toEqual([['pages']]);
     expect((await themes()).map((theme) => theme.id)).toEqual(turned);
     expect(await inSite(input.path)).toMatchObject({ position: turned.indexOf(second) });
 
@@ -595,26 +618,23 @@ describe('the doubts (content spec §3d)', () => {
     }
   });
 
-  it('refuse an order that isn’t of the page’s themes, all of them and no other, and one that is gone', async () => {
+  it('refuse an order that isn’t of their themes, all of them and no other, and one that is gone', async () => {
     const gone = await newTheme('Se va a ir');
-    const url = `/api/doubts/themes/${gone}`;
-    const other = await make(page({ body: '::dudas' }));
-    const foreign = (
-      await writer.who.send('POST', '/api/doubts/themes', { pageId: other.id, name: 'De otra' })
-    ).json<{ id: string }>().id;
+    const url = `/api/sections/themes/${gone}`;
+    const other = await make(page({ body: '::subpaginas' }));
+    const foreign = (await addTheme('De otra', writer, other.id)).json<{ id: string }>().id;
     const now = (await themes()).map((theme) => theme.id);
     for (const order of [now.slice(1), [...now, foreign], [...now.slice(1), foreign]]) {
-      const stale = await publisher.who.send('PUT', '/api/doubts/themes', {
-        pageId,
+      const stale = await publisher.who.send('PUT', `/api/sections/${sectionId}/themes`, {
         themes: order,
       });
       expect([stale.statusCode, stale.json()]).toEqual([409, { error: 'stale' }]);
     }
-    const { id, revisionId } = await make(question({ doubt: under({ themeId: gone }) }));
+    const { id, revisionId } = await make(question({ themeId: gone }));
     await writer.who.send('POST', `/api/content/${id}/revisions`, {
       title: 'Otra',
       body: '',
-      doubt: under(),
+      themeId,
     });
     expect((await publisher.who.send('DELETE', url)).statusCode).toBe(204);
     expect((await publisher.who.send('DELETE', url)).statusCode).toBe(404);
@@ -753,7 +773,7 @@ describe('the translations (ADR-0005 of the repository)', () => {
 
   it('is one for each language, at an address of its own, of what is in Spanish', async () => {
     const original = await make('/api/content', page());
-    const article = await make('/api/content', page({ kind: 'article' }));
+    const other = await make('/api/content', page());
     const add = async (of: string, overrides: Record<string, unknown> = {}) => {
       const answer = await writer.who.send('POST', `/api/content/${of}/translations`, {
         ...inCatalan(overrides),
@@ -775,8 +795,7 @@ describe('the translations (ADR-0005 of the repository)', () => {
       { field: 'language' },
     ]);
     expect(await add(String(id), gl)).toEqual([400, { error: 'invalid', field: 'id' }]);
-    expect(await add(article.id, gl)).toEqual([400, { error: 'invalid', field: 'id' }]);
-    expect(await add(original.id, { ...gl, translatedFrom: article.revisionId })).toEqual([
+    expect(await add(original.id, { ...gl, translatedFrom: other.revisionId })).toEqual([
       400,
       { error: 'invalid', field: 'translatedFrom' },
     ]);
@@ -813,10 +832,10 @@ describe('the translations (ADR-0005 of the repository)', () => {
   it('reaches the site once Publicación turns its language on, while its original is there', async () => {
     const languages = async () => (await site('/languages')).json<{ languages: string[] }>();
     const inIndex = async (path: string) =>
-      (await site('/index?kind=page'))
-        .json<{ items: { path: string }[] }>()
-        .items.find((item) => item.path === path);
-    const shown = (path: string) => site(`/content?path=${encodeURIComponent(path)}`);
+      (await site('/pages'))
+        .json<{ pages: { path: string }[] }>()
+        .pages.find((one) => one.path === path);
+    const shown = (path: string) => site(`/page?path=${encodeURIComponent(path)}`);
     const turn = (by: Member, isOn: boolean, language = 'ca') =>
       by.who.send('PUT', `/api/languages/${language}`, { shown: isOn });
 
@@ -835,9 +854,7 @@ describe('the translations (ADR-0005 of the repository)', () => {
     refreshed.length = 0;
     expect((await turn(publisher, true)).statusCode).toBe(204);
     try {
-      expect(refreshed).toEqual([
-        ['languages', 'translations', 'index:page', 'index:doubt', 'redirects'],
-      ]);
+      expect(refreshed).toEqual([['languages', 'translations', 'pages', 'redirects']]);
       expect(await languages()).toEqual({ languages: ['ca'] });
       expect((await writer.who.send('GET', '/api/languages')).json()).toEqual({
         languages: [
@@ -873,34 +890,38 @@ describe('the translations (ADR-0005 of the repository)', () => {
     expect(answer.statusCode).toBe(403);
   });
 
-  it('of a doubt isn’t one more to explore, nor of a page that shows them one more that does', async () => {
-    const shows = await make('/api/content', page({ body: '::dudas' }));
-    const theme = (
-      await writer.who.send('POST', '/api/doubts/themes', {
-        pageId: shows.id,
-        name: 'Tema traducido',
-      })
-    ).json<{ id: string }>();
-    const doubt = await make(
+  it('is no page or section of its own, and is under its original’s theme', async () => {
+    const section = page({ body: '::subpaginas{como="preguntas"}' });
+    const shows = await make('/api/content', section);
+    const theme = await make(`/api/sections/${shows.id}/themes`, { name: 'Tema traducido' });
+    const question = await make(
       '/api/content',
-      page({ kind: 'doubt', body: '', doubt: { themeId: theme.id, answer: 'Respuesta.' } }),
+      page({
+        path: `${section.path}/una`,
+        body: '',
+        themeId: theme.id,
+        answer: 'Respuesta.',
+      }),
     );
-    const inCatalanToo = await make(`/api/content/${shows.id}/translations`, {
-      ...inCatalan({ body: '::dudas' }),
+    const sectionInCatalan = await make(`/api/content/${shows.id}/translations`, {
+      ...inCatalan({ body: '::subpaginas{como="preguntas"}' }),
       translatedFrom: shows.revisionId,
     });
-    const translated = await make(`/api/content/${doubt.id}/translations`, {
-      ...inCatalan({ body: '', doubt: { theme: 'Tema traducido', answer: 'Resposta.' } }),
-      translatedFrom: doubt.revisionId,
+    const translated = await make(`/api/content/${question.id}/translations`, {
+      ...inCatalan({ body: '', answer: 'Resposta.' }),
+      translatedFrom: question.revisionId,
     });
-    const { path } = (await writer.who.send('GET', `/api/content/${translated.id}`)).json<Item>();
-    const all = (await writer.who.send('GET', '/api/doubts')).json<{
-      doubts: { path: string }[];
-      pages: { id: string }[];
+    const { path, draft } = (
+      await writer.who.send('GET', `/api/content/${translated.id}`)
+    ).json<Item>();
+    expect(draft).toMatchObject({ theme: 'Tema traducido', answer: 'Resposta.' });
+    const all = (await writer.who.send('GET', '/api/sections')).json<{
+      pages: { path: string }[];
+      sections: { id: string }[];
     }>();
-    expect(all.doubts.map((one) => one.path)).not.toContain(path);
-    expect(all.pages.map((one) => one.id)).toContain(shows.id);
-    expect(all.pages.map((one) => one.id)).not.toContain(inCatalanToo.id);
+    expect(all.pages.map((one) => one.path)).not.toContain(path);
+    expect(all.sections.map((one) => one.id)).toContain(shows.id);
+    expect(all.sections.map((one) => one.id)).not.toContain(sectionInCatalan.id);
   });
 });
 
@@ -974,9 +995,9 @@ describe('the site’s short texts in another language (ADR-0005 of the reposito
       }
     }
     const { id: pageId } = (
-      await writer.who.send('POST', '/api/content', page({ body: '::dudas' }))
+      await writer.who.send('POST', '/api/content', page({ body: '::subpaginas' }))
     ).json<{ id: string }>();
-    await writer.who.send('POST', '/api/doubts/themes', { pageId, name: theme });
+    await writer.who.send('POST', `/api/sections/${pageId}/themes`, { name: theme });
 
     const { units } = await texts();
     const saying = (text: string | undefined) =>
@@ -1118,7 +1139,7 @@ describe('a description (content spec §3)', () => {
     ).json<{ revisionId: string }>();
     expect(await draft()).toMatchObject({ descriptionShown: false });
     await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
-    expect((await site(`/content?path=${encodeURIComponent(input.path)}`)).json()).toMatchObject({
+    expect((await site(`/page?path=${encodeURIComponent(input.path)}`)).json()).toMatchObject({
       description: 'De qué va.',
       descriptionShown: false,
     });
@@ -1149,7 +1170,7 @@ describe('how a text was made (content spec §3e)', () => {
     expect(listed.items.find((one) => one.id === id)).toMatchObject({ authorship: said });
 
     const shown = async () =>
-      (await site(`/content?path=${encodeURIComponent(input.path)}`)).json<{
+      (await site(`/page?path=${encodeURIComponent(input.path)}`)).json<{
         authorship: unknown;
       }>().authorship;
     await publisher.who.send('POST', `/api/content/${id}/publish`, { revisionId });
@@ -1316,7 +1337,7 @@ describe('what is refused (content spec §3, §4)', () => {
   it("refuses an address already taken, and one that isn't the site's form", async () => {
     const input = page();
     expect((await writer.who.send('POST', '/api/content', input)).statusCode).toBe(201);
-    const taken = await writer.who.send('POST', '/api/content', { ...input, kind: 'article' });
+    const taken = await writer.who.send('POST', '/api/content', input);
     expect(taken.statusCode).toBe(409);
     expect(taken.json()).toEqual({ error: 'taken', constraint: 'content_items_path_key' });
     for (const path of ['/Con-Mayusculas', '/acaba/', 'sin-barra']) {
@@ -1326,25 +1347,16 @@ describe('what is refused (content spec §3, §4)', () => {
     }
   });
 
-  it('refuses an article dated in the future, and takes today', async () => {
+  it('refuses a day in the future', async () => {
     const tomorrow = new Date(`${madridToday()}T12:00:00Z`);
     tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     const future = await writer.who.send(
       'POST',
       '/api/content',
-      page({ kind: 'article', happenedOn: tomorrow.toISOString().slice(0, 10) }),
+      page({ happenedOn: tomorrow.toISOString().slice(0, 10) }),
     );
     expect(future.statusCode).toBe(400);
     expect(future.json()).toEqual({ error: 'invalid', field: 'happenedOn' });
-    expect(
-      (
-        await writer.who.send(
-          'POST',
-          '/api/content',
-          page({ kind: 'article', happenedOn: madridToday() }),
-        )
-      ).statusCode,
-    ).toBe(201);
   });
 
   it('takes a long page, and refuses a body past what any page needs', async () => {
@@ -1497,7 +1509,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
 
   it('reads the revision published, nothing before or after, and tells the site each time it changes', async () => {
     const { id, revisionId: first, path } = await created();
-    const read = async () => site(`/content?path=${encodeURIComponent(path)}`);
+    const read = async () => site(`/page?path=${encodeURIComponent(path)}`);
     expect((await read()).statusCode).toBe(404);
 
     const { revisionId: second } = (
@@ -1514,33 +1526,25 @@ describe('what the site reads (content spec §6, step C3b)', () => {
     const shown = await read();
     expect(shown.statusCode).toBe(200);
     expect(shown.json()).toEqual({
-      kind: 'page',
       path,
       title: 'Corregida',
       description: 'Una descripción.',
       descriptionShown: true,
       body: 'Texto corregido.',
-      happenedOn: null,
-      byline: null,
+      theme: null,
+      claim: null,
+      answer: null,
+      sources: null,
       publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u),
       cover: null,
       authorship: { written: null, translated: null },
-      doubt: null,
       images: [],
       language: 'es',
       originalPath: null,
       isBehind: false,
     });
     expect(refreshed).toEqual([
-      [
-        `content:${path}`,
-        'index:page',
-        'index:doubt',
-        'translations',
-        'navigation',
-        'home',
-        'notice',
-      ],
+      [`content:${path}`, 'pages', 'translations', 'navigation', 'home', 'notice'],
     ]);
 
     expect((await publish(id, first)).statusCode).toBe(204);
@@ -1551,8 +1555,7 @@ describe('what the site reads (content spec §6, step C3b)', () => {
     expect(refreshed).toHaveLength(3);
     expect(refreshed[2]).toEqual([
       `content:${path}`,
-      'index:page',
-      'index:doubt',
+      'pages',
       'translations',
       'navigation',
       'home',
@@ -1571,28 +1574,16 @@ describe('what the site reads (content spec §6, step C3b)', () => {
     expect(refreshed).toEqual([]);
   });
 
-  it('lists what is published of a kind, the latest first, without bodies', async () => {
-    const earlier = await created({
-      kind: 'article',
-      path: `/articulos${freshPath()}`,
-      happenedOn: '2026-01-02',
-      byline: 'Persona de prueba',
-    });
-    const later = await created({
-      kind: 'article',
-      path: `/articulos${freshPath()}`,
-      happenedOn: '2026-01-03',
-    });
-    await publish(earlier.id, earlier.revisionId);
-    await publish(later.id, later.revisionId);
-    const index = await site('/index?kind=article');
-    expect(index.statusCode).toBe(200);
-    const items = index.json<{ items: Record<string, unknown>[] }>().items;
-    const ours = items.filter((item) => [earlier.path, later.path].includes(String(item.path)));
-    expect(ours.map((item) => item.path)).toEqual([later.path, earlier.path]);
-    expect(ours[1]).toMatchObject({ happenedOn: '2026-01-02', byline: 'Persona de prueba' });
-    expect(ours[1]).not.toHaveProperty('body');
-    expect(items.every((item) => item.kind === 'article')).toBe(true);
+  it('lists every page published, without its body', async () => {
+    const { id, revisionId, path } = await created({ description: 'De qué va.' });
+    const listed = async () =>
+      (await site('/pages'))
+        .json<{ pages: Record<string, unknown>[] }>()
+        .pages.find((one) => one.path === path);
+    expect(await listed()).toBeUndefined();
+    await publish(id, revisionId);
+    expect(await listed()).toMatchObject({ description: 'De qué va.', hasMore: true });
+    expect(await listed()).not.toHaveProperty('body');
   });
 
   it('reads the redirects', async () => {
@@ -1609,12 +1600,11 @@ describe('what the site reads (content spec §6, step C3b)', () => {
     expect(redirects).toContainEqual({ from, to: path });
   });
 
-  it("refuses an address that isn't of the site's form, a kind it doesn't have, and anything else", async () => {
-    expect((await site('/content?path=pausa')).statusCode).toBe(400);
-    expect((await site('/content?path=%2FPausa')).statusCode).toBe(400);
-    expect((await site('/content')).statusCode).toBe(400);
-    expect((await site('/index?kind=event')).statusCode).toBe(400);
-    expect((await site('/content?path=%2Fpausa&id=1')).statusCode).toBe(400);
+  it("refuses an address that isn't of the site's form, and anything else", async () => {
+    expect((await site('/page?path=pausa')).statusCode).toBe(400);
+    expect((await site('/page?path=%2FPausa')).statusCode).toBe(400);
+    expect((await site('/page')).statusCode).toBe(400);
+    expect((await site('/page?path=%2Fpausa&id=1')).statusCode).toBe(400);
     expect((await site('/staff')).statusCode).toBe(404);
   });
 });
@@ -1642,14 +1632,13 @@ describe('moving a page and the redirects (content spec §3, step C3c)', () => {
     expect(moved.statusCode).toBe(200);
     expect(moved.json()).toEqual({ path: to });
     expect(await redirects()).toContainEqual(expect.objectContaining({ from: path, to }));
-    expect((await site(`/content?path=${encodeURIComponent(to)}`)).statusCode).toBe(200);
-    expect((await site(`/content?path=${encodeURIComponent(path)}`)).statusCode).toBe(404);
+    expect((await site(`/page?path=${encodeURIComponent(to)}`)).statusCode).toBe(200);
+    expect((await site(`/page?path=${encodeURIComponent(path)}`)).statusCode).toBe(404);
     expect(refreshed).toEqual([
       [
         `content:${path}`,
         `content:${to}`,
-        'index:page',
-        'index:doubt',
+        'pages',
         'translations',
         'redirects',
         'navigation',

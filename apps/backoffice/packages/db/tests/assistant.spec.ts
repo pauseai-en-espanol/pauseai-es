@@ -250,21 +250,19 @@ describe('what an assistant writes (ADR-0008)', () => {
     });
   });
 
-  it('may be a new page or a new doubt, and no article', async () => {
+  it('may be a new page, and it sees the latest version of each, signed or not, so as not to save over it', async () => {
     await inRolledBackTransaction(async (client) => {
       await asAssistant(client);
-      const add = (kind: string) =>
-        errorCode(client, 'INSERT INTO app.content_items (kind, path) VALUES ($1, $2)', [
-          kind,
-          `/de-su-asistente/${kind}`,
-        ]);
-      expect(await add('page')).toBeNull();
-      expect(await add('doubt')).toBeNull();
-      expect(await add('article')).toBe(NOT_ALLOWED);
-      const { rows } = await client.query(
-        `SELECT DISTINCT kind::text FROM app.content_items ORDER BY kind`,
-      );
-      expect(rows).toEqual([{ kind: 'doubt' }, { kind: 'page' }]);
+      expect(
+        await errorCode(client, 'INSERT INTO app.content_items (path) VALUES ($1)', [
+          '/de-su-asistente',
+        ]),
+      ).toBeNull();
+      const versions = async (item: string) =>
+        (await client.query('SELECT 1 FROM app.content_revisions WHERE item_id = $1', [item]))
+          .rowCount;
+      expect(await versions(CONTENT.question)).toBe(2);
+      expect(await versions(CONTENT.signed)).toBe(1);
     });
   });
 
@@ -290,7 +288,7 @@ describe('what an assistant writes (ADR-0008)', () => {
       );
       await asAssistant(client);
       expect(
-        await errorCode(client, `INSERT INTO app.content_items (kind, path) VALUES ('page', $1)`, [
+        await errorCode(client, `INSERT INTO app.content_items (path) VALUES ($1)`, [
           rows[0]?.from_path,
         ]),
       ).toBe(CHECK);
@@ -307,7 +305,7 @@ describe('what an assistant writes (ADR-0008)', () => {
       await asAssistant(client);
       expect((await client.query(pages)).rowCount).toBe(0);
       expect(
-        await errorCode(client, `INSERT INTO app.content_items (kind, path) VALUES ('page', $1)`, [
+        await errorCode(client, `INSERT INTO app.content_items (path) VALUES ($1)`, [
           '/de-quien-ya-no-esta',
         ]),
       ).toBe(NOT_ALLOWED);

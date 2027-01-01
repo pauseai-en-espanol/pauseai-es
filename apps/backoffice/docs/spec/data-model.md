@@ -91,10 +91,10 @@ specified in the M1, M3, M6, M7 and M8 migrations (Cuentas: [accounting spec](ac
 | `budget_lines`                | A year's budget: an income or expense account (a group or a leaf), its amount                             | Cuentas    |
 | `mailings`                    | Emails to members: subject, body, Reply-To (personal data), criteria, state, the press                    | Correos    |
 | `mailing_recipients`          | Who an email was meant for: person, identity (never the address), state, tries, token hash                | Correos    |
-| `content_items`               | A page, an article or a doubt of the site, or a translation of one, at its address                        | Contenido  |
-| `content_revisions`           | Every saved version: title, description, Markdown body, day, byline (personal data), a doubt's own fields | Contenido  |
+| `content_items`               | A page of the site, or a translation of one, at its address                                               | Contenido  |
+| `content_revisions`           | Every saved version: title, description, Markdown body, byline (personal data), its theme and its answers | Contenido  |
 | `content_publications`        | What the site shows of an item and since when; what it will show and when                                 | Contenido  |
-| `doubt_themes`                | A theme of a page that shows doubts: its name and its place; removed, never deleted                       | Contenido  |
+| `section_themes`              | A theme of a section's: its name and its place; removed, never deleted                                    | Contenido  |
 | `content_images`              | The site's pictures: what is seen in each, whose it is (personal data), its size; files on a volume       | Contenido  |
 | `redirects`                   | An address the site had, sent on to where its page is now (moving a page writes it)                       | Contenido  |
 | `site_languages`              | The languages the site can be in besides Spanish, and whether it's offered in each                        | Contenido  |
@@ -259,6 +259,6 @@ privileges the bot uses (a catalog test lists them), and they hold the bot's wor
   by its amount (one line per entry and account); a matched line is never deleted. A budget line is of an income or
   expense account, neither above nor below another of its year. Nothing dated in a closed year changes.
 - The site's content ([content spec](content.md) §3): an item's address is lower case segments, one item each, and
-  fixed once written; a revision never changes and is never deleted; an article's day is never in the future; a
+  fixed once written; a revision never changes and is never deleted; a page's theme is one of its section's; a
   publication shows or schedules only revisions of its own item, a schedule is for later and comes with what it
   shows, and when a page went live is the database's.

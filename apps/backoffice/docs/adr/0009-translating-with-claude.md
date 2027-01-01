@@ -11,7 +11,7 @@
 
 ## Context
 
-- **The need:** 45 pages and doubts and some 130 short texts, in three languages, by a few volunteers, and again each
+- **The need:** 45 pages and some 130 short texts, in three languages, by a few volunteers, and again each
   time the Spanish changes. Dani, of automatic translations: "maybe offered but overrideable".
 - **D10** keeps personal data from any model's provider until the association agrees. The site's texts are written to be
   public and have nothing about anyone, so it doesn't stand in the way, as it didn't for ADR-0008.
@@ -44,7 +44,7 @@
 1. **`src/translating/` in the API,** the only code that talks to Anthropic, through its official SDK
    (`@anthropic-ai/sdk`), with `claude-opus-5-6` and the documented fallback for refusals. It's on when there is
    `ANTHROPIC_API_KEY`; without it there's no button.
-2. **What is sent:** the Spanish text of a page or a doubt, its translation when there is one, how the site already says
+2. **What is sent:** the Spanish text of a page, its translation when there is one, how the site already says
    its titles and menu entries, and instructions on the language. Never a byline, who asks, or anything from outside the
    site's content: the API reads the originals from the database, through the asker's own access, and leaves out of the
    short texts whatever isn't one of the site's.

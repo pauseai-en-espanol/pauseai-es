@@ -146,7 +146,7 @@
       "body": "Las cuentas de la asociación las lleva Tesorería y las leen las personas de administración. Si las necesitas, pide el rol de Tesorería a alguien de administración."
     },
     "contentOnly": {
-      "title": "Páginas y artículos",
+      "title": "Páginas",
       "body": "Las páginas de la web las escriben las personas con el permiso de Redacción y las publican las de Publicación.",
       "ask": "Si lo necesitas, pide uno de los dos a alguien de administración.",
       "admin": "Administración no los incluye. Si trabajas en la web, dátelos en tu fila de Equipo.",
@@ -359,8 +359,8 @@
       "onboarding": "Acoge a las personas nuevas y lleva el Onboarding Pipeline.",
       "outreach": "Lleva las organizaciones, los contactos y las campañas.",
       "tesoreria": "Lleva las cuentas de la asociación: anota los movimientos y sus justificantes y cierra los ejercicios. Las personas de administración las leen.",
-      "redaccion": "Escribe las páginas y los artículos de la web y guarda sus versiones. No los publica. Administración no lo incluye.",
-      "publicacion": "Decide qué muestra la web: publica, programa y retira páginas y artículos. Administración no lo incluye."
+      "redaccion": "Escribe las páginas de la web y guarda sus versiones. No las publica. Administración no lo incluye.",
+      "publicacion": "Decide qué muestra la web: publica, programa y retira páginas. Administración no lo incluye."
     },
     "errors": {
       "lastAdmin": "No puedes quitar a la última persona con administración: da antes ese permiso a otra persona.",
@@ -2506,7 +2506,7 @@
   },
   "content": {
     "title": "Páginas",
-    "intro": "Las páginas de la web, ordenadas por su dirección: la que cuelga de otra va debajo de ella. Las dudas están en la página que las muestra. Redacción escribe y guarda versiones; Publicación decide qué versión muestra la web.",
+    "intro": "Las páginas de la web, ordenadas por su dirección: la que cuelga de otra va debajo de ella. Las de una sección que las muestra como preguntas están en la pantalla de esa sección. Redacción escribe y guarda versiones; Publicación decide qué versión muestra la web.",
     "new": "Nueva página",
     "empty": "Todavía no hay páginas.",
     "columns": {
@@ -2526,14 +2526,17 @@
     "editor": {
       "newTitle": "Nueva página",
       "editTitle": "Editar «{title}»",
+      "where": "Dónde va",
+      "whereNone": "En ninguna sección",
+      "whereHint": "Una página es una sección cuando muestra las que cuelgan de ella.",
       "path": "Dirección en la web",
-      "pathHint": "Empieza por / y usa minúsculas, números y guiones. Para que cuelgue de otra, empieza por la dirección de esa: /riesgos/empleo. Publicación puede cambiarla después.",
+      "pathHint": "En minúsculas y con guiones: la de su sección, si va en una, y dos o tres palabras: /riesgos/empleo. Publicación puede cambiarla después.",
       "titleLabel": "Título",
       "description": "Descripción",
       "descriptionHint": "Es lo que muestran los buscadores y las redes sociales. Opcional, hasta 300 caracteres.",
       "descriptionShown": "Mostrar la descripción bajo el título",
       "body": "Texto",
-      "bodyHint": "En Markdown. Los botones dan el formato a lo que tengas seleccionado, o lo ponen donde esté el cursor. Además, cada uno en una línea suya: ::subpaginas muestra las páginas que cuelgan de esta, en el orden que elijas en la vista previa; ::dudas, las dudas de esta página, cuyos temas se ponen en «Temas y dudas», que aparece al guardar; y ::formulario-inscripcion, el formulario para unirse.",
+      "bodyHint": "En Markdown. Los botones dan el formato a lo que tengas seleccionado, o lo ponen donde esté el cursor. Además, cada uno en una línea suya: ::subpaginas muestra las páginas que cuelgan de esta, como tarjetas o como preguntas y en el orden que elijas en la vista previa; y ::formulario-inscripcion, el formulario para unirse.",
       "preview": "Vista previa",
       "previewEmpty": "La vista previa aparece al escribir el texto.",
       "save": "Guardar versión",
@@ -2560,6 +2563,7 @@
       "heading": "Apartado",
       "subheading": "Subapartado",
       "video": "Vídeo",
+      "pages": "Páginas de la sección",
       "box": {
         "name": "Recuadro",
         "title": "Poner un recuadro",
@@ -2683,7 +2687,7 @@
           "footer": "Pie de página",
           "home": "Portada",
           "notices": "Avisos",
-          "themes": "Temas de las dudas",
+          "themes": "Temas de las secciones",
           "images": "Qué se ve en las imágenes"
         },
         "missing": "Falta",
@@ -2829,12 +2833,12 @@
       "html": "Línea {line}: lleva HTML, que la web no muestra. Usa Markdown o uno de los bloques.",
       "unknownBlock": "Línea {line}: la web no tiene el bloque «{name}».",
       "blockForm": "Línea {line}: el bloque «{name}» se escribe de otra forma (mira la ayuda del texto).",
-      "blockHere": "Línea {line}: aquí no van bloques. «{name}» puede ir en la respuesta larga.",
+      "blockHere": "Línea {line}: aquí no van bloques. «{name}» puede ir en el texto largo de la página.",
       "blockWithin": "Línea {line}: «{name}» solo va dentro de «{other}».",
       "blockHolds": "Línea {line}: dentro de «{name}» solo van líneas ::{other}, de una a {most}.",
       "blockAttribute": "Línea {line}: el bloque «{name}» no admite «{attribute}» así.",
       "image": "Línea {line}: esa imagen no está en la biblioteca de la web. Quítala y ponla con «Poner una imagen».",
-      "imageHere": "Línea {line}: aquí no van imágenes. Pueden ir en la respuesta larga."
+      "imageHere": "Línea {line}: aquí no van imágenes. Pueden ir en el texto largo de la página."
     },
     "blocks": {
       "index": "En esta página",
@@ -2842,31 +2846,36 @@
       "video": "Ver el vídeo en YouTube",
       "image": "Aquí va una imagen que no está en la biblioteca.",
       "quoteSource": "— {source}",
-      "subpages": "Aquí van las páginas publicadas que cuelgan de esta.",
+      "subpages": "Aquí van las páginas que cuelguen de esta.",
       "section": {
-        "title": "Páginas de esta sección",
-        "hint": "La web muestra las publicadas en este orden, que se guarda con el texto.",
+        "title": "Cómo se ven sus páginas",
+        "hint": "La web muestra las publicadas así y en este orden, que se guardan con el texto.",
         "up": "Subir «{title}»",
         "down": "Bajar «{title}»",
         "moved": "«{title}», ahora en el puesto {place} de {count}.",
-        "hidden": "no sale todavía"
+        "hidden": "no sale todavía",
+        "view": "Como tarjetas o como preguntas",
+        "cards": "Tarjetas",
+        "questions": "Preguntas",
+        "reorder": "Cambiar el orden"
       },
-      "doubts": {
-        "none": "Aquí van las dudas publicadas de esta página, para buscarlas y verlas por temas.",
-        "search": "Busca una duda",
+      "questions": {
+        "search": "Busca una pregunta",
         "random": "Una al azar",
         "themes": "Temas",
         "all": "Todas",
-        "one": "1 duda",
-        "many": "{count} dudas",
-        "nothing": "Ninguna duda tiene esas palabras. Prueba con otras, o míralas por temas.",
+        "other": "Otros temas",
+        "one": "1 pregunta",
+        "many": "{count} preguntas",
+        "none": "Ninguna pregunta tiene esas palabras. Prueba con otras, o míralas por temas.",
         "claim": "«{claim}»",
         "page": "Ver sus fuentes",
         "more": "Leer la respuesta completa y sus fuentes",
+        "read": "Leer la página entera",
         "said": "Se suele decir: «{claim}»",
         "sources": "Fuentes",
-        "others": "Otras dudas sobre {theme}",
-        "back": "Todas las dudas"
+        "others": "Más sobre {theme}",
+        "back": "Todas las preguntas"
       }
     },
     "revisions": {
@@ -3444,30 +3453,26 @@
       "endsBefore": "Tiene que terminar después de empezar.",
       "onlyPublishers": "Solo Publicación crea y termina avisos."
     },
-    "doubts": {
-      "newTitle": "Nueva duda",
-      "noPage": "Ninguna página tiene temas para las dudas todavía. Pon el bloque ::dudas en una página, guárdala y añade sus temas en «Temas y dudas».",
+    "texts": {
       "question": "Pregunta",
       "questionMissing": "Escribe la pregunta.",
-      "pathHint": "Es la de la página que la muestra y dos o tres palabras, en minúsculas y con guiones: /dudas/desenchufarla. Publicación puede cambiarla después.",
       "claim": "Cómo se suele decir",
       "claimHint": "La frase tal como se oye, sin comillas: Bastaría con desenchufarla. Opcional.",
       "theme": "Tema",
-      "themeHint": "Los temas se añaden y se cambian en la página que muestra las dudas:",
-      "themeChoose": "Elige un tema",
+      "themeHint": "Agrupa las páginas de su sección. Los temas se añaden y se cambian en",
+      "themeNone": "Sin tema",
       "answer": "Respuesta corta",
-      "answerHint": "Lo que se lee al abrir la duda: unas 100 palabras. Lleva {count}. En Markdown, sin bloques.",
-      "body": "Respuesta larga",
-      "bodyHint": "Sigue a la corta en la página de la duda. Opcional. En Markdown, con los mismos bloques que las páginas.",
+      "answerHint": "Lo que se lee al abrir la pregunta en su sección, y lo primero de su página: unas 100 palabras. Lleva {count}. En Markdown, sin bloques.",
+      "answerMissing": "Escribe la respuesta corta.",
+      "longAnswer": "Respuesta larga",
+      "longAnswerHint": "Sigue a la corta en su página. Opcional. En Markdown, con los mismos bloques que cualquier página.",
       "sources": "Fuentes",
-      "sourcesHint": "Una lista de enlaces, con quién lo publicó y cuándo. Si la respuesta adapta un texto de otros, dilo aquí con su licencia. En Markdown, sin bloques.",
+      "sourcesHint": "Una lista de enlaces, con quién lo publicó y cuándo. Si el texto adapta uno de otros, dilo aquí con su licencia. En Markdown, sin bloques.",
       "keywords": "Palabras para encontrarla",
-      "keywordsHint": "Las que alguien escribiría en el buscador y no salen en la duda: botón interruptor servidores. Opcional.",
-      "created": "Duda creada.",
-      "missing": {
-        "theme": "Elige un tema.",
-        "answer": "Escribe la respuesta corta."
-      }
+      "keywordsHint": "Las que alguien escribiría en un buscador y no salen en la página: botón interruptor servidores. Opcional.",
+      "descriptionHint": "Opcional: sin ella, los buscadores y las redes sociales muestran el principio de la respuesta corta.",
+      "more": "Respuesta corta, fuentes y palabras para encontrarla",
+      "about": "Descripción e imagen para compartirla"
     },
     "images": {
       "title": "Imágenes",
@@ -3557,18 +3562,23 @@
         "gone": "Lleva una imagen que ya no está en la biblioteca. Quítala o pon otra."
       }
     },
-    "doubtsOne": "1 duda",
-    "doubtsMany": "{count} dudas",
-    "doubtsPending": "{pending} con algo sin publicar",
+    "questionsOne": "1 pregunta",
+    "questionsMany": "{count} preguntas",
+    "questionsPending": "{pending} con algo sin publicar",
+    "section": {
+      "title": "Páginas de esta sección",
+      "cards": "Las que cuelgan de esta. La web las muestra como tarjetas; eso y su orden se eligen en la vista previa, más abajo.",
+      "questions": "Las que cuelgan de esta. La web las muestra como preguntas que se abren; eso y su orden se eligen en la vista previa, más abajo.",
+      "newPage": "Nueva página en esta sección",
+      "noTheme": "Sin tema"
+    },
     "themes": {
-      "title": "Temas y dudas",
-      "intro": "Las dudas que muestra esta página, por temas y en este orden. Lo que cambies en los temas se ve en la web al momento, sin guardar una versión.",
+      "title": "Temas",
+      "intro": "Agrupan las páginas de la sección, en este orden. Son opcionales. Lo que cambies en ellos se ve en la web al momento, sin guardar una versión.",
       "onlyPublishers": "Solo Publicación cambia el nombre y el orden de los temas, y los quita.",
-      "newDoubt": "Nueva duda",
-      "empty": "Esta página no tiene temas todavía. Añade el primero para poder escribir dudas.",
-      "none": "Sin dudas",
-      "one": "1 duda",
-      "many": "{count} dudas",
+      "none": "Sin páginas",
+      "one": "1 página",
+      "many": "{count} páginas",
       "up": "Subir «{name}»",
       "down": "Bajar «{name}»",
       "moved": "«{name}», ahora en el puesto {place} de {count}.",
@@ -3577,18 +3587,18 @@
       "nameLabel": "Nombre del tema",
       "save": "Guardar",
       "cancel": "Cancelar",
-      "renamed": "Tema renombrado, también en sus dudas.",
+      "renamed": "Tema renombrado, también en sus páginas.",
       "remove": "Quitar",
       "removeNamed": "Quitar «{name}»",
-      "removeQuestion": "¿Quitar el tema «{name}»? No tiene dudas.",
+      "removeQuestion": "¿Quitar el tema «{name}»? No tiene páginas.",
       "removeYes": "Sí, quitarlo",
       "removed": "Tema quitado.",
       "add": "Añadir un tema",
       "addSubmit": "Añadir",
-      "added": "Tema añadido. La web lo mostrará cuando tenga una duda publicada.",
+      "added": "Tema añadido. La web lo mostrará cuando tenga una página publicada.",
       "errors": {
-        "taken": "Esta página ya tiene un tema con ese nombre.",
-        "used": "Hay dudas en ese tema. Pásalas antes a otro.",
+        "taken": "Esta sección ya tiene un tema con ese nombre.",
+        "used": "Hay páginas en ese tema. Pásalas antes a otro.",
         "gone": "Ese tema ya no existe. Elige otro.",
         "invalid": "Escribe un nombre de hasta 60 letras."
       }

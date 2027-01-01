@@ -1,25 +1,21 @@
-import type { DB } from '@backoffice/db/generated/db';
 import type { PageCover } from '@backoffice/domain/images';
 import type { FastifyInstance } from 'fastify';
-import type { Transaction } from 'kysely';
 
 import { type Authorship, TRANSLATED_BY, WRITTEN_BY } from '@backoffice/domain/authorship';
 import { contentProblems } from '@backoffice/domain/content';
 import { madridToday } from '@backoffice/domain/days';
-import { type Doubt, doubtProblems } from '@backoffice/domain/doubts';
 import { TRANSLATION_LANGUAGES, type TranslationLanguage } from '@backoffice/domain/languages';
 import {
   type NavigationProblem,
   navigationProblems,
   type SiteNavigation,
 } from '@backoffice/domain/navigation';
+import { type PageTexts, textProblems } from '@backoffice/domain/section-pages';
 import { siteTags } from '@backoffice/domain/site';
 
 import {
   addRedirect,
-  CONTENT_KINDS,
   CONTENT_PATH,
-  type ContentKind,
   createContent,
   createTranslation,
   getContent,
@@ -34,10 +30,8 @@ import {
   removeRedirect,
   type RevisionToSave,
   saveRevision,
-  type SiteItem,
   withdrawContent,
 } from './content.js';
-import { isTheme } from './doubts.js';
 import { listGoneLinks } from './gone-links.js';
 import {
   contentRequests,
@@ -59,18 +53,16 @@ import {
 
 /**
  * The site's content through the staff app (content spec, step C1): Redacción, Publicación and admins list, create and
- * save pages and articles; Publicación and admins publish and withdraw them (step C2). The database decides again.
+ * save pages; Publicación and admins publish and withdraw them (step C2). The database decides again.
  */
 
 /**
- * What the site reads of an item whose publication changed: its page, its kind's index, and what may link to it, the
- * menu, the home page and the notice, whose links come and go with it.
+ * What the site reads of a page whose publication changed: itself, the lists, and what may link to it, the menu, the home
+ * page and the notice, whose links come and go with it.
  */
-const shownBy = (item: SiteItem): string[] => [
-  siteTags.content(item.path),
-  siteTags.index(item.kind),
-  // What the site says of a page's doubts is where they are, while it shows it.
-  ...(item.kind === 'page' ? [siteTags.index('doubt')] : []),
+const shownBy = (path: string): string[] => [
+  siteTags.content(path),
+  siteTags.pages,
   siteTags.translations,
   siteTags.navigation,
   siteTags.home,
@@ -104,26 +96,17 @@ const REVISION_PROPERTIES = {
     required: ['written', 'translated'],
     additionalProperties: false,
   },
-  doubt: {
-    type: ['object', 'null'],
-    properties: {
-      themeId: UUID,
-      // By its name alone: a staff app from before the themes, while both are released (PLAN R118).
-      theme: { type: 'string', maxLength: 60 },
-      claim: { type: ['string', 'null'], maxLength: 200 },
-      answer: { type: 'string', minLength: 1, maxLength: 3000, pattern: '\\S' },
-      sources: { type: ['string', 'null'], maxLength: 5000 },
-      keywords: { type: ['string', 'null'], maxLength: 300 },
-    },
-    required: ['answer'],
-    additionalProperties: false,
-  },
+  themeId: { type: ['string', 'null'], format: 'uuid' },
+  claim: { type: ['string', 'null'], maxLength: 200 },
+  answer: { type: ['string', 'null'], maxLength: 3000 },
+  sources: { type: ['string', 'null'], maxLength: 5000 },
+  keywords: { type: ['string', 'null'], maxLength: 300 },
 } as const;
 const REVISION_REQUIRED = ['title', 'body'] as const;
 /** A translation's: the version of its original it was made from (ADR-0005 of the repository). */
 const TRANSLATED_FROM = { translatedFrom: UUID } as const;
 
-interface RevisionBody {
+interface RevisionBody extends Partial<PageTexts> {
   title: string;
   description?: string | null;
   /** Under the title, unless it says not. */
@@ -137,7 +120,8 @@ interface RevisionBody {
   authorship?: Authorship;
   /** The same, a translation's. */
   translatedFrom?: string;
-  doubt?: (Pick<Doubt, 'answer'> & Partial<Doubt>) | null;
+  /** Its section's theme; none, where it isn't said. */
+  themeId?: string | null;
 }
 
 /** Every page a menu links to, once each. */
@@ -190,34 +174,18 @@ const optional = (value: string | null | undefined): string | null => {
   return trimmed === '' ? null : trimmed;
 };
 
-/** A doubt's own fields to save, once its texts pass (content spec §3d). */
-const doubtOf = (given: RevisionBody['doubt']): Doubt | null => {
-  if (!given) {
-    return null;
-  }
-  const { themeId = null, theme = '' } = given;
-  if (themeId === null && theme.trim() === '') {
-    throw new Refusal(400, 'invalid', { field: 'doubt' });
-  }
-  const doubt = {
-    theme,
-    themeId,
+/** What a page says besides its body, to save once its texts pass (content spec §3d). */
+const textsOf = (given: RevisionBody): PageTexts => {
+  const texts = {
     claim: optional(given.claim),
-    answer: given.answer.trim(),
+    answer: optional(given.answer),
     sources: optional(given.sources),
     keywords: optional(given.keywords),
   };
-  for (const [field, problems] of Object.entries(doubtProblems(doubt))) {
+  for (const [field, problems] of Object.entries(textProblems(texts))) {
     throw new Refusal(400, 'invalidBody', { field, problems });
   }
-  return doubt;
-};
-
-/** A doubt is saved under a theme there is: someone may have removed it since. */
-const themeThere = async (trx: Transaction<DB>, { doubt }: RevisionToSave): Promise<void> => {
-  if (doubt?.themeId && !(await isTheme(trx, doubt.themeId))) {
-    throw new Refusal(409, 'themeGone');
-  }
+  return texts;
 };
 
 /** The revision to save, once its body and day pass; refused otherwise, before the database is reached. */
@@ -240,7 +208,8 @@ const revisionOf = (body: RevisionBody): RevisionToSave => {
     cover: body.cover,
     authorship: body.authorship,
     translatedFrom: body.translatedFrom,
-    doubt: doubtOf(body.doubt),
+    themeId: body.themeId ?? null,
+    ...textsOf(body),
   };
 };
 
@@ -279,7 +248,7 @@ export const contentRoutes =
       ),
     );
 
-    scope.post<{ Body: RevisionBody & { kind: ContentKind; path: string } }>(
+    scope.post<{ Body: RevisionBody & { path: string } }>(
       '/content',
       {
         ...guarded,
@@ -287,11 +256,10 @@ export const contentRoutes =
           body: {
             type: 'object',
             properties: {
-              kind: { type: 'string', enum: [...CONTENT_KINDS] },
               path: { type: 'string', maxLength: 200, pattern: CONTENT_PATH },
               ...REVISION_PROPERTIES,
             },
-            required: ['kind', 'path', ...REVISION_REQUIRED],
+            required: ['path', ...REVISION_REQUIRED],
             additionalProperties: false,
           },
         },
@@ -299,10 +267,9 @@ export const contentRoutes =
       async (request, reply) =>
         signedIn(request, reply, async (db, actor) => {
           const revision = revisionOf(request.body);
-          const created = await content(db, actor, async (trx) => {
-            await themeThere(trx, revision);
-            return createContent(trx, request.body.kind, request.body.path, revision);
-          });
+          const created = await content(db, actor, (trx) =>
+            createContent(trx, request.body.path, revision),
+          );
           return reply.code(201).send(created);
         }),
     );
@@ -367,10 +334,7 @@ export const contentRoutes =
         signedIn(request, reply, async (db, actor) => {
           const revision = revisionOf(request.body);
           const revisionId = found(
-            await content(db, actor, async (trx) => {
-              await themeThere(trx, revision);
-              return saveRevision(trx, request.params.id, revision);
-            }),
+            await content(db, actor, (trx) => saveRevision(trx, request.params.id, revision)),
           );
           return reply.code(201).send({ revisionId });
         }),
@@ -475,8 +439,7 @@ export const contentRoutes =
             refreshSite?.([
               siteTags.content(moved.from),
               siteTags.content(moved.to),
-              siteTags.index(moved.kind),
-              ...(moved.kind === 'page' ? [siteTags.index('doubt')] : []),
+              siteTags.pages,
               siteTags.translations,
               siteTags.redirects,
               siteTags.navigation,

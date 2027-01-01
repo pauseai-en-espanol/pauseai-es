@@ -170,8 +170,8 @@
   {
     "name": "a page that doesn't show those under it is shared with their covers",
     "file": "../site/src/content/section.ts",
-    "old": "order === undefined\n    ? []",
-    "new": "order === 'nunca'\n    ? []",
+    "old": "shown === undefined\n    ? []\n    : inOrder(pagesUnder(original, pages), shown.order)",
+    "new": "shown?.order === 'nunca'\n    ? []\n    : inOrder(pagesUnder(original, pages), shown?.order ?? '')",
     "cmd": "pnpm exec vitest run src/content/section.spec.ts",
     "cwd": "../site"
   },

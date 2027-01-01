@@ -170,8 +170,8 @@
   {
     "name": "the preview doesn't say how a page was made",
     "file": "apps/web/src/content/PagePreview.tsx",
-    "old": "      made={made}\n      opening",
-    "new": "      opening",
+    "old": "      made={page.authorship ? <Made authorship={page.authorship} words={text.made} /> : null}\n",
+    "new": "",
     "cmd": "pnpm exec vitest run src/content",
     "cwd": "apps/web"
   },

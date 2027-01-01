@@ -50,6 +50,9 @@ export const LAYER_SIDES = ['izquierda', 'derecha', 'arriba', 'abajo'] as const;
 const oneOf = (values: readonly string[]): AttributeRule => ({
   pattern: new RegExp(`^(?:${values.join('|')})$`, 'u'),
 });
+/** How a section shows its pages, by the block's word for it. */
+const SECTION_VIEWS = { tarjetas: 'cards', preguntas: 'questions' } as const;
+export type SectionView = (typeof SECTION_VIEWS)[keyof typeof SECTION_VIEWS];
 /** More, and each is a picture to be loaded. */
 export const MAX_LAYERS = 12;
 
@@ -62,13 +65,18 @@ export const CONTENT_BLOCKS: Readonly<Record<string, BlockRule>> = {
   /** The join form (Global's embed until pauseai-es PLAN Q2 is decided). */
   'formulario-inscripcion': { form: 'leaf', attributes: {} },
   /**
-   * The published pages right under this one's address, as cards: what makes a page a section (content spec §3b).
-   * `orden`, the last part of each one's address (`la-carrera, empleo`), is the order they go in (`inSectionOrder`).
+   * The published pages right under this one's address: what makes a page a section (content spec §3b). `como` is how
+   * they are seen: `tarjetas`, unless it says otherwise, or `preguntas`, which open where they are and are looked
+   * through by theme or by their words (§3d). `orden`, the last part of each one's address (`la-carrera, empleo`), is the
+   * order they go in (`inSectionOrder`).
    */
-  subpaginas: { form: 'leaf', attributes: { orden: { pattern: SECTION_ORDER } } },
+  subpaginas: {
+    form: 'leaf',
+    attributes: { como: oneOf(Object.keys(SECTION_VIEWS)), orden: { pattern: SECTION_ORDER } },
+  },
   /**
-   * The page's published doubts (content spec §3d), to look through by theme or by its words. `temas`, which gave the
-   * themes' order before they were the page's own, is still in the versions of then, and says nothing now.
+   * The same, as questions: how it was written while only doubts were seen so, and in the versions of then. Nor does
+   * `temas`, their themes' order before these were the section's own, say anything now.
    */
   dudas: { form: 'leaf', attributes: { temas: { ...ANY_TEXT, retired: true } } },
   /**
@@ -127,7 +135,7 @@ export const parseContent = (body: string): Root => parser.parse(body);
 
 /**
  * What stops a body from being saved, in the order it's written; none when it's fine. A text that isn't a page's body,
- * a doubt's answer, takes no blocks and no pictures.
+ * a page's short answer, takes no blocks and no pictures.
  */
 export const contentProblems = (body: string, blocks = true): ContentProblem[] => {
   const problems: ContentProblem[] = [];
@@ -310,22 +318,37 @@ export const sectionsIn = (root: Root): Map<object, Section> => {
 /** A body's sections, in order. */
 export const sectionsOf = (body: string): Section[] => [...sectionsIn(parseContent(body)).values()];
 
-/** Whether a body has a block, by its name. */
-export const usesBlock = (body: string, name: string): boolean => {
-  let isThere = false;
-  visit(parseContent(body), (node) => {
-    isThere ||=
-      (node.type === 'containerDirective' || node.type === 'leafDirective') && node.name === name;
-  });
-  return isThere;
+/** How a section shows its pages, and the order it gives them, empty where it gives none. */
+export interface SectionShown {
+  view: SectionView;
+  order: string;
+}
+
+/** What a block says of it; undefined for one that is another thing. */
+export const sectionShownBy = (node: {
+  type: string;
+  name?: string;
+  attributes?: Record<string, string | null | undefined> | null | undefined;
+}): SectionShown | undefined => {
+  if (node.type !== 'leafDirective' || (node.name !== 'subpaginas' && node.name !== 'dudas')) {
+    return undefined;
+  }
+  const { como, orden } = node.attributes ?? {};
+  const view = node.name === 'dudas' || como === 'preguntas' ? 'questions' : 'cards';
+  return { view, order: orden ?? '' };
 };
 
-/**
- * Whether a page is there to look through, a section's or the doubts', rather than to read: the site gives it all the
- * width there is.
- */
-export const isToLookThrough = (body: string): boolean =>
-  usesBlock(body, 'subpaginas') || usesBlock(body, 'dudas');
+/** How a body shows its section's pages; undefined for one that doesn't. */
+export const sectionShownIn = (body: string): SectionShown | undefined => {
+  let shown: SectionShown | undefined;
+  visit(parseContent(body), (node) => {
+    shown ??= sectionShownBy(node);
+  });
+  return shown;
+};
+
+/** Whether a page is there to look through, a section's, rather than to read: the site gives it all the width there is. */
+export const isToLookThrough = (body: string): boolean => sectionShownIn(body) !== undefined;
 
 /**
  * What a page's index names, for whoever reads it to go straight to a part: its main headings, but those within a
@@ -346,6 +369,10 @@ export const indexOf = (body: string): Section[] => {
 /** The last part of an address, a page's name in its section: `empleo` for `/riesgos/empleo`. */
 const nameIn = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 
+/** By their letters: a question's opening mark isn't one. */
+export const byLetters = (a: string, b: string): number =>
+  a.localeCompare(b, 'es', { ignorePunctuation: true });
+
 /**
  * A section's pages as its block orders them (`orden`). One it doesn't name, such as a page written later, goes after
  * those it does; and those, or all where there's no order, by their title.
@@ -359,20 +386,18 @@ export const inSectionOrder = <T extends { path: string; title: string }>(
     const index = names.indexOf(nameIn(path));
     return index === -1 ? names.length : index;
   };
-  return [...pages].sort((a, b) => place(a) - place(b) || a.title.localeCompare(b.title, 'es'));
+  return [...pages].sort((a, b) => place(a) - place(b) || byLetters(a.title, b.title));
 };
 
-/** The order a body shows its section's pages in, empty where it says none; undefined for one that doesn't show them. */
-export const sectionOrderIn = (body: string): string | undefined => {
-  let order: string | undefined;
-  visit(parseContent(body), (node) => {
-    if (node.type === 'leafDirective' && node.name === 'subpaginas') {
-      order ??= node.attributes?.orden ?? '';
-    }
-  });
-  return order;
-};
+/** The order that puts a section's pages as these are. */
+export const orderOf = (pages: readonly { path: string }[]): string =>
+  pages.map(({ path }) => nameIn(path)).join(', ');
 
-/** The block that shows a section's pages in this order, as it's written in the body. */
-export const sectionBlock = (pages: readonly { path: string }[]): string =>
-  `::subpaginas{orden="${pages.map(({ path }) => nameIn(path)).join(', ')}"}`;
+/** The block that shows a section's pages so, as it's written in the body. */
+export const sectionBlock = ({ view, order }: SectionShown): string => {
+  const says = [
+    view === 'questions' ? 'como="preguntas"' : '',
+    order === '' ? '' : `orden="${order}"`,
+  ].filter((one) => one !== '');
+  return says.length === 0 ? '::subpaginas' : `::subpaginas{${says.join(' ')}}`;
+};

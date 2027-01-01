@@ -8,7 +8,7 @@ import { Fragment } from 'react';
 import type { ContentSummary } from '@/content/types';
 
 import { ContentOnly, ContentUnavailable } from '@/content/ContentOnly';
-import { getContentList, getGoneLinks, getTranslations } from '@/content/data';
+import { getContentList, getGoneLinks, getSections, getTranslations } from '@/content/data';
 import { ItemCells } from '@/content/ItemCells';
 import { LanguagesCell } from '@/content/Languages';
 import { pageTree } from '@/content/page-tree';
@@ -25,21 +25,21 @@ const t = getTranslator();
 
 export const metadata: Metadata = { title: t('content.title') };
 
-/** How many doubts a page has, and how many of them the site doesn't show as they are now. */
-const doubtsOf = (doubts: readonly ContentSummary[]): string => {
-  const pending = doubts.filter((one) => !one.published || !one.publishedIsDraft).length;
+/** How many questions a section has, and how many of them the site doesn't show as they are now. */
+const questionsOf = (questions: readonly ContentSummary[]): string => {
+  const pending = questions.filter((one) => !one.published || !one.publishedIsDraft).length;
   return [
-    doubts.length === 1
-      ? t('content.doubtsOne')
-      : t('content.doubtsMany', { count: doubts.length }),
-    ...(pending === 0 ? [] : [t('content.doubtsPending', { pending })]),
+    questions.length === 1
+      ? t('content.questionsOne')
+      : t('content.questionsMany', { count: questions.length }),
+    ...(pending === 0 ? [] : [t('content.questionsPending', { pending })]),
   ].join(', ');
 };
 
 /**
  * Páginas (content spec, step C2): every page by its address, each under the one it hangs from, with what the site
- * shows of it. A page's doubts are on its own screen (§3d); one that no page shows is here. Redacción and Publicación;
- * anyone else learns whom to ask.
+ * shows of it. A section's questions are on its own screen (§3d). Redacción and Publicación; anyone else learns whom to
+ * ask.
  */
 const ContentPage = async () => {
   const me = await requireStaff();
@@ -50,10 +50,11 @@ const ContentPage = async () => {
       </AppShell>
     );
   }
-  const [items, gone, translations] = await Promise.all([
+  const [items, gone, translations, read] = await Promise.all([
     getContentList(),
     getGoneLinks(),
     getTranslations(),
+    getSections(),
   ]);
   if (isUnavailable(items)) {
     return (
@@ -63,9 +64,17 @@ const ContentPage = async () => {
     );
   }
   const goneCount = isUnavailable(gone) ? 0 : gone.links.length;
-  const pages = items.filter(({ doubtPageId }) => doubtPageId === null);
+  const ofQuestions = new Map(
+    (isUnavailable(read) ? [] : read.sections)
+      .filter(({ view }) => view === 'questions')
+      .map(({ id, path }) => [path, id]),
+  );
+  /** The section a page is listed in, which shows it as a question. */
+  const listedIn = ({ path }: ContentSummary) =>
+    ofQuestions.get(path.slice(0, path.lastIndexOf('/')));
+  const pages = items.filter((item) => listedIn(item) === undefined);
+  const questions = Map.groupBy(items, listedIn);
   const behind = [...translations.values()].flat().filter(({ isBehind }) => isBehind);
-  const doubts = Map.groupBy(items, ({ doubtPageId }) => doubtPageId);
   return (
     <AppShell me={me}>
       <h1 className={styles.h1}>{t('content.title')}</h1>
@@ -125,11 +134,14 @@ const ContentPage = async () => {
                     <Link href={`/contenido/${item.id}`} className={styles.link}>
                       {item.title}
                     </Link>
-                    {doubts.has(item.id) ? (
+                    {questions.has(item.id) ? (
                       <>
                         {' · '}
-                        <Link href={`/contenido/${item.id}#dudas`} className={content.doubtsLink}>
-                          {doubtsOf(doubts.get(item.id) ?? [])}
+                        <Link
+                          href={`/contenido/${item.id}#paginas`}
+                          className={content.questionsLink}
+                        >
+                          {questionsOf(questions.get(item.id) ?? [])}
                         </Link>
                       </>
                     ) : null}

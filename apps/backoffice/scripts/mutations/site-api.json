@@ -26,16 +26,16 @@
   {
     "name": "any kind is indexed",
     "file": "apps/api/src/site/routes.ts",
-    "old": "properties: { kind: { type: 'string', enum: CONTENT_KINDS } },",
-    "new": "properties: { kind: { type: 'string' } },",
+    "old": "{ type: 'string', enum: KINDS_BEFORE }",
+    "new": "{ type: 'string' }",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
   },
   {
     "name": "a read takes fields the site never sends",
     "file": "apps/api/src/site/routes.ts",
-    "old": "            required: ['path'],\n            additionalProperties: false,",
-    "new": "            required: ['path'],",
+    "old": "required: ['path'],\n          additionalProperties: false,",
+    "new": "required: ['path'],",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
   },
@@ -56,10 +56,10 @@
     "cwd": "apps/api"
   },
   {
-    "name": "the site's index isn't refreshed",
+    "name": "the site's list of pages isn't refreshed",
     "file": "apps/api/src/content/routes.ts",
-    "old": "  siteTags.content(item.path),\n  siteTags.index(item.kind),\n",
-    "new": "  siteTags.content(item.path),\n",
+    "old": "  siteTags.content(path),\n  siteTags.pages,\n",
+    "new": "  siteTags.content(path),\n",
     "cmd": "pnpm exec vitest run -c vitest.db.config.ts tests/content-api.spec.ts",
     "cwd": "apps/api"
   },

@@ -15,13 +15,12 @@ import {
   getSiteAround,
   getTranslations,
 } from '@/content/data';
-import { themeIn } from '@/content/doubt-draft';
 import { Languages } from '@/content/Languages';
 import { MoveForm } from '@/content/MoveForm';
 import { navigationText } from '@/content/navigation-text';
-import { PageDoubts } from '@/content/PageDoubts';
 import { PublishButtons } from '@/content/PublishButtons';
 import { canPublish, canWriteContent } from '@/content/roles';
+import { SectionList } from '@/content/SectionList';
 import * as content from '@/content/styles';
 import { contentText } from '@/content/text';
 import { wordChanges } from '@/content/translation';
@@ -42,9 +41,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const raw = (key: Parameters<typeof t.raw>[0]) => String(t.raw(key));
 
 /**
- * A page (content spec, step C2) or a doubt (§3d): what the site shows of it and, for Publicación and admins, publishing
- * and withdrawing, and moving it to another address (C3c); the editor, whose save is a new revision; and every
- * revision, the latest first, each to read and, for Publicación and admins, to publish again. One in Spanish has its
+ * A page (content spec, step C2): what the site shows of it and, for Publicación and admins, publishing and withdrawing,
+ * and moving it to another address (C3c); its pages and its themes, a section's (§3d); the editor, whose save is a new
+ * revision; and every revision, the latest first, each to read and, for Publicación and admins, to publish again. One in Spanish has its
  * languages; a translation, what it translates.
  */
 const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) => {
@@ -83,9 +82,10 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
       </AppShell>
     );
   }
-  // The page that shows it, a doubt's; and the doubts it shows, a page's.
-  const showing = themeIn(around.doubtPages, item.draft.doubt?.themeId ?? null)?.page;
-  const shows = around.doubtPages.find((page) => page.id === item.id);
+  // The section that lists it, as a question; and the one it is.
+  const above = item.path.slice(0, item.path.lastIndexOf('/'));
+  const showing = around.sections.find(({ path, view }) => path === above && view === 'questions');
+  const section = around.sections.find((one) => one.id === item.id);
   const text = contentText(t);
   const publisher = canPublish(me);
   const draftShown = item.publishedRevisionId === item.draft.id;
@@ -118,7 +118,7 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
               ← {original.current.title}
             </Link>
           ) : showing ? (
-            <Link href={`/contenido/${showing.id}#dudas`} className={styles.link}>
+            <Link href={`/contenido/${showing.id}#paginas`} className={styles.link}>
               ← {showing.title}
             </Link>
           ) : (
@@ -166,13 +166,11 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
           )}
         </section>
 
-        {original || item.kind === 'article' ? null : (
-          <Languages id={item.id} translations={item.translations} />
-        )}
+        {original ? null : <Languages id={item.id} translations={item.translations} />}
 
-        {shows ? (
-          <PageDoubts
-            page={shows}
+        {section ? (
+          <SectionList
+            section={section}
             items={items}
             translations={translations}
             canChange={publisher}
@@ -184,7 +182,6 @@ const ContentItemPage = async ({ params }: { params: Promise<{ id: string }> }) 
             {fill(raw('content.editor.editTitle'), { title: item.draft.title })}
           </h2>
           <ContentEditor
-            kind={item.kind}
             item={{ id: item.id, path: item.path, draft: item.draft }}
             against={against}
             translation={

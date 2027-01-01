@@ -27,18 +27,9 @@ import {
   updateTranslation,
 } from './translate.js';
 
-/** What a page or a doubt says, without who signs it nor what isn't words. */
-const textsOf = ({ title, description, body, doubt }: Revision): Texts => ({
-  title,
-  description: description ?? '',
-  body,
-  ...(doubt && {
-    claim: doubt.claim ?? '',
-    answer: doubt.answer ?? '',
-    sources: doubt.sources ?? '',
-    keywords: doubt.keywords ?? '',
-  }),
-});
+/** What a page says, without who signs it nor what isn't words. */
+const textsOf = (version: Revision): Texts =>
+  Object.fromEntries(TEXT_FIELDS.map((field) => [field, version[field] ?? '']));
 
 const PLACES: Record<TextUnit['place'], string> = {
   menu: 'the menu',
@@ -56,7 +47,7 @@ const LANGUAGE = { type: 'string', enum: TRANSLATION_LANGUAGES } as const;
 const MOST_TEXTS = 1000;
 
 /**
- * «Traducir con IA» (ADR-0009): whoever writes the site's pages asks for a page, a doubt or some of the site's short
+ * «Traducir con IA» (ADR-0009): whoever writes the site's pages asks for a page or some of the site's short
  * texts in another language, and gets the words to read, correct and save, or not. It saves nothing.
  */
 export const translatingRoutes =
@@ -138,7 +129,6 @@ export const translatingRoutes =
               .select('id')
               .where('id', '=', originalId)
               .where('translation_of', 'is', null)
-              .where('kind', '<>', 'article')
               .executeTakeFirst();
             const version = async (id: string) =>
               textsOf(found(item && (await getRevision(trx, originalId, id))));

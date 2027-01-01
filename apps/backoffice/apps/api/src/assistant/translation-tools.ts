@@ -3,8 +3,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { Transaction } from 'kysely';
 
 import { contentProblems, partsChanged } from '@backoffice/domain/content';
-import { doubtProblems } from '@backoffice/domain/doubts';
 import { TRANSLATION_LANGUAGES, type TranslationLanguage } from '@backoffice/domain/languages';
+import { textProblems } from '@backoffice/domain/section-pages';
 import { z } from 'zod';
 
 import {
@@ -26,7 +26,7 @@ import { describeProblems } from './problems.js';
 
 /**
  * The writing assistant's tools for the site's other languages (ADR-0008, amended 2026-12-31; ADR-0005 of the
- * repository, point 5): a page's or a doubt's translation, read beside its Spanish and saved as a draft, and the site's
+ * repository, point 5): a page's translation, read beside its Spanish and saved as a draft, and the site's
  * short texts. Nothing here publishes, and the database's policies say so too.
  */
 
@@ -37,7 +37,7 @@ const ORIGINAL = z
   .string()
   .max(200)
   .regex(new RegExp(CONTENT_PATH, 'u'))
-  .describe('The address of the page or doubt in Spanish, as list_pages gives it.');
+  .describe('The address of the page in Spanish, as list_pages gives it.');
 
 const NEXT_DRAFT = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
@@ -72,16 +72,15 @@ const translationOf = async (
   return there && (await getContent(trx, there.id));
 };
 
-const wordsOf = ({ title, description, doubt }: Revision) => ({
-  title,
-  ...(doubt === null
-    ? { description }
-    : {
-        claim: doubt.claim,
-        answer: doubt.answer,
-        sources: doubt.sources,
-        keywords: doubt.keywords,
-      }),
+/** What a page says besides its body that is words, by the tools' names for it. */
+const WORDS = ['description', 'claim', 'answer', 'sources', 'keywords'] as const;
+
+/** Those it has. */
+const wordsOf = (version: Revision) => ({
+  title: version.title,
+  ...Object.fromEntries(
+    WORDS.flatMap((field) => (version[field] === null ? [] : [[field, version[field]]])),
+  ),
 });
 
 const part = (name: string, body: string): string => `<${name}>\n${body}\n</${name}>`;
@@ -98,7 +97,7 @@ export const registerTranslationTools = (
     'read_translation',
     {
       description:
-        'Reads a page or a doubt in Spanish beside its translation to a language, to translate it or bring it up to ' +
+        'Reads a page in Spanish beside its translation to a language, to translate it or bring it up to ' +
         'date with save_translation: its words in Spanish as they are to be translated ("spanish", and its whole body ' +
         'after), its translation if there is one, whether that says what the Spanish says now ("up_to_date") and, ' +
         'where it doesn’t, the Spanish it was made from, to see what changed. "language_notes" says how the site is ' +
@@ -116,7 +115,6 @@ export const registerTranslationTools = (
           data({
             path,
             language,
-            kind: item.kind,
             original_revision: current.id,
             spanish: wordsOf(current),
             translation:
@@ -152,9 +150,9 @@ export const registerTranslationTools = (
     'save_translation',
     {
       description:
-        'Saves a page’s or a doubt’s translation as a draft: a new one, or the next version of the one there is, made ' +
+        'Saves a page’s translation as a draft: a new one, or the next version of the one there is, made ' +
         'from the Spanish read_translation gave you. Visitors don’t see it until a person publishes it. It replaces ' +
-        'all of its words, so send them all. Say what the Spanish says, no more and no less. The body keeps every ' +
+        'all of its words, so send all that "spanish" has. Say what the Spanish says, no more and no less. The body keeps every ' +
         'heading at its level, every link, image and block, and their addresses in Spanish as they are: the site leads ' +
         'each reader to the translation where there is one. In a block, only titulo, fuente and descripcion are ' +
         'translated. To bring one up to date, change only what changed in Spanish: the rest may be people’s own words. ' +
@@ -174,32 +172,32 @@ export const registerTranslationTools = (
               '"/eu/arriskuak/enplegua", under its section’s own translation if it has one. Leave it out for one there ' +
               'is: you can’t change it.',
           ),
-        title: z.string().trim().min(1).max(200).describe('Its title or, a doubt’s, its question.'),
-        description: z
-          .string()
-          .trim()
-          .max(300)
-          .optional()
-          .describe('A page’s, if it has one in Spanish.'),
+        title: z.string().trim().min(1).max(200).describe('Its title.'),
+        description: z.string().trim().max(300).optional().describe('If it has one in Spanish.'),
         claim: z
           .string()
           .trim()
           .max(200)
           .optional()
-          .describe('A doubt’s: how it’s usually said, if it has it in Spanish.'),
-        answer: z.string().trim().max(3000).optional().describe('A doubt’s short answer.'),
+          .describe('How what it answers is usually said, if it has it in Spanish.'),
+        answer: z
+          .string()
+          .trim()
+          .max(3000)
+          .optional()
+          .describe('Its short answer, if it has one in Spanish.'),
         sources: z
           .string()
           .trim()
           .max(5000)
           .optional()
-          .describe('A doubt’s, if it has them: the titles of works stay in their language.'),
+          .describe('If it has them: the titles of works stay in their language.'),
         keywords: z
           .string()
           .trim()
           .max(300)
           .optional()
-          .describe('A doubt’s: the words people would look for it with in that language.'),
+          .describe('If it has them: the words people would look for it with in that language.'),
         body: z.string().max(200_000).describe('The whole body. Empty if it is in Spanish.'),
         original_revision: z
           .uuid()
@@ -226,19 +224,25 @@ export const registerTranslationTools = (
               'read_translation.',
           );
         }
-        const doubt = current.doubt && {
-          theme: current.doubt.theme,
-          themeId: current.doubt.themeId,
+        const texts = {
+          description: given(words.description),
           claim: given(words.claim),
-          answer: words.answer ?? '',
+          answer: given(words.answer),
           sources: given(words.sources),
           keywords: given(words.keywords),
         };
-        if (doubt?.answer === '') {
-          refuse('a doubt has its short answer.');
+        // The words it's looked for with are each language's own.
+        const same = WORDS.filter((field) => field !== 'keywords');
+        const lacks = same.filter((field) => current[field] !== null && texts[field] === null);
+        const extra = same.filter((field) => current[field] === null && texts[field] !== null);
+        if (lacks.length > 0) {
+          refuse(`it has no ${lacks.join(', ')}, and the Spanish does. Send all of its words.`);
+        }
+        if (extra.length > 0) {
+          refuse(`the Spanish has no ${extra.join(', ')}. Leave that out.`);
         }
         const wrong = Object.entries({
-          ...(doubt ? doubtProblems(doubt) : {}),
+          ...textProblems(texts),
           body: contentProblems(words.body),
         }).filter(([, problems]) => problems.length > 0);
         if (wrong.length > 0) {
@@ -272,14 +276,14 @@ export const registerTranslationTools = (
         }
         const revision: RevisionToSave & { translatedFrom: string } = {
           title: words.title,
-          description: doubt ? null : given(words.description),
+          ...texts,
           descriptionShown: current.descriptionShown,
           body: words.body,
           happenedOn: null,
           byline: null,
           cover: null,
           authorship: { written: current.authorship.written, translated: 'ai' },
-          doubt,
+          themeId: null,
           translatedFrom: current.id,
         };
         const kept = translation
@@ -287,8 +291,8 @@ export const registerTranslationTools = (
           : await createTranslation(trx, item.id, language, address ?? '', revision);
         const differs = [
           ['body', current.body, words.body],
-          ['answer', current.doubt?.answer, words.answer],
-          ['sources', current.doubt?.sources, words.sources],
+          ['answer', current.answer, words.answer],
+          ['sources', current.sources, words.sources],
         ].flatMap(([field, before, now]) => {
           const { missing, added } = partsChanged(before ?? '', now ?? '');
           return [
@@ -313,7 +317,7 @@ export const registerTranslationTools = (
     {
       description:
         'Lists what the site says besides its pages, with its translation to a language: the menu, the footer, the ' +
-        'home page, the themes of the doubts and what is seen in the images. Each has its words in Spanish, where it ' +
+        'home page, the sections’ themes and what is seen in the images. Each has its words in Spanish, where it ' +
         'is, its translation as it was last saved ("draft", null for none) and whether visitors see that already. ' +
         'Notices and the names of the feeds aren’t here: a person translates them.',
       inputSchema: z.object({ language: LANGUAGE }),

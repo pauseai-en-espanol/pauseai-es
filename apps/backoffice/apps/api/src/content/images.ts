@@ -2,7 +2,7 @@ import type { DB } from '@backoffice/db/generated/db';
 import type { ImageCredit, SiteImage } from '@backoffice/domain/images';
 import type { Transaction } from 'kysely';
 
-import { type SiteKind, siteTags } from '@backoffice/domain/site';
+import { siteTags } from '@backoffice/domain/site';
 import { sql } from 'kysely';
 
 /**
@@ -115,8 +115,8 @@ export const removeImage = async (trx: Transaction<DB>, id: string): Promise<boo
 /** What the site shows with a picture in it, by the names of its reads: what to drop when its words change. */
 export const shownWith = async (trx: Transaction<DB>, id: string): Promise<string[]> => {
   const named = `imagen:${id}`;
-  const { rows: pages } = await sql<{ path: string; kind: SiteKind; covered: boolean }>`
-    SELECT i.path, i.kind, r.cover_image IS NOT DISTINCT FROM ${id}::uuid AS covered FROM app.content_items i
+  const { rows: pages } = await sql<{ path: string; covered: boolean }>`
+    SELECT i.path, r.cover_image IS NOT DISTINCT FROM ${id}::uuid AS covered FROM app.content_items i
       JOIN app.content_publications p ON p.item_id = i.id
       JOIN app.content_revisions r ON r.id = p.published_revision_id
      WHERE strpos(r.body, ${named}) > 0 OR r.cover_image = ${id}::uuid`.execute(trx);
@@ -125,13 +125,8 @@ export const shownWith = async (trx: Transaction<DB>, id: string): Promise<strin
                     WHERE strpos(r.document::text, ${named}) > 0) AS shown`.execute(trx);
   return [
     ...pages.map(({ path }) => siteTags.content(path)),
-    // The cards that lead to a page have its cover, which the index says.
-    ...new Set(
-      // A translation's cover is its original's.
-      pages.flatMap(({ kind, covered }) =>
-        covered ? [siteTags.index(kind), siteTags.translations] : [],
-      ),
-    ),
+    // The cards that lead to a page have its cover, which the list says. A translation's is its original's.
+    ...(pages.some(({ covered }) => covered) ? [siteTags.pages, siteTags.translations] : []),
     ...(home[0]?.shown === true ? [siteTags.home] : []),
   ];
 };

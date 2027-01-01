@@ -1,6 +1,8 @@
 import type { PageCover } from '@backoffice/domain/images';
 import type { ReactNode } from 'react';
 
+import { byTheme } from '@backoffice/domain/section-pages';
+
 import type { ImageSource } from './images.js';
 
 import { css, cx } from '../styled-system/css/index.js';
@@ -80,6 +82,7 @@ const styles = {
     _after: { content: '""', position: 'absolute', inset: '0' },
   }),
   description: css({ mt: '3', color: 'muted' }),
+  theme: css({ mt: '10', fontSize: '1.45rem', lineHeight: '1.2', '& + [data-block]': { mt: '4' } }),
 };
 
 export interface CardPage {
@@ -90,6 +93,15 @@ export interface CardPage {
   language?: string;
   /** Its picture, and the point of it that stays in sight. */
   cover?: (ImageSource & Pick<PageCover, 'x' | 'y'>) | null;
+}
+
+/** One in a section, under one of its themes or none. */
+export interface SectionCard extends CardPage {
+  theme: string | null;
+  /** Its theme's place among the section's. */
+  position: number | null;
+  /** The language its theme is in, where it isn't the one it's shown among. */
+  themeLanguage?: string;
 }
 
 /** A page's cover over its words, or the brand's mark for one without beside others that have it. */
@@ -116,25 +128,35 @@ const Cover = ({ cover, sizes }: { cover: CardPage['cover']; sizes: string }) =>
   </div>
 );
 
-/** The pages of a section, as numbered cards in the order given (content spec §4, `subpaginas`). */
-export const SiteCards = <T extends CardPage>({
-  pages,
-  level = 2,
-  narrow = false,
-  link,
-  after,
-}: {
-  pages: readonly T[];
-  /** Their titles' level. */
+interface Drawn<T> {
+  /** The level of the title they're under: theirs is one below, or two where a theme's name is between. */
   level?: Level;
   narrow?: boolean;
   /** A card's title, which leads to its page. */
   link: (page: T, className: string) => ReactNode;
   /** What a card ends with. Nothing on the site. */
   after?: (page: T, index: number) => ReactNode;
+}
+
+/** Pages as numbered cards, in the order given. */
+const Cards = <T extends CardPage>({
+  pages,
+  from = 0,
+  hasCovers,
+  isUnderTheme = false,
+  level = 1,
+  narrow = false,
+  link,
+  after,
+}: Drawn<T> & {
+  pages: readonly T[];
+  /** Whether their theme's name is over them: their titles are then under it. */
+  isUnderTheme?: boolean;
+  /** How many go before them. */
+  from?: number;
+  hasCovers: boolean;
 }) => {
   const isOfThrees = pages.length % 3 === 0;
-  const hasCovers = pages.some(({ cover }) => cover);
   const sizes = narrow
     ? '24rem'
     : isOfThrees
@@ -150,16 +172,56 @@ export const SiteCards = <T extends CardPage>({
           {hasCovers ? <Cover cover={page.cover} sizes={sizes} /> : null}
           <div className={styles.words}>
             <p className={look.cardLabel} aria-hidden>
-              {String(index + 1).padStart(2, '0')}
+              {String(from + index + 1).padStart(2, '0')}
             </p>
-            <Heading level={level} className={cx(look.title, styles.title)}>
+            <Heading
+              level={level}
+              below={isUnderTheme ? 2 : 1}
+              className={cx(look.title, styles.title)}
+            >
               {link(page, styles.link)}
             </Heading>
             {page.description ? <p className={styles.description}>{page.description}</p> : null}
-            {after?.(page, index)}
+            {after?.(page, from + index)}
           </div>
         </li>
       ))}
     </ul>
   );
+};
+
+/**
+ * The pages of a section, as numbered cards in the order given (content spec §4, `subpaginas`); under its themes' names,
+ * each theme's together, where it has them.
+ */
+export const SiteCards = <T extends SectionCard>({
+  pages,
+  level = 1,
+  other,
+  ...drawn
+}: Drawn<T> & {
+  pages: readonly T[];
+  /** What those under no theme are, where others have one. */
+  other: string;
+}) => {
+  const groups = byTheme(pages);
+  const hasCovers = pages.some(({ cover }) => cover);
+  if (groups.every(({ theme }) => theme === null)) {
+    return <Cards pages={pages} level={level} hasCovers={hasCovers} {...drawn} />;
+  }
+  return groups.map(({ theme, pages: own }, index) => (
+    <section key={theme ?? ''}>
+      <Heading level={level} below={1} className={cx(look.title, styles.theme)}>
+        <span lang={own[0]?.themeLanguage}>{theme ?? other}</span>
+      </Heading>
+      <Cards
+        pages={own}
+        from={groups.slice(0, index).reduce((sum, group) => sum + group.pages.length, 0)}
+        level={level}
+        isUnderTheme
+        hasCovers={hasCovers}
+        {...drawn}
+      />
+    </section>
+  ));
 };

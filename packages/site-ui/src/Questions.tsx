@@ -1,9 +1,9 @@
 'use client';
 
-import type { ShownDoubt } from '@backoffice/domain/doubts';
+import type { SectionPage } from '@backoffice/domain/section-pages';
 import type { ReactNode } from 'react';
 
-import { byTheme, searchDoubts } from '@backoffice/domain/doubts';
+import { byTheme, searchQuestions } from '@backoffice/domain/section-pages';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { css, cx } from '../styled-system/css/index.js';
@@ -95,13 +95,13 @@ const styles = {
   link: css({ mt: '3' }),
 };
 
-/** A doubt as it's listed: what it says, for the search, and what is drawn of it. */
-export interface ListedDoubt extends Omit<ShownDoubt, 'hasMore' | 'page'> {
-  /** The short answer, drawn. */
+/** A page as it's listed: what it says, for the search, and what is drawn of it. */
+export interface ListedQuestion extends Omit<SectionPage, 'hasMore'> {
+  /** What opens under it, drawn: its short answer. */
   drawn: ReactNode;
   /** The link to its page, with its sources and the rest of its answer. */
   link: ReactNode;
-  /** What its question ends with: on the site, that it's in Spanish where the page isn't. */
+  /** What its title ends with: on the site, that it's in Spanish where the page isn't. */
   mark?: ReactNode;
   /** The language it's in, where it isn't the page's. */
   language?: string;
@@ -109,12 +109,14 @@ export interface ListedDoubt extends Omit<ShownDoubt, 'hasMore' | 'page'> {
   themeLanguage?: string;
 }
 
-export interface DoubtsWords {
+export interface QuestionsWords {
   search: string;
   random: string;
   /** What the themes' buttons are, to a screen reader. */
   themes: string;
   all: string;
+  /** Those under no theme, where others have one. */
+  other: string;
   one: string;
   /** With `{count}`. */
   many: string;
@@ -123,35 +125,39 @@ export interface DoubtsWords {
   claim: string;
 }
 
+/** A theme chosen to be seen alone; `null` in it, those under none. */
+type Chosen = { theme: string | null } | undefined;
+
 /**
- * A page's doubts, to look through (content spec §3d, `dudas`): by theme, by its words, or one at random. Each opens where
- * it is, with its short answer. Without scripts they are all there and open all the same.
+ * A section's pages as questions (content spec §3d, `subpaginas`), to look through: by theme, by their words, or one at
+ * random. They come in the order given, each theme's together. Each opens where it is, with its short answer. Without
+ * scripts they are all there and open all the same.
  */
-export const SiteDoubts = ({
-  doubts,
+export const SiteQuestions = ({
+  questions,
   level = 1,
   words,
 }: {
-  doubts: readonly ListedDoubt[];
-  /** The page's title's level: a question's is one below. */
+  questions: readonly ListedQuestion[];
+  /** The section's title's level: a question's is one below. */
   level?: Level;
-  words: DoubtsWords;
+  words: QuestionsWords;
 }) => {
   const root = useRef<HTMLDivElement>(null);
   const inputId = useId();
   const [query, setQuery] = useState('');
-  const [theme, setTheme] = useState<string>();
+  const [chosen, setChosen] = useState<Chosen>();
   /** The one drawn at random, and which draw it was: the same one may come out again. */
   const [drawn, setDrawn] = useState<{ path: string; turn: number }>();
   const seen = useRef(new Set<string>());
 
-  const groups = byTheme(doubts);
-  const found = searchDoubts(doubts, query);
+  const groups = byTheme(questions);
+  const found = searchQuestions(questions, query);
   const listed =
     found ??
     groups
-      .filter((group) => theme === undefined || group.theme === theme)
-      .flatMap((group) => group.doubts);
+      .filter(({ theme }) => chosen === undefined || theme === chosen.theme)
+      .flatMap(({ pages }) => pages);
 
   // After the list has them all again: the one that came out opens, and the reader is taken to it.
   useEffect(() => {
@@ -169,36 +175,36 @@ export const SiteDoubts = ({
 
   /** Any, but none again until they have all come out. */
   const drawOne = () => {
-    let left = doubts.filter(({ path }) => !seen.current.has(path));
+    let left = questions.filter(({ path }) => !seen.current.has(path));
     if (left.length === 0) {
       seen.current.clear();
-      left = doubts.filter(({ path }) => path !== drawn?.path || doubts.length === 1);
+      left = questions.filter(({ path }) => path !== drawn?.path || questions.length === 1);
     }
     const one = left[Math.floor(Math.random() * left.length)];
     if (one) {
       seen.current.add(one.path);
       setQuery('');
-      setTheme(undefined);
+      setChosen(undefined);
       setDrawn({ path: one.path, turn: (drawn?.turn ?? 0) + 1 });
     }
   };
 
-  const row = (doubt: ListedDoubt) => (
-    <li key={doubt.path} className={styles.row} lang={doubt.language}>
-      <details data-path={doubt.path}>
+  const row = (question: ListedQuestion) => (
+    <li key={question.path} className={styles.row} lang={question.language}>
+      <details data-path={question.path}>
         <summary className={styles.summary}>
           <span>
-            {groups.length < 2 ? null : (
-              <span className={look.cardLabel} lang={doubt.themeLanguage}>
-                {doubt.theme}
+            {groups.length < 2 || question.theme === null ? null : (
+              <span className={look.cardLabel} lang={question.themeLanguage}>
+                {question.theme}
               </span>
             )}
             <Heading level={level} below={1} className={cx(look.title, styles.question)}>
-              {doubt.title}
-              {doubt.mark}
+              {question.title}
+              {question.mark}
             </Heading>
-            {doubt.claim === null ? null : (
-              <span className={styles.claim}>{words.claim.replace('{claim}', doubt.claim)}</span>
+            {question.claim === null ? null : (
+              <span className={styles.claim}>{words.claim.replace('{claim}', question.claim)}</span>
             )}
           </span>
           <span className={styles.mark} data-mark aria-hidden>
@@ -209,8 +215,8 @@ export const SiteDoubts = ({
           </span>
         </summary>
         <div className={styles.answer}>
-          {doubt.drawn}
-          <p className={styles.link}>{doubt.link}</p>
+          {question.drawn}
+          <p className={styles.link}>{question.link}</p>
         </div>
       </details>
     </li>
@@ -237,7 +243,7 @@ export const SiteDoubts = ({
             }}
             onChange={(event) => {
               setQuery(event.target.value);
-              setTheme(undefined);
+              setChosen(undefined);
             }}
           />
           <button type="button" className={styles.random} onClick={drawOne}>
@@ -248,17 +254,17 @@ export const SiteDoubts = ({
           <div className={styles.themes} role="group" aria-label={words.themes}>
             {[undefined, ...groups].map((group) => (
               <button
-                key={group?.theme ?? ''}
+                key={group ? `tema ${group.theme ?? ''}` : ''}
                 type="button"
                 className={styles.theme}
-                lang={group?.doubts[0]?.themeLanguage}
-                aria-pressed={found === undefined && theme === group?.theme}
+                lang={group?.pages[0]?.themeLanguage}
+                aria-pressed={found === undefined && chosen?.theme === group?.theme}
                 onClick={() => {
-                  setTheme(group?.theme);
+                  setChosen(group);
                   setQuery('');
                 }}
               >
-                {group?.theme ?? words.all}
+                {group ? (group.theme ?? words.other) : words.all}
               </button>
             ))}
           </div>

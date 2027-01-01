@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   contentProblems,
   inSectionOrder,
+  isToLookThrough,
   MAX_LAYERS,
+  orderOf,
   partsChanged,
   sectionBlock,
+  sectionShownIn,
 } from './content.js';
 
 const IMAGE = 'imagen:0193b3c2-0000-7000-8000-000000000001';
@@ -242,6 +245,8 @@ describe('a section’s pages (content spec §3b)', () => {
   it('go by their title until they are given an order', () => {
     expect(inSectionOrder([race, news, work], undefined)).toEqual([work, news, race]);
     expect(inSectionOrder([race, news, work], null)).toEqual([work, news, race]);
+    const question = page('/riesgos/una', '¿Europa puede?');
+    expect(inSectionOrder([race, question, news], '')).toEqual([question, news, race]);
   });
 
   it('go in their section’s order, and after them those it doesn’t name', () => {
@@ -257,10 +262,40 @@ describe('a section’s pages (content spec §3b)', () => {
     ]);
   });
 
+  it('are seen as cards unless their block says as questions, or is the one of before', () => {
+    for (const [body, shown] of [
+      ['Texto.\n\n::subpaginas\n\nMás.', { view: 'cards', order: '' }],
+      ['::subpaginas{como="tarjetas" orden="empleo"}', { view: 'cards', order: 'empleo' }],
+      ['::subpaginas{orden="empleo" como="preguntas"}', { view: 'questions', order: 'empleo' }],
+      ['::dudas', { view: 'questions', order: '' }],
+      ['::dudas{temas="Uno, dos"}', { view: 'questions', order: '' }],
+    ] as const) {
+      expect(sectionShownIn(body), body).toEqual(shown);
+      expect(contentProblems(body), body).toEqual([]);
+      expect(isToLookThrough(body), body).toBe(true);
+    }
+    for (const body of ['Texto.', 'Con ::subpaginas dentro.', ':::cita\nUno.\n:::']) {
+      expect(sectionShownIn(body), body).toBeUndefined();
+      expect(isToLookThrough(body), body).toBe(false);
+    }
+    expect(contentProblems('::subpaginas{como="lista"}')).toEqual([
+      { kind: 'blockAttribute', line: 1, name: 'subpaginas', attribute: 'como' },
+    ]);
+  });
+
   it('are written in the block as they are read', () => {
-    const block = sectionBlock([race, news, work]);
-    expect(block).toBe('::subpaginas{orden="la-carrera, noticias-falsas, empleo"}');
-    expect(contentProblems(block)).toEqual([]);
+    const order = orderOf([race, news, work]);
+    expect(order).toBe('la-carrera, noticias-falsas, empleo');
+    for (const [shown, block] of [
+      [{ view: 'cards', order: '' }, '::subpaginas'],
+      [{ view: 'cards', order }, `::subpaginas{orden="${order}"}`],
+      [{ view: 'questions', order: '' }, '::subpaginas{como="preguntas"}'],
+      [{ view: 'questions', order }, `::subpaginas{como="preguntas" orden="${order}"}`],
+    ] as const) {
+      expect(sectionBlock(shown)).toBe(block);
+      expect(contentProblems(block), block).toEqual([]);
+      expect(sectionShownIn(block), block).toEqual(shown);
+    }
   });
 });
 

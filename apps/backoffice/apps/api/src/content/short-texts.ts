@@ -16,9 +16,9 @@ import { sql } from 'kysely';
 
 import type { versionedDocument } from './versions.js';
 
-import { listDoubtPages } from './doubts.js';
 import { home, listFeeds } from './home.js';
 import { Refusal } from './requests.js';
+import { listSections } from './sections.js';
 import { listNotices, navigation } from './surroundings.js';
 
 /**
@@ -130,7 +130,7 @@ export const listShortTexts = async (
       add('notices', [text], { onSite: state === 'shown' });
     }
   }
-  for (const { themes } of await listDoubtPages(trx)) {
+  for (const { themes } of await listSections(trx)) {
     themes.forEach(({ name }) => add('themes', [name]));
   }
   // Only the photos of the home page say what is seen in them: a portrait's name and a newspaper's are beside them.

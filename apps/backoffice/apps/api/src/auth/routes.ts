@@ -15,11 +15,11 @@ import type { PasswordLinks } from './password-links.js';
 import { accountingRoutes } from '../accounting/routes.js';
 import { assistantRoutes } from '../assistant/routes.js';
 import { censusRoutes } from '../census/routes.js';
-import { doubtRoutes } from '../content/doubt-routes.js';
 import { homeRoutes } from '../content/home-routes.js';
 import { imageRoutes } from '../content/image-routes.js';
 import { languageRoutes } from '../content/language-routes.js';
 import { contentRoutes } from '../content/routes.js';
+import { sectionRoutes } from '../content/section-routes.js';
 import { publicFetcher } from '../feeds/fetch.js';
 import { mailingsRoutes, type MailingsRoutesOptions } from '../mailings/routes.js';
 import { outreachRoutes } from '../outreach/routes.js';
@@ -508,9 +508,9 @@ export const staffApiRoutes =
       }),
     );
 
-    // The doubts and their pages' themes (content/doubt-routes.ts): the same people.
+    // The sections and their themes (content/section-routes.ts): the same people.
     await scope.register(
-      doubtRoutes({
+      sectionRoutes({
         app,
         staffOrigin,
         actorFor: async (request) => actorOf(await findSession(request)),

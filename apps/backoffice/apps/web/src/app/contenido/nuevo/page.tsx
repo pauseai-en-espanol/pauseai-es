@@ -30,10 +30,10 @@ type Query = Promise<Record<string, string | string[] | undefined>>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
-const titleOf = ({ tipo, idioma }: Awaited<Query>): string =>
+const titleOf = ({ idioma }: Awaited<Query>): string =>
   isTranslationLanguage(idioma)
     ? t('content.translation.newTitle', { language: languageName(t, idioma) })
-    : t(tipo === 'duda' ? 'content.doubts.newTitle' : 'content.editor.newTitle');
+    : t('content.editor.newTitle');
 
 export const generateMetadata = async ({
   searchParams,
@@ -51,7 +51,7 @@ const NewTranslation = async ({ id, language }: { id: string; language: Translat
   if (there) {
     redirect(`/contenido/${there.id}`);
   }
-  if (item.original !== null || item.kind === 'article') {
+  if (item.original !== null) {
     notFound();
   }
   const { publishedRevisionId: shown, draft } = item;
@@ -76,7 +76,6 @@ const NewTranslation = async ({ id, language }: { id: string; language: Translat
         {t('content.translation.newTitle', { language: languageName(t, language) })}
       </h1>
       <ContentEditor
-        kind={item.kind}
         item={null}
         translation={{
           language,
@@ -94,8 +93,8 @@ const NewTranslation = async ({ id, language }: { id: string; language: Translat
 };
 
 /**
- * Something new (content spec, step C2 and §3d), its address and its first revision: a page, or a doubt (`tipo=duda`)
- * from the page that will show it (`pagina`); or the translation of one there is (`traduce`) to a language (`idioma`).
+ * A new page (content spec, step C2), its address and its first revision, in a section where one was chosen (`en`); or
+ * the translation of one there is (`traduce`) to a language (`idioma`).
  */
 const NewContentPage = async ({ searchParams }: { searchParams: Query }) => {
   const me = await requireStaff();
@@ -107,7 +106,7 @@ const NewContentPage = async ({ searchParams }: { searchParams: Query }) => {
     );
   }
   const query = await searchParams;
-  const { tipo, pagina, traduce, idioma } = query;
+  const { en, traduce, idioma } = query;
   if (typeof traduce === 'string') {
     if (!UUID.test(traduce) || !isTranslationLanguage(idioma)) {
       notFound();
@@ -118,7 +117,6 @@ const NewContentPage = async ({ searchParams }: { searchParams: Query }) => {
       </AppShell>
     );
   }
-  const kind = tipo === 'duda' ? 'doubt' : 'page';
   const around = await getSiteAround();
   const back = (
     <p>
@@ -127,24 +125,18 @@ const NewContentPage = async ({ searchParams }: { searchParams: Query }) => {
       </Link>
     </p>
   );
-  const hasThemes = around.doubtPages.some(({ themes }) => themes.length > 0);
   return (
     <AppShell me={me}>
       <Announcer>
         {back}
         <h1 className={styles.h1}>{titleOf(query)}</h1>
-        {kind === 'doubt' && !hasThemes ? (
-          <p className={styles.text}>{t('content.doubts.noPage')}</p>
-        ) : (
-          <ContentEditor
-            kind={kind}
-            item={null}
-            doubtPageId={typeof pagina === 'string' ? pagina : undefined}
-            around={around}
-            text={contentText(t)}
-            siteText={navigationText(t)}
-          />
-        )}
+        <ContentEditor
+          item={null}
+          sectionId={typeof en === 'string' ? en : undefined}
+          around={around}
+          text={contentText(t)}
+          siteText={navigationText(t)}
+        />
       </Announcer>
     </AppShell>
   );

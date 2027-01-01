@@ -1,9 +1,9 @@
 import type { DB } from '@backoffice/db/generated/db';
 import type { Authorship } from '@backoffice/domain/authorship';
-import type { Doubt } from '@backoffice/domain/doubts';
 import type { PageCover } from '@backoffice/domain/images';
 import type { SiteLanguage, TranslationLanguage } from '@backoffice/domain/languages';
 import type { GoneLink, Linked, LinkedSite } from '@backoffice/domain/links';
+import type { PageTexts, UnderTheme } from '@backoffice/domain/section-pages';
 import type { Transaction } from 'kysely';
 
 import { sql } from 'kysely';
@@ -19,15 +19,6 @@ import { linkedOf } from './linked.js';
 export const CONTENT = sql<{
   ok: boolean;
 }>`SELECT private.staff_can('redaccion', 'publicacion') AS ok`;
-
-export const CONTENT_KINDS = ['page', 'article', 'doubt'] as const;
-export type ContentKind = (typeof CONTENT_KINDS)[number];
-
-/** Where an item is on the site and what it is: what a change to it makes the site refresh. */
-export interface SiteItem {
-  path: string;
-  kind: ContentKind;
-}
 
 /** An address of the site, as the database takes it: lower case segments of letters, digits and single hyphens. */
 export const CONTENT_PATH = '^(/[a-z0-9]+(-[a-z0-9]+)*)+$';
@@ -45,7 +36,7 @@ const authorshipOf = (version: string) =>
     `jsonb_build_object('written', ${version}.written_by, 'translated', ${version}.translated_by)`,
   );
 
-export interface RevisionInput {
+export interface RevisionInput extends PageTexts, UnderTheme {
   title: string;
   description: string | null;
   /** Whether the site has its description under its title, or keeps it for search engines and cards. */
@@ -57,15 +48,13 @@ export interface RevisionInput {
   cover: PageCover | null;
   /** How it was written and, where it's a translation, translated (content spec §3e). */
   authorship: Authorship;
-  /** A doubt's own fields (content spec §3d), and null for what isn't one. */
-  doubt: Doubt | null;
 }
 
 /**
- * One to save: where its cover, how it was made or, a translation, which version of its original it was made from isn't
+ * One to save, under a theme by its id, which the database gives its name: where its cover, how it was made or, a translation, which version of its original it was made from isn't
  * said, it keeps what the version before has.
  */
-export type RevisionToSave = Omit<RevisionInput, 'authorship' | 'cover'> & {
+export type RevisionToSave = Omit<RevisionInput, 'authorship' | 'cover' | 'theme'> & {
   cover?: PageCover | null | undefined;
   authorship?: Authorship | undefined;
   translatedFrom?: string | undefined;
@@ -73,7 +62,6 @@ export type RevisionToSave = Omit<RevisionInput, 'authorship' | 'cover'> & {
 
 export interface ContentSummary {
   id: string;
-  kind: ContentKind;
   path: string;
   language: SiteLanguage;
   /** What it translates; null for what is in Spanish. */
@@ -86,9 +74,8 @@ export interface ContentSummary {
   /** The draft's too. */
   cover: PageCover | null;
   authorship: Authorship;
-  /** A doubt's theme, by the name it has now, and the page that shows it; null for what isn't one. */
+  /** The theme of its section it's under, by the name it has now; null for none. */
   theme: string | null;
-  doubtPageId: string | null;
   savedAt: string;
   savedBy: string | null;
   /** Whether the site shows a revision of it, and whether that's the draft. */
@@ -106,9 +93,9 @@ export const listContent = async (
   which = EVERY_ONE,
 ): Promise<ContentSummary[]> => {
   const { rows } = await sql<ContentSummary>`
-    SELECT i.id, i.kind, i.path, i.language, i.translation_of AS "translationOf",
+    SELECT i.id, i.path, i.language, i.translation_of AS "translationOf",
            r.translated_from IS NOT NULL AND private.words_have_changed(r.translated_from) AS "isBehind", r.title, r.description, ${coverOf('r')} AS cover, ${authorshipOf('r')} AS authorship,
-           coalesce(t.name, r.theme) AS theme, t.page_id AS "doubtPageId",
+           t.name AS theme,
            ${instant('r.created_at')} AS "savedAt", s.display_name AS "savedBy",
            p.published_revision_id IS NOT NULL AS published,
            p.published_revision_id IS NOT DISTINCT FROM r.id AS "publishedIsDraft",
@@ -117,7 +104,7 @@ export const listContent = async (
       JOIN LATERAL (
         SELECT * FROM app.content_revisions v WHERE v.item_id = i.id ORDER BY v.created_at DESC, v.id DESC LIMIT 1
       ) r ON true
-      LEFT JOIN app.doubt_themes t ON t.id = r.theme_id
+      LEFT JOIN app.section_themes t ON t.id = r.theme_id AND t.page_id = private.section_of(i)
       LEFT JOIN app.content_publications p ON p.item_id = i.id
       LEFT JOIN app.staff s ON s.user_id = r.created_by
      WHERE ${which}
@@ -125,7 +112,7 @@ export const listContent = async (
   return rows.map((row) => ({ ...row, publishedIsDraft: row.published && row.publishedIsDraft }));
 };
 
-/** Those in Spanish: what the site has pages and doubts of, whatever they are translated to. */
+/** Those in Spanish: the site's pages, whatever they are translated to. */
 export const listOriginals = (trx: Transaction<DB>): Promise<ContentSummary[]> =>
   listContent(trx, sql`i.translation_of IS NULL`);
 
@@ -164,7 +151,6 @@ export interface Original {
 
 export interface ContentItem {
   id: string;
-  kind: ContentKind;
   path: string;
   language: SiteLanguage;
   /** Null for what is in Spanish. */
@@ -184,9 +170,7 @@ export interface ContentItem {
 
 const REVISION_COLUMNS = sql`v.id, v.title, v.description, v.description_shown AS "descriptionShown", v.body, to_json(v.happened_on)#>>'{}' AS "happenedOn",
   v.byline, ${coverOf('v')} AS cover, ${authorshipOf('v')} AS authorship,
-  CASE WHEN v.theme IS NOT NULL THEN jsonb_build_object('theme', coalesce(t.name, v.theme), 'themeId', v.theme_id, 'claim', v.claim,
-                                                        'answer', v.answer, 'sources', v.sources, 'keywords', v.keywords)
-  END AS doubt, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
+  coalesce(t.name, v.theme) AS theme, v.theme_id AS "themeId", v.claim, v.answer, v.sources, v.keywords, ${instant('v.created_at')} AS "savedAt", s.display_name AS "savedBy",
   v.channel IS NOT DISTINCT FROM 'assistant' AS "byAssistant"`;
 
 /** What `version`, a translation's, is of: the item `id`. */
@@ -231,7 +215,7 @@ export const getContent = async (
         translationOf: string | null;
       }
     >`
-      SELECT i.id, i.kind, i.path, i.language, i.translation_of AS "translationOf", ${instant('i.created_at')} AS "createdAt",
+      SELECT i.id, i.path, i.language, i.translation_of AS "translationOf", ${instant('i.created_at')} AS "createdAt",
              p.published_revision_id AS "publishedRevisionId", ${instant('p.published_at')} AS "publishedAt",
              p.scheduled_revision_id AS "scheduledRevisionId", ${instant('p.publish_at')} AS "publishAt"
         FROM app.content_items i
@@ -278,7 +262,7 @@ export const getRevision = async (
     await sql<Revision>`
       SELECT ${REVISION_COLUMNS}
         FROM app.content_revisions v
-        LEFT JOIN app.doubt_themes t ON t.id = v.theme_id
+        LEFT JOIN app.section_themes t ON t.id = v.theme_id
         LEFT JOIN app.staff s ON s.user_id = v.created_by
        WHERE v.item_id = ${itemId} AND v.id = ${revisionId}`.execute(trx)
   ).rows[0];
@@ -323,35 +307,33 @@ const insertRevision = async (
       ...(authorship && { written_by: authorship.written, translated_by: authorship.translated }),
       ...(translatedFrom && { translated_from: translatedFrom }),
       // The database gives it the name its theme has.
-      theme_id: input.doubt?.themeId ?? null,
-      theme: input.doubt?.themeId ? null : (input.doubt?.theme ?? null),
-      claim: input.doubt?.claim ?? null,
-      answer: input.doubt?.answer ?? null,
-      sources: input.doubt?.sources ?? null,
-      keywords: input.doubt?.keywords ?? null,
+      theme_id: input.themeId,
+      claim: input.claim,
+      answer: input.answer,
+      sources: input.sources,
+      keywords: input.keywords,
     })
     .returning('id')
     .executeTakeFirstOrThrow();
   return row.id;
 };
 
-/** A new page or article at `path`, with its first revision: their ids. */
+/** A new page at `path`, with its first revision: their ids. */
 export const createContent = async (
   trx: Transaction<DB>,
-  kind: ContentKind,
   path: string,
   input: RevisionToSave,
 ): Promise<{ id: string; revisionId: string }> => {
   const item = await trx
     .insertInto('app.content_items')
-    .values({ kind, path })
+    .values({ path })
     .returning('id')
     .executeTakeFirstOrThrow();
   return { id: item.id, revisionId: await insertRevision(trx, item.id, input) };
 };
 
 /**
- * A translation of a page or a doubt to a language it hasn't, with its first revision, which says the original's it was
+ * A translation of a page to a language it hasn't, with its first revision, which says the original's it was
  * made from: their ids, or undefined when there's no such item. What isn't words is the original's (migration
  * translations).
  */
@@ -364,7 +346,7 @@ export const createTranslation = async (
 ): Promise<{ id: string; revisionId: string } | undefined> => {
   const original = await trx
     .selectFrom('app.content_items')
-    .select('kind')
+    .select('id')
     .where('id', '=', originalId)
     .executeTakeFirst();
   if (!original) {
@@ -372,7 +354,7 @@ export const createTranslation = async (
   }
   const item = await trx
     .insertInto('app.content_items')
-    .values({ kind: original.kind, path, language, translation_of: originalId })
+    .values({ path, language, translation_of: originalId })
     .returning('id')
     .executeTakeFirstOrThrow();
   return { id: item.id, revisionId: await insertRevision(trx, item.id, input) };
@@ -398,18 +380,18 @@ export const PUBLISH = sql<{
 }>`SELECT private.staff_can('publicacion') AS ok`;
 
 /**
- * Makes the site show `revisionId` of an item (its draft, or an earlier revision to undo a change): the item's address
- * and kind, or undefined when it isn't one of the item's revisions. The database stamps who and when.
+ * Makes the site show `revisionId` of an item (its draft, or an earlier revision to undo a change): the item's address,
+ * or undefined when it isn't one of the item's revisions. The database stamps who and when.
  */
 export const publishRevision = async (
   trx: Transaction<DB>,
   itemId: string,
   revisionId: string,
-): Promise<SiteItem | undefined> => {
+): Promise<string | undefined> => {
   const own = await trx
     .selectFrom('app.content_revisions as v')
     .innerJoin('app.content_items as i', 'i.id', 'v.item_id')
-    .select(['i.path', 'i.kind'])
+    .select('i.path')
     .where('v.item_id', '=', itemId)
     .where('v.id', '=', revisionId)
     .executeTakeFirst();
@@ -423,20 +405,20 @@ export const publishRevision = async (
       conflict.column('item_id').doUpdateSet({ published_revision_id: revisionId }),
     )
     .execute();
-  return own;
+  return own.path;
 };
 
 /**
  * Stops the site showing an item, and drops what was scheduled for it, so nothing brings it back unasked: the item's
- * address and kind, or undefined when there's no such item.
+ * address, or undefined when there's no such item.
  */
 export const withdrawContent = async (
   trx: Transaction<DB>,
   itemId: string,
-): Promise<SiteItem | undefined> => {
+): Promise<string | undefined> => {
   const item = await trx
     .selectFrom('app.content_items')
-    .select(['path', 'kind'])
+    .select('path')
     .where('id', '=', itemId)
     .executeTakeFirst();
   if (!item) {
@@ -447,14 +429,13 @@ export const withdrawContent = async (
     .set({ published_revision_id: null, scheduled_revision_id: null, publish_at: null })
     .where('item_id', '=', itemId)
     .execute();
-  return item;
+  return item.path;
 };
 
-/** An item's move: its address before and after, and its kind. */
+/** An item's move: its address before and after. */
 export interface Move {
   from: string;
   to: string;
-  kind: ContentKind;
 }
 
 /**
@@ -469,7 +450,7 @@ export const moveContent = async (
 ): Promise<Move | undefined> => {
   const item = await trx
     .selectFrom('app.content_items')
-    .select(['path', 'kind'])
+    .select('path')
     .where('id', '=', itemId)
     .executeTakeFirst();
   if (!item) {
@@ -478,7 +459,7 @@ export const moveContent = async (
   if (item.path !== path) {
     await trx.updateTable('app.content_items').set({ path }).where('id', '=', itemId).execute();
   }
-  return { from: item.path, to: path, kind: item.kind };
+  return { from: item.path, to: path };
 };
 
 /** An address the site had, sent on to where its page is now. */
@@ -510,11 +491,11 @@ interface TextsRow {
   shown: (string | null)[] | null;
 }
 
-/** An item's texts, the one with headings first: a page's body, or a doubt's long answer. */
+/** A page's texts, the one with headings first: its body, its short answer and its sources. */
 const textsOf = (version: string) =>
   sql.raw(`jsonb_build_array(${version}.body, ${version}.answer, ${version}.sources)`);
 
-/** A page or a doubt, and what its links say in its draft and in what the site shows, the draft's where it's that. */
+/** A page, and what its links say in its draft and in what the site shows, the draft's where it's that. */
 export interface LinkedItem {
   id: string;
   path: string;
@@ -524,7 +505,7 @@ export interface LinkedItem {
   onSite: Linked | undefined;
 }
 
-/** Every page and doubt with its links, by its address. */
+/** Every page with its links, by its address. */
 export const linkedItems = async (trx: Transaction<DB>): Promise<LinkedItem[]> => {
   const { rows } = await sql<TextsRow>`
     SELECT i.id, i.path, r.title, p.published_revision_id IS NOT NULL AS published,
@@ -566,7 +547,7 @@ export const goneLinks = async (trx: Transaction<DB>): Promise<GoneLink[]> => {
 };
 
 /**
- * What each page and doubt has that a link may lead to, and the links it has (domain links.ts), for whoever writes
+ * What each page has that a link may lead to, and the links it has (domain links.ts), for whoever writes
  * another one to be told of a link that leads nowhere, the site's own or another's.
  */
 export const listLinks = async (trx: Transaction<DB>): Promise<LinkedSite> => ({

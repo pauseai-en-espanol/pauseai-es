@@ -153,9 +153,9 @@ export const ACCOUNTING = {
 export const GONE_LINK = 'https://ejemplo.test/ya-no-esta';
 
 /**
- * The site's content (content spec §3): a page published at its first revision, with a later draft not yet shown,
- * an article never published, and the page's old address redirecting to it. Written by the writer, published and
- * redirected by the publisher, through the staff app.
+ * The site's content (content spec §3): a page published at its first revision, with a later draft not yet shown, a
+ * question under it, a page never published, and the first one's old address redirecting to it. Written by the writer,
+ * published and redirected by the publisher, through the staff app.
  */
 export const CONTENT = {
   page: '0190f8c4-0000-7000-8000-0000000007a1',
@@ -163,18 +163,19 @@ export const CONTENT = {
   pageRevision: '0190f8c4-0000-7000-8000-0000000007b1',
   /** Saved after it, so the page's draft; not shown. */
   pageDraft: '0190f8c4-0000-7000-8000-0000000007b2',
-  article: '0190f8c4-0000-7000-8000-0000000007a2',
-  articleRevision: '0190f8c4-0000-7000-8000-0000000007b3',
-  /** A doubt the site shows, with a later draft. */
-  doubt: '0190f8c4-0000-7000-8000-0000000007a3',
-  doubtRevision: '0190f8c4-0000-7000-8000-0000000007b4',
-  doubtDraft: '0190f8c4-0000-7000-8000-0000000007b5',
-  /** The page's themes: the doubt's, and one that no doubt is under. */
+  /** Never published: signed, as the articles there were. */
+  signed: '0190f8c4-0000-7000-8000-0000000007a2',
+  signedRevision: '0190f8c4-0000-7000-8000-0000000007b3',
+  /** A page right under it, with a short answer and a theme, that the site shows; with a later draft. */
+  question: '0190f8c4-0000-7000-8000-0000000007a3',
+  questionRevision: '0190f8c4-0000-7000-8000-0000000007b4',
+  questionDraft: '0190f8c4-0000-7000-8000-0000000007b5',
+  /** The page's themes: the question's, and one that no page is under. */
   theme: '0190f8c4-0000-7000-8000-000000000831',
   themeToFill: '0190f8c4-0000-7000-8000-000000000832',
   /** The page's old address, sent on to it. */
   redirect: '0190f8c4-0000-7000-8000-0000000007c1',
-  /** The menu the site shows, which leads to the page and to the article, never shown. */
+  /** The menu the site shows, which leads to the page and to the one never shown. */
   navigation: '0190f8c4-0000-7000-8000-0000000007d1',
   /** Saved after it, so the menu's draft; not shown. */
   navigationDraft: '0190f8c4-0000-7000-8000-0000000007d2',
@@ -430,6 +431,10 @@ const loadAccounting = async (client: pg.Client): Promise<void> => {
     }
   };
 
+  /** A day of this January, and none to come while it's still that day or before. */
+  const untilToday = (day: number): string =>
+    `least(make_date(${thisYear}, 1, ${day}), current_date)`;
+
   /** A bank statement of the bank account with one line, as [id, day, cents, description]; matched to `entry`. */
   const statement = async (
     id: string,
@@ -538,23 +543,18 @@ const loadAccounting = async (client: pg.Client): Promise<void> => {
   );
   await statement(
     A.statement,
-    `make_date(${thisYear}, 1, 1)`,
-    `make_date(${thisYear}, 1, 3)`,
+    untilToday(1),
+    untilToday(3),
     [5000, 7000],
-    [
-      A.matchedLine,
-      `make_date(${thisYear}, 1, 3)`,
-      2000,
-      'TRANSFERENCIA DE PERSONA DONANTE DE EJEMPLO',
-    ],
+    [A.matchedLine, untilToday(3), 2000, 'TRANSFERENCIA DE PERSONA DONANTE DE EJEMPLO'],
     A.posted,
   );
   await statement(
     A.openStatement,
-    `make_date(${thisYear}, 1, 4)`,
-    `make_date(${thisYear}, 1, 4)`,
+    untilToday(4),
+    untilToday(4),
     [7000, 5750],
-    [A.openLine, `make_date(${thisYear}, 1, 4)`, -1250, 'RECIBO SUMINISTRO DE EJEMPLO'],
+    [A.openLine, untilToday(4), -1250, 'RECIBO SUMINISTRO DE EJEMPLO'],
   );
   await client.query(
     `INSERT INTO app.budget_lines (id, fiscal_year, account_id, amount_cents)
@@ -580,13 +580,13 @@ const loadContent = async (client: pg.Client): Promise<void> => {
   const C = CONTENT;
   await as(USERS.writer);
   await client.query(
-    `INSERT INTO app.content_items (id, kind, path) VALUES ($1, 'page', '/pagina-de-ejemplo'),
-                                                         ($2, 'article', '/articulos/articulo-de-ejemplo'),
-                                                         ($3, 'doubt', '/dudas/duda-de-ejemplo')`,
-    [C.page, C.article, C.doubt],
+    `INSERT INTO app.content_items (id, path) VALUES ($1, '/pagina-de-ejemplo'),
+                                                   ($2, '/pagina-firmada'),
+                                                   ($3, '/pagina-de-ejemplo/una-pregunta')`,
+    [C.page, C.signed, C.question],
   );
   await client.query(
-    `INSERT INTO app.doubt_themes (id, page_id, name)
+    `INSERT INTO app.section_themes (id, page_id, name)
      VALUES ($1, $3, 'Tema de ejemplo'), ($2, $3, 'Tema sin dudas')`,
     [C.theme, C.themeToFill, C.page],
   );
@@ -596,19 +596,19 @@ const loadContent = async (client: pg.Client): Promise<void> => {
              'Fuente de ejemplo.', 'palabra'),
             ($2, $3, '¿Una duda de ejemplo, corregida?', 'Más de ejemplo.', $4, NULL,
              'Respuesta de ejemplo.', NULL, NULL)`,
-    [C.doubtRevision, C.doubtDraft, C.doubt, C.theme],
+    [C.questionRevision, C.questionDraft, C.question, C.theme],
   );
   await client.query(
     `INSERT INTO app.content_revisions (id, item_id, title, body, happened_on, byline)
      VALUES ($1, $2, 'Página de ejemplo', 'Texto de ejemplo.', NULL, NULL),
             ($3, $2, 'Página de ejemplo, corregida', 'Texto de ejemplo, corregido.', NULL, NULL),
             ($4, $5, 'Artículo de ejemplo', 'Texto del artículo.', current_date - 1, 'Persona de ejemplo')`,
-    [C.pageRevision, C.page, C.pageDraft, C.articleRevision, C.article],
+    [C.pageRevision, C.page, C.pageDraft, C.signedRevision, C.signed],
   );
   await as(USERS.publisher);
   await client.query(
     `INSERT INTO app.content_publications (item_id, published_revision_id) VALUES ($1, $2), ($3, $4)`,
-    [C.page, C.pageRevision, C.doubt, C.doubtRevision],
+    [C.page, C.pageRevision, C.question, C.questionRevision],
   );
   await client.query(
     `INSERT INTO app.redirects (id, from_path, to_path) VALUES ($1, '/pagina-antigua', '/pagina-de-ejemplo')`,
@@ -621,7 +621,7 @@ const loadContent = async (client: pg.Client): Promise<void> => {
                 jsonb_build_object('label', 'Ejemplo', 'page', $3::text),
                 jsonb_build_object('label', 'Sin publicar', 'page', $4::text)))),
             ($2, '{"menu": [], "footer": {"columns": []}, "icons": []}')`,
-    [C.navigation, C.navigationDraft, C.page, C.article],
+    [C.navigation, C.navigationDraft, C.page, C.signed],
   );
   // In the place of the first version, which a migration published (navigation_first_version).
   await client.query(

@@ -1,4 +1,10 @@
-import { parseContent, plainText, sectionsIn } from '@backoffice/domain/content';
+import {
+  parseContent,
+  plainText,
+  type SectionShown,
+  sectionShownBy,
+  sectionsIn,
+} from '@backoffice/domain/content';
 import { imageIdOf } from '@backoffice/domain/images';
 import { Fragment, type ReactNode } from 'react';
 
@@ -61,10 +67,8 @@ export interface BodyDraw {
   video: (href: string, className: string) => ReactNode;
   /** Where a quote comes from. */
   quoteSource: (source: string) => ReactNode;
-  /** A section's pages in the order its block gives; `written` is the body with another block in its place. */
-  subpages: (order: string | null | undefined, written: (block: string) => string) => ReactNode;
-  /** The page's doubts, to look through. */
-  doubts: () => ReactNode;
+  /** A section's pages, as its block shows them; `written` is the body with another block in its place. */
+  section: (shown: SectionShown, written: (block: string) => string) => ReactNode;
   /** A picture of the site's own, by its id; none for one there isn't. */
   image: (id: string) => ImageSource | undefined;
   /** In the place of a picture there isn't, with what was seen in it: nothing on the site. */
@@ -392,16 +396,11 @@ export const SiteBody = ({
     if (node.name === 'formulario-inscripcion') {
       return draw.joinForm();
     }
-    if (node.name === 'dudas') {
-      return draw.doubts();
-    }
-    if (node.name === 'subpaginas') {
+    const shown = sectionShownBy(node);
+    if (shown) {
       const start = node.position?.start.offset ?? 0;
       const end = node.position?.end.offset ?? start;
-      return draw.subpages(
-        node.attributes?.orden,
-        (block) => written.slice(0, start) + block + written.slice(end),
-      );
+      return draw.section(shown, (block) => written.slice(0, start) + block + written.slice(end));
     }
     const id = node.attributes?.youtube ?? '';
     if (node.name === 'video' && YOUTUBE_ID.test(id)) {

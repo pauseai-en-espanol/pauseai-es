@@ -8,7 +8,7 @@ import { read, send, type WriteAnswer } from '@/write';
  * once, and the browser asks for it until it's there. What comes back is for the fields, never saved on its own.
  */
 
-/** What a page or a doubt says, by the editor's fields; empty for what it doesn't have. */
+/** What a page says, by the editor's fields; empty for what it doesn't have. */
 export const TEXT_FIELDS = [
   'title',
   'description',

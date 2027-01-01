@@ -317,7 +317,7 @@ describe('what to look at before publishing a menu', () => {
 });
 
 describe('pageMatches', () => {
-  const doubt: PageOption = {
+  const question: PageOption = {
     id: '0190f8c4-0000-7000-8000-000000000009',
     title: '¿Está todo dicho sobre el año 2030?',
     path: '/dudas/predicciones',
@@ -326,12 +326,12 @@ describe('pageMatches', () => {
 
   it('finds a page by any part of its title or its address, accents and capitals aside', () => {
     for (const query of ['', '  ', 'está', 'ESTA', 'ano 2030', 'dudas/pre', 'predicciones dicho']) {
-      expect(pageMatches(doubt, query), query).toBe(true);
+      expect(pageMatches(question, query), query).toBe(true);
     }
   });
 
   it('leaves out one that lacks any of the words', () => {
-    expect(pageMatches(doubt, 'dicho privacidad')).toBe(false);
+    expect(pageMatches(question, 'dicho privacidad')).toBe(false);
     expect(pageMatches(LEGAL, 'dudas')).toBe(false);
   });
 });

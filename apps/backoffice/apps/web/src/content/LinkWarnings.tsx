@@ -36,7 +36,7 @@ export const LinkWarnings = ({
   site: LinkedSite;
   text: ContentText['links'];
 }) => {
-  const texts = [page.body, page.doubt?.answer ?? '', page.doubt?.sources ?? ''];
+  const texts = [page.body, page.answer ?? '', page.sources ?? ''];
   const writing = {
     path,
     anchors: sectionsOf(page.body).map(({ anchor }) => anchor),

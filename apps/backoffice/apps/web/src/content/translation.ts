@@ -43,8 +43,8 @@ export const startOf = ({ original: { current }, language, section }: Translatio
   } satisfies Revision,
 });
 
-const textsOf = ({ body, doubt }: Written): string =>
-  [doubt?.claim, doubt?.answer, body, doubt?.sources].filter(Boolean).join('\n');
+const textsOf = ({ claim, answer, body, sources }: Written): string =>
+  [claim, answer, body, sources].filter(Boolean).join('\n');
 
 /** The paragraphs of a translation nobody has translated yet. */
 export const stillInSpanish = ({ original }: Translation, page: Written): string[] =>

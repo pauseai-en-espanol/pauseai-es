@@ -1,6 +1,6 @@
 'use client';
 
-import type { DoubtTheme } from '@backoffice/domain/doubts';
+import type { SectionTheme } from '@backoffice/domain/section-pages';
 
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
@@ -18,8 +18,8 @@ import * as styles from './theme-styles';
 
 type Way = 'up' | 'down';
 
-/** A theme of the page's: how many doubts are under it, published or not, and their list. */
-export interface ThemeWithDoubts extends DoubtTheme {
+/** A theme of the section's: how many pages are under it, published or not, and their list. */
+export interface ThemeWithPages extends SectionTheme {
   count: number;
   list: ReactNode;
 }
@@ -41,14 +41,14 @@ const NameField = ({ id, name, label }: { id: string; name?: string; label: stri
   </div>
 );
 
-/** A theme's name, and the form that changes it in all its doubts. */
+/** A theme's name, and the form that changes it in all its pages. */
 const ThemeName = ({
   theme,
   canChange,
   text,
   children,
 }: {
-  theme: ThemeWithDoubts;
+  theme: ThemeWithPages;
   canChange: boolean;
   text: ThemesText;
   /** Its other buttons. */
@@ -146,17 +146,17 @@ const ThemeName = ({
 };
 
 /**
- * The themes of a page that shows doubts (content spec §3d), in their order, each with its doubts: both roles add one;
- * Publicación renames, moves and takes them off, on the site at once.
+ * A section's themes (content spec §3d), in their order, each with its pages: both roles add one; Publicación renames,
+ * moves and takes them off, on the site at once.
  */
-export const DoubtThemes = ({
-  pageId,
+export const SectionThemes = ({
+  sectionId,
   themes,
   canChange,
   text,
 }: {
-  pageId: string;
-  themes: readonly ThemeWithDoubts[];
+  sectionId: string;
+  themes: readonly ThemeWithPages[];
   /** Publicación. */
   canChange: boolean;
   text: ThemesText;
@@ -187,7 +187,7 @@ export const DoubtThemes = ({
       id === theme.id ? other.id : id === other.id ? theme.id : id,
     );
     setMoved({ id: theme.id, way });
-    await moving.run(() => orderThemes(pageId, order), {
+    await moving.run(() => orderThemes(sectionId, order), {
       done: fill(text.moved, {
         name: theme.name,
         place: String(to + 1),
@@ -199,7 +199,7 @@ export const DoubtThemes = ({
   const add = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const answer = await adding.run(() => addTheme(pageId, formText(form, 'name').trim()), {
+    const answer = await adding.run(() => addTheme(sectionId, formText(form, 'name').trim()), {
       done: text.added,
     });
     if (answer?.ok) {
@@ -207,7 +207,7 @@ export const DoubtThemes = ({
     }
   };
 
-  const button = (theme: ThemeWithDoubts, index: number, way: Way) => (
+  const button = (theme: ThemeWithPages, index: number, way: Way) => (
     <button
       type="button"
       className={ui.editButton}
@@ -222,9 +222,7 @@ export const DoubtThemes = ({
 
   return (
     <>
-      {themes.length === 0 ? (
-        <p className={ui.text}>{text.empty}</p>
-      ) : (
+      {themes.length === 0 ? null : (
         <ol ref={list} className={styles.list}>
           {themes.map((theme, index) => (
             <li key={theme.id}>
@@ -233,7 +231,7 @@ export const DoubtThemes = ({
                 {button(theme, index, 'down')}
               </ThemeName>
               {theme.count === 0 ? null : (
-                <details className={styles.doubts}>
+                <details className={styles.pages}>
                   <summary>
                     {theme.count === 1 ? text.one : fill(text.many, { count: String(theme.count) })}
                     <span className={ui.srOnly}>: {theme.name}</span>

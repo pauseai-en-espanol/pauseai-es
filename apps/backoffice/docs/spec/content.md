@@ -13,7 +13,7 @@
 
 ## 1. What it covers
 
-The team writes the site's pages and articles in the backoffice, schedules or publishes them, and the site shows
+The team writes the site's pages in the backoffice, schedules or publishes them, and the site shows
 what is published, within seconds, without a deploy. The backoffice keeps every version, who made it, and who
 published what when. Redirects live there too, for the address a page leaves behind when it moves: never for dropped
 content, which answers 404 (pauseai-es PLAN D10).
@@ -35,9 +35,9 @@ member does, and nothing else outside the content.
 | The site (read route) | published only         | no                              | read           | those what it shows has     |
 
 Whoever has one of the two may also connect **a writing assistant** of their own, in Ajustes
-([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages, the doubts (§3d), the home page (§3c),
-the menu (§3b) and their translations (§3f) and saves drafts of them in their name, never publishes, and never sees an
-article, a byline or anything about anyone. It also sees which pictures there are and adds others, to put them in a
+([ADR-0008](../adr/0008-writing-assistant.md)): a program that reads the pages, the home page (§3c), the menu
+(§3b) and their translations (§3f) and saves drafts of them in their name, never publishes, and never sees a byline or
+anything about anyone. It also sees which pictures there are and adds others, to put them in a
 draft; it describes none anew and deletes none.
 
 In the staff app's menu, the Web group (Páginas, Portada, Imágenes, Menú y pie, Fuentes, Avisos) is for whoever holds
@@ -53,18 +53,18 @@ All in `app`, under the new-table checklist (CONTRIBUTING.md): RLS through `staf
 `private.stamp`, `private.audit`, an RLS matrix entry, data-rule tests (`packages/db/tests/content.spec.ts`) and
 mutations (`scripts/mutations/content.json`). Nothing is deleted, but a picture that nothing has (`app.content_images`).
 
-### `app.content_items`: a page, an article or a doubt (C1, built)
+### `app.content_items`: the pages (C1, built)
 
 | Column                     | Type               | Notes                                                                    |
 | -------------------------- | ------------------ | ------------------------------------------------------------------------ |
 | `id`                       | `uuid`             | `uuidv7()`                                                               |
-| `kind`                     | `app.content_kind` | `page` (stands alone), `article` (dated, unused: §3b) or `doubt` (§3d)   |
+| `kind`                     | `app.content_kind` | `page`, whatever is written: on its way out (PLAN R144)                  |
 | `path`                     | `text`             | Unique: `/pausa`, `/riesgos/empleo`; lower case segments, single hyphens |
 | `language`                 | `text`             | `es`, or the language it's translated to: `ca`, `gl` or `eu` (§3f)       |
 | `translation_of`           | `uuid`, null       | What it translates; null for what is in Spanish                          |
 | `created_by`, `created_at` | as everywhere      | Stamped                                                                  |
 
-Its kind is fixed once written, and so are its language and what it translates. An address is in Spanish (pauseai-es PLAN
+Its language and what it translates are fixed once written. An address is in Spanish (pauseai-es PLAN
 D12), a translation's in its own language and under it (`/ca/proposta`). Publicación may move it to another,
 and its old address then redirects to the new one, in the same transaction (`app.redirects`, below).
 
@@ -76,13 +76,13 @@ and its old address then redirects to the new one, in the same transaction (`app
 | `item_id`                                         | `uuid`        | Its item                                                               |
 | `title`, `description`                            | `text`        | `description` is what search engines and social cards show             |
 | `body`                                            | `text`        | Markdown with named blocks (§4), which the API checks; at most 200,000 |
-| `happened_on`                                     | `date`, null  | An article's day, never in the future                                  |
+| `happened_on`                                     | `date`, null  | Unused: an article's day, on its way out (PLAN R144)                   |
 | `byline`                                          | `text`, null  | Optional (C-Q2): a name, with the person's agreement; `personal data`  |
 | `description_shown`                               | `boolean`     | Whether the page has its description under its title too; it does      |
 | `cover_image`, `cover_x`, `cover_y`               | null          | Its cover, a picture of §3, and the point that stays in sight, 0–100   |
 | `written_by`, `translated_by`                     | `text`, null  | How it was made (§3e); null where nobody has said it                   |
-| `theme_id`                                        | `uuid`, null  | The theme a doubt is under (§3d)                                       |
-| `theme`, `claim`, `answer`, `sources`, `keywords` | `text`, null  | A doubt's own (§3d), and null for what isn't one                       |
+| `theme_id`                                        | `uuid`, null  | The theme it's under, one of its section's (§3d)                       |
+| `theme`, `claim`, `answer`, `sources`, `keywords` | `text`, null  | What it says besides its text (§3d)                                    |
 | `translated_from`                                 | `uuid`, null  | The version of its original a translation's was made from (§3f)        |
 | `channel`                                         | `text`        | `web`, or `assistant` for a writing assistant's (ADR-0008); stamped    |
 | `created_by`, `created_at`                        | as everywhere | Stamped                                                                |
@@ -131,8 +131,8 @@ otherwise. A schedule already due that the job (C5) hasn't acted on yet doesn't 
   and the rest goes on.
 - **What a picture says of itself** is where each use starts: a page may say it another way, since the same photo may be
   there for something else. A quote's portrait and an outlet's logo have the library's words.
-- **One is deleted only when nothing has it:** the trigger `image_is_unused` looks in the latest version of each page,
-  doubt and home page and in the one the site shows or will show, and Imágenes says which they are. An older version
+- **One is deleted only when nothing has it:** the trigger `image_is_unused` looks in the latest version of each page
+  and home page and in the one the site shows or will show, and Imágenes says which they are. An older version
   that had it is left without it, and says so where it was. A version can't be saved with one that is gone
   (`images_are_there`).
 - **A writing assistant adds them too** ([ADR-0008](../adr/0008-writing-assistant.md)), in its person's name, by the same
@@ -142,10 +142,9 @@ otherwise. A schedule already due that the job (C5) hasn't acted on yet doesn't 
   the home page's photos; under whoever said a quote, after their portrait. An outlet's logo has none beside it: it's
   the outlet's own mark. Changing it changes them all at once.
 - **A page's cover** (PLAN R130) is a picture of the library's on the cards that lead to the page (`subpaginas`) and on
-  the one shown when its link is shared (§6). It's a page's or an article's, never a doubt's; it counts as a use of its
-  picture, as one in the text does; and it has a point, in hundredths of its width and its height, that stays in sight
-  however it's cropped, since each place has another shape. It has no words of its own to whoever can't see it: the title
-  beside it is the card's name.
+  the one shown when its link is shared (§6). It counts as a use of its picture, as one in the text does; and it has a
+  point, in hundredths of its width and its height, that stays in sight however it's cropped, since each place has
+  another shape. It has no words of its own to whoever can't see it: the title beside it is the card's name.
 - **A picture of people that can be told apart** needs their agreement, as anywhere, and one someone else made, its
   licence, which may be said with whose it is; the backoffice doesn't record that either was given (C-Q3).
 
@@ -179,10 +178,9 @@ pages nobody had written: whatever a visitor reads or presses is written in the 
 the design and the kinds of block. In the staff app, the Web group is **Páginas** (with a link to **Redirecciones**),
 **Portada** (§3c), **Imágenes** (§3), **Menú y pie**, **Fuentes** (§3c) and **Avisos**.
 
-- **One kind of thing to write: a page** (and, since 2026-12-28, a doubt: §3d). News stays on Substack, so nobody
-  creates an article any more; the kind stays in the database, unused. A **section** is a page with others under its
-  address (`/riesgos`, `/riesgos/empleo`), and the block `subpaginas` (§4) lists them in the order it gives, so
-  `/riesgos` is a page like any other. The label over a page's title is its section's, a link to it.
+- **One kind of thing to write: a page.** News stays on Substack. A **section** is a page that shows those under its
+  address (`/riesgos`, `/riesgos/empleo`), by the block `subpaginas` (§3d, §4), so `/riesgos` is a page like any other.
+  The label over a page's title is its section's, a link to it.
 - **The menu, the footer and its icons** are one document, saved in versions and published like a page
   (`app.site_navigation_revisions`, append-only; `app.site_navigation_publication`, one row, Publicación's). A link
   names one of the pages by its id, or another site by its `https://` address. The site gets the published version with
@@ -305,59 +303,62 @@ chooses among them in the blocks. A feed taken off is kept for the versions that
   leads to them, each redirect checked again, with a limit of size and time; it says nothing of who asks. A feed's XML
   that declares entities is refused, and nothing it writes is taken as HTML.
 
-## 3d. The doubts
+## 3d. The sections, and what any page may say
 
-Agreed with Dani on 2026-12-28 (PLAN R114), from the association's list of classic counterarguments and the "Explorar las
-dudas" prototype it gave rise to: what people usually say against a pause, each turned into a question with a short
-answer, to be looked through. It isn't a page with 24 headings: each doubt is shared, corrected and published on its own.
+Every page is of one kind (Dani, 2027-01-01: PLAN R144), and **a section is a page that shows those under it**: the block
+`subpaginas` (§4) in its text makes it one, and says how they are seen and in what order. Anyone who writes may make one,
+a page of frequent questions or of myths, say, without anything being built for it.
 
-- **A doubt is content like a page,** at an address of its own (`/dudas/desenchufarla`), with the same versions,
-  publication, redirects and roles. Its `title` is the question and its `body` the long answer, which may be empty: a
-  doubt can be published with its short answer alone. It's made where a page is, choosing «Duda» instead of «Página»,
-  and has no screen of its own (PLAN R118). It has no description, day or byline, and has instead:
+- **As cards** (`como="tarjetas"`, or nothing), the way of Riesgos: each page's cover, title and description, numbered.
+- **As questions** (`como="preguntas"`), the way of Dudas: a list to look through, where each opens in its place with its
+  short answer and a link to its page. It has a search, the section's themes to choose one, and "Una al azar", which
+  repeats none until all have come out. All of it is in the page as it's served: without scripts, the questions are
+  there and each can be opened.
+- **The order** is the one given by moving them up and down in the preview; within each theme, where there are themes.
 
-  | Column     | What it is                                                                                             |
-  | ---------- | ------------------------------------------------------------------------------------------------------ |
-  | `theme_id` | The theme it's under, one of those of the page that shows it; `theme` keeps what it was called then    |
-  | `claim`    | How it's usually said ("Bastaría con desenchufarla"); optional, up to 200                              |
-  | `answer`   | The short answer: about a hundred words, 3,000 letters at most; Markdown without blocks                |
-  | `sources`  | Where it comes from, with the credit and licence of what it adapts; optional, up to 5,000; as `answer` |
-  | `keywords` | Words people look for it with that aren't in it; optional, up to 300; never drawn                      |
+Dudas was the first of the second: what people usually say against a pause, each turned into a question with a short
+answer (Dani, 2026-12-28: PLAN R114), from the association's list of classic counterarguments and the "Explorar las dudas"
+prototype it gave rise to. It isn't a page with 24 headings: each is shared, corrected and published on its own.
 
-  The database keeps the two apart: a doubt's version has a theme and an answer, and no other item's has any of these
-  (`content_revisions_doubt`, the trigger `kind`).
+**Any page, in whatever section, may say besides its text:**
 
-- **The themes are a page's** (`app.doubt_themes`; Dani, 2026-12-28: PLAN R118), for the doubts it shows, so another page
-  may have its own: some frequent questions, say. Each has a name of up to 60 letters, no two alike in a page, and a
-  place among them. They are managed where the page is edited, in «Temas y dudas», with each one's doubts under it:
+| Column     | What it is                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| `theme_id` | Its theme, one of its section's; `theme` keeps what it was called then                       |
+| `claim`    | How what it answers is usually said ("Bastaría con desenchufarla"); up to 200                |
+| `answer`   | The short answer: about a hundred words, 3,000 letters at most; Markdown without blocks      |
+| `sources`  | Where it comes from, with the credit and licence of what it adapts; up to 5,000; as `answer` |
+| `keywords` | Words people look for it with that aren't in it; up to 300; never drawn                      |
+
+All are optional. Its page has them where they go: how it's said under the title, the short answer over the text, the
+sources after it, and the others of its theme. What search engines and social cards say of it is its description or,
+without one, the start of its answer. One in a section of questions leads back to all of them.
+
+- **The themes are a section's** (`app.section_themes`; Dani, 2026-12-28: PLAN R118), and optional. Each has a name of up
+  to 60 letters, no two alike in a section, and a place among them. They are managed on the section's own screen, with
+  each one's pages under it:
   - **What changes there is on the site at once,** without a version: a theme renamed has its new name in all its
-    doubts. So Publicación renames, orders and removes them; Redacción may add one, which the site doesn't show until a
-    doubt is published under it.
-  - **One that a doubt has isn't removed,** by its draft or by what the site shows of it: its doubts go to another
-    first. It's never deleted, since older versions are under it, and none of those is shown again once it's gone.
-  - **A doubt is shown by its theme's page,** whatever its address. The address starts with that page's, by custom.
-  - A migration (`doubt_themes`) made the first ones of the names the doubts had, in the order their page's block gave.
-- **The explorer is a block, `dudas`** (§4), so its page is one like any other, with its words and its place in the menu
-  the team's. It has the page's published doubts in its themes' order, each with its theme over it where there are
-  several, a search, the themes to choose one, and "Una al azar", which repeats none until all have come out. A doubt
-  opens where it is, with its short answer and a link to its page. All of it is in the page as it's served: without
-  scripts, the doubts are there and each can be opened.
-  - **Its page is one to look through, not to read** (Dani, 2026-12-28: the prototype's first option), so its sheet
-    is as wide as the header, as a section's is. Having the block is what makes it so (`isToLookThrough`).
-  - **The search** is the browser's, since they are few and all there: by the start of each word, without accents or
-    plurals, those with every word first, and what is in the question, how it's said, its theme or its search words
-    before what is in its answer (`packages/domain/src/doubts.ts`). What is looked for is told to nobody.
-- **A doubt's page** has the question, how it's said, the short answer, the long one if any, the sources, and the other
-  doubts of its theme. What search engines and social cards say of it is the start of its answer.
-- **In the staff app,** Páginas says beside a page how many doubts it has and how many have something unpublished, and
-  leads to them. One is written in the editor the pages have (§4), with its own fields; the page with the explorer has
-  its own in its preview, those the site doesn't show yet too, marked. One that no page shows is a line of Páginas.
+    pages. So Publicación renames, orders and removes them; Redacción may add one, which the site doesn't show until a
+    page is published under it.
+  - **One that a page has isn't removed,** by its draft or by what the site shows of it: its pages go to another first.
+    It's never deleted, since older versions are under it, and none of those is shown again once it's gone.
+  - **A page's theme is one of its section's** (the trigger `theme`), so a page moved to another section is under none
+    until it's given one there. Those under none are last, under "Otros temas" where others have one.
+- **A section's page is to look through, not to read** (Dani, 2026-12-28: the prototype's first option), so its sheet is
+  as wide as the header. Having the block is what makes it so (`isToLookThrough`).
+- **The search of a section of questions** is the browser's, since they are few and all there: by the start of each word,
+  without accents or plurals, those with every word first, and what is in the question, how it's said, its theme or its
+  search words before what is in its answer (`packages/domain/src/section-pages.ts`). What is looked for is told to nobody.
+- **In the staff app,** the editor is the same for all, and asks first for what the page's section needs: a question, its
+  theme and its short answer in a section of questions, and a title, a description and a text anywhere else. The rest is
+  folded under them. A new page starts by where it goes, which its address then starts with. Páginas says beside a section
+  of questions how many it has and how many have something unpublished, and leads to them; any other page is a line there.
 - **The page of arguments (`/contraargumentos`) became `/dudas`** by a migration (`doubts_address`), its links and its old
-  address with it.
+  address with it. Its block, `::dudas`, is still taken for what it now is, `subpaginas` as questions.
 
 ## 3e. How a text was made
 
-The site says of each page and doubt how it was written and, if it's a translation, how it was translated (Dani,
+The site says of each page how it was written and, if it's a translation, how it was translated (Dani,
 2026-12-31: "tagging of the pages (100% human, ai generated, 100% human+ai translations)"; PLAN R136). It took the place
 of a line some pages had by hand at their end.
 
@@ -390,15 +391,14 @@ of a line some pages had by hand at their end.
 ## 3f. The languages
 
 The site is written in Spanish and translated to Catalan (one text for Valencian too), Galician and Basque
-(pauseai-es ADR-0005; PLAN R139). **A translation is an item of its own** that says which page or doubt it translates,
-one for each language: the editor, the versions, «Cambios», publishing and moving are the same for it. Articles, none of
-which is written now, have none.
+(pauseai-es ADR-0005; PLAN R139). **A translation is an item of its own** that says which page it translates, one for
+each language: the editor, the versions, «Cambios», publishing and moving are the same for it.
 
 - **Each of its versions says which of its original's it was made from.** What isn't words is the original's, whatever is
   sent: its cover, its theme, whether the description shows, and how it was written. How it was translated is its own,
   and has to be said.
 - **It's behind** (`private.words_have_changed`) while the site shows its original in other words than those it was made
-  from: its title, description, text, or a doubt's own fields. A new cover, theme or label leaves none behind. It's
+  from: its title, description, text, or what else it says (§3d). A new cover, theme or label leaves none behind. It's
   behind from the moment the Spanish is published, not while it's a draft.
 - **It starts as a copy of the Spanish,** to be written over, so its pictures, blocks and links stay where they are; what
   is still word for word as in Spanish is listed under the text, and stops nothing, since a quote may stay as it is. Its
@@ -408,7 +408,7 @@ which is written now, have none.
   translation has it. Saving without it changes the words and leaves it behind.
 - **Páginas has a row for each page in Spanish,** with the languages it's in once there's any, what each needs (sin
   publicar, con cambios sin publicar, por actualizar), and how many are behind. A page's own screen has them all in
-  «Idiomas», with where to start each. A translated doubt is in its doubt's row.
+  «Idiomas», with where to start each. A translation is in its page's row.
 - **Links stay with their Spanish address,** in the text and in what offers them: the site takes them to the translation
   where there's one.
 - **The writing assistant** (ADR-0008) reads a page beside its translation, with what changed in Spanish since, and saves
@@ -423,7 +423,7 @@ published: neither they, nor their place in a list, nor their pictures, nor the 
   others are. The button in the header leads to the page in each language, or to that language's home page where it
   isn't in it yet, which it says.
 - **What isn't translated is still there,** in Spanish: a link to it says so («ES», in words for a screen reader), and so
-  do its card in its section and its place among the doubts.
+  does its place in its section.
 - **A link leads to the translation** where there is one, and to the same part of it: `/propuesta#como-se-vigila` is the
   heading in the same place, if the two have as many; the start of the page if they don't.
 - **A translation that is behind says so** under how it was made, and leads to the Spanish one. It's shown all the same.
@@ -478,30 +478,29 @@ Texto del recuadro, en Markdown.
 ![Manifestación en Madrid](imagen:0193b3c2-… 'Foto: [Persona de ejemplo](https://ejemplo.test/), CC BY 4.0')
 ```
 
-| Block                     | What the site renders                                                                              |
-| ------------------------- | -------------------------------------------------------------------------------------------------- |
-| `recuadro`                | The info box of the current risk articles                                                          |
-| `formulario-inscripcion`  | The join form (Global's embed until pauseai-es PLAN Q2 is decided)                                 |
-| `subpaginas`              | The published pages right under this one's address, as cards, in the order its `orden` gives (§3b) |
-| `dudas`                   | The page's published doubts, to look through by its themes (§3d)                                   |
-| `video`                   | A YouTube video, loaded only when played (no third-party request before)                           |
-| `cita`                    | A quote with its source                                                                            |
-| `escena`                  | A drawing in layers that moves as the page goes by, for an article's illustration (§4b)            |
-| `imagen:<id>` in an image | A picture of the library (§3), in the size that fits the screen, with its caption or none          |
+| Block                     | What the site renders                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `recuadro`                | The info box of the current risk articles                                                   |
+| `formulario-inscripcion`  | The join form (Global's embed until pauseai-es PLAN Q2 is decided)                          |
+| `subpaginas`              | The published pages right under this one's address, as its `como` and its `orden` say (§3d) |
+| `video`                   | A YouTube video, loaded only when played (no third-party request before)                    |
+| `cita`                    | A quote with its source                                                                     |
+| `escena`                  | A drawing in layers that moves as the page goes by, for an article's illustration (§4b)     |
+| `imagen:<id>` in an image | A picture of the library (§3), in the size that fits the screen, with its caption or none   |
 
 As built (C1, `packages/domain/src/content.ts`): `recuadro` takes an optional `titulo`, `cita` an optional `fuente`
 (each non-blank, 200 characters at most); `video` needs `youtube`, an 11-character video id; `formulario-inscripcion`
-takes nothing. `subpaginas` takes an optional `orden`, the last part of each page's address (`la-carrera,
-noticias-falsas, empleo`), which the editor writes when they are moved up or down in its preview; a page it doesn't name
-goes after those it does, by its title (PLAN R111). `dudas` takes nothing: `temas`, the themes' order before they were
-the page's own, is still in the versions of then, accepted and ignored. A doubt's short answer and its sources take no
-blocks. Only whole lines are blocks (`:::name` and `::name`): an inline `:name`, which the directive syntax also reads,
-is ordinary text (a time such as 10:30), printed as written. A picture's address is one of the library's,
-`imagen:<uuid>`; what is in its brackets is what is seen in it, and its title, the caption, which may have links. One
-alone in its paragraph is a figure; among words, it's one more of them. A doubt's short answer and its sources take
+takes nothing. `subpaginas` takes an optional `como`, `tarjetas` or `preguntas`, and an optional `orden`, the last part
+of each page's address (`la-carrera, noticias-falsas, empleo`), both of which the editor writes as they are chosen in
+its preview; a page it doesn't name goes after those it does, by its title (PLAN R111). `dudas` is the same as
+`subpaginas{como="preguntas"}`, for the versions that have it, with its `temas` of then ignored. A short answer and the
+sources take no blocks. Only whole lines are blocks (`:::name` and `::name`): an inline `:name`, which the directive
+syntax also reads, is ordinary text (a time such as 10:30), printed as written. A picture's address is one of the
+library's, `imagen:<uuid>`; what is in its brackets is what is seen in it, and its title, the caption, which may have
+links. One alone in its paragraph is a figure; among words, it's one more of them. A short answer and the sources take
 none.
 
-**Every heading of a page, and of a doubt's long answer, has an address** (Dani, 2026-12-28), which its words give:
+**Every heading of a page has an address** (Dani, 2026-12-28), which its words give:
 `# Resumen de los riesgos` is `/pausa#resumen-de-los-riesgos`, and a second one alike has `-2` after
 (`sectionsIn`). On the site the heading is a link to itself, for its address to be copied. So a link may lead to a part
 of a page, and **a link that leads nowhere is said**, without stopping anything, since what it leads to may be written
@@ -514,7 +513,7 @@ later (`@backoffice/domain/links`):
 - to the writing assistant, in the answer to each draft it saves.
 
 **A link to another site that leads nowhere any more is said too** (PLAN R129): under the text that has it, as it's
-typed, and in «Enlaces rotos», beside Páginas, with every page, doubt, Portada or Menú y pie the site shows it in, and
+typed, and in «Enlaces rotos», beside Páginas, with every page, Portada or Menú y pie the site shows it in, and
 whether the last version saved has already mended it. A job (`site-links`) looks at them at night: each once a week,
 and the new and the missing ones every night, as what the site shows has them; a draft's aren't, until it's published.
 
@@ -532,7 +531,7 @@ opened a page.
 **A page has an index of its main headings beside its text**, «En esta página» (Dani, 2026-12-28: PLAN R121), which
 stays in sight as it's read. It's made of the text (`indexOf`), so nobody writes it: those at the highest level the page
 uses, but a block's. It's there on a computer's screen; on a phone, and where the two don't fit, the text is alone. A
-page with a single part has none, as has a page to look through, a section's or the doubts', and the text of any without
+page with a single part has none, as has a page to look through, a section's, and the text of any without
 an index is in the middle.
 
 Content is data, never code (pauseai-es [ADR-0004](../../../../docs/adr/0004-technology-and-conventions.md)): the API
@@ -559,14 +558,14 @@ lead to it. Nothing written is lost between one and another.
     level, a block's options), how it was is said too.
   - **En una lista:** the title, the description, whether it's under the title, the cover, how the text was made, and
     each paragraph or block that isn't the same, under its heading, as it's written. What the page doesn't mark, its
-    cover, how it was made, a doubt's search words or the same thing written another way, is only here, and the page says
+    cover, how it was made, its search words or the same thing written another way, is only here, and the page says
     when there's some.
 
 **The text's buttons** (PLAN R128) are over it, for whoever doesn't know how Markdown is written: bold, a link, a heading
 and one under it, a quote, a box, a video and a picture. Each does it to what is selected, or where the cursor is, and is
 undone with the keyboard as what is typed. A link's asks where it leads as the menu's does (§3b), looking among the
 site's pages, and which part of the page, by its headings; a video's takes any address of YouTube's. Where a text takes
-no blocks, a doubt's short answer and its sources, only bold and the link are there. Portada's text has them too.
+no blocks, a short answer and the sources, only bold and the link are there. Portada's text has them too.
 
 **Leaving with something unsaved asks first**, in the pages, Portada and Menú y pie (PLAN R128): on closing or reloading,
 which the browser asks in its own words; on following a link of the backoffice's; and on going back, where the browser
@@ -641,17 +640,16 @@ census form has its own:
   (`FORMS_PORT`); the staff port doesn't serve these routes, and these routes serve nothing else. The network policy
   check covers it.
 - **As `pauseai_backoffice_public`, through definer functions** that return only what is published, and none of the
-  stamps' staff ids: `private.published_content(path)`, `private.published_index(kind)` (without bodies, the latest
-  first: an article by its day, a page by when it was published) and `private.content_redirects()` from C3;
+  stamps' staff ids: `private.published_page(path)`, `private.published_pages()` (every one as its section shows it,
+  without bodies) and `private.content_redirects()` from C3;
   `private.published_navigation()` and `private.current_notice()` (§3b); `private.published_home()` and
-  `private.feed_image(item, version)` (§3c); `private.published_doubts()` (§3d); `private.site_languages()` and
-  `private.site_texts(language)` (§3f);
+  `private.feed_image(item, version)` (§3c); `private.site_languages()` and `private.site_texts(language)` (§3f);
   `private.published_images(ids)`, from C4, how wide each is, what is seen in it and whose it is, of those that something
   published has; and `private.search(query)` from C5. A new grant to a runtime role (C-Q4, decided: the existing role):
   ADR-0002 and the catalog test's allowlists are updated with it.
-- **Routes:** `GET /site/content?path=…`, `GET /site/index?kind=article` and `GET /site/redirects` (C3b, [staff
+- **Routes:** `GET /site/page?path=…`, `GET /site/pages` and `GET /site/redirects` (C3b, [staff
   API](staff-api.md)); `GET /site/navigation` and `GET /site/notice` (§3b); `GET /site/home` and
-  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/doubts` (§3d); `GET /site/languages` and
+  `GET /site/pictures/<id>/<version>` (§3c); `GET /site/languages` and
   `GET /site/texts?language=…` (§3f);
   `GET /site/images/<id>/<width>` (C4) and `GET /site/search?q=…` (C5). Cached by the site; refreshed when told. The
   site serves the images under its own address, so its pages load nothing from another (C-Q5).
@@ -661,7 +659,7 @@ census form has its own:
   drawing is the one the editor shows (`packages/site-ui`). One with a picture is a JPEG, so that a photo weighs little
   enough for WhatsApp; and its address changes with whatever it shows, since networks remember a card by its address.
 - **Refreshing:** the API posts the site's refresh route, inside the cluster, with the shared secret and the cache tags
-  to drop (`content:<path>`, `index:<kind>`, `redirects`, `navigation`, `notice`, `home`, `languages`, and
+  to drop (`content:<path>`, `pages`, `redirects`, `navigation`, `notice`, `home`, `languages`, and
   `translations`, every page that isn't in Spanish, since one is behind when another changes, and the short texts:
   `@backoffice/domain/site`),
   once the change is committed and without waiting for it; the site drops them from its cache (Next.js's cache tags)
@@ -701,7 +699,7 @@ Run against a local database first, then in production, with its report kept.
 | C6   | The current pages, as drafts, through the writing assistant (ADR-0008), then published          |
 
 Beside these steps, and built: the menu, the footer and the notices (§3b), the home page and its feeds (§3c), and the
-doubts (§3d).
+sections' themes and questions (§3d).
 
 ## 9. Decided (Dani, 2026-12-07)
 

@@ -1,6 +1,6 @@
 import type { Authorship, TranslatedBy, WrittenBy } from '@backoffice/domain/authorship';
-import type { Doubt } from '@backoffice/domain/doubts';
 import type { PageCover } from '@backoffice/domain/images';
+import type { PageTexts, UnderTheme } from '@backoffice/domain/section-pages';
 import type { BodyNode } from '@pauseai-es/site-ui/Body';
 
 import { NOT_SAID } from '@backoffice/domain/authorship';
@@ -8,9 +8,12 @@ import { parseContent } from '@backoffice/domain/content';
 
 /**
  * What changes from one version of a page to another (content spec §4), as the editor lists it: its title, its
- * description, a doubt's own fields, and each paragraph or block of its body that isn't the same, word by word. What is compared is the text
+ * description, what it answers, and each paragraph or block of its body that isn't the same, word by word. What is compared is the text
  * as it's written, so a link that leads elsewhere is a change too.
  */
+
+/** The theme, by its name, and the other texts of a page's. */
+type SaidField = 'theme' | keyof PageTexts;
 
 export interface Change {
   /** What changes: a field, one of the body's headings, or a paragraph or block of it. */
@@ -23,7 +26,7 @@ export interface Change {
     | 'translated'
     | 'heading'
     | 'text'
-    | Exclude<keyof Doubt, 'themeId'>;
+    | SaidField;
   /** The heading a paragraph or block is under; null before the first. */
   under: string | null;
   parts: Part[];
@@ -36,7 +39,8 @@ export interface Part {
   kind: 'same' | 'added' | 'removed';
   text: string;
 }
-export interface Written {
+/** A page as a version has it; what it says nothing of (content spec §3d), it hasn't. */
+export interface Written extends Partial<PageTexts & UnderTheme> {
   title: string;
   description: string | null;
   /** Under its title, unless it says not. */
@@ -45,8 +49,6 @@ export interface Written {
   /** How it was made; not said, unless it says it. */
   authorship?: Authorship;
   body: string;
-  /** A doubt's own fields (content spec §3d); none for what isn't one. */
-  doubt?: Doubt | null;
 }
 type Said =
   'underTitleYes' | 'underTitleNo' | 'coverNew' | 'coverGone' | 'coverOther' | 'coverMoved';
@@ -428,10 +430,11 @@ export const madeChanges = (
 export const contentChanges = (before: Written, after: Written): Change[] => {
   const field = (what: Change['what'], old: string, now: string): Change[] =>
     old === now ? [] : [{ what, under: null, parts: compareWords(old, now) }];
-  const ofDoubt = (what: Exclude<keyof Doubt, 'themeId'>): Change[] =>
-    field(what, before.doubt?.[what] ?? '', after.doubt?.[what] ?? '').map(
-      ({ parts, ...change }) => ({ ...change, parts: aroundChanges(parts) }),
-    );
+  const ofSaid = (what: SaidField): Change[] =>
+    field(what, before[what] ?? '', after[what] ?? '').map(({ parts, ...change }) => ({
+      ...change,
+      parts: aroundChanges(parts),
+    }));
   const inWords = (what: Change['what'], said: Said | undefined): Change[] =>
     said === undefined ? [] : [{ what, under: null, parts: [], said }];
   const isUnder = after.descriptionShown ?? true;
@@ -448,11 +451,11 @@ export const contentChanges = (before: Written, after: Written): Change[] => {
     ),
     ...inWords('cover', coverChange(before.cover ?? null, after.cover ?? null)),
     ...madeChanges(before.authorship, after.authorship),
-    ...ofDoubt('claim'),
-    ...ofDoubt('theme'),
-    ...ofDoubt('answer'),
+    ...ofSaid('claim'),
+    ...ofSaid('theme'),
+    ...ofSaid('answer'),
     ...bodyChanges(before.body, after.body),
-    ...ofDoubt('sources'),
-    ...ofDoubt('keywords'),
+    ...ofSaid('sources'),
+    ...ofSaid('keywords'),
   ];
 };

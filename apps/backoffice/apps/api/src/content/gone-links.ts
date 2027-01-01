@@ -6,7 +6,7 @@ import { sql } from 'kysely';
 
 import { goneLinks, linkedItems } from './content.js';
 
-/** Where the site has a link: a page or a doubt, its home page, or its menu and footer. */
+/** Where the site has a link: a page, its home page, or its menu and footer. */
 export type LinkPlace =
   { in: 'page'; id: string; path: string; title: string } | { in: 'home' | 'menu' };
 

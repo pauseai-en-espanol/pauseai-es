@@ -115,20 +115,22 @@ test('a page is translated, and said to be behind when its Spanish changes', asy
   await expect(languages.getByRole('listitem').first()).not.toContainText('por actualizar');
 });
 
-test('a doubt is translated with its own fields, and stays under its theme', async ({ page }) => {
+test('a question is translated with what it answers, and stays under its theme', async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   await signedInStaff(page, ['redaccion', 'publicacion']);
   const mark = tag();
   await page.goto('/contenido/nuevo');
   await page.getByLabel('Dirección en la web').fill(`/dudas-${mark}`);
   await page.getByLabel('Título', { exact: true }).fill(`Dudas ${mark}`);
-  await page.getByLabel('Texto', { exact: true }).fill('::dudas');
+  await page.getByLabel('Texto', { exact: true }).fill('::subpaginas{como="preguntas"}');
   await page.getByRole('button', { name: 'Crear' }).click();
-  const themes = page.getByRole('region', { name: 'Temas y dudas' });
+  const themes = page.getByRole('region', { name: 'Páginas de esta sección' });
   await themes.getByLabel('Añadir un tema').fill(`Tema ${mark}`);
   await themes.getByRole('button', { name: 'Añadir', exact: true }).click();
-  await themes.getByRole('link', { name: 'Nueva duda' }).click();
-  const question = `¿Una duda ${mark}?`;
+  await themes.getByRole('link', { name: 'Nueva página en esta sección' }).click();
+  const question = `¿Una pregunta ${mark}?`;
   await page.getByLabel('Dirección en la web').fill(`/dudas-${mark}/una`);
   await page.getByLabel('Pregunta').fill(question);
   await page.getByLabel('Cómo se suele decir').fill('Bastaría con desenchufarla.');
@@ -157,10 +159,10 @@ test('a doubt is translated with its own fields, and stays under its theme', asy
   await expect(page.getByText(`/gl/unha-dubida-${mark}`).first()).toBeVisible();
   await expect(page.getByText('Hay cambios sin guardar.')).toHaveCount(0);
 
-  // It's in its doubt's row, under the page that shows it, and not one more doubt there.
+  // It's in its question's row, in its section, and not one more question there.
   await page.goto(original);
   await page.getByRole('link', { name: `← Dudas ${mark}` }).click();
-  await themes.getByText('1 duda').click();
+  await themes.getByText('1 página').click();
   await expect(
     themes.getByRole('row', { name: new RegExp(question.slice(1, -1), 'u') }),
   ).toContainText('sin publicar');

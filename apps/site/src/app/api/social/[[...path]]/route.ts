@@ -1,4 +1,4 @@
-import { publishedContent, publishedIndex, SITE_PATH, siteImage } from '@/backoffice/client';
+import { publishedPage, publishedPages, SITE_PATH, siteImage } from '@/backoffice/client';
 import { homeReadIn } from '@/content/home';
 import { asReadIn } from '@/content/in-language';
 import { coversOf, sectionOf } from '@/content/section';
@@ -26,19 +26,18 @@ export const GET = async (
       read: siteImage,
     });
   }
-  const content = SITE_PATH.test(path) ? await publishedContent(path) : undefined;
-  if (!content) {
+  const page = SITE_PATH.test(path) ? await publishedPage(path) : undefined;
+  if (!page) {
     return new Response(null, { status: 404 });
   }
-  const { language, originalPath } = content;
+  const { language, originalPath } = page;
   const original = originalPath ?? path;
-  const pages = asReadIn(await publishedIndex('page'), language);
+  const pages = asReadIn(await publishedPages(), language);
   const section = sectionOf(original, pages);
-  const t = wordsIn(language);
   return renderCard({
-    kicker: section?.title ?? t(content.kind === 'article' ? 'content.article' : 'content.page'),
-    title: content.title,
-    covers: coversOf({ ...content, original }, pages),
+    kicker: section?.title ?? wordsIn(language)('content.page'),
+    title: page.title,
+    covers: coversOf({ ...page, original }, pages),
     read: siteImage,
   });
 };

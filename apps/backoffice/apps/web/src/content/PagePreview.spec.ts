@@ -1,5 +1,5 @@
 import type { Authorship } from '@backoffice/domain/authorship';
-import type { PageCover } from '@backoffice/domain/images';
+import type { Section } from '@backoffice/domain/section-pages';
 
 import { getTranslator } from '@backoffice/i18n/messages';
 import { createElement } from 'react';
@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Against } from './against';
+import type { PageAround } from './data';
 
 import { Changes } from './Changes';
 import { contentChanges, type Written } from './compare';
@@ -22,13 +23,18 @@ vi.mock('next/navigation', () => ({
 
 const text = contentText(getTranslator());
 const siteText = navigationText(getTranslator());
-const page = (path: string, title: string, published = true) => ({
+const page = (path: string, title: string, published = true): PageAround => ({
   id: path,
-  kind: 'page' as const,
   path,
   title,
   description: `Sobre ${title}.`,
-  cover: null as PageCover | null,
+  cover: null,
+  theme: null,
+  position: null,
+  claim: null,
+  answer: null,
+  keywords: null,
+  hasMore: true,
   published,
 });
 const PAGES = [
@@ -42,7 +48,7 @@ const preview = (body: string, more: Partial<Parameters<typeof PagePreview>[0]> 
       path: '/pausa',
       page: { title: 'La pausa', description: 'De qué va.', body },
       pages: PAGES,
-      doubts: [],
+      sections: [],
       images: [],
       narrow: false,
       text: text.blocks,
@@ -161,7 +167,7 @@ describe('a page’s preview (content spec §4)', () => {
     const section = { path: '/riesgos', pages: PAGES };
     const body = '::subpaginas{orden="la-carrera, empleo"}';
     const read = preview(body, section);
-    expect(read).toMatch(/01<\/p><h3[^>]*><span[^>]*>Empleo<\/span><\/h3><p[^>]*>Sobre Empleo\./u);
+    expect(read).toMatch(/01<\/p><h4[^>]*><span[^>]*>Empleo<\/span><\/h4><p[^>]*>Sobre Empleo\./u);
     expect(read).not.toContain('La carrera');
     expect(read).not.toContain('<button');
     const written = preview(body, { ...section, onBody: () => undefined });
@@ -170,85 +176,122 @@ describe('a page’s preview (content spec §4)', () => {
     expect(preview(body)).not.toContain('Aquí van las páginas');
     expect(preview(body, { onBody: () => undefined })).toContain('Aquí van las páginas');
   });
+
+  it('has where to choose, while it’s written, whether they are cards or questions', () => {
+    const section = { path: '/riesgos', pages: PAGES };
+    const written = preview('::subpaginas', { ...section, onBody: () => undefined });
+    expect(written).toContain('aria-pressed="true">Tarjetas</button>');
+    expect(written).toContain('aria-pressed="false">Preguntas</button>');
+    expect(written).not.toContain('<details');
+    expect(preview('::subpaginas', section)).not.toContain('aria-pressed');
+    const asked = preview('::dudas', { ...section, onBody: () => undefined });
+    expect(asked).toContain('aria-pressed="true">Preguntas</button>');
+  });
+
+  it('moves a page among those of its theme, and no further', () => {
+    const under = (name: string, theme: string, position: number) => ({
+      ...page(`/riesgos/${name}`, name),
+      theme,
+      position,
+    });
+    const pages = [under('a', 'Hoy', 0), under('b', 'Mañana', 1), under('c', 'Hoy', 0)];
+    for (const como of ['tarjetas', 'preguntas']) {
+      const body = `::subpaginas{como="${como}"}`;
+      const out = preview(body, { path: '/riesgos', pages, onBody: () => undefined });
+      const stops = (name: string) =>
+        [
+          ...out.matchAll(
+            new RegExp(`data-move="(\\w+) /riesgos/${name}"[^>]*aria-disabled="(\\w+)"`, 'gu'),
+          ),
+        ].map(([, way, stopped]) => `${way} ${stopped}`);
+      expect(stops('a'), como).toEqual(['up true', 'down false']);
+      expect(stops('c'), como).toEqual(['up false', 'down true']);
+      expect(stops('b'), como).toEqual(['up true', 'down true']);
+    }
+  });
 });
 
-describe('the doubts in a preview (content spec §3d)', () => {
-  const doubt = (path: string, title: string, theme: string, published = true) => ({
-    path,
-    title,
-    page: '/dudas',
+describe('a section’s questions in a preview (content spec §3d)', () => {
+  const question = (path: string, title: string, theme: string, published = true) => ({
+    ...page(path, title, published),
+    description: null,
     theme,
-    themeId: theme,
     position: theme === 'Reglas' ? 0 : 1,
-    claim: null,
     answer: `Respuesta de ${title}`,
-    keywords: null,
     hasMore: false,
-    published,
   });
-  const doubts = [
-    doubt('/dudas/una', '¿Una?', 'Reglas'),
-    doubt('/dudas/dos', '¿Dos?', 'Reglas', false),
-    doubt('/dudas/tres', '¿Tres?', 'Control'),
-    {
-      ...doubt('/preguntas/una', '¿De otra página?', 'Reglas'),
-      page: '/preguntas',
-      themeId: 'otro',
-    },
+  const QUESTIONS = [
+    page('/dudas', 'Dudas'),
+    question('/dudas/una', '¿Una?', 'Reglas'),
+    question('/dudas/dos', '¿Dos?', 'Reglas', false),
+    question('/dudas/tres', '¿Tres?', 'Control'),
+    question('/preguntas/una', '¿De otra sección?', 'Reglas'),
   ];
-  const inPage = { path: '/dudas', doubts };
+  const sections: Section[] = [
+    { id: '/dudas', path: '/dudas', title: 'Dudas', view: 'questions', themes: [] },
+  ];
+  const inSection = { path: '/dudas', pages: QUESTIONS, sections };
 
-  it('are the page’s own; while it’s written, those to come too, marked', () => {
-    const body = '::dudas';
-    const read = preview(body, inPage);
-    expect(read).not.toContain('¿De otra página?');
+  it('are its own; while it’s written, those to come too, marked', () => {
+    const body = '::subpaginas{como="preguntas"}';
+    const read = preview(body, inSection);
+    expect(read).not.toContain('¿De otra sección?');
     expect(read).toMatch(/>Reglas<\/span><h4[^>]*>¿Una\?.*>Control<\/span><h4[^>]*>¿Tres\?/u);
-    expect(read).toContain('2 dudas');
+    expect(read).toContain('2 preguntas');
     // To look through, not to read: its sheet is as wide as the header.
     expect(read).not.toContain('sitio-max-w_sheet');
     expect(preview('Texto.')).toContain('sitio-max-w_sheet');
     expect(read).not.toContain('¿Dos?');
     expect(read).not.toContain('<a ');
-    const written = preview(body, { ...inPage, onBody: () => undefined });
-    expect(written).toContain('3 dudas');
+    const written = preview(body, { ...inSection, onBody: () => undefined });
+    expect(written).toContain('3 preguntas');
     expect(written).toMatch(/¿Dos\?.*no sale todavía/u);
-    expect(preview(body)).not.toContain('Aquí van las dudas');
-    expect(preview(body, { onBody: () => undefined })).toContain('Aquí van las dudas');
   });
 
   it('have a page each, with what is said, the answers, the sources and the others of its theme', () => {
-    const page = {
+    const asked = {
       title: '¿Cuatro?',
       description: null,
       body: 'La larga.',
-      doubt: {
-        theme: 'Reglas',
-        themeId: 'Reglas',
-        claim: 'Ya hay reglas.',
-        answer: 'La **corta**.',
-        sources: '- [Una](https://ejemplo.test/)',
-        keywords: 'palabra',
-      },
+      theme: 'Reglas',
+      themeId: 'Reglas',
+      claim: 'Ya hay reglas.',
+      answer: 'La **corta**.',
+      sources: '- [Una](https://ejemplo.test/)',
+      keywords: 'palabra',
     };
-    const pages = [...PAGES, { ...PAGES[0]!, id: 'd', path: '/dudas', title: 'Dudas' }];
-    const out = preview('', { path: '/dudas/cuatro', page, pages, doubts });
+    const out = preview('', { ...inSection, path: '/dudas/cuatro', page: asked });
     expect(out).toMatch(
       /<p[^>]*>Dudas · Reglas<\/p><h3[^>]*>¿Cuatro\?<\/h3><p[^>]*>Se suele decir: «Ya hay reglas\.»<\/p>/u,
     );
     expect(out).toMatch(
       /La <strong>corta<\/strong>\..*La larga\..*<h4[^>]*>Fuentes<\/h4>.*Una<\/a>/u,
     );
-    expect(out).toMatch(/Otras dudas sobre Reglas<\/h4>.*title="\/dudas\/una">¿Una\?<\/span>/u);
+    expect(out).toMatch(/Más sobre Reglas<\/h4>.*title="\/dudas\/una">¿Una\?<\/span>/u);
     expect(out).not.toContain('¿Dos?');
     expect(out).not.toContain('¿Tres?');
-    expect(out).not.toContain('¿De otra página?');
+    expect(out).not.toContain('¿De otra sección?');
     expect(out).not.toContain('palabra');
-    expect(out).toContain('Todas las dudas');
+    expect(out).toContain('Todas las preguntas');
   });
+});
 
-  it('aren’t among a section’s pages', () => {
-    const pages = [{ ...PAGES[1]!, kind: 'doubt' as const }];
-    expect(preview('::subpaginas', { path: '/riesgos', pages })).not.toContain('Empleo');
+describe('what any page may have besides its text (content spec §3d)', () => {
+  it('is where it goes, in one of a section of cards too, and only what it has', () => {
+    const asked = {
+      title: 'Otro',
+      description: 'De qué va.',
+      body: 'La larga.',
+      claim: 'Se dice.',
+      sources: '- Una fuente',
+    };
+    const out = preview('', { path: '/riesgos/otro', page: asked });
+    expect(out).toMatch(/Se suele decir: «Se dice\.»<span[^>]*>De qué va\.<\/span><\/p>/u);
+    expect(out).toMatch(/La larga\..*Fuentes<\/h4>.*Una fuente/u);
+    expect(out).not.toContain('Todas las preguntas');
+    const plain = preview('Texto.');
+    expect(plain).not.toContain('Fuentes');
+    expect(plain).not.toContain('Se suele decir');
   });
 });
 
@@ -290,8 +333,11 @@ describe('a page with what changes in it from another version (content spec §4)
     expect(out).toMatch(/Cambia\. Antes era: <code># Fuentes<\/code>.*<h5[^>]*>Fuentes<\/h5>/u);
   });
 
-  it('has a doubt’s own fields, sources that go too', () => {
-    const doubt = {
+  it('has what it answers, sources that go too', () => {
+    const page = {
+      title: '¿Una?',
+      description: null,
+      body: '',
       theme: 'Reglas',
       themeId: 'r',
       claim: 'Ya hay.',
@@ -299,9 +345,8 @@ describe('a page with what changes in it from another version (content spec §4)
       sources: '- Una',
       keywords: '',
     };
-    const page = { title: '¿Una?', description: null, body: '', doubt };
-    const next = { ...doubt, theme: 'Control', claim: null, answer: 'No alcanza.', sources: null };
-    const out = compared(page, { ...page, doubt: next });
+    const next = { ...page, theme: 'Control', claim: null, answer: 'No alcanza.', sources: null };
+    const out = compared(page, next);
     expect(out).toMatch(at(goes('Reglas'), comes('Control'), '</p><h3'));
     expect(out).toMatch(at(goes('Se suele decir: «Ya hay\\.»')));
     expect(out).toMatch(at(goes('basta'), comes('alcanza')));
@@ -320,8 +365,7 @@ describe('a version of a page', () => {
         against: { item: 'i', versions: [], first: null, isOnly: true, read: {}, ...against },
         around: {
           pages: PAGES,
-          doubts: [],
-          doubtPages: [],
+          sections: [],
           navigation: {
             menu: [{ label: 'Los riesgos', page: '/riesgos' }],
             footer: { columns: [] },

@@ -144,8 +144,11 @@ export const CoverField = ({
             </figcaption>
             <div role="img" aria-labelledby={card} className={cx(ROOT, styles.card)}>
               <SiteCards
-                pages={[{ path: id, title, description: null, cover: drawn }]}
-                level={3}
+                pages={[
+                  { path: id, title, description: null, theme: null, position: null, cover: drawn },
+                ]}
+                other=""
+                level={2}
                 narrow
                 link={(_, className) => <span className={className}>{title}</span>}
               />

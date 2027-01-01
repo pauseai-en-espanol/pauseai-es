@@ -376,7 +376,7 @@ export interface AppContentItems {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   id: Generated<string>;
-  kind: AppContentKind;
+  kind: Generated<AppContentKind>;
   language: Generated<string>;
   path: string;
   translation_of: string | null;
@@ -447,14 +447,14 @@ export interface AppCounterparties {
 }
 
 export interface AppDoubtThemes {
-  created_at: Generated<Timestamp>;
+  created_at: Timestamp | null;
   created_by: string | null;
-  id: Generated<string>;
-  name: string;
-  page_id: string;
-  position: Generated<number>;
-  removed: Generated<boolean>;
-  updated_at: Generated<Timestamp>;
+  id: string | null;
+  name: string | null;
+  page_id: string | null;
+  position: number | null;
+  removed: boolean | null;
+  updated_at: Timestamp | null;
   updated_by: string | null;
 }
 
@@ -832,6 +832,18 @@ export interface AppRedirects {
   updated_by: string | null;
 }
 
+export interface AppSectionThemes {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  id: Generated<string>;
+  name: string;
+  page_id: string;
+  position: Generated<number>;
+  removed: Generated<boolean>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface AppSettings {
   community_chats: Generated<string[]>;
   follow_up_days: Generated<number>;
@@ -1030,6 +1042,7 @@ export interface DB {
   'app.projects': AppProjects;
   'app.receipts': AppReceipts;
   'app.redirects': AppRedirects;
+  'app.section_themes': AppSectionThemes;
   'app.settings': AppSettings;
   'app.site_feed_hidden_items': AppSiteFeedHiddenItems;
   'app.site_feed_items': AppSiteFeedItems;

@@ -1,7 +1,7 @@
 import type { SiteLanguage } from './languages.js';
 
 import { isAddress, MAX_ADDRESS } from './addresses.js';
-import { contentProblems, usesBlock } from './content.js';
+import { contentProblems, sectionShownIn } from './content.js';
 import { NEWS_ORDERS, type NewsOrder } from './feeds.js';
 import { imageIdOf } from './images.js';
 
@@ -330,7 +330,7 @@ const body: Rule = (value, at, report) => {
     report(at, 'required');
   } else if (value.length > HOME_LIMITS.body) {
     report(at, 'long');
-  } else if (contentProblems(value).length > 0 || usesBlock(value, 'subpaginas')) {
+  } else if (contentProblems(value).length > 0 || sectionShownIn(value) !== undefined) {
     // The home page has no pages right under it to show: every one of the first level's would be.
     report(at, 'markdown');
   }

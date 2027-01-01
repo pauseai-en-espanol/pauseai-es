@@ -54,7 +54,6 @@ const styles = {
   /** What the page starts with, over its text and as wide as it all: a scene. */
   opening: css({ mb: { base: '6', md: '8' } }),
   lead: css({ mt: '4', maxW: '42rem', fontSize: '1.15rem' }),
-  meta: css({ mt: '3', fontSize: '0.9rem' }),
   /** A white sheet with a thin rule. */
   sheet: css({ bg: 'surface', border: '1px solid', borderColor: 'border', borderRadius: '2xl' }),
   /** One to look through: as wide as the header; its text keeps the lines of one to read. */
@@ -92,13 +91,12 @@ const Index = ({ title, sections, link }: PageIndex) => {
 /**
  * A page of the site's: on the paper, its section, its title and what it is about; and on a sheet, its text (Body.tsx).
  * The sheet is as wide as a text to read, with the page's index beside it where there's one and room for it; or, for
- * what is looked through, such as the doubts, as the header.
+ * what is looked through, a section's pages, as the header.
  */
 export const SitePage = ({
   label,
   title,
   lead,
-  meta,
   made,
   level = 1,
   narrow = false,
@@ -111,8 +109,6 @@ export const SitePage = ({
   label?: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
-  /** When something happened and who wrote it, an article's. */
-  meta?: ReactNode;
   /** How its text was made (Made.tsx). */
   made?: ReactNode;
   level?: Level;
@@ -136,7 +132,6 @@ export const SitePage = ({
             {title}
           </Heading>
           {lead ? <p className={styles.lead}>{lead}</p> : null}
-          {meta ? <p className={styles.meta}>{meta}</p> : null}
           {made}
         </header>
         {opening ? <div className={styles.opening}>{opening}</div> : null}

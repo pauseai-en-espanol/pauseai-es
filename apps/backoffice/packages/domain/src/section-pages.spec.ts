@@ -1,30 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
 import { plainText } from './content.js';
-import { byTheme, doubtProblems, searchDoubts, THEME } from './doubts.js';
+import { byTheme, searchQuestions, textProblems, THEME } from './section-pages.js';
 
-const doubt = (
+const question = (
   title: string,
-  over: Partial<Parameters<typeof searchDoubts>[0][number] & { position: number }> = {},
+  over: Partial<Parameters<typeof searchQuestions>[0][number]> = {},
 ) => ({
   title,
+  description: null,
   theme: 'Capacidades y control',
-  position: 0,
   claim: null,
-  answer: '',
+  answer: null,
   keywords: null,
   ...over,
 });
 
-describe('what a doubt’s texts may have (content spec §3d)', () => {
-  it('is Markdown without blocks, in the answer and in the sources', () => {
-    expect(doubtProblems({ answer: 'Con **un** [enlace](/propuesta).', sources: null })).toEqual(
-      {},
-    );
+describe('what a page’s short texts may have (content spec §3d)', () => {
+  it('is Markdown without blocks, in the answer and in the sources, where it has them', () => {
+    expect(textProblems({ answer: null, sources: null })).toEqual({});
+    expect(textProblems({ answer: 'Con **un** [enlace](/propuesta).', sources: null })).toEqual({});
     expect(
-      doubtProblems({ answer: 'Uno.\n\n::dudas', sources: ':::cita\nDos.\n:::\n\n<b>tres</b>' }),
+      textProblems({
+        answer: 'Uno.\n\n::subpaginas',
+        sources: ':::cita\nDos.\n:::\n\n<b>tres</b>',
+      }),
     ).toEqual({
-      answer: [{ kind: 'blockHere', line: 3, name: 'dudas' }],
+      answer: [{ kind: 'blockHere', line: 3, name: 'subpaginas' }],
       sources: [
         { kind: 'blockHere', line: 1, name: 'cita' },
         { kind: 'html', line: 5 },
@@ -43,38 +45,51 @@ describe('what a doubt’s texts may have (content spec §3d)', () => {
   });
 });
 
-describe('the doubts by theme', () => {
-  it('go in their page’s order, those in the same place and each question by its letters', () => {
-    const doubts = [
-      doubt('¿Otra?', { theme: 'Ámbitos', position: 2 }),
-      doubt('¿Uno?', { theme: 'Europa', position: 2 }),
-      doubt('¿Zeta?', { theme: 'Urgencia', position: 1 }),
-      doubt('¿Ámbar?', { theme: 'Urgencia', position: 1 }),
-      doubt('Beta', { theme: 'Urgencia', position: 1 }),
+describe('a section’s pages by theme', () => {
+  const page = (title: string, theme: string | null, position: number | null) => ({
+    title,
+    theme,
+    position,
+  });
+
+  it('go in their section’s order, and each theme’s in the order they come', () => {
+    const pages = [
+      page('¿Otra?', 'Ámbitos', 2),
+      page('¿Ninguno?', null, null),
+      page('¿Uno?', 'Europa', 2),
+      page('¿Zeta?', 'Urgencia', 1),
+      page('¿Ámbar?', 'Urgencia', 1),
     ];
     expect(
-      byTheme(doubts).map(({ theme, doubts: own }) => [theme, ...own.map((one) => one.title)]),
+      byTheme(pages).map(({ theme, pages: own }) => [theme, ...own.map((one) => one.title)]),
     ).toEqual([
-      ['Urgencia', '¿Ámbar?', 'Beta', '¿Zeta?'],
+      ['Urgencia', '¿Zeta?', '¿Ámbar?'],
       ['Ámbitos', '¿Otra?'],
       ['Europa', '¿Uno?'],
+      [null, '¿Ninguno?'],
+    ]);
+  });
+
+  it('are all together where there are no themes', () => {
+    expect(byTheme([page('Una', null, null), page('Otra', null, null)])).toEqual([
+      { theme: null, pages: [page('Una', null, null), page('Otra', null, null)] },
     ]);
     expect(byTheme([])).toEqual([]);
   });
 });
 
-describe('looking for a doubt', () => {
-  const off = doubt('¿Bastaría con apagarla?', {
+describe('looking for a question', () => {
+  const off = question('¿Bastaría con apagarla?', {
     claim: 'Bastaría con desenchufarla si se vuelve peligrosa.',
     keywords: 'interruptor botón',
     answer: 'Nadie puede apagar internet.',
   });
-  const jobs = doubt('¿No nos hemos adaptado siempre?', {
+  const jobs = question('¿No nos hemos adaptado siempre?', {
     theme: 'Impactos y beneficios',
     keywords: 'empleo trabajo',
     answer: 'El ritmo no tiene precedentes. Un botón no basta.',
   });
-  const look = (query: string) => searchDoubts([jobs, off], query)?.map(({ title }) => title);
+  const look = (query: string) => searchQuestions([jobs, off], query)?.map(({ title }) => title);
 
   it('needs no accents or capitals, and takes a plural or the start of a word', () => {
     expect(look('BOTON')).toEqual([off.title, jobs.title]);
@@ -85,10 +100,10 @@ describe('looking for a doubt', () => {
   });
 
   it('puts first what has it in the question or its search words, before the answer', () => {
-    expect(searchDoubts([jobs, off], 'botón')?.[0]).toBe(off);
+    expect(searchQuestions([jobs, off], 'botón')?.[0]).toBe(off);
   });
 
-  it('wants every word, and settles for some when no doubt has them all', () => {
+  it('wants every word, and settles for some when none has them all', () => {
     expect(look('botón internet')).toEqual([off.title]);
     expect(look('empleo internet')).toEqual([jobs.title, off.title]);
     expect(look('dinosaurios')).toEqual([]);

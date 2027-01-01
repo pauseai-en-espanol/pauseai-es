@@ -17,7 +17,7 @@ import { useIsThere } from './use-is-there';
 type Words = ReturnType<typeof translatingText>;
 
 /**
- * «Traducir con IA» of a page or a doubt (ADR-0009): it fills the fields for whoever translates to read, correct and
+ * «Traducir con IA» of a page (ADR-0009): it fills the fields for whoever translates to read, correct and
  * save, and can be undone. Where the Spanish has changed since, it changes only what follows from that, and leaves
  * what people wrote. It asks before writing over a whole text, and doesn't write over what was written meanwhile.
  */

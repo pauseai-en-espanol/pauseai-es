@@ -12,7 +12,8 @@
   for the site (§7); and the doubts' themes, a page's (§4); and the writing assistant adds pictures (§4), through a way
   in of their own (§7). Amended 2026-12-29: the nightly look at the site's links to other sites (§7).
   Amended 2026-12-31: the writing assistant drafts the home page and the menu too, and the short texts' translations
-  (§4)
+  (§4). Amended 2027-01-01: everything the site has is a page (content spec §3d), so its two functions for them take the
+  place of three (§7), and the themes are a section's (§4)
 - **Date:** 2026-10-15
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) G5, §3, §5; [ADR-0001](0001-hosting-and-delivery.md),
@@ -69,13 +70,13 @@ name and hostnames still come from config.
 
 ### 2. Database roles
 
-| Role (prefix `pauseai_backoffice_`) | Used by                                                                                             | May                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`                             | The migration Job only                                                                              | Own the schemas. Never used at run time                                                                                                                                                                                                                                                                                                                                                                               |
-| `app`                               | The API's staff and bot routes, via `withActor`                                                     | Read and write `app` under RLS                                                                                                                                                                                                                                                                                                                                                                                        |
-| `auth`                              | Better Auth and the Telegram links, in the API                                                      | Only the `auth` schema                                                                                                                                                                                                                                                                                                                                                                                                |
-| `ingest`                            | Nothing since 2026-12-27: it ran the Airtable sync ([ADR-0005](0005-airtable-intake.md), withdrawn) | Nothing: no schema, table or function                                                                                                                                                                                                                                                                                                                                                                                 |
-| `public`                            | The API's census form routes, the site's routes and the unsubscribe link's                          | Execute `private.census_form` and `private.submit_census`; `private.published_content`, `private.published_index`, `private.content_redirects`, `private.published_navigation`, `private.current_notice`, `private.published_home`, `private.feed_image`, `private.published_doubts`, `private.site_languages`, `private.site_texts` and `private.published_images` (M7); `private.unsubscribe` (M8); no table grants |
+| Role (prefix `pauseai_backoffice_`) | Used by                                                                                             | May                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`                             | The migration Job only                                                                              | Own the schemas. Never used at run time                                                                                                                                                                                                                                                                                                                                                |
+| `app`                               | The API's staff and bot routes, via `withActor`                                                     | Read and write `app` under RLS                                                                                                                                                                                                                                                                                                                                                         |
+| `auth`                              | Better Auth and the Telegram links, in the API                                                      | Only the `auth` schema                                                                                                                                                                                                                                                                                                                                                                 |
+| `ingest`                            | Nothing since 2026-12-27: it ran the Airtable sync ([ADR-0005](0005-airtable-intake.md), withdrawn) | Nothing: no schema, table or function                                                                                                                                                                                                                                                                                                                                                  |
+| `public`                            | The API's census form routes, the site's routes and the unsubscribe link's                          | Execute `private.census_form` and `private.submit_census`; `private.published_page`, `private.published_pages`, `private.content_redirects`, `private.published_navigation`, `private.current_notice`, `private.published_home`, `private.feed_image`, `private.site_languages`, `private.site_texts` and `private.published_images` (M7); `private.unsubscribe` (M8); no table grants |
 
 - Every runtime role is `NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB` and owns nothing. A catalog test keeps it
   that way.
@@ -113,9 +114,9 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   site (`site_feeds`, `site_feed_hidden_items`), and nobody signed in writes what they brought (`site_feed_items`,
   `site_feed_reads`), nor what the look at its links found (`outside_links`). The pictures (`content_images`) are both
   roles', to add, describe and delete; a trigger refuses to delete one that a latest, published or scheduled version
-  has. The themes of a page's doubts (`doubt_themes`) are read by both and by the writing assistant, and added by both;
+  has. A section's themes (`section_themes`) are read by both and by the writing assistant, and added by both;
   since the site shows what changes in them at once, `publicacion` alone renames, orders and removes them, and none that
-  a doubt is under, which the policies' caller asks with `private.doubt_theme_used` (not a definer: it sees what they
+  a page is under, which the policies' caller asks with `private.section_theme_used` (not a definer: it sees what they
   see). An admin has none of it without one of the two (amended 2026-12-26, PLAN R105). Every staff member sees the team
   (`staff`, `staff_roles`), tesorería, redacción and publicación included, and nothing else outside their modules.
 - **Lists edited in Ajustes** (the census's options; "Llegó por", `app.arrival_channels`, PLAN M5) are read by the
@@ -143,7 +144,7 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
 - **Closed to the writing assistant by default** too ([ADR-0008](0008-writing-assistant.md), 2026-12-27): neither
   `staff_can` nor `bot_can` is true through it. Policies open to it name `assistant_can`, and the catalog test lists
   them (`ASSISTANT_POLICIES`): the site's pages and their versions, read and added to by `redaccion` or `publicacion`
-  (pages, never articles; a version only without a byline), the home page's and the menu's versions (2026-12-31) and the
+  (a version only without a byline), the home page's and the menu's versions (2026-12-31) and the
   pictures, the same, and what is published and redirected, read; and the short texts' translations (2026-12-31), read,
   and written as drafts alone, none of which it deletes. It publishes nothing, and reaches nothing about
   anyone, the team included.
@@ -280,7 +281,7 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   forms pod taken over reaches neither sign-in nor the staff routes, where it could write any `X-Forwarded-For` and
   dodge the per-address limits (security review, 2026-10-16; `scripts/check-network-policies.mjs` keeps it so).
 - **The site (M7)** reads what is published, and nothing else, through the API's routes for it, as `public`: the page
-  at an address, the index of a kind (without bodies), the doubts with their short answers, the redirects, the
+  at an address, every page as its section shows it (without bodies), the redirects, the
   published menu with the addresses of published pages, and the notice of the moment (never one to come); never a
   draft, a schedule or the staff ids of the stamps (a byline is published with its page). They are served on a port of
   their own (`SITE_PORT`), the only one the site's pods are admitted to, as the forms app's, for the same reasons; the
@@ -298,7 +299,7 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   again), with a limit of size and time, and with no cookie, credential or word of who asks. The network policy lets
   the API and that job out to the internet on 443, and keeps the job from the rest of the cluster but the database and
   the site. Pictures are drawn anew before they are kept.
-- **The translations** (M7, [content spec](../spec/content.md) §3f) are pages and doubts like the rest, under the same
+- **The translations** (M7, [content spec](../spec/content.md) §3f) are pages like the rest, under the same
   policies: the app role may also insert their language, what they translate and the version they were made from, and
   change none of the three. Two invokers it runs, `private.content_words(revision)` and
   `private.words_have_changed(version)`, say whether one is behind, and reach nothing its policies don't. Which
@@ -321,7 +322,7 @@ With no actor, every policy denies. Jobs without a person act as a system actor 
   not encrypted, since they are there to be published. The site gets one from the API's site port only if something
   published has it: `private.published_images(ids)`, `SECURITY DEFINER`, for `public`, answers which of those asked for
   are, with their size, what is seen in them and whose they are, a name published with each as a byline is with its
-  article. One in a draft alone answers 404 there, and a signed-in Redacción or Publicación sees it through the staff
+  page. One in a draft alone answers 404 there, and a signed-in Redacción or Publicación sees it through the staff
   port. What is uploaded is drawn anew before it's kept, so no file someone made is ever served.
 - **The unsubscribe link (M8)** at the end of each email to members goes to the forms app, which posts its token
   to the API's forms port, as `public`, where `private.unsubscribe(token_hash)` records a "no" to email for the person

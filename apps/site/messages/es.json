@@ -30,14 +30,12 @@
     }
   },
   "content": {
-    "byline": "Por {byline}",
     "joinTitle": "Únete a PauseAI",
     "joinFallback": "¿No se carga el formulario?",
     "joinFallbackLink": "Ábrelo en pauseai.info",
     "video": "Ver el vídeo en YouTube",
     "quoteSource": "— {source}",
     "page": "PauseAI en Español",
-    "article": "Artículo",
     "index": "En esta página",
     "behind": "El original ha cambiado desde que se tradujo.",
     "behindLink": "Lee la versión en español"
@@ -55,21 +53,23 @@
       "ai": "Traducido con IA"
     }
   },
-  "doubts": {
-    "search": "Busca una duda",
+  "questions": {
+    "search": "Busca una pregunta",
     "random": "Una al azar",
     "themes": "Temas",
     "all": "Todas",
-    "one": "1 duda",
-    "many": "{count} dudas",
-    "none": "Ninguna duda tiene esas palabras. Prueba con otras, o míralas por temas.",
+    "other": "Otros temas",
+    "one": "1 pregunta",
+    "many": "{count} preguntas",
+    "none": "Ninguna pregunta tiene esas palabras. Prueba con otras, o míralas por temas.",
     "claim": "«{claim}»",
     "page": "Ver sus fuentes",
     "more": "Leer la respuesta completa y sus fuentes",
+    "read": "Leer la página entera",
     "said": "Se suele decir: «{claim}»",
     "sources": "Fuentes",
-    "others": "Otras dudas sobre {theme}",
-    "back": "Todas las dudas"
+    "others": "Más sobre {theme}",
+    "back": "Todas las preguntas"
   },
   "notFound": {
     "title": "Esta página no existe",

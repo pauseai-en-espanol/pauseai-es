@@ -1,7 +1,8 @@
-import type { DoubtPage } from '@backoffice/domain/doubts';
 import type { SiteHome } from '@backoffice/domain/home';
+import type { PageCover } from '@backoffice/domain/images';
 import type { TranslationLanguage } from '@backoffice/domain/languages';
 import type { LinkedSite } from '@backoffice/domain/links';
+import type { Section } from '@backoffice/domain/section-pages';
 
 import { EMPTY_NAVIGATION, type SiteNavigation } from '@backoffice/domain/navigation';
 import { notFound, redirect } from 'next/navigation';
@@ -11,7 +12,7 @@ import { getFromApi } from '@/api';
 import { isRecord, isUnavailable, readFromApi, UNAVAILABLE, type Unavailable } from '@/data';
 import { forwardedRequest, PAGE_OF } from '@/session';
 
-import type { PageCard } from './navigation-draft';
+import type { PageOption } from './navigation-draft';
 import type { Drawings } from './SiteFrame';
 
 import { type Against, againstOf } from './against';
@@ -21,11 +22,9 @@ import {
   type ContentSummary,
   type DocumentRevision,
   type DocumentState,
-  type DoubtSummary,
   type ImageLibrary,
   parseContentItem,
   parseContentList,
-  parseDoubts,
   parseFeeds,
   parseGoneLinks,
   parseHome,
@@ -38,13 +37,15 @@ import {
   parseOfferedLanguages,
   parseRedirects,
   parseRevision,
+  parseSections,
   parseShortTexts,
   type Revision,
+  type SectionPageSummary,
 } from './types';
 
 /** What the content's pages read (docs/spec/staff-api.md, M7), each checked before a page renders it. */
 
-/** Every page, doubt and article, and their translations. Asked for once, however many parts of a page need it. */
+/** Every page, and their translations. Asked for once, however many parts of a page need it. */
 const getEverything = cache(() => readFromApi('/api/content', parseContentList));
 
 /** Those in Spanish, the latest saved first: what a link leads to, whatever they are translated to. */
@@ -53,7 +54,7 @@ export const getContentList = async (): Promise<ContentSummary[] | Unavailable> 
   return isUnavailable(all) ? all : all.filter(({ translationOf }) => translationOf === null);
 };
 
-/** The translations of each page and doubt that has any, by what they translate. */
+/** The translations of each page that has any, by what they translate. */
 export const getTranslations = async (): Promise<ReadonlyMap<string | null, ContentSummary[]>> => {
   const all = await getEverything();
   return Map.groupBy(
@@ -73,8 +74,8 @@ export const getTranslatedSection = async (
   return section && translations.get(section.id)?.find((one) => one.language === language)?.path;
 };
 
-/** The doubts, each with its short answer, and the pages that show them with their themes. */
-export const getDoubts = () => readFromApi('/api/doubts', parseDoubts);
+/** The sections, with how each shows its pages and its themes, and every page as its section shows it. */
+export const getSections = () => readFromApi('/api/sections', parseSections);
 
 /** What a page's links may lead to, and the links to it. */
 export const getLinks = () => readFromApi('/api/content/links', parseLinks);
@@ -127,7 +128,7 @@ const readOne = async <T>(
   return parsed;
 };
 
-/** A page or article with its draft and its revisions. */
+/** A page with its draft and its revisions. */
 export const getContentItem = (id: string) =>
   readOne(`/api/content/${encodeURIComponent(id)}`, '/api/content/:id', parseContentItem);
 
@@ -170,13 +171,15 @@ export const getLibrary = () => readFromApi('/api/images', parseLibrary);
 /** Avisos: every one, the last to start first. */
 export const getNotices = () => readFromApi('/api/notices', parseNotices);
 
-/** What the site has around a page: its published menu and footer, its pages, the doubts and the pictures. */
+/** A page of the site's as those around it show it: as the site has it, or as last saved while it doesn't. */
+export type PageAround = SectionPageSummary & { id: string; cover: PageCover | null };
+
+/** What the site has around a page: its published menu and footer, its pages, its sections and the pictures. */
 export interface SiteAround {
-  pages: PageCard[];
   /** Those it doesn't show yet too. */
-  doubts: DoubtSummary[];
-  /** The pages that show doubts, with their themes. */
-  doubtPages: DoubtPage[];
+  pages: PageAround[];
+  /** The pages that show those under them, with their themes. */
+  sections: Section[];
   navigation: SiteNavigation;
   drawings: Drawings;
   /** The pictures it may have. */
@@ -218,16 +221,20 @@ export const getSiteAround = async (): Promise<SiteAround> => {
     // A session that ended meanwhile, which the other reads say too.
     () => null,
   );
-  const [list, doubts, navigation, library] = await Promise.all([
+  const [list, read, navigation, library] = await Promise.all([
     getContentList(),
-    getDoubts(),
+    getSections(),
     publishedNavigation(),
     getLibrary(),
   ]);
+  const { sections, pages } = isUnavailable(read) ? { sections: [], pages: [] } : read;
+  const items = new Map(isUnavailable(list) ? [] : list.map((item) => [item.path, item]));
   return {
-    pages: isUnavailable(list) ? [] : pageOptions(list),
-    doubts: isUnavailable(doubts) ? [] : doubts.doubts,
-    doubtPages: isUnavailable(doubts) ? [] : doubts.pages,
+    pages: pages.flatMap((page) => {
+      const item = items.get(page.path);
+      return item ? [{ ...page, id: item.id, cover: item.cover }] : [];
+    }),
+    sections,
     navigation,
     drawings: drawingsOf(navigation),
     library: isUnavailable(library) ? { on: false, images: [] } : library,
@@ -256,15 +263,7 @@ export const getAgainst = async (
 };
 
 /** The site's pages as a link may choose one, by their address. */
-export const pageOptions = (items: readonly ContentSummary[]): PageCard[] =>
+export const pageOptions = (items: readonly ContentSummary[]): PageOption[] =>
   items
-    .map(({ id, kind, title, description, cover, path, published }) => ({
-      id,
-      kind,
-      title,
-      description,
-      cover,
-      path,
-      published,
-    }))
+    .map(({ id, title, path, published }) => ({ id, title, path, published }))
     .toSorted((a, b) => (a.path < b.path ? -1 : 1));

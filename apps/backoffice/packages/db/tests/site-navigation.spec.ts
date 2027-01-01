@@ -14,7 +14,7 @@ import { CONTENT, USERS } from './fixtures.js';
 /**
  * What surrounds the site's pages (content spec §3b; migration site_navigation_and_notices), each rule broken by a
  * mutation in scripts/mutations/site-navigation.json. Who may do what is the access matrix's. The fixtures: a menu
- * shown, leading to a published page and to an article never shown, with a later draft; a notice for now and another
+ * shown, leading to a published page and to one never shown, with a later draft; a notice for now and another
  * for tomorrow.
  */
 
@@ -108,7 +108,7 @@ describe('the menu, the footer and the channels (content spec §3b)', () => {
       expect(shown?.document.menu).toHaveLength(2);
       expect(shown?.pages).toEqual({
         [CONTENT.page]: '/pagina-de-ejemplo',
-        [CONTENT.doubt]: '/dudas/duda-de-ejemplo',
+        [CONTENT.question]: '/pagina-de-ejemplo/una-pregunta',
       });
 
       await as(client, USERS.publisher);

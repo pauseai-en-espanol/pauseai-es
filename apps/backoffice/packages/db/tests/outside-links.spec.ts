@@ -8,7 +8,7 @@ import { CONTENT, GONE_LINK, USERS } from './fixtures.js';
 /**
  * The site's links to other sites, looked at each night (content spec §4; migration outside_links), each rule broken by
  * a mutation in scripts/mutations/outside-links.json. Who may read them is the access matrix's. The fixtures: a page,
- * a doubt, a home page and a menu shown, each with a later draft or beside one, and a link found gone twice.
+ * a question, a home page and a menu shown, each with a later draft or beside one, and a link found gone twice.
  */
 
 const CHECK = '23514';

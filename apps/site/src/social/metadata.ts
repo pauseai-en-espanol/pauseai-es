@@ -44,7 +44,6 @@ interface Shared {
   description?: string | null;
   /** When what the page shows was published. */
   version?: string;
-  article?: boolean;
   /** The pictures its card has. */
   covers?: readonly ShownCover[];
 }
@@ -66,7 +65,7 @@ const edition = ({ title, version, covers = [] }: Shared): string =>
 
 /** What a page tells the networks and messaging apps its link is shared on. */
 export const shared = (page: Shared): Metadata => {
-  const { path, title, description, version, article, covers = [], language = 'es' } = page;
+  const { path, title, description, covers = [], language = 'es' } = page;
   const { versions = {} } = page;
   const t = wordsIn(language);
   const about = description ?? t('site.description');
@@ -86,14 +85,13 @@ export const shared = (page: Shared): Metadata => {
       }),
     },
     openGraph: {
-      type: article ? 'article' : 'website',
+      type: 'website',
       siteName: t('site.name'),
       locale: LOCALES[language],
       url: `${origin()}${path}`,
       title,
       description: about,
       images: [image],
-      ...(article && version ? { publishedTime: version } : {}),
     },
     twitter: {
       card: 'summary_large_image',

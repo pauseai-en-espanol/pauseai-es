@@ -17,18 +17,17 @@ const NOT_ALLOWED = '42501';
 const as = (client: pg.Client, user: string = USERS.writer, channel: 'assistant' | 'web' = 'web') =>
   actAs(client, 'pauseai_backoffice_app', { userId: user, aal: 2, channel });
 
-const ADD = `INSERT INTO app.content_items (kind, path, language, translation_of) VALUES ($1, $2, $3, $4) RETURNING id`;
+const ADD = `INSERT INTO app.content_items (path, language, translation_of) VALUES ($1, $2, $3) RETURNING id`;
 const add = async (
   client: pg.Client,
-  kind: string,
   path: string,
   language: string,
   of: string | null,
 ): Promise<string> => {
-  const { rows } = await client.query<{ id: string }>(ADD, [kind, path, language, of]);
+  const { rows } = await client.query<{ id: string }>(ADD, [path, language, of]);
   return rows[0]?.id ?? '';
 };
-const inCatalan = (client: pg.Client) => add(client, 'page', '/ca/pagina', 'ca', CONTENT.page);
+const inCatalan = (client: pg.Client) => add(client, '/ca/pagina', 'ca', CONTENT.page);
 
 interface Words {
   title?: string;
@@ -78,7 +77,7 @@ const isBehind = async (client: pg.Client, from: string) =>
   ).rows[0]?.behind;
 
 describe('a translation', () => {
-  it('is of a page or a doubt in Spanish, one for each language, by whoever writes pages', async () => {
+  it('is of a page in Spanish, one for each language, by whoever writes pages', async () => {
     await inRolledBackTransaction(async (client) => {
       for (const [user, channel] of [
         [USERS.writer, 'web'],
@@ -88,40 +87,30 @@ describe('a translation', () => {
         await client.query('SAVEPOINT one');
         await as(client, user, channel);
         for (const language of ['ca', 'gl', 'eu']) {
-          await add(client, 'page', `/${language}/pagina`, language, CONTENT.page);
-          await add(client, 'doubt', `/${language}/dubtes/un`, language, CONTENT.doubt);
+          await add(client, `/${language}/pagina`, language, CONTENT.page);
+          await add(client, `/${language}/dubtes/un`, language, CONTENT.question);
           expect(
-            await errorCode(client, ADD, [
-              'page',
-              `/${language}/una-altra`,
-              language,
-              CONTENT.page,
-            ]),
+            await errorCode(client, ADD, [`/${language}/una-altra`, language, CONTENT.page]),
           ).toBe(UNIQUE);
         }
         await client.query('ROLLBACK TO SAVEPOINT one');
       }
       // Whoever doesn't write pages doesn't see the original either, so there is nothing for it to be of.
       await as(client, USERS.onboarder);
-      expect(
-        await errorCode(client, ADD, ['page', '/ca/pagina', 'ca', CONTENT.page]),
-      ).not.toBeNull();
+      expect(await errorCode(client, ADD, ['/ca/pagina', 'ca', CONTENT.page])).not.toBeNull();
     });
   });
 
-  it('is what its original is, which is in Spanish, there, and not an article', async () => {
+  it('is of one that is there, in Spanish', async () => {
     await inRolledBackTransaction(async (client) => {
       await as(client);
       const catalan = await inCatalan(client);
       for (const [why, ...item] of [
-        ['a doubt of a page', 'doubt', '/gl/pagina', 'gl', CONTENT.page],
-        ['a page of a doubt', 'page', '/gl/pagina', 'gl', CONTENT.doubt],
-        ['of an article', 'article', '/gl/artigo', 'gl', CONTENT.article],
-        ['of a translation', 'page', '/gl/pagina', 'gl', catalan],
-        ['of nothing there', 'page', '/gl/pagina', 'gl', CONTENT.redirect],
-        ['of nothing', 'page', '/gl/pagina', 'gl', null],
-        ['in Spanish', 'page', '/otra', 'es', CONTENT.page],
-        ['in a language there isn’t', 'page', '/fr/page', 'fr', CONTENT.page],
+        ['of a translation', '/gl/pagina', 'gl', catalan],
+        ['of nothing there', '/gl/pagina', 'gl', CONTENT.redirect],
+        ['of nothing', '/gl/pagina', 'gl', null],
+        ['in Spanish', '/otra', 'es', CONTENT.page],
+        ['in a language there isn’t', '/fr/page', 'fr', CONTENT.page],
       ] as const) {
         expect(await errorCode(client, ADD, [...item]), why).toBe(CHECK);
       }
@@ -132,12 +121,12 @@ describe('a translation', () => {
     await inRolledBackTransaction(async (client) => {
       await as(client, USERS.publisher);
       for (const path of ['/pagina', '/gl/pagina', '/ca', '/catala/pagina']) {
-        expect(await errorCode(client, ADD, ['page', path, 'ca', CONTENT.page]), path).toBe(CHECK);
+        expect(await errorCode(client, ADD, [path, 'ca', CONTENT.page]), path).toBe(CHECK);
       }
       for (const path of ['/ca', '/ca/pagina', '/gl/pagina', '/eu/orria']) {
-        expect(await errorCode(client, ADD, ['page', path, 'es', null]), path).toBe(CHECK);
+        expect(await errorCode(client, ADD, [path, 'es', null]), path).toBe(CHECK);
       }
-      expect(await errorCode(client, ADD, ['page', '/calendario', 'es', null])).toBeNull();
+      expect(await errorCode(client, ADD, ['/calendario', 'es', null])).toBeNull();
 
       const catalan = await inCatalan(client);
       const MOVE = 'UPDATE app.content_items SET path = $2 WHERE id = $1';
@@ -171,7 +160,7 @@ describe('a translation’s version', () => {
       await save(client, catalan, {}, CONTENT.pageDraft);
       for (const [why, from, by] of [
         ['from none', null, 'people'],
-        ['from another page’s', CONTENT.doubtRevision, 'people'],
+        ['from another page’s', CONTENT.questionRevision, 'people'],
         ['from its own', own, 'people'],
         ['without saying how', CONTENT.pageRevision, null],
       ] as const) {
@@ -221,15 +210,12 @@ describe('a translation’s version', () => {
     });
   });
 
-  it('of a doubt is under its theme, without holding on to it', async () => {
+  it('is under its original’s theme, without holding on to it', async () => {
     await inRolledBackTransaction(async (client) => {
       await as(client, USERS.publisher);
-      const catalan = await add(client, 'doubt', '/ca/dubtes/un', 'ca', CONTENT.doubt);
+      const catalan = await add(client, '/ca/dubtes/un', 'ca', CONTENT.question);
       const words = { title: 'Un dubte?', body: '', answer: 'Resposta.' };
-      expect(
-        await errorCode(client, SAVE, values(catalan, { body: '' }, CONTENT.doubtRevision, 'ai')),
-      ).toBe(CHECK);
-      const revision = await save(client, catalan, words, CONTENT.doubtRevision, 'ai');
+      const revision = await save(client, catalan, words, CONTENT.questionRevision, 'ai');
       await publish(client, catalan, revision);
       const { rows } = await client.query(
         'SELECT theme, theme_id FROM app.content_revisions WHERE id = $1',
@@ -240,7 +226,7 @@ describe('a translation’s version', () => {
       const { rows: named } = await client.query(
         `INSERT INTO app.content_revisions (item_id, title, body, answer, theme_id, translated_from, translated_by)
          VALUES ($1, 'Un dubte?', '', 'Resposta.', $2, $3, 'ai') RETURNING theme, theme_id`,
-        [catalan, CONTENT.themeToFill, CONTENT.doubtRevision],
+        [catalan, CONTENT.themeToFill, CONTENT.questionRevision],
       );
       expect(named).toEqual([{ theme: 'Tema de ejemplo', theme_id: null }]);
 
@@ -248,10 +234,10 @@ describe('a translation’s version', () => {
       const { rows: moved } = await client.query<{ id: string }>(
         `INSERT INTO app.content_revisions (item_id, title, body, answer, theme_id)
          VALUES ($1, '¿Una duda?', '', 'Respuesta.', $2) RETURNING id`,
-        [CONTENT.doubt, CONTENT.themeToFill],
+        [CONTENT.question, CONTENT.themeToFill],
       );
-      await publish(client, CONTENT.doubt, moved[0]?.id ?? '');
-      const REMOVE = 'UPDATE app.doubt_themes SET removed = true WHERE id = $1';
+      await publish(client, CONTENT.question, moved[0]?.id ?? '');
+      const REMOVE = 'UPDATE app.section_themes SET removed = true WHERE id = $1';
       expect(await errorCode(client, REMOVE, [CONTENT.theme])).toBeNull();
       await publish(client, catalan, null);
       await publish(client, catalan, revision);
@@ -328,7 +314,7 @@ describe('a translation is behind', () => {
         );
         return rows[0]?.id ?? '';
       };
-      const doubt = await saved(CONTENT.doubt, CONTENT.theme, words);
+      const question = await saved(CONTENT.question, CONTENT.theme, words);
       for (const [field, other] of [
         ['title', 'Otro'],
         ['body', 'Otro.'],
@@ -339,13 +325,17 @@ describe('a translation is behind', () => {
       ] as const) {
         await publish(
           client,
-          CONTENT.doubt,
-          await saved(CONTENT.doubt, CONTENT.theme, { ...words, [field]: other }),
+          CONTENT.question,
+          await saved(CONTENT.question, CONTENT.theme, { ...words, [field]: other }),
         );
-        expect(await isBehind(client, doubt), field).toBe(true);
+        expect(await isBehind(client, question), field).toBe(true);
       }
-      await publish(client, CONTENT.doubt, await saved(CONTENT.doubt, CONTENT.themeToFill, words));
-      expect(await isBehind(client, doubt)).toBe(false);
+      await publish(
+        client,
+        CONTENT.question,
+        await saved(CONTENT.question, CONTENT.themeToFill, words),
+      );
+      expect(await isBehind(client, question)).toBe(false);
 
       const page = await saved(CONTENT.page, null, { title: 'Una', body: 'Texto.' });
       await publish(

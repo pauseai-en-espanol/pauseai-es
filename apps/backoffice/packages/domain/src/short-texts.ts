@@ -116,10 +116,10 @@ export const sayBlock = <L extends HomeLink | ShownHomeLink>(
   }
 };
 
-/** A theme of the doubts. */
-export const sayTheme = <D extends { theme: string }>(doubt: D, say: Say): D => ({
-  ...doubt,
-  theme: orNone(doubt.theme, say),
+/** A theme of a section's, on a page under it; null for one under none. */
+export const sayTheme = <P extends { theme: string | null }>(page: P, say: Say): P => ({
+  ...page,
+  theme: page.theme === null ? null : orNone(page.theme, say),
 });
 
 /** What is seen in a picture. One that only decorates says nothing. */

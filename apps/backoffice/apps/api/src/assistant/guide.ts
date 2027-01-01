@@ -25,18 +25,20 @@ The home page and the menu
 - After saving, tell the person each thing you changed and give them the review address: what is there reaches every
   visitor once they publish it. A link to another site is one they gave you or one that was there.
 
-Doubts
-- A doubt is a question people have, with a short answer of about 100 words and its sources, at an address of its own.
-  They are listed with the pages, read with read_page and saved with save_doubt.
-- A page with ::dudas in its body shows them, by its own themes, which list_pages gives in "doubt_themes". A doubt is
-  under one of them, and its address starts with the page's: /dudas/desenchufarla. A person adds, renames and orders the
-  themes in the backoffice.
-- Say the doubt as people do, and at its strongest; answer that one, not a weaker one.
-- What a text adapts from another one says so in its sources, with a link and its licence.
+Sections and questions
+- A page that shows those right under its path is a section: /riesgos shows /riesgos/empleo. It has ::subpaginas in its
+  body, and shows them as cards or as questions, which list_pages gives in "shows_its_pages_as". A new page goes in one
+  by its path: /dudas/desenchufarla is in /dudas.
+- A section may have themes that its pages go under ("themes"). A person adds, renames and orders them in the backoffice.
+- In one that shows questions, each page is one: its title is the question, its "answer" the short one, of about 100
+  words, which opens there, and its body the long one, if it has it. "claim" is how it's usually said.
+- Say the question as people do, and at its strongest; answer that one, not a weaker one.
+- Any page may have a short answer, sources and search words, whatever its section shows it as. What a text adapts from
+  another one says so in its sources, with a link and its licence.
 
 Other languages
 - The site can be read in Catalan (one text for it and Valencian), Galician and Basque too, but everything is written in
-  Spanish first. Each page and doubt has one translation to each, at an address of its own: read both sides with
+  Spanish first. Each page has one translation to each, at an address of its own: read both sides with
   read_translation and save it with save_translation. What the site says besides them, menu and home page included, is in
   read_texts and save_texts, by its words in Spanish: change those with save_menu or save_home, never here.
 - Say what the Spanish says, as if it had been written in that language, following the "language_notes".
@@ -100,12 +102,14 @@ of a page, it's as wide as the page, over the text; elsewhere, as wide as the te
 ::video{youtube="dQw4w9WgXcQ"}
 A link to a YouTube video, by its 11-character id.
 
-::subpaginas{orden="la-carrera, empleo"}
-Cards for the published pages right under this one's path: /riesgos shows /riesgos/empleo. For a section's page. The
-order is the last part of each one's path, and is optional: those it doesn't name go after, by their title.
+::subpaginas{como="tarjetas" orden="la-carrera, empleo"}
+The published pages right under this one's path: /riesgos shows /riesgos/empleo. For a section's page. "como" is
+"tarjetas", cards that lead to each, which is how they are if it's left out; or "preguntas", questions that open there
+and are looked through by theme or by their words. "orden" is the last part of each one's path, and is optional: those
+it doesn't name go after, by their title.
 
 ::dudas
-The page's published doubts, to look through by theme or by their words. For a page about them, and only there.
+Some pages have this, which is ::subpaginas{como="preguntas"}: write that one.
 
 ::formulario-inscripcion
 The form to join the organisation. For the page about joining, and only there.`;

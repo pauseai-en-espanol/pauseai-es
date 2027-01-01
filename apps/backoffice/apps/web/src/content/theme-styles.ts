@@ -2,7 +2,7 @@ import { css } from '@styled-system/css';
 
 import { focusRing } from '@/ui/styles';
 
-/** A page's themes, one under another, each with its doubts folded. */
+/** A section's themes, one under another, each with its pages folded. */
 export const list = css({
   display: 'grid',
   gap: '3',
@@ -35,7 +35,7 @@ export const name = css({
   overflowWrap: 'anywhere',
   '& h3': { fontWeight: 'bold', fontSize: 'lg' },
 });
-export const doubts = css({
+export const pages = css({
   '& summary': {
     display: 'list-item',
     width: 'fit-content',

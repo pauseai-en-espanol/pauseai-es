@@ -14,13 +14,18 @@ const revision = (overrides: Partial<Revision> = {}): Revision => ({
   byline: null,
   cover: { id: 'imagen', x: 50, y: 50 },
   authorship: { written: 'people', translated: null },
-  doubt: null,
+  theme: null,
+  themeId: null,
+  claim: null,
+  answer: null,
+  sources: null,
+  keywords: null,
   savedAt: '2026-12-31T10:00:00Z',
   savedBy: 'Persona de ejemplo',
   byAssistant: true,
   ...overrides,
 });
-const doubt = {
+const said = {
   theme: 'Control',
   themeId: 'tema',
   claim: 'Bastaría con desenchufarla.',
@@ -37,14 +42,15 @@ const translation = (current: Revision, section?: string): Translation => ({
 });
 
 describe('what a translation is behind of (ADR-0005 of the repository)', () => {
-  it('is words, a doubt’s too', () => {
+  it('is words, in every field', () => {
     const now = revision({
       title: 'Nuestra propuesta',
       description: null,
       body: 'Pedimos una pausa mundial.',
-      doubt: { ...doubt, claim: null, answer: 'No.', sources: 'Una.', keywords: null },
+      answer: 'No.',
+      sources: 'Una.',
     });
-    expect(wordChanges(revision({ doubt }), now).map(({ what }) => what)).toEqual([
+    expect(wordChanges(revision(said), now).map(({ what }) => what)).toEqual([
       'title',
       'description',
       'claim',
@@ -60,9 +66,11 @@ describe('what a translation is behind of (ADR-0005 of the repository)', () => {
       descriptionShown: false,
       cover: null,
       authorship: { written: 'ai', translated: 'ai' },
-      doubt: { ...doubt, theme: 'Otro', themeId: 'otro' },
+      ...said,
+      theme: 'Otro',
+      themeId: 'otro',
     });
-    expect(wordChanges(revision({ doubt }), now)).toEqual([]);
+    expect(wordChanges(revision(said), now)).toEqual([]);
   });
 });
 
@@ -78,12 +86,10 @@ describe('a new translation', () => {
     });
   });
 
-  it('says what is still in Spanish, in a doubt’s own fields too', () => {
-    const page = revision({ doubt, body: '' });
+  it('says what is still in Spanish, in every field', () => {
+    const page = revision({ ...said, body: '' });
     const started = translation(page);
-    expect(stillInSpanish(started, page)).toEqual([doubt.answer]);
-    expect(
-      stillInSpanish(started, { ...page, doubt: { ...doubt, answer: 'No n’hi ha prou.' } }),
-    ).toEqual([]);
+    expect(stillInSpanish(started, page)).toEqual([said.answer]);
+    expect(stillInSpanish(started, { ...page, answer: 'No n’hi ha prou.' })).toEqual([]);
   });
 });

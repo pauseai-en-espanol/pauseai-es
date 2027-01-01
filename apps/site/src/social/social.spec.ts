@@ -115,7 +115,8 @@ describe('the card', () => {
     }
   });
 
-  describe('drawn', () => {
+  // A drawing is work for the processor, which may be busy with the other tests.
+  describe('drawn', { timeout: 30_000 }, () => {
     // Satori asks the internet for what a typeface lacks: here that is refused, and seen.
     const outside = vi.fn<(url: string) => void>();
     const { fetch } = globalThis;

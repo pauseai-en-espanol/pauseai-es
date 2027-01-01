@@ -574,7 +574,6 @@ describe('the home page as the site reads it (content spec §3c, §6)', () => {
     const path = `/prueba-${randomBytes(6).toString('hex')}`;
     const { id, revisionId } = (
       await publisher.who.send('POST', '/api/content', {
-        kind: 'page',
         path,
         title: 'Página de prueba',
         body: 'Texto de prueba.',

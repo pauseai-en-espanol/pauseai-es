@@ -1153,42 +1153,23 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         delete: NOBODY,
       },
       {
-        // Its kind is fixed once written (no grant).
+        // Written by nobody, until the next release drops it (no grant).
         id: "a page's kind",
         where: `id = ${quote(CONTENT.page)}`,
         select: PAGES,
-        update: { set: "kind = 'article'", rule: NOBODY },
+        update: { set: "kind = 'doubt'", rule: NOBODY },
       },
       {
-        // An article carries a byline: not the assistant's (ADR-0008).
-        id: 'an article',
-        where: `id = ${quote(CONTENT.article)}`,
-        select: CONTENT_STAFF,
-      },
-      {
-        // The assistant writes them as it does the pages: they are never signed (content.spec.ts).
-        id: 'moving a published doubt',
-        where: `id = ${quote(CONTENT.doubt)}`,
+        id: 'a signed page',
+        where: `id = ${quote(CONTENT.signed)}`,
         select: PAGES,
-        update: { set: "path = '/dudas/otra-direccion'", rule: PUBLISHERS },
-        delete: NOBODY,
       },
     ],
     inserts: [
       {
-        id: 'a new doubt',
-        sql: `INSERT INTO app.content_items (kind, path) VALUES ('doubt', '/dudas/duda-nueva')`,
-        rule: PAGES,
-      },
-      {
         id: 'a new page',
-        sql: `INSERT INTO app.content_items (kind, path) VALUES ('page', '/pagina-nueva')`,
+        sql: `INSERT INTO app.content_items (path) VALUES ('/pagina-nueva')`,
         rule: PAGES,
-      },
-      {
-        id: 'a new article',
-        sql: `INSERT INTO app.content_items (kind, path) VALUES ('article', '/articulos/nuevo')`,
-        rule: CONTENT_STAFF,
       },
     ],
   },
@@ -1203,16 +1184,17 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         delete: NOBODY,
       },
       {
-        id: "the doubt's shown revision",
-        where: `id = ${quote(CONTENT.doubtRevision)}`,
+        id: "the question's shown revision",
+        where: `id = ${quote(CONTENT.questionRevision)}`,
         select: PAGES,
         update: { set: "answer = 'Otra respuesta'", rule: NOBODY },
         delete: NOBODY,
       },
       {
-        id: "the article's draft, signed",
-        where: `id = ${quote(CONTENT.articleRevision)}`,
-        select: CONTENT_STAFF,
+        // The assistant has to know there is one, not to save over it; its tools never say whose it is (ADR-0008).
+        id: 'the signed draft',
+        where: `id = ${quote(CONTENT.signedRevision)}`,
+        select: PAGES,
       },
     ],
     inserts: [
@@ -1230,21 +1212,41 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         rule: CONTENT_STAFF,
       },
       {
-        id: 'a new draft of the doubt',
+        id: 'a new draft of the question',
         sql: `INSERT INTO app.content_revisions (item_id, title, body, theme_id, claim, answer, sources, keywords)
-              VALUES (${quote(CONTENT.doubt)}, '¿Otra?', '', ${quote(CONTENT.themeToFill)}, 'Otra.', 'Otra respuesta.',
+              VALUES (${quote(CONTENT.question)}, '¿Otra?', '', ${quote(CONTENT.themeToFill)}, 'Otra.', 'Otra respuesta.',
                       'Otra.', 'otra')`,
         rule: PAGES,
       },
       {
-        id: 'a new draft of the article',
+        // Without its byline, it's as any other's.
+        id: 'a new draft of the signed page',
         sql: `INSERT INTO app.content_revisions (item_id, title, body)
-              VALUES (${quote(CONTENT.article)}, 'Artículo, otra versión', 'Otro texto.')`,
+              VALUES (${quote(CONTENT.signed)}, 'Otra versión', 'Otro texto.')`,
+        rule: PAGES,
+      },
+    ],
+  },
+  // The same, by the name the API of before knows it by, until the next release drops it.
+  'app.doubt_themes': {
+    rows: [
+      {
+        id: 'renaming the theme, as before',
+        where: `id = ${quote(CONTENT.theme)}`,
+        select: PAGES,
+        update: { set: "name = 'Otro nombre'", rule: PUBLISHERS },
+        delete: NOBODY,
+      },
+    ],
+    inserts: [
+      {
+        id: 'another theme, as before',
+        sql: `INSERT INTO app.doubt_themes (page_id, name) VALUES (${quote(CONTENT.page)}, 'Otro tema')`,
         rule: CONTENT_STAFF,
       },
     ],
   },
-  'app.doubt_themes': {
+  'app.section_themes': {
     rows: [
       {
         // What is changed in one is on the site at once.
@@ -1261,7 +1263,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         update: { set: 'position = 5', rule: PUBLISHERS },
       },
       {
-        id: 'removing the theme no doubt has',
+        id: 'removing the theme no page has',
         where: `id = ${quote(CONTENT.themeToFill)}`,
         select: PAGES,
         update: { set: 'removed = true', rule: PUBLISHERS },
@@ -1276,9 +1278,9 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
     ],
     inserts: [
       {
-        // Nobody sees it until a doubt is published under it. The assistant takes those there are (ADR-0008).
+        // Nobody sees it until a page is published under it. The assistant takes those there are (ADR-0008).
         id: 'another theme',
-        sql: `INSERT INTO app.doubt_themes (page_id, name) VALUES (${quote(CONTENT.page)}, 'Otro tema')`,
+        sql: `INSERT INTO app.section_themes (page_id, name) VALUES (${quote(CONTENT.page)}, 'Otro tema')`,
         rule: CONTENT_STAFF,
       },
     ],
@@ -1289,7 +1291,7 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         id: "the page's old address",
         where: `id = ${quote(CONTENT.redirect)}`,
         select: PAGES,
-        update: { set: "to_path = '/articulos/articulo-de-ejemplo'", rule: PUBLISHERS },
+        update: { set: "to_path = '/pagina-firmada'", rule: PUBLISHERS },
         delete: PUBLISHERS,
       },
       {
@@ -1324,17 +1326,17 @@ export const RELATIONS: Readonly<Record<string, RelationSpec>> = {
         update: { set: 'published_revision_id = NULL', rule: PUBLISHERS },
       },
       {
-        id: 'withdrawing the doubt',
-        where: `item_id = ${quote(CONTENT.doubt)}`,
+        id: 'withdrawing the question',
+        where: `item_id = ${quote(CONTENT.question)}`,
         select: PAGES,
         update: { set: 'published_revision_id = NULL', rule: PUBLISHERS },
       },
     ],
     inserts: [
       {
-        id: 'publishing the article',
+        id: 'publishing another page',
         sql: `INSERT INTO app.content_publications (item_id, published_revision_id)
-              VALUES (${quote(CONTENT.article)}, ${quote(CONTENT.articleRevision)})`,
+              VALUES (${quote(CONTENT.signed)}, ${quote(CONTENT.signedRevision)})`,
         rule: PUBLISHERS,
       },
     ],

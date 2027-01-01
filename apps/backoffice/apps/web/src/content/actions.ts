@@ -1,22 +1,22 @@
 'use client';
 
 import type { Authorship } from '@backoffice/domain/authorship';
-import type { Doubt } from '@backoffice/domain/doubts';
 import type { FeedKind } from '@backoffice/domain/feeds';
 import type { SiteHome } from '@backoffice/domain/home';
 import type { PageCover } from '@backoffice/domain/images';
 import type { TranslationLanguage } from '@backoffice/domain/languages';
 import type { SiteNavigation } from '@backoffice/domain/navigation';
+import type { PageTexts, UnderTheme } from '@backoffice/domain/section-pages';
 
 import { MAX_IMAGE_BYTES } from '@backoffice/domain/images';
 
 import { read, send, sendFile, type WriteAnswer } from '@/write';
 
-import { type ContentKind, parseRevision, type Revision } from './types';
+import { parseRevision, type Revision } from './types';
 
 /** The content's calls to the API from the browser (docs/spec/staff-api.md, M7), through write.ts. */
 
-export interface RevisionFields {
+export interface RevisionFields extends PageTexts, Pick<UnderTheme, 'themeId'> {
   title: string;
   description: string | null;
   descriptionShown: boolean;
@@ -25,16 +25,15 @@ export interface RevisionFields {
   byline: string | null;
   cover: PageCover | null;
   authorship: Authorship;
-  doubt: Doubt | null;
   /** A translation's: the version of its original it's made from; the same as before where it isn't said. */
   translatedFrom?: string;
 }
 
 /** A new page at `path`, with its first revision. */
-export const createContent = (content: RevisionFields & { kind: ContentKind; path: string }) =>
+export const createContent = (content: RevisionFields & { path: string }) =>
   send('POST', '/api/content', content);
 
-/** A page's or a doubt's translation to a language it hasn't, with its first revision. */
+/** A page's translation to a language it hasn't, with its first revision. */
 export const createTranslation = (
   original: string,
   translation: RevisionFields & {
@@ -71,19 +70,22 @@ export const withdrawContent = (id: string) =>
 export const moveContent = (id: string, path: string) =>
   send('POST', `/api/content/${encodeURIComponent(id)}/move`, { path });
 
-/** A new theme of a page's, for its doubts (content spec §3d), after those it has. */
-export const addTheme = (pageId: string, name: string) =>
-  send('POST', '/api/doubts/themes', { pageId, name });
+const themesPath = (sectionId: string): string =>
+  `/api/sections/${encodeURIComponent(sectionId)}/themes`;
 
-const themePath = (id: string): string => `/api/doubts/themes/${encodeURIComponent(id)}`;
+/** A new theme of a section's, for its pages (content spec §3d), after those it has. */
+export const addTheme = (sectionId: string, name: string) =>
+  send('POST', themesPath(sectionId), { name });
 
-/** Its name in every doubt under it, on the site at once, as its place and its going are: Publicación. */
+const themePath = (id: string): string => `/api/sections/themes/${encodeURIComponent(id)}`;
+
+/** Its name in every page under it, on the site at once, as its place and its going are: Publicación. */
 export const renameTheme = (id: string, name: string) => send('PATCH', themePath(id), { name });
 
-export const orderThemes = (pageId: string, themes: readonly string[]) =>
-  send('PUT', '/api/doubts/themes', { pageId, themes });
+export const orderThemes = (sectionId: string, themes: readonly string[]) =>
+  send('PUT', themesPath(sectionId), { themes });
 
-/** Takes it off its page, once no doubt is under it. */
+/** Takes it off its section, once no page is under it. */
 export const removeTheme = (id: string) => send('DELETE', themePath(id));
 
 /** A redirect from an address the site had to a page's: Publicación and admins. */

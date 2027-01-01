@@ -7,7 +7,8 @@
   con ellas"). Amended 2026-12-31: its drafts say an AI had a hand in them ([content](../spec/content.md) §3e); and it
   saves drafts of the home page and of the menu with the footer too (Dani, asked whether it may, with publishing still
   a person's alone: yes); and drafts of the translations, as the site's languages were agreed (pauseai-es ADR-0005,
-  point 5)
+  point 5). Amended 2027-01-01: a doubt is a page like any other ([content](../spec/content.md) §3d), so `save_draft` saves
+  what `save_doubt` did
 - **Date:** 2026-12-27
 - **Deciders:** Dani; drafted by Claude
 - **Relates to:** [BRIEF](../BRIEF.md) §4; [ADR-0002](0002-authorization-and-data-protection.md) (channels, RLS, public
@@ -60,25 +61,26 @@ build and run.
 
 1. **An MCP server in the API, at `/api/mcp`** on the staff host. No new deployable, port or host. It keeps no
    session: each request stands alone.
-2. **Fourteen tools:** `list_pages`, `read_page`, `save_draft` and, since 2026-12-28, `save_doubt` for a doubt, `list_images`
-   and `add_image`; and, since 2026-12-31, `read_home`, `save_home`, `read_menu` and `save_menu`, and
-   `read_translation`, `save_translation`, `read_texts` and `save_texts`. Nothing publishes,
-   moves, withdraws or deletes, and nothing reaches the notices, the redirects or the feeds. Its instructions say how
-   the site's pages are written, with every block (a test keeps them complete).
+2. **Thirteen tools:** `list_pages`, `read_page`, `save_draft` and, since 2026-12-28, `list_images` and `add_image`;
+   and, since 2026-12-31, `read_home`, `save_home`, `read_menu` and `save_menu`, and `read_translation`,
+   `save_translation`, `read_texts` and `save_texts`. Nothing publishes, moves, withdraws or deletes, and nothing
+   reaches the notices, the redirects or the feeds. Its instructions say how the site's pages are written, with every
+   block (a test keeps them complete).
 3. **A third channel, `assistant`** (`app.channel`), with its own helper, `private.assistant_can`, true only through it,
    at aal 2, for an active staff member who holds one of the roles. `staff_can` and `bot_can` stay false there, so the
    assistant is closed to everything by default, as the bot is. Policies open to it, on purpose:
-   - `content_items` and `content_revisions`: pages and doubts only, never articles, read and added to by `redaccion` or
+   - `content_items` and `content_revisions`: read and added to by `redaccion` or
      `publicacion`; a revision only without a byline. A page's cover is one more field of its draft, and a version that
      says nothing of it keeps the one it had. A revision never says that people wrote it alone, translated it or read it
      through: a constraint of the table refuses it, whosever role it is (PLAN R136);
    - `content_publications` and `redirects`: read, to say what visitors see and which addresses are taken;
-   - `doubt_themes`: read, to save a doubt under one that is there. It adds, renames and removes none: a person does;
+   - `section_themes`: read, to save a page under one of its section's that is there. It adds, renames and removes none:
+     a person does;
    - `site_home_revisions` and `site_navigation_revisions` (2026-12-31): read and added to, by either role; and
      `site_home_publication` and `site_navigation_publication`, read, to say which version visitors see. It doesn't see
      the feeds the home page takes its news from: a draft keeps those there were, and one with another is refused;
    - `site_texts` (2026-12-31): read, and written while a draft: what visitors read is a person's to change, and so is
-     taking a draft away. A page's or a doubt's translation is an item of its own, so the first of these is all it
+     taking a draft away. A page's translation is an item of its own, so the first of these is all it
      needs;
    - `content_images`: read and added to, for a draft to have one. It learns what is seen in each, its size and whether
      it says whose it is, never whose nor who added it, and doesn't get the picture itself. It describes none anew and

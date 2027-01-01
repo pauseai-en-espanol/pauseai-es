@@ -30,14 +30,12 @@
     }
   },
   "content": {
-    "byline": "Per {byline}",
     "joinTitle": "Uneix-te a PauseAI",
     "joinFallback": "No es carrega el formulari?",
     "joinFallbackLink": "Obre’l a pauseai.info",
     "video": "Mira el vídeo a YouTube",
     "quoteSource": "— {source}",
     "page": "PauseAI en Español",
-    "article": "Article",
     "index": "En aquesta pàgina",
     "behind": "El text en castellà ha canviat des que es va traduir.",
     "behindLink": "Llegeix la versió en castellà"
@@ -55,21 +53,23 @@
       "ai": "Traduït amb IA"
     }
   },
-  "doubts": {
-    "search": "Cerca un dubte",
-    "random": "Un a l’atzar",
+  "questions": {
+    "search": "Cerca una pregunta",
+    "random": "Una a l’atzar",
     "themes": "Temes",
-    "all": "Tots",
-    "one": "1 dubte",
-    "many": "{count} dubtes",
-    "none": "Cap dubte no té aquestes paraules. Prova’n unes altres, o mira’ls per temes.",
+    "all": "Totes",
+    "other": "Altres temes",
+    "one": "1 pregunta",
+    "many": "{count} preguntes",
+    "none": "Cap pregunta no té aquestes paraules. Prova’n unes altres, o mira-les per temes.",
     "claim": "«{claim}»",
     "page": "Mostra’n les fonts",
     "more": "Llegeix la resposta completa i les fonts",
+    "read": "Llegeix la pàgina sencera",
     "said": "Se sol dir: «{claim}»",
     "sources": "Fonts",
-    "others": "Altres dubtes sobre {theme}",
-    "back": "Tots els dubtes"
+    "others": "Més sobre {theme}",
+    "back": "Totes les preguntes"
   },
   "notFound": {
     "title": "Aquesta pàgina no existeix",

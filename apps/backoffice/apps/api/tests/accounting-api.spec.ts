@@ -842,14 +842,22 @@ describe('the bank (accounting spec §6, step 2)', () => {
     expect(reconciliation.asOf).toBe(today);
     expect(reconciliation.bankCents).toBe(123_456 - 250 + 1000);
     // Last year is closed by now (closing a year, above): this year's opening entry carries all before it, so the
-    // books say what this year's ledger of the account ends with.
+    // books say what this year's ledger of the account says up to today: in its first days, some fixtures are to come.
     const { ledger } = (
       await treasurer.who.send(
         'GET',
         `/api/accounting/reports/ledger?year=${year}&account=${account('5720001')}`,
       )
-    ).json<{ ledger: { closingCents: number } }>();
-    expect(reconciliation.booksCents).toBe(ledger.closingCents);
+    ).json<{
+      ledger: {
+        closingCents: number;
+        movements: { date: string; debitCents: number; creditCents: number }[];
+      };
+    }>();
+    const toCome = ledger.movements
+      .filter(({ date }) => date > today)
+      .reduce((sum, { debitCents, creditCents }) => sum + debitCents - creditCents, 0);
+    expect(reconciliation.booksCents).toBe(ledger.closingCents - toCome);
     const matched = statements.find((each) => each.matched > 0 && each.lines === 3);
     expect(
       (await treasurer.who.send('DELETE', `/api/accounting/bank/statements/${matched?.id}`)).json(),
