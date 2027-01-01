@@ -1,5 +1,16 @@
 # @backoffice/i18n
 
+## 0.37.0
+
+### Minor Changes
+
+- 1b33d73: Everything on the site is a page. Each section chooses whether its pages are seen as cards or as questions, and any page
+  may have a theme of its section, a short answer, how it's usually said, sources and search words.
+- d84b6d1: The outlets that wrote about it go by in one line without an end, the links to see more are beside their titles on a
+  computer, and the scroll bars are the site's orange.
+- 480c15a: The site has a search, in its header and on a page of its own, in every language, and a sitemap for search engines. Each
+  page says whether they find it.
+
 ## 0.36.0
 
 ### Minor Changes

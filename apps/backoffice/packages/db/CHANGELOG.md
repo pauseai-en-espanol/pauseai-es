@@ -1,5 +1,14 @@
 # @backoffice/db
 
+## 0.21.0
+
+### Minor Changes
+
+- 1b33d73: Everything on the site is a page. Each section chooses whether its pages are seen as cards or as questions, and any page
+  may have a theme of its section, a short answer, how it's usually said, sources and search words.
+- 480c15a: The site has a search, in its header and on a page of its own, in every language, and a sitemap for search engines. Each
+  page says whether they find it.
+
 ## 0.20.0
 
 ### Minor Changes
