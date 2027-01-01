@@ -1,5 +1,13 @@
 # @pauseai-es/merch-web
 
+## 1.8.1
+
+### Patch Changes
+
+- af59158: Dependencies bump
+- Updated dependencies [af59158]
+  - @pauseai-es/merch-core@1.2.7
+
 ## 1.8.0
 
 ### Minor Changes

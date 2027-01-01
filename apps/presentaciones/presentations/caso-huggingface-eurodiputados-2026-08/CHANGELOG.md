@@ -1,5 +1,11 @@
 # caso-huggingface-eurodiputados-2026-08
 
+## 1.0.2
+
+### Patch Changes
+
+- af59158: Dependencies bump
+
 ## 1.0.1
 
 ### Patch Changes

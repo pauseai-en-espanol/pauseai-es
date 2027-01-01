@@ -1,5 +1,11 @@
 # @pauseai-es/merch-core
 
+## 1.2.7
+
+### Patch Changes
+
+- af59158: Dependencies bump
+
 ## 1.2.6
 
 ### Patch Changes

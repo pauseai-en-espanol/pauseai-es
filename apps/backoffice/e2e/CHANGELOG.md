@@ -1,5 +1,11 @@
 # @backoffice/e2e
 
+## 0.1.4
+
+### Patch Changes
+
+- af59158: Dependencies bump
+
 ## 0.1.3
 
 ### Patch Changes

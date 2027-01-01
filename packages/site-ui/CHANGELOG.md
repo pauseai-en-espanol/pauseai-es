@@ -1,5 +1,13 @@
 # @pauseai-es/site-ui
 
+## 0.18.1
+
+### Patch Changes
+
+- af59158: Dependencies bump
+- Updated dependencies [af59158]
+  - @backoffice/domain@0.27.1
+
 ## 0.18.0
 
 ### Minor Changes

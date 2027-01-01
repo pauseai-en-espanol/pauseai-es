@@ -1,5 +1,11 @@
 # ia-fuera-sandbox-euronova-2026-10
 
+## 1.0.2
+
+### Patch Changes
+
+- af59158: Dependencies bump
+
 ## 1.0.1
 
 ### Patch Changes

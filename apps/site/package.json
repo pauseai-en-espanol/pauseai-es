@@ -1,6 +1,6 @@
 {
   "name": "site",
-  "version": "0.23.0",
+  "version": "0.23.1",
   "private": true,
   "description": "The new pauseai.es: pages and articles from the backoffice, rendered on the server, refreshed when published",
   "type": "module",

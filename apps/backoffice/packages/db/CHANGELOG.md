@@ -1,5 +1,11 @@
 # @backoffice/db
 
+## 0.21.1
+
+### Patch Changes
+
+- af59158: Dependencies bump
+
 ## 0.21.0
 
 ### Minor Changes

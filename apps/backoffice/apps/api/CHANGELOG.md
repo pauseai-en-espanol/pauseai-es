@@ -1,5 +1,16 @@
 # @backoffice/api
 
+## 0.47.1
+
+### Patch Changes
+
+- af59158: Dependencies bump
+- Updated dependencies [af59158]
+  - @backoffice/db@0.21.1
+  - @backoffice/domain@0.27.1
+  - @backoffice/i18n@0.37.1
+  - @backoffice/observability@0.1.8
+
 ## 0.47.0
 
 ### Minor Changes

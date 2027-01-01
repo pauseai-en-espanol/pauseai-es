@@ -1,5 +1,11 @@
 # @pauseai-es/landing
 
+## 1.4.1
+
+### Patch Changes
+
+- af59158: Dependencies bump
+
 ## 1.4.0
 
 ### Minor Changes

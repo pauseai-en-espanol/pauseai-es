@@ -1,5 +1,11 @@
 # @backoffice/domain
 
+## 0.27.1
+
+### Patch Changes
+
+- af59158: Dependencies bump
+
 ## 0.27.0
 
 ### Minor Changes
